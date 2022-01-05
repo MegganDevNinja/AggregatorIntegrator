@@ -1,9 +1,21 @@
 name: $(Date:yyyyMMdd).$(Rev:rrr)
 trigger: [main]
-pr: 
+
 stages:
     - stage: Build
+      jobs:
+        - job: BuildJob
+          steps:
+            - script: echo
     - stage: Test
+      jobs:
+        - job: Testjobs
+          steps:
+            - script: echo test
       dependsOn: Build
     - stage: Release
       dependsOn: Test
+      jobs:
+        - job: Release
+          steps:
+            - script: echo release
