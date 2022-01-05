@@ -1,0 +1,9 @@
+name: $(Date:yyyyMMdd).$(Rev:rrr)
+trigger: [main]
+pr: 
+stages:
+    - stage: Build
+    - stage: Test
+      dependsOn: Build
+    - stage: Release
+      dependsOn: Test
