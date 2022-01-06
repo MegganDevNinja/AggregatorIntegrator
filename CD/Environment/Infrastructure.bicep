@@ -1,13 +1,16 @@
-var Environment = 'dev'
+var envName = 'dev'
 var SystemName = 'blue'
-var hostingPlanName = 'plan-${SystemName}-${Environment}'
-var managementSite = {
-  name: 'app-${SystemName}-management-${Environment}'
+var hostingPlanName = 'plan-${SystemName}-${envName}'
+var managementSiteSettings = {
+  name: 'app-${SystemName}-management-${envName}'
+}
+var apiSiteSettings = {
+  name: 'app-${SystemName}-api-${envName}'
 }
 
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' ={
-  name: 'vnet-blue-${Environment}'
+  name: 'vnet-blue-${envName}'
   location: resourceGroup().location
   properties: {
     addressSpace: {
@@ -41,42 +44,24 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' ={
   }
 }
 
-resource managementWebSite 'Microsoft.Web/sites@2021-02-01' = {
-  name: managementSite.name
-  location: resourceGroup().location
-  properties:{
+module managmentWebSite 'WebSite.bicep' = {
+  name: 'managmentWebSite'
+  params: {
     serverFarmId: hostingPlan.id
-    clientAffinityEnabled:false
-    httpsOnly:true
-    siteConfig:{
-      alwaysOn:true
-      ftpsState:'Disabled'
-      http20Enabled:true
-      use32BitWorkerProcess:false
-    }
+    siteName: managementSiteSettings.name
   }
 }
 
-resource managementWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
-  name: 'appsettings'
-  parent: managementWebSite
-  properties:{
-    APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
-  }
-}
-
-resource managementWebSiteConnectionStrings 'Microsoft.Web/sites/config@2021-02-01' = {
-  name: '${managementWebSite.name}/connectionstrings'
-  properties:{
-    DefaultConnection: {
-      value: 'Some time in the near future'
-      type: 'SQLAzure'
-    }
+module apiWebSite 'WebSite.bicep' = {
+  name: 'apiWebSite'
+  params: {
+    serverFarmId: hostingPlan.id
+    siteName: apiSiteSettings.name
   }
 }
 
 resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' = {
-  name: 'la-${SystemName}-${Environment}'
+  name: 'la-${SystemName}-${envName}'
   location: resourceGroup().location
   properties:{
     retentionInDays: 30
@@ -87,7 +72,7 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
 }
 
 resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
-  name: 'ai-${SystemName}-${Environment}'
+  name: 'ai-${SystemName}-${envName}'
   location: resourceGroup().location
   kind: 'web'
   properties: {
