@@ -30,6 +30,7 @@ stages:
            runOnce:
              deploy:
                steps:
+                 - bash: ls -a
                  - task: AzureCLI@2
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
