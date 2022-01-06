@@ -34,7 +34,7 @@ stages:
                      scriptLocation: inlineScript
                      inlineScript: |
                        az deployment group create \
-                         --name $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
+                         --name '$(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)'
                          --resource-group rg-burgerking-dev
                          --template-file $(System.ArtifactsDirectory)/Environment/main.bicep
 
