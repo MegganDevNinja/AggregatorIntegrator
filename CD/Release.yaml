@@ -38,7 +38,7 @@ stages:
                      scriptLocation: inlineScript
                      inlineScript: |
                        az deployment group create \
-                         --name '$(System.TeamProject)' \
+                         --name 'CDRelease' \
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/Environment/Infrastructure.bicep
 
