@@ -33,6 +33,13 @@ stages:
                      scriptType: bash
                      scriptLocation: inlineScript
                      inlineScript: |
+                       echo $(TeamProject)
+                 - task: AzureCLI@2
+                   inputs:
+                     azureSubscription: 'sc-burgerking-dev'
+                     scriptType: bash
+                     scriptLocation: inlineScript
+                     inlineScript: |
                        az deployment group create \
                          --name '$(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)'
                          --resource-group rg-burgerking-dev
