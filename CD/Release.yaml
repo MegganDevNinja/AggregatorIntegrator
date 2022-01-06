@@ -33,16 +33,9 @@ stages:
                      scriptType: bash
                      scriptLocation: inlineScript
                      inlineScript: |
-                       echo $(System.TeamProject)
-                 - task: AzureCLI@2
-                   inputs:
-                     azureSubscription: 'sc-burgerking-dev'
-                     scriptType: bash
-                     scriptLocation: inlineScript
-                     inlineScript: |
                        az deployment group create \
-                         --name '$(System.TeamProject)'
-                         --resource-group 'rg-burgerking-dev'
+                         --name '$(System.TeamProject)' \
+                         --resource-group 'rg-burgerking-dev' \
                          --template-file $(System.ArtifactsDirectory)/Environment/main.bicep
 
 
