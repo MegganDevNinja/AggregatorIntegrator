@@ -28,12 +28,14 @@ stages:
              deploy:
                steps:
                  - task: AzureCLI@2
+                   env:
+                     TeamProject: $(TeamProject)
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
                      scriptType: bash
                      scriptLocation: inlineScript
                      inlineScript: |
-                       echo $(TeamProject)
+                       echo $TeamProject
                  - task: AzureCLI@2
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
