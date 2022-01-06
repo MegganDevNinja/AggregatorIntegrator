@@ -1,5 +1,8 @@
 name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
-trigger: [main]
+trigger: 
+ branches:
+   include:
+     - main
 
 stages:
     - stage: Build
