@@ -61,8 +61,7 @@ resource managementWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' 
   name: 'appsettings'
   parent: managementWebSite
   properties:{
-    key:'APPINSIGHTS_INSTRUMENTATIONKEY'
-    value:AppInsights.properties.InstrumentationKey
+    APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
   }
 }
 
