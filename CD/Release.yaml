@@ -4,7 +4,7 @@ trigger: [main]
 stages:
     - stage: Build
       jobs:
-        - job: BuildJob
+        - job: Building
           steps:
             - task: CopyFiles@2
               inputs:
@@ -21,6 +21,21 @@ stages:
     - stage: Release
       dependsOn: Test
       jobs:
-        - job: Release
-          steps:
-            - script: echo release
+        - deployment: DevDeploy
+          environment: dev.blue
+          strategy:
+           runOnce:
+             deploy:
+               steps:
+                 - task: AzureCLI@2
+                   inputs:
+                     azureSubscription: 'sc-burgerking-dev'
+                     scriptType: bash
+                     scriptLocation: inlineScript
+                     inlineScript: |
+                       az deployment group create \
+                         --name $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
+                         --resource-group rg-burgerking-dev
+                         --template-file $(System.ArtifactsDirectory)/Environment/main.bicep
+
+
