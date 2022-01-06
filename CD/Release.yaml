@@ -6,7 +6,12 @@ stages:
       jobs:
         - job: BuildJob
           steps:
-            - script: echo
+            - task: CopyFiles@2
+              inputs:
+                SourceFolder: '$(Build.SourcesDirectory)/CD/Environment/'
+                TargetFolder: '$(Build.ArtifactStagingDirectory)/Environment/'
+            - publish: $(Build.ArtifactStagingDirectory)/Environment
+              artifact: Environment
     - stage: Test
       jobs:
         - job: Testjobs
