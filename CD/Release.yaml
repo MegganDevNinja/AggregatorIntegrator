@@ -40,6 +40,6 @@ stages:
                        az deployment group create \
                          --name '$(System.TeamProject)' \
                          --resource-group 'rg-burgerking-dev' \
-                         --template-file $(System.ArtifactsDirectory)/Environment/Infrastructure.bicep
+                         --template-file $(Pipeline.Workspace)/Environment/Infrastructure.bicep
 
 
