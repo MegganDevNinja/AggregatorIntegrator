@@ -22,7 +22,7 @@ stages:
       dependsOn: Test
       jobs:
         - deployment: DevDeploy
-          environment: dev.blue
+          environment: dev
           strategy:
            runOnce:
              deploy:
