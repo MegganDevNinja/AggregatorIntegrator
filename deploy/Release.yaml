@@ -25,10 +25,8 @@ stages:
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/environment/'
             - publish: $(Build.ArtifactStagingDirectory)/environment
               artifact: environment
-            - publish: $(Build.ArtifactStagingDirectory)/Api
-              artifact: api
-            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost
-              artifact: workflowhost
+            - publish: $(Build.ArtifactStagingDirectory)
+              artifact: binaries
     - stage: Test
       jobs:
         - job: Testjobs
