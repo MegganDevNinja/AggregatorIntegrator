@@ -27,7 +27,7 @@ stages:
               artifact: environment
             - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip
               artifact: workflowhost
-            - publish: $(Build.ArtifactStagingDirectory)/Api
+            - publish: $(Build.ArtifactStagingDirectory)/Api/API.zip
               artifact: api
     - stage: Test
       jobs:
