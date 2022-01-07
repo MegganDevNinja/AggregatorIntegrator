@@ -1,11 +1,17 @@
 var envName = 'dev'
 var SystemName = 'blue'
 var hostingPlanName = 'plan-${SystemName}-${envName}'
-var managementSiteSettings = {
-  name: 'app-${SystemName}-management-${envName}'
+var WorkflowHostSiteSettings = {
+  name: 'wa-${SystemName}-workflowhost-${envName}'
 }
 var apiSiteSettings = {
-  name: 'app-${SystemName}-api-${envName}'
+  name: 'wa-${SystemName}-api-${envName}'
+}
+var stroageSettings = {
+  name: 'st${SystemName}${envName}'
+}
+var keyvaultSettings = {
+ name: 'kv-${SystemName}-${envName}' 
 }
 
 
@@ -44,19 +50,69 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' ={
   }
 }
 
-module managmentWebSite 'WebSite.bicep' = {
+module createWorkflowHostWebSite 'WebSite.bicep' = {
   name: 'managmentWebSite'
   params: {
     serverFarmId: hostingPlan.id
-    siteName: managementSiteSettings.name
+    siteName: WorkflowHostSiteSettings.name
   }
 }
 
-module apiWebSite 'WebSite.bicep' = {
+module createApiWebSite 'WebSite.bicep' = {
   name: 'apiWebSite'
   params: {
     serverFarmId: hostingPlan.id
     siteName: apiSiteSettings.name
+  }
+}
+
+resource workflowHostWebSite 'Microsoft.Web/sites@2021-02-01'  existing = {
+  name: WorkflowHostSiteSettings.name
+}
+
+resource apiWebSite 'Microsoft.Web/sites@2021-02-01' existing = {
+  name: apiSiteSettings.name
+}
+
+resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
+  name: 'appsettings'
+  parent: workflowHostWebSite
+  properties:{
+    APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
+    Settings_StorageConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+  }
+}
+
+resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
+  name: 'appsettings'
+  parent: apiWebSite
+  properties:{
+    APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
+    Settings_StorageConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+  }
+}
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' ={
+  name: stroageSettings.name
+  location: resourceGroup().location
+  sku: {
+    name: 'Standard_LRS'
+  }
+  kind: 'StorageV2'
+}
+
+resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
+  name: keyvaultSettings.name
+  location: resourceGroup().location
+  properties: {
+    sku: {
+      family: 'A'
+      name: 'standard'
+    }
+    tenantId: subscription().tenantId
+    accessPolicies: [
+      
+    ]
   }
 }
 
