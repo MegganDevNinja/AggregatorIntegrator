@@ -9,12 +9,26 @@ stages:
       jobs:
         - job: Building
           steps:
+            - task: DotNetCoreCLI@2
+              inputs:
+                command: publish
+                projects: '**/API.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
+            - task: DotNetCoreCLI@2
+              inputs:
+                command: publish
+                projects: '**/WorkflowHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
             - task: CopyFiles@2
               inputs:
                 SourceFolder: '$(Build.SourcesDirectory)/deploy/environment/'
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/environment/'
             - publish: $(Build.ArtifactStagingDirectory)/environment
               artifact: environment
+            - publish: $(Build.ArtifactStagingDirectory)/Api
+              artifact: api
+            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost
+              artifact: workflowhost
     - stage: Test
       jobs:
         - job: Testjobs
