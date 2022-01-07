@@ -25,7 +25,7 @@ stages:
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/environment/'
             - publish: $(Build.ArtifactStagingDirectory)/environment
               artifact: environment
-            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost.zip
+            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip
               artifact: binaries
     - stage: Test
       jobs:
