@@ -14,6 +14,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
       ftpsState:'Disabled'
       http20Enabled:true
       use32BitWorkerProcess:false
+      netFrameworkVersion: 'v5.0'
     }
   }
 }
