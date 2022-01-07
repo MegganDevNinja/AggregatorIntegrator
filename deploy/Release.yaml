@@ -1,0 +1,44 @@
+name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
+trigger: 
+ branches:
+   include:
+     - main
+
+stages:
+    - stage: Build
+      jobs:
+        - job: Building
+          steps:
+            - task: CopyFiles@2
+              inputs:
+                SourceFolder: '$(Build.SourcesDirectory)/deploy/environment/'
+                TargetFolder: '$(Build.ArtifactStagingDirectory)/environment/'
+            - publish: $(Build.ArtifactStagingDirectory)/environment
+              artifact: environment
+    - stage: Test
+      jobs:
+        - job: Testjobs
+          steps:
+            - script: echo test
+      dependsOn: Build
+    - stage: Release
+      dependsOn: Test
+      jobs:
+        - deployment: DevDeploy
+          environment: dev
+          strategy:
+           runOnce:
+             deploy:
+               steps:
+                 - task: AzureCLI@2
+                   inputs:
+                     azureSubscription: 'sc-burgerking-dev'
+                     scriptType: bash
+                     scriptLocation: inlineScript
+                     inlineScript: |
+                       az deployment group create \
+                         --name 'CDRelease' \
+                         --resource-group 'rg-burgerking-dev' \
+                         --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep
+
+
