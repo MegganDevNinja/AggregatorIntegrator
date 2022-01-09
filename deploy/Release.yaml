@@ -70,5 +70,5 @@ stages:
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
                      WebAppName: $(OUT_apiName)
-                     packageForLinux: $(Pipeline.Workspace)/api/API
+                     packageForLinux: $(Pipeline.Workspace)/api/API.zip
                      
