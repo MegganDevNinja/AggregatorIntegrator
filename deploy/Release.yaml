@@ -67,3 +67,10 @@ stages:
                           echo "setting variable OUT_$outputname=$outputvalue"
                           echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
                         done
+                 - task: AzureCLI@2
+                   inputs:
+                     azureSubscription: 'sc-burgerking-dev'
+                     scriptType: bash
+                     scriptLocation: inlineScript
+                     inlineScript: |
+                      echo $(OUT_apiName)
