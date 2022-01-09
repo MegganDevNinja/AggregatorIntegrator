@@ -67,11 +67,13 @@ stages:
                           echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
                         done
                  - task: AzureRmWebAppDeployment@4
+                   name: ReleaseAPI
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
                      WebAppName: $(OUT_apiName)
                      packageForLinux: $(Pipeline.Workspace)/api/API.zip
                  - task: AzureRmWebAppDeployment@4
+                   name: ReleaseWorkflowHost
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
                      WebAppName: $(OUT_workflowHostName)
