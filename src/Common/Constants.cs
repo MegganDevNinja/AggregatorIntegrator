@@ -1,0 +1,11 @@
+﻿namespace Common
+{
+    public static class Constants
+    {
+        public const string EndpointName = "MrDEndpoint";
+        public const string SenderEndpointName = "MrDSender";
+        public const string MetricsQueueName = "bluemonitoring";
+        public const string ErrorQueueName = "error";
+        public const string AuditQueueName = "audit";
+    }
+}

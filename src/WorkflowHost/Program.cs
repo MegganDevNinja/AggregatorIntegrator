@@ -1,11 +1,13 @@
+using Azure.Storage.Blobs;
+using Azure.Storage.Queues;
+using Blue;
+using Common;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using NServiceBus;
+using NServiceBus.Features;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace WorkflowHost
 {
@@ -18,6 +20,37 @@ namespace WorkflowHost
 
         public static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
+                .UseNServiceBus(context =>
+                {
+                    var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
+                    var account = CloudStorageAccount.Parse(connectionString);
+
+                    var endpointConfiguration = new EndpointConfiguration(Constants.EndpointName);
+                    var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>();
+                    var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
+
+                    endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
+                    endpointConfiguration.DisableFeature<TimeoutManager>();
+
+                    transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
+                    transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
+                    transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
+                    transport.Routing().RouteToEndpoint(typeof(OrderReceived).Assembly, Constants.EndpointName);
+
+                    persistence.ConnectionString(connectionString);
+                    persistence.DefaultTable(nameof(CloudTable));
+
+                    endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
+                    endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
+
+                    var metrics = endpointConfiguration.EnableMetrics();
+
+                    metrics.SendMetricDataToServiceControl(
+                        serviceControlMetricsAddress: Constants.MetricsQueueName,
+                        interval: TimeSpan.FromSeconds(10));
+
+                    return endpointConfiguration;
+                })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder.UseStartup<Startup>();
