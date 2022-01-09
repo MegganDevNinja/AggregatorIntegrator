@@ -1,4 +1,7 @@
 name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
+variables:
+  System.Debug: true
+
 trigger: 
  branches:
    include:
