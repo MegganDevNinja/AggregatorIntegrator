@@ -54,7 +54,7 @@ stages:
                          --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep
-                       deploymentoutputs=$(az deployment group show --resource-group '$(resourceGroupName)' --name 'Release' \
+                       deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
                        --query properties.outputs)
                        echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                         while IFS=$"\n" read -r c; do
