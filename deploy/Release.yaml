@@ -51,7 +51,7 @@ stages:
                      scriptLocation: inlineScript
                      inlineScript: |
                        az deployment group create \
-                         --name 'CDRelease' \
+                         --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep
 
