@@ -135,3 +135,5 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
     WorkspaceResourceId: logAnalyticalWorkspace.id
   }
 }
+
+output apiName string = apiWebSite.name
