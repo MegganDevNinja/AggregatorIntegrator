@@ -137,3 +137,4 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
 }
 
 output apiName string = apiWebSite.name
+output workflowHostName string = workflowHostWebSite.name
