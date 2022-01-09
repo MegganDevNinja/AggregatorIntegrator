@@ -71,4 +71,8 @@ stages:
                      azureSubscription: 'sc-burgerking-dev'
                      WebAppName: $(OUT_apiName)
                      packageForLinux: $(Pipeline.Workspace)/api/API.zip
-                     
+                 - task: AzureRmWebAppDeployment@4
+                   inputs:
+                     azureSubscription: 'sc-burgerking-dev'
+                     WebAppName: $(OUT_workflowHostName)
+                     packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
