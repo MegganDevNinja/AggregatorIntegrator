@@ -8,4 +8,8 @@
     <PackageReference Include="NServiceBus" Version="7.6.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Blue.Contracts\Blue.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
