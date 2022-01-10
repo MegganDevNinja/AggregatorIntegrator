@@ -7,13 +7,12 @@ var WorkflowHostSiteSettings = {
 var apiSiteSettings = {
   name: 'wa-${SystemName}-api-${envName}'
 }
-var stroageSettings = {
+var storageSettings = {
   name: 'st${SystemName}${envName}'
 }
 var keyvaultSettings = {
  name: 'kv-${SystemName}-${envName}' 
 }
-
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' ={
   name: 'vnet-blue-${envName}'
@@ -74,6 +73,10 @@ resource apiWebSite 'Microsoft.Web/sites@2021-02-01' existing = {
   name: apiSiteSettings.name
 }
 
+resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' existing ={
+  name: storageSettings.name
+}
+
 resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
   name: 'appsettings'
   parent: workflowHostWebSite
@@ -92,13 +95,12 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
   }
 }
 
-resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' ={
-  name: stroageSettings.name
-  location: resourceGroup().location
-  sku: {
-    name: 'Standard_LRS'
+module storage 'Storage.bicep' = {
+  name: 'StorageModule'
+  params: {
+    storageName: storageSettings.name
+    systemName: SystemName
   }
-  kind: 'StorageV2'
 }
 
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {

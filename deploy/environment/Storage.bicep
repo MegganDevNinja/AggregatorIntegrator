@@ -1,0 +1,40 @@
+param storageName string
+param systemName string
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' ={
+  name: storageName
+  location: resourceGroup().location
+  sku: {
+    name: 'Standard_LRS'
+  }
+  kind: 'StorageV2'
+}
+
+resource storageAccountTables 'Microsoft.Storage/storageAccounts/tableServices@2021-06-01' ={
+  name: 'default'
+  parent: storageAccount
+}
+
+resource storageAccountTableNServiceBus 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' ={
+  name: 'nservicebus'
+  parent: storageAccountTables
+}
+
+resource storageAccountQueues 'Microsoft.Storage/storageAccounts/queueServices@2021-06-01' =  {
+  name: 'default'
+  parent: storageAccount
+}
+
+resource storageAccountQueuesMonitoring 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: '${systemName}monitoring'
+  parent: storageAccountQueues
+}
+
+resource storageAccountQueuesError 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'error'
+  parent: storageAccountQueues
+}
+resource storageAccountQueuesAudit 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'audit'
+  parent: storageAccountQueues
+}
