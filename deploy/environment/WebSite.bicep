@@ -15,6 +15,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
       http20Enabled:true
       use32BitWorkerProcess:false
       netFrameworkVersion: 'v5.0'
+      healthCheckPath: '/health'
     }
   }
 }
