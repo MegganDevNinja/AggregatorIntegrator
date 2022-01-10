@@ -20,6 +20,8 @@ namespace WorkflowHost
         public void ConfigureServices(IServiceCollection services)
         {
             services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
+            services.AddHealthChecks()
+                .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
             services.AddControllers();
         }
 
@@ -40,6 +42,7 @@ namespace WorkflowHost
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
+                endpoints.MapHealthChecks("/health");
             });
         }
     }
