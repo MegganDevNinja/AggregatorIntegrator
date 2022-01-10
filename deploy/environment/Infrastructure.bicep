@@ -82,7 +82,7 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
   parent: workflowHostWebSite
   properties:{
     APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
-    Settings_StorageConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+    'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
   }
 }
 
@@ -91,7 +91,7 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
   parent: apiWebSite
   properties:{
     APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
-    Settings_StorageConnectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+    'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
   }
 }
 
