@@ -56,7 +56,7 @@ stages:
                        az deployment group create \
                          --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
-                         --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep
+                         --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ \
                                         "SystemEndpoings": \
                                          { \
