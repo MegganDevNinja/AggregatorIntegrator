@@ -1,3 +1,8 @@
+param SystemEndpoints object = {
+  MrDClient: 'https://api.qa.mrd.com/pos/'
+  OHEICSClient: 'https://magic.com'
+}
+
 var envName = 'dev'
 var SystemName = 'blue'
 var hostingPlanName = 'plan-${SystemName}-${envName}'
@@ -83,6 +88,8 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
   properties:{
     APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+    'Settings:MrDClient' : SystemEndpoints.MrDClient
+    'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient
   }
 }
 
