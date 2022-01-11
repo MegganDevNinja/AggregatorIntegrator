@@ -58,7 +58,7 @@ stages:
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ \
-                                        \"SystemEndpoings\": \
+                                        \"SystemEndpoints\": \
                                          { \
                                           \"MrDClient\":\"ChangeUrl\", \
                                           \"OHEICSClient\": \"ChangeUrl\" \
