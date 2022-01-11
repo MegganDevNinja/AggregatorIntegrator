@@ -1,5 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Blue.Contracts.Commands;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using NServiceBus;
+using System.Threading.Tasks;
 
 namespace API.Controllers
 {
@@ -7,16 +10,20 @@ namespace API.Controllers
     [Route("[controller]")]
     public class HomeController : ControllerBase
     {
+        private readonly IMessageSession _messageSession;
         private readonly ILogger<HomeController> _logger;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ILogger<HomeController> logger, IMessageSession messageSession)
         {
             _logger = logger;
+            _messageSession = messageSession;
         }
 
         [HttpGet]
-        public IActionResult Get()
+        public async Task<IActionResult> Get()
         {
+            await _messageSession.Send(new PlaceOrder());
+
             return Ok();
         }
     }
