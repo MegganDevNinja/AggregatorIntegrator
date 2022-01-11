@@ -15,7 +15,7 @@ namespace Blue
 
         public Task Handle(OrderReceived message, IMessageHandlerContext context)
         {
-            throw new NotImplementedException();
+            return Task.CompletedTask;
         }
     }
 }

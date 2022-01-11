@@ -7,5 +7,7 @@
         public const string MetricsQueueName = "bluemonitoring";
         public const string ErrorQueueName = "error";
         public const string AuditQueueName = "audit";
+        public const string MrDClient = "MrD";
+        public const string OHEICSClient = "OHEICS";
     }
 }
