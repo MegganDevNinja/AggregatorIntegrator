@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using NServiceBus;
 using NServiceBus.Features;
 using System;
+using Microsoft.Extensions.Logging;
 
 namespace WorkflowHost
 {
@@ -50,6 +51,10 @@ namespace WorkflowHost
                         interval: TimeSpan.FromSeconds(10));
 
                     return endpointConfiguration;
+                })
+                .ConfigureLogging((context, builder) =>
+                {
+                    builder.AddApplicationInsights(context.Configuration["APPINSIGHTS:INSTRUMENTATIONKEY"]);
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {

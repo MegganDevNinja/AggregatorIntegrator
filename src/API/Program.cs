@@ -5,6 +5,8 @@ using Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.ApplicationInsights;
 using NServiceBus;
 using NServiceBus.Features;
 
@@ -45,6 +47,11 @@ namespace API
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder.UseStartup<Startup>();
-                });
+                })
+                .ConfigureLogging((context, builder) =>
+                {
+                    builder.AddApplicationInsights(context.Configuration["APPINSIGHTS:INSTRUMENTATIONKEY"]);
+                })
+            ;
     }
 }
