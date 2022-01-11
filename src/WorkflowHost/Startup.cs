@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System;
 
 namespace WorkflowHost
 {
@@ -23,6 +24,10 @@ namespace WorkflowHost
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
             services.AddControllers();
+            services.AddHttpClient(Constants.MrDClient, config =>
+            {
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{Constants.MrDClient}"]);
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
