@@ -5,15 +5,17 @@ VisualStudioVersion = 17.0.32014.148
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "API", "API\API.csproj", "{7E533BA2-0C8D-4DF6-9A9C-0A4846B566E2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WorkflowHost", "WorkflowHost\WorkflowHost.csproj", "{B2EDEBF3-B1FC-4323-9CC4-EA7E54A4F699}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WorkflowHost", "WorkflowHost\WorkflowHost.csproj", "{B2EDEBF3-B1FC-4323-9CC4-EA7E54A4F699}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MrD", "MrD\MrD.csproj", "{C1A524BC-FA0C-46A4-9215-3E3A6857B053}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MrD", "MrD\MrD.csproj", "{C1A524BC-FA0C-46A4-9215-3E3A6857B053}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoS", "PoS\PoS.csproj", "{D740C8CC-D9B0-4693-93E9-CBC2A36A911A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PoS", "PoS\PoS.csproj", "{D740C8CC-D9B0-4693-93E9-CBC2A36A911A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Blue", "Blue\Blue.csproj", "{B06A53A4-E518-421A-AFCD-AA558ECFBA98}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Blue", "Blue\Blue.csproj", "{B06A53A4-E518-421A-AFCD-AA558ECFBA98}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common", "Common\Common.csproj", "{B6E340DF-AB4A-4F49-8931-4A8BB567AECE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Common", "Common\Common.csproj", "{B6E340DF-AB4A-4F49-8931-4A8BB567AECE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Blue.Contracts", "Blue.Contracts\Blue.Contracts.csproj", "{46FD4560-A0F7-410A-AB84-0D9C99699A0A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -45,6 +47,10 @@ Global
 		{B6E340DF-AB4A-4F49-8931-4A8BB567AECE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B6E340DF-AB4A-4F49-8931-4A8BB567AECE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B6E340DF-AB4A-4F49-8931-4A8BB567AECE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
