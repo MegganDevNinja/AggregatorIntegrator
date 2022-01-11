@@ -64,15 +64,21 @@ stages:
                                           "OHEICSClient": "ChangeUrl" \
                                          } \
                                       }' \
-                       deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
-                       --query properties.outputs)
-                       echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
-                        while IFS=$"\n" read -r c; do
-                          outputname=$(echo "$c" | jq -r '.[0]')
-                          outputvalue=$(echo "$c" | jq -r '.[1]')
-                          echo "setting variable OUT_$outputname=$outputvalue"
-                          echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
-                        done
+                 - task: AzureCLI@2
+                   inputs:
+                      azureSubscription: 'sc-burgerking-dev'
+                      scriptType: bash
+                      scriptLocation: inlineScript
+                      inlineScript: |  
+                        deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
+                        --query properties.outputs)
+                        echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
+                          while IFS=$"\n" read -r c; do
+                            outputname=$(echo "$c" | jq -r '.[0]')
+                            outputvalue=$(echo "$c" | jq -r '.[1]')
+                            echo "setting variable OUT_$outputname=$outputvalue"
+                            echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
+                          done
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseAPI
                    inputs:
