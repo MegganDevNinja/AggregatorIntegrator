@@ -1,6 +1,6 @@
 param SystemEndpoints object = {
-  MrDClient: 'https://api.qa.mrd.com/pos/'
-  OHEICSClient: 'https://magic.com'
+  MrDClient: 'https://TOBEREPLACED/pos/'
+  OHEICSClient: 'https://TOBEREPLACED.com'
 }
 
 var envName = 'dev'
