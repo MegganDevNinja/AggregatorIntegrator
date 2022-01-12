@@ -11,7 +11,6 @@ stages:
     - template: settings/dev.yaml
     - stage: Build
       jobs:
-        - template: settings/dev.yaml
         - job: Building
           dependsOn: Settings
           variables:
