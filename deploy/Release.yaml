@@ -8,12 +8,19 @@ trigger:
      - main
 
 stages:
-    - template: settings/dev.yaml
+    - stage: DevSettings
+      jobs:
+        - job: LoadSettings
+          steps:
+            - script: |
+                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
+              name: SystemEndpoints
     - stage: Build
+      dependsOn: DevSettings
       jobs:
         - job: Building
           variables:
-            clientUrl: $[ dependencies.Settings.outputs['SystemEndpoints.MrDClient'] ]
+            clientUrl: $[ stageDependencies.DevSettings.outputs['SystemEndpoints.MrDClient'] ]
           steps:
             - script: echo "$(clientUrl)"
             - task: DotNetCoreCLI@2
