@@ -10,11 +10,7 @@ trigger:
 stages:
     - stage: Build
       jobs:
-        - job: Settings
-          steps:
-            - script: | 
-                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
-              name: SystemEndpoints
+        - template: settings/dev.yaml
         - job: Building
           dependsOn: Settings
           variables:
