@@ -21,8 +21,10 @@ stages:
         - job: Building
           variables:
             clientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+            other: 'abc'
           steps:
             - script: echo "$(clientUrl)"
+            - script: echo "$(other)"
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
