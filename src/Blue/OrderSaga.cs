@@ -1,6 +1,6 @@
 ﻿using Blue.Contracts.Events;
 using NServiceBus;
-using System;
+using PoS.Contracts.Commands;
 using System.Threading.Tasks;
 
 namespace Blue
@@ -13,9 +13,12 @@ namespace Blue
             mapper.ConfigureMapping<OrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
         }
 
-        public Task Handle(OrderReceived message, IMessageHandlerContext context)
+        public async Task Handle(OrderReceived message, IMessageHandlerContext context)
         {
-            return Task.CompletedTask;
+            await context.Send(new CreateOrder
+            {
+                OrderId = message.OrderId
+            });
         }
     }
 }
