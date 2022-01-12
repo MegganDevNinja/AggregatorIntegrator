@@ -1,3 +1,4 @@
+using System;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using Blue.Contracts.Events;
@@ -50,7 +51,13 @@ namespace API
                 })
                 .ConfigureLogging((context, builder) =>
                 {
-                    builder.AddApplicationInsights(context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value);
+                    var instrumentationkey = context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value;
+                    if (instrumentationkey != null)
+                    {
+                        instrumentationkey = Environment.GetEnvironmentVariable("APPINSIGHTS_INSTRUMENTATIONKEY");
+                    }
+
+                    builder.AddApplicationInsights(instrumentationkey);
                 })
             ;
     }
