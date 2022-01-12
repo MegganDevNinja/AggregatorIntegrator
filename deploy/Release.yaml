@@ -12,6 +12,7 @@ stages:
       jobs:
         - template: settings/dev.yaml
         - job: Building
+          dependsOn: settings
           variables:
             abc: $[dependencies.settings.outputs['SystemEndpoints.MrDClient']]
           steps:
