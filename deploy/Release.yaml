@@ -10,6 +10,7 @@ trigger:
 stages:
     - stage: Build
       jobs:
+        - template: settings/dev.yaml
         - job: Building
           steps:
             - task: DotNetCoreCLI@2
