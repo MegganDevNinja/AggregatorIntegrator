@@ -13,14 +13,14 @@ stages:
         - job: Settings
           steps:
             - script: | 
-                echo ##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/
+                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
               name: SystemEndpoints
         - job: Building
           dependsOn: Settings
           variables:
             clientUrl: $[ dependencies.Settings.outputs['SystemEndpoints.MrDClient'] ]
           steps:
-            - script: echo $(clientUrl)
+            - script: echo "$(clientUrl)"
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
