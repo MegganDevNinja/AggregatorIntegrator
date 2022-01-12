@@ -50,7 +50,7 @@ namespace API
                 })
                 .ConfigureLogging((context, builder) =>
                 {
-                    builder.AddApplicationInsights(context.Configuration["APPINSIGHTS:INSTRUMENTATIONKEY"]);
+                    builder.AddApplicationInsights(context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value);
                 })
             ;
     }
