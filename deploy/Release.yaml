@@ -10,8 +10,12 @@ trigger:
 stages:
     - stage: Build
       jobs:
+        - template: settings/dev.yaml
         - job: Building
+          variables:
+            abc: $[dependencies.settings.outputs['SystemEndpoints.MrDClient']]
           steps:
+            - script: echo $(abc)
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
