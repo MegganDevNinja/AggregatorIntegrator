@@ -13,7 +13,7 @@ stages:
         - job: LoadSettings
           steps:
             - script: |
-                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
+                echo ##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/
               name: SystemEndpoints
     - stage: Build
       dependsOn: DevSettings
