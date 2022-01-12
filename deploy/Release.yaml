@@ -12,6 +12,7 @@ stages:
       parameters:
         EnvironmentName: Dev
     - stage: Build
+      dependsOn: DevSettings
       jobs:
         - job: Building
           variables:
@@ -49,7 +50,6 @@ stages:
       dependsOn: [Test, DevSettings]
       jobs:
         - deployment: DevDeploy
-          dependsOn: DevSettings
           environment: dev
           variables:
             mrDClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
