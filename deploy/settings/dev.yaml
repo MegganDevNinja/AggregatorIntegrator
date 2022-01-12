@@ -1,13 +1,9 @@
-parameters:
-  - name: EnvironmentName
-    type: string
-    default: 'empty'
-
 stages:
-    - stage: ${{ parameters.EnvironmentName}}Settings
+    - stage: DevSettings
       jobs:
         - job: LoadSettings
           steps:
             - script: |
                 echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
+                echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
               name: SystemEndpoints
