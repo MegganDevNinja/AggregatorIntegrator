@@ -9,17 +9,10 @@ trigger:
 
 stages:
     - template: settings/dev.yaml
-      parameters:
-        EnvironmentName: Dev
     - stage: Build
-      dependsOn: DevSettings
       jobs:
         - job: Building
-          variables:
-            clientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-            other: 'abc'
           steps:
-            - script: echo "$(clientUrl)"
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
@@ -52,7 +45,8 @@ stages:
         - deployment: DevDeploy
           environment: dev
           variables:
-            mrDClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+            MrDClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+            OHEICSClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
           strategy:
            runOnce:
              deploy:
@@ -69,7 +63,7 @@ stages:
                          --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(mrDClientUrl)", "OHEICSClient": "ChangeUrl" } } }' 
+                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                  - task: AzureCLI@2
                    name: RecordOutputProperties
                    inputs:
