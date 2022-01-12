@@ -48,6 +48,7 @@ stages:
              deploy:
                steps:
                  - task: AzureCLI@2
+                   name: CreateUpdateEnvironment
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
                      scriptType: bash
@@ -59,6 +60,7 @@ stages:
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"ChangeUrl", "OHEICSClient": "ChangeUrl" } } }' 
                  - task: AzureCLI@2
+                   name: RecordOutputProperties
                    inputs:
                       azureSubscription: 'sc-burgerking-dev'
                       scriptType: bash
