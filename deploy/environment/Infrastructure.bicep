@@ -3,6 +3,8 @@ param SystemEndpoints object = {
   OHEICSClient: 'https://TOBEREPLACED.com'
 }
 
+param ApiKey string = 'TOBEREPLACED'
+
 var envName = 'dev'
 var SystemName = 'blue'
 var hostingPlanName = 'plan-${SystemName}-${envName}'
@@ -90,6 +92,7 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:MrDClient' : SystemEndpoints.MrDClient
     'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient
+    'Settings:ApiKey': ApiKey
   }
 }
 
