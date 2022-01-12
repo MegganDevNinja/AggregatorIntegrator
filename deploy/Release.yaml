@@ -50,9 +50,10 @@ stages:
       dependsOn: [Test, DevSettings]
       jobs:
         - deployment: DevDeploy
+          dependsOn: DevSettings
           environment: dev
           variables:
-            mrDClientUrl: $[stageDependencies.DevSettings.General.outputs['SystemEndpoints.MrDClient']]
+            mrDClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
           strategy:
            runOnce:
              deploy:
