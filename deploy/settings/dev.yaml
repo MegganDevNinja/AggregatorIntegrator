@@ -1,0 +1,9 @@
+stages:
+    - stage: DevSettings
+      jobs:
+        - job: LoadSettings
+          steps:
+            - script: |
+                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
+                echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
+              name: SystemEndpoints

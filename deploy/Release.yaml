@@ -8,6 +8,7 @@ trigger:
      - main
 
 stages:
+    - template: settings/dev.yaml
     - stage: Build
       jobs:
         - job: Building
@@ -39,15 +40,20 @@ stages:
             - script: echo test
       dependsOn: Build
     - stage: Release
-      dependsOn: Test
+      dependsOn: [Test, DevSettings]
       jobs:
         - deployment: DevDeploy
           environment: dev
+          variables:
+            MrDClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+            OHEICSClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
           strategy:
            runOnce:
              deploy:
                steps:
+                 - script: echo "$(mrDClientUrl)"
                  - task: AzureCLI@2
+                   name: CreateUpdateEnvironment
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
                      scriptType: bash
@@ -56,16 +62,24 @@ stages:
                        az deployment group create \
                          --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
-                         --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep
-                       deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
-                       --query properties.outputs)
-                       echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
-                        while IFS=$"\n" read -r c; do
-                          outputname=$(echo "$c" | jq -r '.[0]')
-                          outputvalue=$(echo "$c" | jq -r '.[1]')
-                          echo "setting variable OUT_$outputname=$outputvalue"
-                          echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
-                        done
+                         --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
+                 - task: AzureCLI@2
+                   name: RecordOutputProperties
+                   inputs:
+                      azureSubscription: 'sc-burgerking-dev'
+                      scriptType: bash
+                      scriptLocation: inlineScript
+                      inlineScript: |  
+                        deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
+                        --query properties.outputs)
+                        echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
+                          while IFS=$"\n" read -r c; do
+                            outputname=$(echo "$c" | jq -r '.[0]')
+                            outputvalue=$(echo "$c" | jq -r '.[1]')
+                            echo "setting variable OUT_$outputname=$outputvalue"
+                            echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
+                          done
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseAPI
                    inputs:
