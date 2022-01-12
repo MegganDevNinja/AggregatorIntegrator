@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Blue\Blue.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\PoS\PoS.csproj" />
   </ItemGroup>
 
 </Project>
