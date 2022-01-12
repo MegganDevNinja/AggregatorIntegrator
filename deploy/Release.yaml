@@ -12,7 +12,6 @@ stages:
     - stage: Build
       jobs:
         - job: Building
-          dependsOn: Settings
           variables:
             clientUrl: $[ dependencies.Settings.outputs['SystemEndpoints.MrDClient'] ]
           steps:
