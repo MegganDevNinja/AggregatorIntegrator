@@ -20,7 +20,7 @@ stages:
       jobs:
         - job: Building
           variables:
-            clientUrl: $[ stageDependencies.DevSettings.outputs['SystemEndpoints.MrDClient'] ]
+            clientUrl: $[ stageDependencies.DevSettings.General.outputs['SystemEndpoints.MrDClient'] ]
           steps:
             - script: echo "$(clientUrl)"
             - task: DotNetCoreCLI@2
