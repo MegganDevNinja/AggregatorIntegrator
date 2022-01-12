@@ -8,6 +8,7 @@ trigger:
      - main
 
 stages:
+    - template: settings/dev.yaml
     - stage: Build
       jobs:
         - template: settings/dev.yaml
@@ -44,14 +45,17 @@ stages:
             - script: echo test
       dependsOn: Build
     - stage: Release
-      dependsOn: Test
+      dependsOn: [Test, DevSettings]
       jobs:
         - deployment: DevDeploy
           environment: dev
+          variables:
+            mrDClientUrl: $[stageDependencies.DevSettings.General.outputs['SystemEndpoints.MrDClient']]
           strategy:
            runOnce:
              deploy:
                steps:
+                 - script: echo "$(mrDClientUrl)"
                  - task: AzureCLI@2
                    name: CreateUpdateEnvironment
                    inputs:
@@ -63,7 +67,7 @@ stages:
                          --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"ChangeUrl", "OHEICSClient": "ChangeUrl" } } }' 
+                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(mrDClientUrl)", "OHEICSClient": "ChangeUrl" } } }' 
                  - task: AzureCLI@2
                    name: RecordOutputProperties
                    inputs:
