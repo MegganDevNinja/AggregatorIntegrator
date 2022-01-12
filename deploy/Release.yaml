@@ -14,7 +14,7 @@ stages:
         - job: Building
           dependsOn: settings
           variables:
-            abc: $[dependencies.settings.outputs['SystemEndpoints.MrDClient']]
+            abc: $[ dependencies.settings.outputs['SystemEndpoints.MrDClient'] ]
           steps:
             - script: echo $(abc)
             - task: DotNetCoreCLI@2
