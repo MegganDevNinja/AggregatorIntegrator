@@ -20,7 +20,7 @@ stages:
           variables:
             abc: $[ dependencies.settings.outputs['SystemEndpoints.MrDClient'] ]
           steps:
-            - script: echo $(abc)
+            - script: echo ${abc}
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
