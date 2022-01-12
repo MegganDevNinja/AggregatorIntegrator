@@ -12,7 +12,6 @@ stages:
       parameters:
         EnvironmentName: Dev
     - stage: Build
-      dependsOn: DevSettings
       jobs:
         - job: Building
           variables:
