@@ -57,7 +57,7 @@ stages:
                          --name 'Release' \
                          --resource-group 'rg-burgerking-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                         --parameter '{ \"SystemEndpoints\": { \"value\" : {\"MrDClient\":\"ChangeUrl\", \"OHEICSClient\": \"ChangeUrl\" } } }' 
+                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"ChangeUrl", "OHEICSClient": "ChangeUrl" } } }' 
                  - task: AzureCLI@2
                    inputs:
                       azureSubscription: 'sc-burgerking-dev'
