@@ -15,7 +15,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Blue", "Blue\Blue.csproj", 
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Common", "Common\Common.csproj", "{B6E340DF-AB4A-4F49-8931-4A8BB567AECE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Blue.Contracts", "Blue.Contracts\Blue.Contracts.csproj", "{46FD4560-A0F7-410A-AB84-0D9C99699A0A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Blue.Contracts", "Blue.Contracts\Blue.Contracts.csproj", "{46FD4560-A0F7-410A-AB84-0D9C99699A0A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoS.Contracts", "PoS.Contracts\PoS.Contracts.csproj", "{D9C39C87-4F6C-44FB-B9CD-AFA4A7C2818F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -51,6 +53,10 @@ Global
 		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{46FD4560-A0F7-410A-AB84-0D9C99699A0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9C39C87-4F6C-44FB-B9CD-AFA4A7C2818F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9C39C87-4F6C-44FB-B9CD-AFA4A7C2818F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9C39C87-4F6C-44FB-B9CD-AFA4A7C2818F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9C39C87-4F6C-44FB-B9CD-AFA4A7C2818F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
