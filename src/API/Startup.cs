@@ -1,4 +1,6 @@
+using System;
 using Common;
+using Microsoft.ApplicationInsights.AspNetCore.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +23,11 @@ namespace API
         public void ConfigureServices(IServiceCollection services)
         {
             services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
+            services.AddApplicationInsightsTelemetry(options =>
+            {
+                options.EnableRequestTrackingTelemetryModule = true;
+            });
+            
             services.AddControllers();
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);

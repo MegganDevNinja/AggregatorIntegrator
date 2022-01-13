@@ -1,3 +1,4 @@
+using System;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using Blue.Contracts.Events;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.ApplicationInsights;
 using NServiceBus;
 using NServiceBus.Features;
 
@@ -49,7 +51,10 @@ namespace API
                 })
                 .ConfigureLogging((context, builder) =>
                 {
-                    builder.AddApplicationInsights(context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value);
+                    var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
+                                             Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
+
+                    builder.AddApplicationInsights(instrumentationKey);
                 })
             ;
     }

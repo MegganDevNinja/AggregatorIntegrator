@@ -21,6 +21,10 @@ namespace WorkflowHost
         public void ConfigureServices(IServiceCollection services)
         {
             services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
+            services.AddApplicationInsightsTelemetry(options =>
+            {
+                options.EnableRequestTrackingTelemetryModule = true;
+            });
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
             services.AddControllers();

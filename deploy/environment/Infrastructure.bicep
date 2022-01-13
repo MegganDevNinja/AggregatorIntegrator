@@ -1,3 +1,4 @@
+
 param SystemEndpoints object = {
   MrDClient: 'https://TOBEREPLACED/pos/'
   OHEICSClient: 'https://TOBEREPLACED.com'
@@ -88,11 +89,10 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
   name: 'appsettings'
   parent: workflowHostWebSite
   properties:{
-    APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
+    APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:MrDClient' : SystemEndpoints.MrDClient
-    'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient
-    'Settings:ApiKey': ApiKey
+    'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient  
   }
 }
 
@@ -100,8 +100,9 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
   name: 'appsettings'
   parent: apiWebSite
   properties:{
-    APPINSIGHTS_INSTRUMENTATIONKEY: AppInsights.properties.InstrumentationKey
+    APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+    'Settings:ApiKey': ApiKey
   }
 }
 
