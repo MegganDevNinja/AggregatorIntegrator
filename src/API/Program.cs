@@ -51,8 +51,8 @@ namespace API
                 })
                 .ConfigureLogging((context, builder) =>
                 {
-                    var instrumentationKey = context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value ??
-                                             Environment.GetEnvironmentVariable("APPINSIGHTS_INSTRUMENTATIONKEY");
+                    var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
+                                             Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
 
                     builder.AddApplicationInsights(instrumentationKey);
                 })

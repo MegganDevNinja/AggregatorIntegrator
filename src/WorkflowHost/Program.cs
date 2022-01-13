@@ -57,13 +57,10 @@ namespace WorkflowHost
                 })
                 .ConfigureLogging((context, builder) =>
                 {
-                    var instrumentationkey = context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value;
-                    if (instrumentationkey == null)
-                    {
-                        instrumentationkey = Environment.GetEnvironmentVariable("APPINSIGHTS_INSTRUMENTATIONKEY");
-                    }
+                    var instrumentationKey = context.Configuration.GetSection("APPINSIGHTS:INSTRUMENTATIONKEY").Value ??
+                                             Environment.GetEnvironmentVariable("APPINSIGHTS_INSTRUMENTATIONKEY");
 
-                    builder.AddApplicationInsights(instrumentationkey);
+                    builder.AddApplicationInsights(instrumentationKey);
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
