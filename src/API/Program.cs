@@ -45,10 +45,6 @@ namespace API
 
                     return endpointConfiguration;
                 })
-                .ConfigureWebHostDefaults(webBuilder =>
-                {
-                    webBuilder.UseStartup<Startup>();
-                })
                 .ConfigureLogging((context, builder) =>
                 {
                     var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
@@ -56,6 +52,11 @@ namespace API
 
                     builder.AddApplicationInsights(instrumentationKey);
                 })
+                .ConfigureWebHostDefaults(webBuilder =>
+                {
+                    webBuilder.UseStartup<Startup>();
+                })
+                
             ;
     }
 }
