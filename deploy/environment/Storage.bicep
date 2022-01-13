@@ -20,6 +20,16 @@ resource storageAccountTableNServiceBus 'Microsoft.Storage/storageAccounts/table
   parent: storageAccountTables
 }
 
+resource cloudTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' = {
+  name: 'CloudTable'
+  parent: storageAccountTables
+}
+
+resource subscriptionsTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' = {
+  name: 'subscriptions'
+  parent: storageAccountTables
+}
+
 resource storageAccountQueues 'Microsoft.Storage/storageAccounts/queueServices@2021-06-01' =  {
   name: 'default'
   parent: storageAccount
@@ -34,7 +44,9 @@ resource storageAccountQueuesError 'Microsoft.Storage/storageAccounts/queueServi
   name: 'error'
   parent: storageAccountQueues
 }
+
 resource storageAccountQueuesAudit 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
   name: 'audit'
   parent: storageAccountQueues
 }
+
