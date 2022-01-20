@@ -1,6 +1,6 @@
 ﻿namespace PoS.OHEICS
 {
-    internal class Session
+    public class Session
     {
         public string __type { get; set; }
         public string ApplicationId { get; set; }

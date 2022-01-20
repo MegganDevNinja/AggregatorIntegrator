@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using PoS;
 using System;
 
 namespace WorkflowHost
@@ -30,8 +31,13 @@ namespace WorkflowHost
             services.AddControllers();
             services.AddHttpClient(Constants.MrDClient, config =>
             {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{Constants.MrDClient}"]);
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.MrDClient)}"]);
             });
+            services.AddHttpClient(Constants.OHEICSClient, config =>
+            {
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.OHEICSClient)}"]);
+            });
+            services.AddScoped<OHEICSService>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

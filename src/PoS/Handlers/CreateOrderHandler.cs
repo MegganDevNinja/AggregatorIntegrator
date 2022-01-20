@@ -6,10 +6,17 @@ namespace PoS.Handlers
 {
     internal class CreateOrderHandler : IHandleMessages<CreateOrder>
     {
-        public Task Handle(CreateOrder message, IMessageHandlerContext context)
+        private readonly OHEICSService _service;
+
+        public CreateOrderHandler(OHEICSService service)
+        {
+            _service = service;
+        }
+
+        public async Task Handle(CreateOrder message, IMessageHandlerContext context)
         {
             // make call to OHEICS here and respond accordingly
-            return Task.CompletedTask;
+            await _service.CreateOrder();
         }
     }
 }
