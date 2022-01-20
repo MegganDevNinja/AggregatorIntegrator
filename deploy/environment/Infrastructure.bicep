@@ -21,6 +21,10 @@ var storageSettings = {
 var keyvaultSettings = {
  name: 'kv-${SystemName}-${envName}' 
 }
+var loadTestingSettings = {
+  name: 'lt-${SystemName}-${envName}'
+  location: 'australiaeast'
+}
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' ={
   name: 'vnet-blue-${envName}'
@@ -149,5 +153,11 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
   }
 }
 
+resource loadTestService 'Microsoft.LoadTestService/loadTests@2021-12-01-preview' = {
+  name: loadTestingSettings.name
+  location: loadTestingSettings.location
+}
+
 output apiName string = apiWebSite.name
 output workflowHostName string = workflowHostWebSite.name
+output workflowHostUrl string = workflowHostWebSite.properties.defaultHostName
