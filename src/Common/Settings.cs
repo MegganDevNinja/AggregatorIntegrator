@@ -4,5 +4,7 @@
     {
         public string StorageConnectionString { get; set; }
         public string ApiKey { get; set; }
+        public string OHEICSApplicationId { get; set; }
+        public string OHEICSCultureCode { get; set; }
     }
 }

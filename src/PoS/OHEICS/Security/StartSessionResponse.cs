@@ -1,13 +1,13 @@
-﻿using System.Text.Json.Serialization;
+﻿using Newtonsoft.Json;
 
-namespace OHEICS.StartSession
+namespace PoS.OHEICS.Security
 {
-    internal class Response
+    public class StartSessionResponse
     {
-        [JsonPropertyName("D")]
-        internal ResponseBody Body { get; set; }
+        [JsonProperty("D")]
+        public ResponseBody Body { get; set; }
 
-        internal class ResponseBody
+        public class ResponseBody
         {
             public string __type { get; set; }
             public object Context { get; set; }
