@@ -23,48 +23,107 @@ namespace PoS
         {
             _httpClient = httpClientFactory.CreateClient(Constants.OHEICSClient);
             _settings = options.Value;
-
-            StartSession().Wait();
         }
 
         public async Task<Result> CreateOrder() =>
-            await GetMenuAndStartOrder()
+            await StartSession()
+                //.Tap(() => GetMenuAndStartOrder())
+                .Tap(() => GetCategoryAndStartOrder())
                 .Tap(() => GetBasketAddProduct())
                 .Tap(() => CalculateTotal())
                 .Tap(() => PlaceOrder())
                 .OnFailure(result => Log(result))
-                .Finally(result => {
-                    EndSession();
+                .Finally(async result => {
+                    await EndSession();
                     return result; }
                 );        
 
-        private async Task<Result<PlaceOrderResponse>> PlaceOrder()
+        private async Task<Result<Order>> PlaceOrder()
         {
-            var request = new PlaceOrderRequest();
-            var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse>(request, Urls.PlaceOrder).ConfigureAwait(false);
+            var request = new PlaceOrderRequest
+            {
+                session = _session,
+                request = new PlaceOrderRequest.Request
+                {
+                    ContactTelephonePrimary = "1111111111",
+                    LastName = "teststing",
+                    OrderPayments = new PlaceOrderRequest.PaymentDto[]
+                    {
+                        new PlaceOrderRequest.PaymentDto
+                        {
+
+                        }
+                    }
+                }
+            };
+            var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse, Order>(request, Urls.PlaceOrder).ConfigureAwait(false);
 
             return placeOrderResponse;
         }
 
-        private async Task<Result<CalculateTotalResponse>> CalculateTotal()
+        private async Task<Result<Total>> CalculateTotal()
         {
-            var request = new PlaceOrderRequest();
-            var calculateTotalResponse = await SendRequest<PlaceOrderRequest, CalculateTotalResponse>(request, Urls.CalculateTotal).ConfigureAwait(false);
+            var request = new PlaceOrderRequest
+            {
+                session = _session,
+                request = new PlaceOrderRequest.Request
+                {
+                    BillingAddress = new PlaceOrderRequest.Billingaddress
+                    {
+                        AddressType = 5,
+                        StreetName = "NA",
+                        TownCity = "NA"
+                    },
+                    ContactEmailPrimary = "test@test.com",
+                    ContactTelephonePrimary = "1234567890",
+                    DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
+                    {
+                        AddressType = 5,
+                        StreetName = "NA",
+                        TownCity = "NA"
+                    },
+                    FirstName = "asdf",
+                    LastName = "adfs",
+                    IsCallbackRequired = false,
+                    OrderStatusTrackerEnabled = false,
+                    CalculateTaxFromPOS = true
+                }
+            };
+            //var calculateTotalResponse = await SendRequest<PlaceOrderRequest, CalculateTotalResponse, Total>(request, Urls.CalculateTotal, true).ConfigureAwait(false);
+            var calculateTotalResponseResult = await SendRequest(request, Urls.CalculateTotal).ConfigureAwait(false);
+            // use specific deserialization as calculate total response does not include a nested property for the data
+            var calculateTotalResponse = JsonConvert.DeserializeObject<CalculateTotalResponse>(calculateTotalResponseResult.Value);
 
-            return calculateTotalResponse;
+            if (!calculateTotalResponse.Body.IsSuccess) // returns false, but did succeed???
+            {
+                return Result.Failure<Total>(calculateTotalResponse.Body.ErrorMessage);
+            }
+
+            return new Total { Price = (decimal)calculateTotalResponse.Body.TotalPrice };
         }
 
-        private async Task<Result<GetBasketResponse>> GetBasketAddProduct()
+        private async Task<Result<Basket>> GetBasketAddProduct()
         {
-            var request = new GetBasketAddProductRequest();
-            var getBasketResponse = await SendRequest<GetBasketAddProductRequest, GetBasketResponse>(request, Urls.GetBasketAddProduct).ConfigureAwait(false);
+            var request = new GetBasketAddProductRequest
+            {
+                session = _session,
+                request = new GetBasketAddProductRequest.RequestBody
+                {
+                    Quantity = 1,
+                    ProductTypeId = 26384,
+                    ContainerStateDTO = new GetBasketAddProductRequest.Containerstatedto
+                    {
+                        ProductId = 26384,
+                        Quantity = 3
+                    }
+                }
+            };
+            var getBasketResponse = await SendRequest<GetBasketAddProductRequest, GetBasketResponse, Basket>(request, Urls.GetBasketAddProduct).ConfigureAwait(false);
 
             return getBasketResponse;
         }
 
-
-
-        private async Task<Result<GetMenuAndStartOrderResponse>> GetMenuAndStartOrder()
+        private async Task<Result<Menu>> GetMenuAndStartOrder()
         {
             var request = new GetMenuAndStartOrderRequest
             {
@@ -82,9 +141,28 @@ namespace PoS
                 }
             };
 
-            var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse>(request, Urls.GetMenuAndStartOrder).ConfigureAwait(false);
+            var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, Menu>(request, Urls.GetMenuAndStartOrder).ConfigureAwait(false);
 
             return getMenuResponse;
+        }
+
+        private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder()
+        {
+            var request = new GetCategoryAndStartOrderRequest
+            {
+                session = _session,
+                request = new GetCategoryAndStartOrderRequest.RequestBody
+                {
+                    FulfillmentTimeType = 2,
+                    OrderClass = 1,
+                    OrderTime = System.DateTime.Now,
+                    RemoveEmptyCategory = null,
+                    StoreId = "1344"
+                }
+            };
+            var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, Urls.GetCategoryAndStartOrder).ConfigureAwait(false);
+
+            return getCategoryResponse;
         }
 
         private async Task EndSession()
@@ -92,7 +170,7 @@ namespace PoS
 
         }
 
-        private async Task StartSession()
+        private async Task<Result> StartSession()
         {
             var request = new StartSessionRequest
             {
@@ -103,30 +181,59 @@ namespace PoS
                 }
             };
 
-            var sessionResponse = await SendRequest<StartSessionRequest, StartSessionResponse>(request, Urls.StartSession).ConfigureAwait(false);
+            var sessionResponse = await SendRequest<StartSessionRequest, StartSessionResponse, Session>(request, Urls.StartSession).ConfigureAwait(false);
 
-            if (sessionResponse.IsFailure || !sessionResponse.Value.Body.IsSuccess)
+            if (sessionResponse.IsFailure)
             {
                 // throw? handle in ctor? Stop?
+                return Result.Failure("");
             }
 
-            _session = sessionResponse.Value.Body.Session;
+            _session = sessionResponse.Value;
+
+            return Result.Success();
         }
 
-        private async Task<Result<U>> SendRequest<T, U>(T request, string endpoint) 
-            where T : class
-            where U : class
+        private async Task<Result<string>> SendRequest(object request, string endpoint)
         {
-            var response = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
+            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
-            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
+            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (!httpResponse.IsSuccessStatusCode)
             {
                 var error = JsonConvert.DeserializeObject<Error>(body);
-                return Result.Failure<U>(error.Message);
+                return Result.Failure<string>(error.Message);
             }
 
-            return Result.Success(JsonConvert.DeserializeObject<U>(body));
+            return Result.Success(body);
+        }
+
+        private async Task<Result<V>> SendRequest<T, U, V>(T request, string endpoint) 
+            where T : class
+            where U : ResponseBase<V>
+        {
+            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
+
+            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            var settings = new JsonSerializerSettings { ContractResolver = new GenericContractResolver<V>() };
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                var error = JsonConvert.DeserializeObject<Error>(body, settings);
+                return Result.Failure<V>(error.Message);
+            }
+
+            var response = JsonConvert.DeserializeObject<U>(body, settings);
+
+            if (!response.Body.IsSuccess)
+            {
+                var error = JsonConvert.DeserializeObject<OHEICSError>(body, settings);
+                return Result.Failure<V>(response.Body.ErrorMessage);
+            }
+
+            return Result.Success(response.Body.Data);
         }
 
         private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
