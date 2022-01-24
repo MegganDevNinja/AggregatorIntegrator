@@ -36,17 +36,17 @@ resource storageAccountQueues 'Microsoft.Storage/storageAccounts/queueServices@2
 }
 
 resource storageAccountQueuesMonitoring 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
-  name: '${systemName}.monitoring'
+  name: '${systemName}-monitoring'
   parent: storageAccountQueues
 }
 
 resource storageAccountQueuesError 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
-  name: '${systemName}.error'
+  name: '${systemName}-error'
   parent: storageAccountQueues
 }
 
 resource storageAccountQueuesAudit 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
-  name: '${systemName}.audit'
+  name: '${systemName}-audit'
   parent: storageAccountQueues
 }
 
