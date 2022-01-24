@@ -1,8 +1,8 @@
 ﻿using NServiceBus;
 
-namespace Blue.Contracts.Events
+namespace AggregatorIntegrator
 {
-    public class OrderReceived : IEvent
+    public class OrderData : ContainSagaData
     {
         public string OrderId { get; set; }
     }

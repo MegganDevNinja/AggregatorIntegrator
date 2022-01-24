@@ -1,10 +1,10 @@
-﻿using Blue.Contracts.Commands;
-using Blue.Contracts.Events;
+﻿using AggregatorIntegrator.Contracts.Commands;
+using AggregatorIntegrator.Contracts.Events;
 using NServiceBus;
 using System;
 using System.Threading.Tasks;
 
-namespace Blue.Handlers
+namespace AggregatorIntegrator.Handlers
 {
     public class PlaceOrderHandler : IHandleMessages<PlaceOrder>
     {

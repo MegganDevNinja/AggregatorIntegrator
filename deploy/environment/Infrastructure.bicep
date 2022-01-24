@@ -7,7 +7,7 @@ param SystemEndpoints object = {
 param ApiKey string = 'TOBEREPLACED'
 
 var envName = 'dev'
-var SystemName = 'blue'
+var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${envName}'
 var WorkflowHostSiteSettings = {
   name: 'wa-${SystemName}-workflowhost-${envName}'
@@ -27,7 +27,7 @@ var loadTestingSettings = {
 }
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' ={
-  name: 'vnet-blue-${envName}'
+  name: 'vnet-${SystemName}-${envName}'
   location: resourceGroup().location
   properties: {
     addressSpace: {

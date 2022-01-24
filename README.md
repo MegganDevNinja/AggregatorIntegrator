@@ -1,15 +1,18 @@
 # Introduction 
-We are calling this project Blue till we have a better name
+Integration between aggregators (Mr Delivery / Uber eats) and Burger Kings PoS system
 
 # Getting Started
 1.	Installation process
 2.	Software dependencies
+    *  NServiceBus
 3.	Latest releases
 4.	API references
 
-# Build and Test
+# Build and Test (Dev machine)
+* Install Storage Emulator
+* Build and run
 
 # Contribute
 * Trunk based development (ie no branches)
-* Ever commit releases
-* When a release to production is done, a corresponding release branch is created for critical bug fixes
+* Every commit releases
+* When a release to production is done, a corresponding release branch is created for critical bug fixes, that might need to be done

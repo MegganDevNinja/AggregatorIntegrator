@@ -1,11 +1,11 @@
-﻿using Blue.Contracts.Events;
+﻿using AggregatorIntegrator.Contracts.Events;
 using NServiceBus;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using System;
 using System.Threading.Tasks;
 
-namespace Blue
+namespace AggregatorIntegrator
 {
     public class OrderSaga : Saga<OrderData>,
                                 IAmStartedByMessages<OrderReceived>,
