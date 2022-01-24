@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Blue\Blue.csproj" />
+    <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
   </ItemGroup>
 

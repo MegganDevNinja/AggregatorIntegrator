@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace Blue.Contracts.Commands
+namespace AggregatorIntegrator.Contracts.Commands
 {
     public class PlaceOrder : ICommand
     {

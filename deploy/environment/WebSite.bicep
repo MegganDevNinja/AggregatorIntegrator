@@ -8,7 +8,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
   properties:{
     serverFarmId: serverFarmId
     clientAffinityEnabled:false
-    httpsOnly:true
+    httpsOnly:false
     siteConfig:{
       alwaysOn:true
       ftpsState:'Disabled'

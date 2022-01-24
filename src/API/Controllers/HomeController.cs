@@ -1,8 +1,8 @@
-﻿using Blue.Contracts.Commands;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts.Commands;
 
 namespace API.Controllers
 {

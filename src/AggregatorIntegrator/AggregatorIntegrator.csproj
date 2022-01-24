@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Blue.Contracts\Blue.Contracts.csproj" />
+    <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
   </ItemGroup>
 
