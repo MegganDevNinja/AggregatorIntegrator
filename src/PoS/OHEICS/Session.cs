@@ -1,5 +1,8 @@
-﻿namespace PoS.OHEICS
+﻿using Newtonsoft.Json;
+
+namespace PoS.OHEICS
 {
+    [JsonObject("Session")]
     public class Session
     {
         public string __type { get; set; }

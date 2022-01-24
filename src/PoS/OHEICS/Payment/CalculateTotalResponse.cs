@@ -1,6 +1,25 @@
-﻿namespace PoS.OHEICS.Payment
+﻿using Newtonsoft.Json;
+
+namespace PoS.OHEICS.Payment
 {
     internal class CalculateTotalResponse
     {
+        [JsonProperty("D")]
+        public ResponseBody Body { get; set; }
+
+        public class ResponseBody
+        {
+            public bool IsSuccess { get; set; }
+            public string ErrorMessage { get; set; }
+            public float TotalAmountOfDiscount { get; set; }
+            public float TotalAmountOfSurcharge { get; set; }
+            public float TotalAmountOfTax { get; set; }
+            public float TotalPrice { get; set; }
+            public float TotalPriceOriginal { get; set; }
+        }
+    }
+    public class Total
+    {
+        public decimal Price { get; set; }
     }
 }
