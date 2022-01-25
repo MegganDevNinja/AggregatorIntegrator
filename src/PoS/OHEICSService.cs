@@ -68,33 +68,17 @@ namespace PoS
                 session = _session,
                 request = new PlaceOrderRequest.Request
                 {
-                    BillingAddress = new PlaceOrderRequest.Billingaddress
-                    {
-                        AddressType = 5,
-                        StreetName = "NA",
-                        TownCity = "NA"
-                    },
-                    ContactEmailPrimary = "test@test.com",
                     ContactTelephonePrimary = "1234567890",
-                    DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
-                    {
-                        AddressType = 5,
-                        StreetName = "NA",
-                        TownCity = "NA"
-                    },
-                    FirstName = "asdf",
-                    LastName = "adfs",
-                    IsCallbackRequired = false,
-                    OrderStatusTrackerEnabled = false,
-                    CalculateTaxFromPOS = true
+                    LastName = "adfs"
                 }
             };
-            //var calculateTotalResponse = await SendRequest<PlaceOrderRequest, CalculateTotalResponse, Total>(request, Urls.CalculateTotal, true).ConfigureAwait(false);
+
             var calculateTotalResponseResult = await SendRequest(request, Urls.CalculateTotal).ConfigureAwait(false);
+
             // use specific deserialization as calculate total response does not include a nested property for the data
             var calculateTotalResponse = JsonConvert.DeserializeObject<CalculateTotalResponse>(calculateTotalResponseResult.Value);
 
-            if (!calculateTotalResponse.Body.IsSuccess) // returns false, but did succeed???
+            if (!calculateTotalResponse.Body.IsSuccess)
             {
                 return Result.Failure<Total>(calculateTotalResponse.Body.ErrorMessage);
             }
@@ -185,8 +169,7 @@ namespace PoS
 
             if (sessionResponse.IsFailure)
             {
-                // throw? handle in ctor? Stop?
-                return Result.Failure("");
+                return Result.Failure(sessionResponse.Error);
             }
 
             _session = sessionResponse.Value;
