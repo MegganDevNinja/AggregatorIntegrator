@@ -77,6 +77,15 @@ module createApiWebSite 'WebSite.bicep' = {
   }
 }
 
+module applicationGateway 'ApplicationGateway.bicep' = {
+  name: 'applicationGateway'
+  params: {
+    envName: envName
+    systemName: SystemName
+    apiHostName: apiWebSite.properties.defaultHostName
+  }
+}
+
 resource workflowHostWebSite 'Microsoft.Web/sites@2021-02-01'  existing = {
   name: WorkflowHostSiteSettings.name
 }
