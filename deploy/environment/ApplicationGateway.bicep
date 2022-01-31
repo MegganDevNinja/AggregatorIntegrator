@@ -24,6 +24,10 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
   name: 'externalSubnet'
 }
 
+resource workspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' existing ={
+  name: 'la-${systemName}-${envName}'
+}
+
 resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' = {
   name: 'agw-${systemName}-${envName}'
   location: resourceGroup().location
@@ -156,5 +160,45 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       maxRequestBodySizeInKb: 10
       fileUploadLimitInMb:1
     }
+  }
+}
+
+resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' ={
+  name: 'agw-${systemName}-${envName}'
+  scope: applicationGateway
+  properties:{
+    workspaceId: workspace.id
+    logs:[
+      {
+        category: 'ApplicationGatewayAccessLog'
+        enabled: true
+        retentionPolicy:{
+          days: 90
+          enabled:true
+        }
+      }
+      {
+        category: 'ApplicationGatewayPerformanceLog'
+        enabled: true
+        retentionPolicy:{
+          days: 90
+          enabled:true
+        }
+      }
+      {
+        category: 'ApplicationGatewayFirewallLog'
+        enabled: true
+        retentionPolicy:{
+          days: 90
+          enabled:true
+        }
+      }
+    ]
+    metrics: [
+      {
+        category: 'AllMetrics'
+        enabled: true
+      }
+    ]
   }
 }
