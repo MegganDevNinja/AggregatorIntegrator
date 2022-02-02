@@ -44,13 +44,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
           description: 'EnableMonitoring'
           
         }
-        siteSecurity.externalFacing ? {
-          action: 'Allow'
-          tag: 'Default'
-          priority: 303
-          name: siteSecurity.vnetName
-          vnetSubnetResourceId:siteSecurity.accessibleVnetId
-        } : {
+        {
           action: 'Allow'
           tag: 'Default'
           priority: 303
