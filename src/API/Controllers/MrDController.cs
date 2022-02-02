@@ -1,12 +1,17 @@
-﻿using API.Attributes;
+﻿using AggregatorIntegrator.Contracts.Commands;
+using API.Models;
+using API.Models.Extensions;
+using CSharpFunctionalExtensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NServiceBus;
 using System.Threading.Tasks;
 
 namespace API.Controllers
 {
-    [ApiKey]
+    [Authorize]
     [ApiController]
     [Route("[controller]")]
     public class MrDController : ControllerBase
@@ -20,10 +25,12 @@ namespace API.Controllers
             _logger = logger;
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Get()
-        {
-            return Ok();
-        }
+        [HttpPost]
+        public Task<IActionResult> Post(MrDOrderRequest request) =>
+            request.AsOrder()
+                .Tap(() => _logger.LogInformation(JsonConvert.SerializeObject(request)))
+                .Tap(async result => await _messageSession.Send(result))
+                .OnFailure(error => _logger.LogError(error))
+                .Finally<PlaceOrder, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }
 }
