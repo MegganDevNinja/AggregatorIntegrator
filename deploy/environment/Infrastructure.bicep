@@ -26,7 +26,7 @@ var loadTestingSettings = {
   location: 'australiaeast'
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' ={
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${envName}'
   location: resourceGroup().location
   properties: {
@@ -40,19 +40,45 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' ={
         name: 'managementSubnet'
         properties: {
           addressPrefix: '10.0.0.0/24'
+          serviceEndpoints: [
+            {
+              service: 'Microsoft.Web'
+              locations:[
+                '*'
+              ]
+            }
+          ]
         }
       }
       {
         name: 'externalSubnet'
         properties: {
           addressPrefix: '10.0.1.0/24'
+          serviceEndpoints: [
+            {
+              service: 'Microsoft.Web'
+              locations:[
+                '*'
+              ]
+            }
+          ]
         }
       }
     ]
   }
 }
 
-resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' ={
+resource managementSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
+  parent: virtualNetwork
+  name: 'managementSubnet'
+}
+
+resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
+  parent: virtualNetwork
+  name: 'externalSubnet'
+}
+
+resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   name: hostingPlanName
   location: resourceGroup().location
   sku: {
@@ -66,6 +92,11 @@ module createWorkflowHostWebSite 'WebSite.bicep' = {
   params: {
     serverFarmId: hostingPlan.id
     siteName: WorkflowHostSiteSettings.name
+    siteSecurity:{
+      externalFacing: false
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
   }
 }
 
@@ -74,6 +105,11 @@ module createApiWebSite 'WebSite.bicep' = {
   params: {
     serverFarmId: hostingPlan.id
     siteName: apiSiteSettings.name
+    siteSecurity:{
+      externalFacing: true
+      accessibleVnetId: externalSubnet.id
+      vnetName: externalSubnet.name
+    }
   }
 }
 
@@ -94,7 +130,7 @@ resource apiWebSite 'Microsoft.Web/sites@2021-02-01' existing = {
   name: apiSiteSettings.name
 }
 
-resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' existing ={
+resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' existing = {
   name: storageSettings.name
 }
 
