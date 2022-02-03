@@ -22,7 +22,7 @@ namespace API.Controllers
         [HttpGet]
         public async Task<IActionResult> Get()
         {
-            await _messageSession.Send(new PlaceOrder());
+            await _messageSession.Send(new MrDPlaceOrder());
 
             return Ok();
         }

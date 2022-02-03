@@ -2,7 +2,7 @@
 
 namespace AggregatorIntegrator.Contracts.Events
 {
-    public class OrderReceived : IEvent
+    public class UberEatsOrderReceived : IEvent
     {
         public string OrderId { get; set; }
     }

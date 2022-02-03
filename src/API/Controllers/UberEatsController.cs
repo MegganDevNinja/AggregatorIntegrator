@@ -1,4 +1,5 @@
-﻿using API.Models;
+﻿using AggregatorIntegrator.Contracts.Commands;
+using API.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
@@ -23,6 +24,7 @@ namespace API.Controllers
         [HttpPost]
         public async Task<IActionResult> Post(UberEatsOrderRequest request)
         {
+            await _messageSession.Send(new UberEatsPlaceOrder());
             return Ok();
         }
     }

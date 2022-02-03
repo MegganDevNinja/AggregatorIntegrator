@@ -38,7 +38,7 @@ namespace API
                     transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
                     transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
                     transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
-                    transport.Routing().RouteToEndpoint(typeof(OrderReceived).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(MrDOrderReceived).Assembly, Constants.EndpointName);
 
                     persistence.ConnectionString(connectionString);
                     persistence.DefaultTable(nameof(CloudTable));
