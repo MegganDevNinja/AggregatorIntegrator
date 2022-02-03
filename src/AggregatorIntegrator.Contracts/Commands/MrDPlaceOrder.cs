@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace AggregatorIntegrator.Contracts.Commands
 {
-    public class PlaceOrder : ICommand
+    public class MrDPlaceOrder : ICommand
     {
         public string Id { get; set; }
 

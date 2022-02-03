@@ -1,15 +1,15 @@
 ﻿using AggregatorIntegrator.Contracts.Commands;
 using CSharpFunctionalExtensions;
 using System.Linq;
-using static AggregatorIntegrator.Contracts.Commands.PlaceOrder;
+using static AggregatorIntegrator.Contracts.Commands.MrDPlaceOrder;
 
 namespace API.Models.Extensions
 {
     public static class RequestExtensions
     {
-        public static Result<PlaceOrder> AsOrder(this MrDOrderRequest request)
+        public static Result<MrDPlaceOrder> AsOrder(this MrDOrderRequest request)
         {
-            return new PlaceOrder
+            return new MrDPlaceOrder
             {
                 Id = request.Id,
                 OrderType = request.Type,

@@ -31,6 +31,6 @@ namespace API.Controllers
                 .Tap(() => _logger.LogInformation(JsonConvert.SerializeObject(request)))
                 .Tap(async result => await _messageSession.Send(result))
                 .OnFailure(error => _logger.LogError(error))
-                .Finally<PlaceOrder, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
+                .Finally<MrDPlaceOrder, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }
 }

@@ -37,6 +37,14 @@ namespace WorkflowHost
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.OHEICSClient)}"]);
             });
+            services.AddHttpClient(Constants.UberEatsClient, config =>
+            {
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.UberEatsClient)}"]);
+            });
+            services.AddHttpClient(Constants.UberEatsLogin, config =>
+            {
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.UberEatsLogin)}"]);
+            });
             services.AddScoped<OHEICSService>();
         }
 
