@@ -20,6 +20,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
       use32BitWorkerProcess:false
       netFrameworkVersion: 'v5.0'
       healthCheckPath: '/health'
+      numberOfWorkers: 2
       ipSecurityRestrictions: [
         {
           ipAddress: 'Any'

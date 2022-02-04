@@ -15,7 +15,7 @@ resource pipApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' 
   }
 }
 
-resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' existing ={
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' existing = {
   name: 'vnet-${systemName}-${envName}'
 }
 
@@ -24,7 +24,7 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
   name: 'externalSubnet'
 }
 
-resource workspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' existing ={
+resource workspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' existing = {
   name: 'la-${systemName}-${envName}'
 }
 
@@ -36,7 +36,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     sku: {
       name: 'WAF_v2'
       tier:  'WAF_v2'
-      capacity:1
+      capacity:2
     }
     frontendIPConfigurations:[
       {
@@ -163,7 +163,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
 }
 
-resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' ={
+resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   name: 'agw-${systemName}-${envName}'
   scope: applicationGateway
   properties:{
