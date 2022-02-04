@@ -1,8 +1,7 @@
-﻿using AggregatorIntegrator.Contracts.Events;
-using NServiceBus;
+﻿using NServiceBus;
 using PoS.Contracts.Commands;
-using PoS.Contracts.Events;
 using System.Threading.Tasks;
+using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator.Sagas
 {

@@ -1,10 +1,10 @@
-﻿using AggregatorIntegrator.Contracts.Commands;
-using AggregatorIntegrator.Contracts.Events;
+﻿using MrD.Contracts.Commands;
+using MrD.Contracts.Events;
 using NServiceBus;
 using System;
 using System.Threading.Tasks;
 
-namespace AggregatorIntegrator.Handlers
+namespace MrD.Handlers
 {
     public class MrDPlaceOrderHandler : IHandleMessages<MrDPlaceOrder>
     {

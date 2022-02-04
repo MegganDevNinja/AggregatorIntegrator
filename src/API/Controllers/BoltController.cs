@@ -5,17 +5,10 @@ using System.Threading.Tasks;
 
 namespace API.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class BoltController : ControllerBase
+    public class BoltController : BaseController
     {
-        private readonly IMessageSession _messageSession;
-        private readonly ILogger<BoltController> _logger;
-
-        public BoltController(ILogger<BoltController> logger, IMessageSession messageSession)
+        public BoltController(ILogger<BoltController> logger, IMessageSession messageSession) : base(logger, messageSession)
         {
-            _logger = logger;
-            _messageSession = messageSession;
         }
 
         [HttpPost]

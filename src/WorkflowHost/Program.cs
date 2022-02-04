@@ -1,15 +1,18 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
-using AggregatorIntegrator.Contracts.Events;
+using Bolt.Contracts.Events;
 using Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using MrD.Contracts.Events;
 using NServiceBus;
 using NServiceBus.Features;
-using System;
-using Microsoft.Extensions.Logging;
 using PoS.Contracts.Commands;
+using System;
+using UberEats.Contracts.Commands;
+using UberEats.Contracts.Events;
 
 namespace WorkflowHost
 {
@@ -37,8 +40,11 @@ namespace WorkflowHost
                     transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
                     transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
                     transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
-                    transport.Routing().RouteToEndpoint(typeof(MrDOrderReceived).Assembly, Constants.EndpointName);
+
                     transport.Routing().RouteToEndpoint(typeof(CreateOrder).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(MrDOrderReceived).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(UberEatsPlaceOrder).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(BoltOrderReceived).Assembly, Constants.EndpointName);
 
                     persistence.ConnectionString(connectionString);
                     persistence.DefaultTable(nameof(CloudTable));

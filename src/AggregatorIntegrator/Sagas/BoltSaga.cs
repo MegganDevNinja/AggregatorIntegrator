@@ -1,5 +1,5 @@
-﻿using AggregatorIntegrator.Contracts.Events;
-using AggregatorIntegrator.Sagas;
+﻿using AggregatorIntegrator.Sagas;
+using Bolt.Contracts.Events;
 using NServiceBus;
 using PoS.Contracts.Commands;
 using System.Threading.Tasks;

@@ -1,4 +1,4 @@
-﻿using AggregatorIntegrator.Contracts.Events;
+﻿using MrD.Contracts.Events;
 using NServiceBus;
 using PoS.Contracts.Commands;
 using System.Threading.Tasks;

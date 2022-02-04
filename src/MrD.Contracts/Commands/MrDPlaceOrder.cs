@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace AggregatorIntegrator.Contracts.Commands
+namespace MrD.Contracts.Commands
 {
     public class MrDPlaceOrder : ICommand
     {

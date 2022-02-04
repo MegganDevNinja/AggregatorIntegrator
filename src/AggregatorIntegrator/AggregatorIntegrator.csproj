@@ -10,7 +10,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
+    <ProjectReference Include="..\Bolt.Contracts\Bolt.Contracts.csproj" />
+    <ProjectReference Include="..\MrD.Contracts\MrD.Contracts.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
+    <ProjectReference Include="..\UberEats.Contracts\UberEats.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

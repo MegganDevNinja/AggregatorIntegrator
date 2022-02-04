@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace AggregatorIntegrator.Contracts.Events
+namespace Bolt.Contracts.Events
 {
     public class BoltOrderReceived : IEvent
     {
