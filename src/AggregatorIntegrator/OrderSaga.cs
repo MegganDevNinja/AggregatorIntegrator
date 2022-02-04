@@ -1,16 +1,47 @@
-﻿using NServiceBus;
+﻿using AggregatorIntegrator.Contracts;
+using Bolt.Contracts.Events;
+using MrD.Contracts.Commands;
+using MrD.Contracts.Events;
+using NServiceBus;
 using PoS.Contracts.Events;
 using System;
 using System.Threading.Tasks;
+using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator
 {
     internal class OrderSaga : Saga<OrderData>,
-                                IAmStartedByMessages<OrderCreated>
+                                IAmStartedByMessages<MrDOrderReceived>,
+                                IAmStartedByMessages<BoltOrderReceived>,
+                                IAmStartedByMessages<UberEatsOrderReceived>,
+                                IHandleMessages<OrderCreated>,
+                                IHandleMessages<OrderFailed>
     {
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
         {
+            mapper.ConfigureMapping<UberEatsOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+            mapper.ConfigureMapping<MrDOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+            mapper.ConfigureMapping<BoltOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
             mapper.ConfigureMapping<OrderCreated>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+            mapper.ConfigureMapping<OrderFailed>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+        }
+
+        public Task Handle(UberEatsOrderReceived message, IMessageHandlerContext context)
+        {
+            Data.Aggregator = OrderAggregator.UberEats;
+            return Task.CompletedTask;
+        }
+
+        public Task Handle(MrDOrderReceived message, IMessageHandlerContext context)
+        {
+            Data.Aggregator = OrderAggregator.MrD;
+            return Task.CompletedTask;
+        }
+
+        public Task Handle(BoltOrderReceived message, IMessageHandlerContext context)
+        {
+            Data.Aggregator = OrderAggregator.Bolt;
+            return Task.CompletedTask;
         }
 
         public Task Handle(OrderCreated message, IMessageHandlerContext context)
@@ -18,5 +49,21 @@ namespace AggregatorIntegrator
             Console.WriteLine("All is well");
             return Task.CompletedTask;
         }
+
+        public async Task Handle(OrderFailed message, IMessageHandlerContext context)
+        {
+            Console.WriteLine("Things have gone wrong");
+            
+            await context.Send(GetSpecificFail(Data.Aggregator));
+            
+            MarkAsComplete();
+        }
+
+        private static object GetSpecificFail(OrderAggregator aggregator) => aggregator switch
+        {
+            OrderAggregator.MrD => new MrDPlaceOrderFailed(),
+            OrderAggregator.UberEats => null,
+            OrderAggregator.Bolt => null
+        };
     }
 }

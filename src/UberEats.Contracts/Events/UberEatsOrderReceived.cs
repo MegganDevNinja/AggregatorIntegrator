@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace AggregatorIntegrator.Contracts.Events
+namespace UberEats.Contracts.Events
 {
     public class UberEatsOrderReceived : IEvent
     {

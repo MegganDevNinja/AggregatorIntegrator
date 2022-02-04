@@ -1,7 +1,7 @@
-﻿using AggregatorIntegrator.Contracts.Commands;
-using CSharpFunctionalExtensions;
+﻿using CSharpFunctionalExtensions;
+using MrD.Contracts.Commands;
 using System.Linq;
-using static AggregatorIntegrator.Contracts.Commands.MrDPlaceOrder;
+using static MrD.Contracts.Commands.MrDPlaceOrder;
 
 namespace API.Models.Extensions
 {

@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace AggregatorIntegrator.Contracts.Events
+namespace MrD.Contracts.Events
 {
     public class MrDOrderReceived : IEvent
     {

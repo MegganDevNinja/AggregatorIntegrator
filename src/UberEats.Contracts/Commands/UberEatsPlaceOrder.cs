@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace AggregatorIntegrator.Contracts.Commands
+namespace UberEats.Contracts.Commands
 {
     public class UberEatsPlaceOrder : ICommand
     {

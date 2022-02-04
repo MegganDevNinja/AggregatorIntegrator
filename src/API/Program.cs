@@ -1,15 +1,16 @@
-using System;
-using AggregatorIntegrator.Contracts.Events;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
+using Bolt.Contracts.Events;
 using Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.ApplicationInsights;
+using MrD.Contracts.Events;
 using NServiceBus;
 using NServiceBus.Features;
+using System;
+using UberEats.Contracts.Events;
 
 namespace API
 {
@@ -38,7 +39,10 @@ namespace API
                     transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
                     transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
                     transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
+
                     transport.Routing().RouteToEndpoint(typeof(MrDOrderReceived).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(UberEatsOrderReceived).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(BoltOrderReceived).Assembly, Constants.EndpointName);
 
                     persistence.ConnectionString(connectionString);
                     persistence.DefaultTable(nameof(CloudTable));

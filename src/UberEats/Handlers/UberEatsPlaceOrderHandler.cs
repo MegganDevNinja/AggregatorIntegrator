@@ -1,12 +1,12 @@
-﻿using AggregatorIntegrator.Contracts.Commands;
-using AggregatorIntegrator.Contracts.Events;
-using NServiceBus;
+﻿using NServiceBus;
 using System;
 using System.Threading.Tasks;
+using UberEats.Contracts.Commands;
+using UberEats.Contracts.Events;
 
-namespace AggregatorIntegrator.Handlers
+namespace UberEats.Handlers
 {
-    internal class UberEatsPlaceOrderHandler : IHandleMessages<UberEatsPlaceOrder>
+    public class UberEatsPlaceOrderHandler : IHandleMessages<UberEatsPlaceOrder>
     {
         public async Task Handle(UberEatsPlaceOrder message, IMessageHandlerContext context)
         {

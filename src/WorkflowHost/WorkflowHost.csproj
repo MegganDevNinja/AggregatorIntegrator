@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator\AggregatorIntegrator.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\MrD\MrD.csproj" />
     <ProjectReference Include="..\PoS\PoS.csproj" />
   </ItemGroup>
 

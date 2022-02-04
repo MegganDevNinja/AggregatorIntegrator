@@ -1,10 +1,10 @@
-﻿using AggregatorIntegrator.Contracts.Commands;
-using API.Models;
+﻿using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using MrD.Contracts.Commands;
 using Newtonsoft.Json;
 using NServiceBus;
 using System.Threading.Tasks;
@@ -12,17 +12,10 @@ using System.Threading.Tasks;
 namespace API.Controllers
 {
     [Authorize]
-    [ApiController]
-    [Route("[controller]")]
-    public class MrDController : ControllerBase
+    public class MrDController : BaseController
     {
-        private readonly IMessageSession _messageSession;
-        private readonly ILogger<MrDController> _logger;
-
-        public MrDController(IMessageSession messageSession, ILogger<MrDController> logger)
+        public MrDController(ILogger<MrDController> logger, IMessageSession messageSession) : base(logger, messageSession)
         {
-            _messageSession = messageSession;
-            _logger = logger;
         }
 
         [HttpPost]
