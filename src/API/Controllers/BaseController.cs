@@ -6,7 +6,7 @@ namespace API.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    public class BaseController : ControllerBase
+    public abstract class BaseController : ControllerBase
     {
         internal readonly IMessageSession _messageSession;
         internal readonly ILogger<BaseController> _logger;
