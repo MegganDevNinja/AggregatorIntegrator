@@ -1,12 +1,14 @@
 ﻿using NServiceBus;
 using PoS.Contracts.Commands;
 using System.Threading.Tasks;
+using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator.Sagas
 {
     internal class UberEatsSaga: Saga<UberEatsData>,
-                                IAmStartedByMessages<UberEatsOrderReceived>
+                                IAmStartedByMessages<UberEatsOrderReceived>,
+                                IHandleMessages<UberEatsPlaceOrderFailed>
     {
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<UberEatsData> mapper)
         {
@@ -15,10 +17,25 @@ namespace AggregatorIntegrator.Sagas
 
         public async Task Handle(UberEatsOrderReceived message, IMessageHandlerContext context)
         {
+            // get order details
+            await context.Send(new GetUberEatsOrder
+            {
+                Id = message.OrderId
+            });
+        }
+
+        public async Task Handle(UberEatsOrderRetrieved message, IMessageHandlerContext context)
+        {
             await context.Send(new CreateOrder
             {
-                OrderId = message.OrderId
+
             });
+        }
+
+        public Task Handle(UberEatsPlaceOrderFailed message, IMessageHandlerContext context)
+        {
+            //call deny order
+            return Task.CompletedTask;
         }
     }
 }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PoS;
 using System;
+using UberEats;
 
 namespace WorkflowHost
 {
@@ -46,6 +47,7 @@ namespace WorkflowHost
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.UberEatsLogin)}"]);
             });
             services.AddScoped<OHEICSService>();
+            services.AddScoped<UberEatsService>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

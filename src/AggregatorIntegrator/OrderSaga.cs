@@ -6,6 +6,7 @@ using NServiceBus;
 using PoS.Contracts.Events;
 using System;
 using System.Threading.Tasks;
+using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator
@@ -62,7 +63,7 @@ namespace AggregatorIntegrator
         private static object GetSpecificFail(OrderAggregator aggregator) => aggregator switch
         {
             OrderAggregator.MrD => new MrDPlaceOrderFailed(),
-            OrderAggregator.UberEats => null,
+            OrderAggregator.UberEats => new UberEatsPlaceOrderFailed(),
             OrderAggregator.Bolt => null
         };
     }
