@@ -38,10 +38,15 @@ stages:
         - job: Testjobs
           steps:
           - task: DotNetCoreCLI@2
+            inputs:
+              command: publish
+              projects: '**/API.Tests.csproj'
+              arguments: '--output $(Build.ArtifactStagingDirectory)/Tests/'
+          - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
               command: test
-              projects: '**/*.Tests.csproj'
+              projects: '$(Build.ArtifactStagingDirectory)/Tests/API.Tests.csproj'
       dependsOn: Build
     - stage: Release
       dependsOn: [Test, DevSettings]
