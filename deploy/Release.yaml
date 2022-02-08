@@ -37,7 +37,11 @@ stages:
       jobs:
         - job: Testjobs
           steps:
-            - script: echo test
+          - task: DotNetCoreCLI@2
+            displayName: Test
+            inputs:
+              command: test
+              projects: '**/*.Tests.csproj'
       dependsOn: Build
     - stage: Release
       dependsOn: [Test, DevSettings]
