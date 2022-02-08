@@ -46,7 +46,7 @@ stages:
             displayName: Test
             inputs:
               command: test
-              projects: '$(Build.ArtifactStagingDirectory)/Tests/API.Tests.csproj'
+              projects: '**/*.Tests.csproj'
       dependsOn: Build
     - stage: Release
       dependsOn: [Test, DevSettings]
