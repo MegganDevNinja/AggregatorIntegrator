@@ -1,4 +1,5 @@
-﻿using CSharpFunctionalExtensions;
+﻿using Bolt.Contracts.Commands;
+using CSharpFunctionalExtensions;
 using MrD.Contracts.Commands;
 using System.Linq;
 using static MrD.Contracts.Commands.MrDPlaceOrder;
@@ -23,6 +24,14 @@ namespace API.Models.Extensions
                     Quantity = x.Quantity,
                     Sku = x.Sku
                 }).ToList()
+            };
+        }
+
+        public static Result<BoltPlaceOrder> AsOrder(this BoltOrderRequest request)
+        {
+            return new BoltPlaceOrder
+            {
+
             };
         }
     }

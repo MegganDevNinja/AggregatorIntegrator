@@ -12,5 +12,6 @@
         public const string UberEatsClient = "UberEats";
         public const string OHEICSClient = "OHEICS";
         public const string ApiKey = "ApiKey";
+        public const string BoltClient = "Bolt";
     }
 }
