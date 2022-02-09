@@ -28,7 +28,6 @@ namespace API.Tests
                      var endpointConfiguration = new EndpointConfiguration(Constants.SenderEndpointName);
 
                      endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
-                     endpointConfiguration.SetDiagnosticsPath("/custom");
                      endpointConfiguration.SendOnly();
 
                      // Set up NServiceBus with testing-friendly defaults
