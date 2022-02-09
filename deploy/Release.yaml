@@ -38,15 +38,12 @@ stages:
       dependsOn: Build
       jobs:
         - job: Testjobs
-          services:
-              azurite:
-                image: mcr.microsoft.com/azure-storage/azurite
-                ports:
-                - 10000
-                - 10001
-                - 10002
-
           steps:
+          - bash: |
+              sudo npm install -g azurite
+              sudo mkdir azurite
+              sudo azurite --silent --location azurite --debug azurite\debug.log &
+            displayName: 'Install and Run Azurite'
           - task: DotNetCoreCLI@2
             inputs:
               command: publish
