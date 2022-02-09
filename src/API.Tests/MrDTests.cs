@@ -14,11 +14,11 @@ using Xunit;
 namespace API.Tests
 {
     public class MrDTests
-        : IClassFixture<WebApplicationFactory<Startup>>
+        : IClassFixture<TestFactory>
     {
-        private readonly WebApplicationFactory<Startup> _factory;
+        private readonly TestFactory _factory;
 
-        public MrDTests(WebApplicationFactory<Startup> factory)
+        public MrDTests(TestFactory factory)
         {
             _factory = factory;
         }
