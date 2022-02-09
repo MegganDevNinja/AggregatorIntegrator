@@ -36,7 +36,7 @@ stages:
     
     - stage: Test
       dependsOn: Build
-      service:
+      services:
         - image: mcr.microsoft.com/azure-storage/azurite
         - ports:
           - 10002
