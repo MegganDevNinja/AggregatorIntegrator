@@ -64,7 +64,7 @@ namespace AggregatorIntegrator
         {
             OrderAggregator.MrD => new MrDPlaceOrderFailed(),
             OrderAggregator.UberEats => new UberEatsPlaceOrderFailed(),
-            OrderAggregator.Bolt => null
+            OrderAggregator.Bolt => new BoltPlaceOrderFailed()
         };
     }
 }
