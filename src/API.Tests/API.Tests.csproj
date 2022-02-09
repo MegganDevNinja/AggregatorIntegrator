@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\API\API.csproj" />
+    <ProjectReference Include="..\WorkflowHost\WorkflowHost.csproj" />
   </ItemGroup>
 
 </Project>
