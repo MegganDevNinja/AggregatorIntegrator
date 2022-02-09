@@ -33,7 +33,13 @@ stages:
               artifact: workflowhost
             - publish: $(Build.ArtifactStagingDirectory)/Api/API.zip
               artifact: api
+    
     - stage: Test
+      dependsOn: Build
+      service:
+        - image: mcr.microsoft.com/azure-storage/azurite
+        - ports:
+          - 10002
       jobs:
         - job: Testjobs
           steps:
@@ -47,7 +53,7 @@ stages:
             inputs:
               command: test
               projects: '**/*.Tests.csproj'
-      dependsOn: Build
+      
     - stage: Release
       dependsOn: [Test, DevSettings]
       jobs:
