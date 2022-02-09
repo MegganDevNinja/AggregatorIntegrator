@@ -12,7 +12,6 @@ using NServiceBus.Features;
 using PoS.Contracts.Commands;
 using System;
 using UberEats.Contracts.Commands;
-using UberEats.Contracts.Events;
 
 namespace WorkflowHost
 {

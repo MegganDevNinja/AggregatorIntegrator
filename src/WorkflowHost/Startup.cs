@@ -1,3 +1,4 @@
+using Bolt;
 using Common;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PoS;
 using System;
+using UberEats;
 
 namespace WorkflowHost
 {
@@ -45,7 +47,13 @@ namespace WorkflowHost
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.UberEatsLogin)}"]);
             });
+            services.AddHttpClient(Constants.BoltClient, config =>
+            {
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.BoltClient)}"]);
+            });
             services.AddScoped<OHEICSService>();
+            services.AddScoped<UberEatsService>();
+            services.AddScoped<BoltService>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

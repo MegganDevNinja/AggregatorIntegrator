@@ -17,7 +17,11 @@ namespace API.Controllers
         [HttpPost]
         public async Task<IActionResult> Post(UberEatsOrderRequest request)
         {
-            await _messageSession.Send(new UberEatsPlaceOrder());
+            await _messageSession.Send(new UberEatsPlaceOrder
+            {
+                Id = request.Metadata.ResourceId
+            });
+
             return Ok();
         }
     }
