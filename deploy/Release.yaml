@@ -7,12 +7,6 @@ trigger:
    include:
      - main
 
-services:
-  azurite:
-    image: mcr.microsoft.com/azure-storage/azurite
-    ports:
-    - 10001
-
 stages:
     - template: settings/dev.yaml
     - stage: Build
@@ -45,7 +39,11 @@ stages:
       jobs:
         - job: Testjobs
           services:
-            azurite: azurite
+              azurite:
+                image: mcr.microsoft.com/azure-storage/azurite
+                ports:
+                - 10001
+
           steps:
           - task: DotNetCoreCLI@2
             inputs:
