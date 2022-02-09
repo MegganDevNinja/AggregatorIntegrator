@@ -39,11 +39,6 @@ stages:
       jobs:
         - job: Testjobs
           steps:
-          - bash: |
-              sudo npm install -g azurite
-              sudo mkdir azurite
-              sudo azurite --silent --location azurite --debug azurite\debug.log &
-            displayName: 'Install and Run Azurite'
           - task: DotNetCoreCLI@2
             inputs:
               command: publish
