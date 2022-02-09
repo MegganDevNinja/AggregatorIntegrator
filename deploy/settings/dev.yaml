@@ -7,3 +7,7 @@ stages:
                 echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
                 echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
               name: SystemEndpoints
+            - script: |
+                echo "##vso[task.setvariable variable=resourceGroup;isOutput=true]rg-burgerking-dev"
+                echo "##vso[task.setvariable variable=loadTestResource;isOutput=true]lt-aggint-dev"
+              name: Resources

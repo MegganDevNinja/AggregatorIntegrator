@@ -202,3 +202,4 @@ resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@202
     ]
   }
 }
+output publicIpAddress string = pipApplicationGateway.properties.ipAddress

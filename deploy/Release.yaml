@@ -6,7 +6,6 @@ trigger:
  branches:
    include:
      - main
-
 stages:
     - template: settings/dev.yaml
     - stage: Build
@@ -27,12 +26,18 @@ stages:
               inputs:
                 SourceFolder: '$(Build.SourcesDirectory)/deploy/environment/'
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/environment/'
+            - task: CopyFiles@2
+              inputs:
+                SourceFolder: $(Build.SourcesDirectory)/loadtest/
+                TargetFolder: '$(Build.ArtifactStagingDirectory)/loadtest/'
             - publish: $(Build.ArtifactStagingDirectory)/environment
               artifact: environment
             - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip
               artifact: workflowhost
             - publish: $(Build.ArtifactStagingDirectory)/Api/API.zip
               artifact: api
+            - publish: $(Build.ArtifactStagingDirectory)/loadtest
+              artifact: loadtest
     - stage: Test
       jobs:
         - job: Testjobs
@@ -41,6 +46,9 @@ stages:
       dependsOn: Build
     - stage: Release
       dependsOn: [Test, DevSettings]
+      variables:
+        resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+        loadTestResource: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
       jobs:
         - deployment: DevDeploy
           environment: dev
@@ -51,7 +59,6 @@ stages:
            runOnce:
              deploy:
                steps:
-                 - script: echo "$(mrDClientUrl)"
                  - task: AzureCLI@2
                    name: CreateUpdateEnvironment
                    inputs:
@@ -65,7 +72,7 @@ stages:
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                  - task: AzureCLI@2
-                   name: RecordOutputProperties
+                   name: ReleaseProperties
                    inputs:
                       azureSubscription: 'sc-burgerking-dev'
                       scriptType: bash
@@ -75,20 +82,50 @@ stages:
                         --query properties.outputs)
                         echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                           while IFS=$"\n" read -r c; do
-                            outputname=$(echo "$c" | jq -r '.[0]')
+                            varName=$(echo "$c" | jq -r '.[0]')
+                            outputname=OUT_$(echo "$c" | jq -r '.[0]')
                             outputvalue=$(echo "$c" | jq -r '.[1]')
-                            echo "setting variable OUT_$outputname=$outputvalue"
-                            echo "##vso[task.setvariable variable=OUT_$outputname]$outputvalue"
+                            varValue=$(echo "$c" | jq -r '.[1]')
+                            echo "setting variable $varName=$varValue"
+                            echo "##vso[task.setvariable variable=$varName]$varValue"
+                            echo "setting output variable $outputname=$outputvalue"
+                            echo "##vso[task.setvariable variable=$outputname;isOutput=true;]$outputvalue"
                           done
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseAPI
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
-                     WebAppName: $(OUT_apiName)
+                     WebAppName: $(apiName)
                      packageForLinux: $(Pipeline.Workspace)/api/API.zip
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseWorkflowHost
                    inputs:
                      azureSubscription: 'sc-burgerking-dev'
-                     WebAppName: $(OUT_workflowHostName)
+                     WebAppName: $(workflowHostName)
                      packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
+    - stage: LoadTest
+      dependsOn: [Release,DevSettings]
+      jobs:
+        - deployment: LoadTest
+          environment: dev
+          variables:
+            serverName: $[ stageDependencies.Release.DevDeploy.outputs['DevDeploy.ReleaseProperties.OUT_publicIpAddress'] ]
+            resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+            loadTestResource: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                  - task: AzureLoadTest@1
+                    inputs:
+                      azureSubscription: sc-burgerking-dev
+                      loadTestConfigFile: '$(Pipeline.Workspace)/loadtest/loadtest.yaml'
+                      resourceGroup: $(resourceGroup)
+                      loadTestResource: $(loadTestResource)
+                      env: |
+                        [
+                          {
+                          "name": "serverName",
+                          "value": "$(serverName)"
+                          }
+                        ]
