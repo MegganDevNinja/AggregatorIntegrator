@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Persistance;
 using PoS;
 using System;
 using UberEats;
@@ -54,6 +55,7 @@ namespace WorkflowHost
             services.AddScoped<OHEICSService>();
             services.AddScoped<UberEatsService>();
             services.AddScoped<BoltService>();
+            services.AddScoped<Repository>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

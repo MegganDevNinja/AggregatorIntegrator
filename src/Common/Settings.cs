@@ -8,5 +8,7 @@
         public string OHEICSCultureCode { get; set; }
         public string BoltIntegratorId { get; set; }
         public string BoltSecretKey { get; set; }
+        public string UberClientId { get; set; }
+        public string UberClientSecret { get; set; }
     }
 }

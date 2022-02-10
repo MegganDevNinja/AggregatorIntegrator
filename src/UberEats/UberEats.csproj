@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\Persistance\Persistance.csproj" />
     <ProjectReference Include="..\UberEats.Contracts\UberEats.Contracts.csproj" />
   </ItemGroup>
 

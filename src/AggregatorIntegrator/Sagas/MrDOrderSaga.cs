@@ -13,6 +13,7 @@ namespace AggregatorIntegrator.Sagas
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<MrDData> mapper)
         {
             mapper.ConfigureMapping<MrDOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+            mapper.ConfigureMapping<MrDPlaceOrderFailed>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
         }
 
         public async Task Handle(MrDOrderReceived message, IMessageHandlerContext context)
