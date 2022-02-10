@@ -14,6 +14,7 @@ namespace AggregatorIntegrator.Saga
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<BoltData> mapper)
         {
             mapper.ConfigureMapping<BoltOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+            mapper.ConfigureMapping<BoltPlaceOrderFailed>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
         }
 
         public async Task Handle(BoltOrderReceived message, IMessageHandlerContext context)

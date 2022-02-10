@@ -11,7 +11,7 @@ using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator
 {
-    internal class OrderSaga : Saga<OrderData>,
+    public class OrderSaga : Saga<OrderData>,
                                 IAmStartedByMessages<MrDOrderReceived>,
                                 IAmStartedByMessages<BoltOrderReceived>,
                                 IAmStartedByMessages<UberEatsOrderReceived>,
@@ -54,17 +54,17 @@ namespace AggregatorIntegrator
         public async Task Handle(OrderFailed message, IMessageHandlerContext context)
         {
             Console.WriteLine("Things have gone wrong");
-            
-            await context.Send(GetSpecificFail(Data.Aggregator));
-            
+
+            await context.Publish(GetSpecificFail(Data.Aggregator, message.OrderId));
+
             MarkAsComplete();
         }
 
-        private static object GetSpecificFail(OrderAggregator aggregator) => aggregator switch
+        private static object GetSpecificFail(OrderAggregator aggregator, string orderId) => aggregator switch
         {
-            OrderAggregator.MrD => new MrDPlaceOrderFailed(),
-            OrderAggregator.UberEats => new UberEatsPlaceOrderFailed(),
-            OrderAggregator.Bolt => new BoltPlaceOrderFailed()
+            OrderAggregator.MrD => new MrDPlaceOrderFailed { OrderId = orderId },
+            OrderAggregator.UberEats => new UberEatsPlaceOrderFailed { OrderId = orderId },
+            OrderAggregator.Bolt => new BoltPlaceOrderFailed { OrderId = orderId }
         };
     }
 }

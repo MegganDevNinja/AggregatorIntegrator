@@ -1,16 +1,15 @@
-﻿using Bolt.Contracts.Commands;
+﻿using AggregatorIntegrator.Contracts;
+using Bolt.Contracts.Commands;
 using CSharpFunctionalExtensions;
-using MrD.Contracts.Commands;
 using System.Linq;
-using static MrD.Contracts.Commands.MrDPlaceOrder;
 
 namespace API.Models.Extensions
 {
     public static class RequestExtensions
     {
-        public static Result<MrDPlaceOrder> AsOrder(this MrDOrderRequest request)
+        public static Result<Order> AsOrder(this MrDOrderRequest request)
         {
-            return new MrDPlaceOrder
+            return new Order
             {
                 Id = request.Id,
                 OrderType = request.Type,
@@ -18,7 +17,7 @@ namespace API.Models.Extensions
                 AggregatorEndpoint = request.NotificationEndpoint,
                 StoreId = request.StoreId,
                 Total = request.Total,
-                Items = request.Items.Select(x => new Item
+                Items = request.Items.Select(x => new Order.Item
                 {
                     Price = x.Price,
                     Quantity = x.Quantity,
