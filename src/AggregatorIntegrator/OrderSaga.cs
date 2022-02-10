@@ -11,7 +11,7 @@ using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator
 {
-    internal class OrderSaga : Saga<OrderData>,
+    public class OrderSaga : Saga<OrderData>,
                                 IAmStartedByMessages<MrDOrderReceived>,
                                 IAmStartedByMessages<BoltOrderReceived>,
                                 IAmStartedByMessages<UberEatsOrderReceived>,
