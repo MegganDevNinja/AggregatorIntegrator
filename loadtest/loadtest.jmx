@@ -93,7 +93,7 @@
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
                 <stringProp name="Argument.value">{&#xd;
-    &quot;id&quot;: &quot;&quot;,&#xd;
+    &quot;id&quot;: &quot;${__UUID()}&quot;,&#xd;
     &quot;type&quot;: &quot;&quot;,&#xd;
     &quot;notes&quot;: &quot;&quot;,&#xd;
     &quot;storeId&quot;: &quot;&quot;,&#xd;
