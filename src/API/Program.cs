@@ -25,7 +25,8 @@ namespace API
             Host.CreateDefaultBuilder(args)
                 .UseNServiceBus(context =>
                 {
-                    var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
+                    var connectionString = context.Configuration
+                        .GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
                     var account = CloudStorageAccount.Parse(connectionString);
 
                     var endpointConfiguration = new EndpointConfiguration(Constants.SenderEndpointName);
@@ -51,16 +52,15 @@ namespace API
                 })
                 .ConfigureLogging((context, builder) =>
                 {
-                    var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
-                                             Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
+                    var instrumentationKey =
+                        context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
+                        Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
 
                     builder.AddApplicationInsights(instrumentationKey);
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
                     webBuilder.UseStartup<Startup>();
-                })
-                
-            ;
+                });
     }
 }

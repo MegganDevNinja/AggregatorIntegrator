@@ -11,11 +11,16 @@ using System.Threading.Tasks;
 
 namespace API.Controllers
 {
-    [Authorize]
     public class MrDController : BaseController
     {
         public MrDController(ILogger<MrDController> logger, IMessageSession messageSession) : base(logger, messageSession)
         {
+        }
+
+        [HttpGet]
+        public IActionResult Rihan()
+        {
+            return new OkResult();
         }
 
         [HttpPost]
