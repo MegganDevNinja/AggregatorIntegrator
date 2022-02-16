@@ -13,7 +13,7 @@ namespace MrD.Handlers
             // Save order to DB for idempotency purposes
             await context.Publish(new MrDOrderReceived
             {
-                OrderId = new Random(DateTime.Now.Millisecond).Next().ToString() // for testing only
+                OrderId = message.OrderId
             });
         }
     }

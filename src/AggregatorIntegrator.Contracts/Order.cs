@@ -19,6 +19,8 @@ namespace AggregatorIntegrator.Contracts
 
         public Uri AggregatorEndpoint { get; set; }
 
+        public string Status { get; set; }
+
         public class Item
         {
             public string Sku { get; set; }
