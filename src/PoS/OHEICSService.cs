@@ -204,6 +204,9 @@ namespace PoS
 
             if (!httpResponse.IsSuccessStatusCode)
             {
+                if (string.IsNullOrEmpty(body))
+                    return Result.Failure<V>(httpResponse.ReasonPhrase);
+
                 var error = JsonConvert.DeserializeObject<Error>(body, settings);
                 return Result.Failure<V>(error.Message);
             }

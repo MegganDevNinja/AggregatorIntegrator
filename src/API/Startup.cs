@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi.Models;
+using Persistance;
 
 namespace API
 {
@@ -27,7 +28,9 @@ namespace API
             {
                 options.EnableRequestTrackingTelemetryModule = true;
             });
-            
+
+            services.AddScoped<Repository>();
+
             services.AddControllers();
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);

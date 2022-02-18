@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\Persistance\Persistance.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
   </ItemGroup>
 
