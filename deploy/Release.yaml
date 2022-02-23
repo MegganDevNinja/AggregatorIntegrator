@@ -18,6 +18,7 @@ stages:
                 projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
+              enabled: false
               inputs:
                 command: publish
                 projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
