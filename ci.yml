@@ -2,10 +2,6 @@
 trigger: none
 
 steps:
-- task: UseDotNet@2
-  inputs:
-    packageType: sdk
-    version: 6.0.101
 - task: DotNetCoreCLI@2
   inputs:
     command: publish
