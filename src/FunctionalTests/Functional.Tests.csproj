@@ -5,6 +5,7 @@
     <IsPackable>false</IsPackable>
 	<Nullable>enable</Nullable>
 	<language>latest</language>
+	<IsPublishable>false</IsPublishable>
   </PropertyGroup>
 	
   <ItemGroup>
