@@ -1,33 +1,88 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using static System.String;
 
 namespace AggregatorIntegrator.Contracts
 {
-    public class Order
+    public record Order
     {
-        public string Id { get; set; }
+        public Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status)
+        {
+            if (IsNullOrWhiteSpace(id))
+            {
+                throw new ArgumentNullException(nameof(id));
+            }
 
-        public string OrderType { get; set; } // Delivery or Collection
+            if (IsNullOrWhiteSpace(orderType))
+            {
+                throw new ArgumentNullException(nameof(orderType));
+            }
+
+            if (IsNullOrWhiteSpace(storeId))
+            {
+                throw new ArgumentException("Invalid store id", nameof(storeId));
+            }
+
+            if(!items.Any())
+            {
+                throw new ArgumentException("Has to contain items", nameof(items));
+            }
+
+            Id = id;
+            OrderType = orderType;
+            StoreId = storeId;
+            Items = items.ToList();
+            Status = status;
+
+        }
+
+        public string Id { get; }
+
+        public string OrderType { get; } // Delivery or Collection
 
         public string Notes { get; set; }
 
-        public string StoreId { get; set; }
+        public string StoreId { get; }
 
-        public List<Item> Items { get; set; }
+        public IReadOnlyList<Item> Items { get; }
 
-        public decimal Total { get; set; }
+        public decimal Total => Items.Sum(x => x.Price * x.Quantity);
 
         public Uri AggregatorEndpoint { get; set; }
 
-        public string Status { get; set; }
+        public OrderStatus Status { get; set; }
 
-        public class Item
+        public record Item
         {
-            public string Sku { get; set; }
+            public Item(string sku, decimal price, int quantity)
+            {
+                if (IsNullOrWhiteSpace(sku))
+                {
+                    throw new ArgumentException("Invalid or empty sku", nameof(sku));
+                }
 
-            public decimal Price { get; set; }
+                if (price <= 0)
+                {
+                    throw new ArgumentException("Invalid price", nameof(price));
+                }
 
-            public int Quantity { get; set; }
+                if (quantity <= 0)
+                {
+                    throw new ArgumentException("Invalid quantity", nameof(quantity));
+                }
+
+                Sku = sku;
+                Price = price;
+                Quantity = quantity;
+            }
+
+            public string Sku { get;  }
+
+            public decimal Price { get; }
+
+            public int Quantity { get; }
+            
         }
     }
 }

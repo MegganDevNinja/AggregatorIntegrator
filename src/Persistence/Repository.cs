@@ -3,12 +3,14 @@ using Azure.Data.Tables;
 using Common;
 using Microsoft.Extensions.Options;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
-namespace Persistance
+namespace Persistence
 {
     public class Repository
     {
-        public readonly TableClient _tableClient;
+        private readonly TableClient _tableClient;
+        private const string SerializedDataColumnName = "data";
 
         public Repository(IOptions<Settings> options)
         {
@@ -17,9 +19,9 @@ namespace Persistance
 
         public async Task Add(Order order)
         {
-            _tableClient.AddEntity(new TableEntity(nameof(Order), order.Id)
+            await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Id)
             {
-                { nameof(order.OrderType), order.OrderType }
+                { SerializedDataColumnName, JsonConvert.SerializeObject(order)}
             });
         }
 
@@ -27,25 +29,15 @@ namespace Persistance
         {
             var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
 
-            qEntity.Value[nameof(order.Status)] = order.Status;
+            qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
             await _tableClient.UpdateEntityAsync(qEntity.Value, qEntity.Value.ETag);
         }
 
         public async Task<Order> Get(string id)
         {
-            var queryResultsFilter = _tableClient.QueryAsync<TableEntity>(ent => ent.PartitionKey == nameof(Order) && ent.RowKey == id).ConfigureAwait(false);
-            var status = string.Empty;
-            await foreach (var x in queryResultsFilter)
-            {
-                status = x.GetString(nameof(Order.Status));
-            }
-
-            return new Order
-            {
-                Id = id,
-                Status = status
-            };
+            var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
+            return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName));
         }
     }
 }

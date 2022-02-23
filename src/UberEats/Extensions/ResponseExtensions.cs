@@ -6,10 +6,7 @@ namespace UberEats.Extensions
     {
         internal static AggregatorIntegrator.Contracts.Order AsOrder(this GetDetailsResponse response)
         {
-            return new AggregatorIntegrator.Contracts.Order
-            {
-
-            };
+            return null;
         }
     }
 }

@@ -8,7 +8,7 @@
 // </auto-generated>
 //------------------------------------------------------------------------------
 
-namespace FunctionalTests.Mocks.PoS {
+namespace Functional.Tests.Mocks.PoS {
     using System;
     
     
@@ -22,7 +22,7 @@ namespace FunctionalTests.Mocks.PoS {
     [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-    internal class Responses {
+    public class Responses {
         
         private static global::System.Resources.ResourceManager resourceMan;
         
@@ -36,10 +36,10 @@ namespace FunctionalTests.Mocks.PoS {
         ///   Returns the cached ResourceManager instance used by this class.
         /// </summary>
         [global::System.ComponentModel.EditorBrowsableAttribute(global::System.ComponentModel.EditorBrowsableState.Advanced)]
-        internal static global::System.Resources.ResourceManager ResourceManager {
+        public static global::System.Resources.ResourceManager ResourceManager {
             get {
                 if (object.ReferenceEquals(resourceMan, null)) {
-                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("FunctionalTests.Mocks.PoS.Responses", typeof(Responses).Assembly);
+                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("Functional.Tests.Mocks.PoS.Responses", typeof(Responses).Assembly);
                     resourceMan = temp;
                 }
                 return resourceMan;
@@ -51,7 +51,7 @@ namespace FunctionalTests.Mocks.PoS {
         ///   resource lookups using this strongly typed resource class.
         /// </summary>
         [global::System.ComponentModel.EditorBrowsableAttribute(global::System.ComponentModel.EditorBrowsableState.Advanced)]
-        internal static global::System.Globalization.CultureInfo Culture {
+        public static global::System.Globalization.CultureInfo Culture {
             get {
                 return resourceCulture;
             }
@@ -62,14 +62,53 @@ namespace FunctionalTests.Mocks.PoS {
         
         /// <summary>
         ///   Looks up a localized string similar to {
-        ///  &quot;Session&quot;: {
-        ///    &quot;ApplicationId&quot;: &quot;AppId&quot;,
-        ///    &quot;SessionId&quot;: &quot;1&quot;,
-        ///    &quot;CultureCode&quot;: &quot;en-ZA&quot; 
+        ///  &quot;D&quot;: {
+        ///    &quot;IsSuccess&quot;: true,
+        ///    &quot;ErrorMessage&quot;: null,
+        ///    &quot;TotalAmountOfDiscount&quot;: 0.0,
+        ///    &quot;TotalAmountOfSurcharge&quot;: 0.0,
+        ///    &quot;TotalAmountOfTax&quot;: 0.0,
+        ///    &quot;TotalPrice&quot;: 10.0,
+        ///    &quot;TotalPriceOriginal&quot;: 0.0
         ///  }
         ///}.
         /// </summary>
-        internal static string StartSessionResponse {
+        public static string CalculateTotalResponse {
+            get {
+                return ResourceManager.GetString("CalculateTotalResponse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {
+        ///  &quot;D&quot;: {
+        ///    &quot;IsSuccess&quot;: true,
+        ///    &quot;ErrorMessage&quot;: null,
+        ///    &quot;Data&quot;: {}
+        ///  }
+        ///}.
+        /// </summary>
+        public static string GenericSuccessResponse {
+            get {
+                return ResourceManager.GetString("GenericSuccessResponse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {
+        ///  &quot;D&quot;: {
+        ///    &quot;IsSuccess&quot;: true,
+        ///    &quot;ErrorMessage&quot;: null,
+        ///    &quot;Session&quot;: {
+        ///      &quot;__type&quot;: null,
+        ///      &quot;ApplicationId&quot;: &quot;1&quot;,
+        ///      &quot;CultureCode&quot;: &quot;en-ZA&quot;,
+        ///      &quot;SessionId&quot;: &quot;1&quot;
+        ///    }
+        ///  }
+        ///}.
+        /// </summary>
+        public static string StartSessionResponse {
             get {
                 return ResourceManager.GetString("StartSessionResponse", resourceCulture);
             }

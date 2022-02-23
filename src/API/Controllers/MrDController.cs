@@ -2,17 +2,18 @@
 using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MrD.Contracts.Commands;
 using Newtonsoft.Json;
 using NServiceBus;
-using Persistance;
+using Persistence;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace API.Controllers
 {
+    [Authorize]
     public class MrDController : BaseController
     {
         private readonly Repository _repository;
@@ -20,12 +21,6 @@ namespace API.Controllers
         public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository) : base(logger, messageSession)
         {
             _repository = repository;
-        }
-
-        [HttpGet]
-        public IActionResult Rihan()
-        {
-            return new OkResult();
         }
 
         [HttpPost]

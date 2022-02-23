@@ -9,21 +9,12 @@ namespace API.Models.Extensions
     {
         public static Result<Order> AsOrder(this MrDOrderRequest request)
         {
-            return new Order
-            {
-                Id = request.Id,
-                OrderType = request.Type,
-                Notes = request.Notes,
-                AggregatorEndpoint = request.NotificationEndpoint,
-                StoreId = request.StoreId,
-                Total = request.Total,
-                Items = request.Items.Select(x => new Order.Item
-                {
-                    Price = x.Price,
-                    Quantity = x.Quantity,
-                    Sku = x.Sku
-                }).ToList()
-            };
+            return new Order(
+                request.Id, 
+                request.Type, 
+                request.StoreId,
+                request.Items.Select(x => new Order.Item(x.Sku, x.Price, x.Quantity)).ToList(),
+                OrderStatus.Received);
         }
 
         public static Result<BoltPlaceOrder> AsOrder(this BoltOrderRequest request)
