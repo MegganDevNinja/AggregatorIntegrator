@@ -5,10 +5,9 @@
     <IsPackable>false</IsPackable>
 	<Nullable>enable</Nullable>
 	<language>latest</language>
+	<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
   </PropertyGroup>
-	<PropertyGroup>
-		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
-	</PropertyGroup>
+	
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="5.0.14" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="16.9.4" />
