@@ -15,12 +15,12 @@ stages:
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
-                projects: '**/API.csproj'
+                projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
-                projects: '**/WorkflowHost.csproj'
+                projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
             - task: CopyFiles@2
               inputs:
