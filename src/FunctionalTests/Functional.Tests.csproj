@@ -5,8 +5,6 @@
     <IsPackable>false</IsPackable>
 	<Nullable>enable</Nullable>
 	<language>latest</language>
-	<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
-	<IsPublishable>false</IsPublishable>
   </PropertyGroup>
 	
   <ItemGroup>
