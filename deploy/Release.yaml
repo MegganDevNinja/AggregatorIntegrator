@@ -51,11 +51,6 @@ stages:
               sudo azurite --silent --location azurite --debug azurite\debug.log &
             displayName: 'Install and Run Azurite'
           - task: DotNetCoreCLI@2
-            inputs:
-              command: publish
-              projects: '**/API.Tests.csproj'
-              arguments: '--output $(Build.ArtifactStagingDirectory)/Tests/'
-          - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
               command: test
