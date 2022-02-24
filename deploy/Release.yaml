@@ -50,12 +50,10 @@ stages:
               sudo mkdir azurite
               sudo azurite --silent --location azurite --debug azurite\debug.log &
             displayName: 'Install and Run Azurite'
-          - task: Bash@3
-            inputs:
-              script: |
-                AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
-                export AZURE_STORAGE_CONNECTION_STRING
-                az storage queue list --verbose
+          - bash: |
+              AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
+              export AZURE_STORAGE_CONNECTION_STRING
+              az storage queue list --verbose
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
