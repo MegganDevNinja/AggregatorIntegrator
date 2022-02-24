@@ -20,12 +20,14 @@ stages:
               inputs:
                 command: build
                 publishWebProjects: true
+                zipAfterPublish: true
                 projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
               inputs:
                 command: build
                 publishWebProjects: true
+                zipAfterPublish: true
                 projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
             - task: CopyFiles@2
