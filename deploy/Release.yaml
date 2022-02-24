@@ -34,9 +34,9 @@ stages:
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/loadtest/'
             - publish: $(Build.ArtifactStagingDirectory)/environment
               artifact: environment
-            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip
+            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/**
               artifact: workflowhost
-            - publish: $(Build.ArtifactStagingDirectory)/Api/API.zip
+            - publish: $(Build.ArtifactStagingDirectory)/Api/**
               artifact: api
             - publish: $(Build.ArtifactStagingDirectory)/loadtest
               artifact: loadtest
