@@ -19,6 +19,7 @@ stages:
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
+                publishWebProjects: false
                 projects: '/$(Build.SourcesDirectory)/src/API/API.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Api/ --verbosity d'
             - task: DotNetCoreCLI@2
