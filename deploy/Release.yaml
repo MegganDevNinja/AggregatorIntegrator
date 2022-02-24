@@ -45,8 +45,6 @@ stages:
       jobs:
         - job: Testjobs
           steps:
-          
-
           - bash: |
               sudo npm install -g azurite
               sudo mkdir azurite
@@ -55,9 +53,9 @@ stages:
           - task: Bash@3
             inputs:
               script: |
-                sudo AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
-                Sudo export AZURE_STORAGE_CONNECTION_STRING
-                sudo az storage queue list --verbose
+                AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
+                export AZURE_STORAGE_CONNECTION_STRING
+                az storage queue list --verbose
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
