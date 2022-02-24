@@ -19,6 +19,7 @@ stages:
             - task: DotNetCoreCLI@2
               inputs:
                 command: build
+                publishWebProjects: true
                 projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
