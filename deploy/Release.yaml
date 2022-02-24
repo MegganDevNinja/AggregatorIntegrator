@@ -50,6 +50,7 @@ stages:
               sudo mkdir azurite
               sudo azurite --silent --location azurite --debug azurite\debug.log &
               sudo AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
+              Sudo export AZURE_STORAGE_CONNECTION_STRING
               sudo az storage queue list --verbose
             displayName: 'Install and Run Azurite'
           - task: DotNetCoreCLI@2
