@@ -12,21 +12,16 @@ stages:
       jobs:
         - job: Building
           steps:
-            - task: UseDotNet@2
-              inputs:
-                packageType: sdk
-                version: 5.x
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
                 publishWebProjects: false
                 projects: '/$(Build.SourcesDirectory)/src/API/API.csproj'
-                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/ --verbosity d'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
               inputs:
                 command: build
-                publishWebProjects: true
-                zipAfterPublish: true
+                publishWebProjects: false
                 projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
             - task: CopyFiles@2
