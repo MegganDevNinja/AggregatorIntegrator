@@ -53,6 +53,7 @@ stages:
           - task: DotNetCoreCLI@2
             inputs:
               command: publish
+              publishWebProjects: false
               projects: '**/API.Tests.csproj'
               arguments: '--output $(Build.ArtifactStagingDirectory)/Tests/'
           - task: DotNetCoreCLI@2
