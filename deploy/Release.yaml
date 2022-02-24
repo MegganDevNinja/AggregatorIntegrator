@@ -18,11 +18,9 @@ stages:
                 version: 5.x
             - task: DotNetCoreCLI@2
               inputs:
-                command: build
-                publishWebProjects: true
-                zipAfterPublish: true
-                projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
-                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
+                command: publish
+                projects: '/$(Build.SourcesDirectory)/src/API/API.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/ --verbosity d'
             - task: DotNetCoreCLI@2
               inputs:
                 command: build
