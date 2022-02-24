@@ -50,6 +50,15 @@ stages:
               sudo mkdir azurite
               sudo azurite --silent --location azurite --debug azurite\debug.log &
             displayName: 'Install and Run Azurite'
+          - bash: |
+              az storage queue create --name aggint-audit
+              az storage queue create --name aggint-error
+              az storage queue create --name aggint-monitoring
+              az storage table create --name CloudTable
+              az storage table list
+              az storage queue list
+            env:
+              AZURE_STORAGE_CONNECTION_STRING: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;QueueEndpoint=http://127.0.0.1:10001/devstoreaccount1;TableEndpoint=http://127.0.0.1:10002/devstoreaccount1;"
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
