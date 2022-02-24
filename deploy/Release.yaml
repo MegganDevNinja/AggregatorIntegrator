@@ -53,7 +53,9 @@ stages:
           - bash: |
               AZURE_STORAGE_CONNECTION_STRING="UseDevelopmentStorage=true"
               export AZURE_STORAGE_CONNECTION_STRING
-              az storage queue list --help
+              az storage queue list
+            env:
+              AZURE_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true"
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
