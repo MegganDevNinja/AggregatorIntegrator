@@ -2,10 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net5.0</TargetFramework>
-    <IsPackable>false</IsPackable>
 	<Nullable>enable</Nullable>
 	<language>latest</language>
-	<IsPublishable>false</IsPublishable>
   </PropertyGroup>
 	
   <ItemGroup>
