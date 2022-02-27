@@ -4,6 +4,6 @@ namespace AggregatorIntegrator.Sagas
 {
     internal class BoltData : ContainSagaData
     {
-        public string OrderId { get; set; }
-    }
+        public string OrderId { get; set; } = default!;
+	}
 }

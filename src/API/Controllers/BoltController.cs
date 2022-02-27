@@ -27,13 +27,13 @@ namespace API.Controllers
                 .Finally<BoltPlaceOrder, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
 
         [HttpPost("Cancel")]
-        public async Task<IActionResult> CancelOrder(BoltCancelOrder request)
+        public IActionResult CancelOrder(BoltCancelOrder request)
         {
             return Ok();
         }
 
         [HttpPost("Update")]
-        public async Task<IActionResult> UpdateOrder(BoltProviderStatusUpdate request)
+        public IActionResult UpdateOrder(BoltProviderStatusUpdate request)
         {
             return Ok();
         }

@@ -7,24 +7,24 @@ namespace API.Models
     public class MrDOrderRequest
     {
         [JsonPropertyName("id")]
-        public string Id { get; set; }
+        public string Id { get; set; } = default!;
 
-        [JsonPropertyName("type")]
-        public string Type { get; set; }
+		[JsonPropertyName("type")]
+        public string Type { get; set; } = default!;
 
-        [JsonPropertyName("notes")]
-        public string Notes { get; set; }
+		[JsonPropertyName("notes")]
+        public string Notes { get; set; } = default!;
 
-        [JsonPropertyName("store_id")]
-        public string StoreId { get; set; }
+		[JsonPropertyName("store_id")]
+        public string StoreId { get; set; } = default!;
 
-        [JsonPropertyName("items")]
-        public List<MrDItem> Items { get; set; }
+		[JsonPropertyName("items")]
+        public List<MrDItem> Items { get; set; } = default!;
 
-        [JsonPropertyName("total")]
+		[JsonPropertyName("total")]
         public decimal Total { get; set; }
 
         [JsonPropertyName("notification_endpoint")]
-        public Uri NotificationEndpoint { get; set; }
-    }
+        public Uri NotificationEndpoint { get; set; } = default!;
+	}
 }

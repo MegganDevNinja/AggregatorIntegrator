@@ -4,6 +4,6 @@ namespace AggregatorIntegrator.Sagas
 {
     public class UberEatsData : ContainSagaData
     {
-        public string OrderId { get; set; }
-    }
+        public string OrderId { get; set; } = default!;
+	}
 }

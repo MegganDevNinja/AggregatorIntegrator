@@ -2,7 +2,6 @@
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
-using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -16,9 +15,7 @@ namespace UberEats
         private readonly HttpClient _httpLoginClient;
         private readonly HttpClient _httpClient;
         private readonly Settings _settings;
-        private readonly Uri _href;
-        private string _bearerToken;
-
+        
         public UberEatsService(IHttpClientFactory clientFactory, IOptions<Settings> options)
         {
             _httpLoginClient = clientFactory.CreateClient(Constants.UberEatsLogin);
@@ -29,7 +26,7 @@ namespace UberEats
         public async Task<Result<GetDetailsResponse>> GetOrderDetails(string orderId) =>
             await GetAccessToken()
                     .Bind(_ => GetOrder(orderId))
-                    .OnFailure(() => Log());
+                    .OnFailure(Log);
 
         public async Task<Result> OrderPlaced() =>
             await GetAccessToken()

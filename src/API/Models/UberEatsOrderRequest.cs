@@ -5,30 +5,30 @@ namespace API.Models
     public class UberEatsOrderRequest
     {
         [JsonPropertyName("event_type")]
-        public string EventType { get; set; }
+        public string EventType { get; set; } = default!;
 
-        [JsonPropertyName("event_id")]
-        public string EventId { get; set; }
+		[JsonPropertyName("event_id")]
+        public string EventId { get; set; } = default!;
 
-        [JsonPropertyName("event_time")]
+		[JsonPropertyName("event_time")]
         public int EventTime { get; set; }
 
         [JsonPropertyName("meta")]
-        public Meta Metadata { get; set; }
+        public Meta Metadata { get; set; } = default!;
 
-        [JsonPropertyName("resource_href")]
-        public string ResourceHref { get; set; }
+		[JsonPropertyName("resource_href")]
+        public string ResourceHref { get; set; } = default!;
 
-        public class Meta
+		public class Meta
         {
             [JsonPropertyName("resource_id")]
-            public string ResourceId { get; set; }
+            public string ResourceId { get; set; } = default!;
 
-            [JsonPropertyName("status")]
-            public string Status { get; set; }
+			[JsonPropertyName("status")]
+            public string Status { get; set; } = default!;
 
-            [JsonPropertyName("user_id")]
-            public string UserId { get; set; }
-        }
+			[JsonPropertyName("user_id")]
+            public string UserId { get; set; } = default!;
+		}
     }
 }

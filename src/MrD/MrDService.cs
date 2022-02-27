@@ -1,7 +1,6 @@
 ﻿using Common;
 using CSharpFunctionalExtensions;
 using Newtonsoft.Json;
-using System;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Text;
@@ -12,7 +11,6 @@ namespace MrD
     public class MrDService
     {
         private readonly HttpClient _httpClient;
-        private readonly Uri _notificationEndpoint;
 
         public MrDService(IHttpClientFactory clientFactory)
         {

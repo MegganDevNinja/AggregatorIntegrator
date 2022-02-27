@@ -32,12 +32,13 @@ namespace Persistence
             qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
             await _tableClient.UpdateEntityAsync(qEntity.Value, qEntity.Value.ETag);
-        }
-
+		}
+		
+        /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
         public async Task<Order> Get(string id)
         {
             var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
-            return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName));
-        }
+			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
+		}
     }
 }

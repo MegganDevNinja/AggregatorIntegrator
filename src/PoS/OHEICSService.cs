@@ -18,7 +18,6 @@ namespace PoS
     {
         private readonly HttpClient _httpClient;
         private readonly Settings _settings;
-        private Session _session;
 
         public OHEICSService(IOptions<Settings> options, IHttpClientFactory httpClientFactory)
         {
@@ -29,21 +28,21 @@ namespace PoS
         public async Task<Result> CreateOrder(Contracts.Order order) =>
             await StartSession()
                 //.Tap(() => GetMenuAndStartOrder())
-                .Tap(() => GetCategoryAndStartOrder(order))
-                .Tap(() => GetBasketAddProduct(order))
-                .Tap(CalculateTotal)
-                .Tap(PlaceOrder)
+                .Check((session) => GetCategoryAndStartOrder(order, session))
+                .Check((session) => GetBasketAddProduct(order, session))
+                .Check(CalculateTotal)
+                .Check(PlaceOrder)
                 .OnFailure(result => Log(result))
                 .Finally(async result => {
                     await EndSession();
                     return result; }
                 );        
 
-        private async Task<Result<Order>> PlaceOrder()
+        private async Task<Result<Order>> PlaceOrder(Session session)
         {
             var request = new PlaceOrderRequest
             {
-                session = _session,
+                session = session,
                 request = new PlaceOrderRequest.Request
                 {
                     ContactTelephonePrimary = "1111111111",
@@ -61,11 +60,11 @@ namespace PoS
             return placeOrderResponse;
         }
 
-        private async Task<Result<Total>> CalculateTotal()
+        private async Task<Result<Total>> CalculateTotal(Session session)
         {
             var request = new PlaceOrderRequest
             {
-                session = _session,
+                session = session,
                 request = new PlaceOrderRequest.Request
                 {
                     ContactTelephonePrimary = "1234567890",
@@ -73,24 +72,25 @@ namespace PoS
                 }
             };
 
-            var calculateTotalResponseResult = await SendRequest(request, Urls.CalculateTotal).ConfigureAwait(false);
+			var calculateTotalResponseResult = await SendRequest(request, Urls.CalculateTotal).ConfigureAwait(false);
 
-            // use specific deserialization as calculate total response does not include a nested property for the data
-            var calculateTotalResponse = JsonConvert.DeserializeObject<CalculateTotalResponse>(calculateTotalResponseResult.Value);
+			// use specific deserialization as calculate total response does not include a nested property for the data
+			var calculateTotalResponse = JsonConvert.DeserializeObject<CalculateTotalResponse>(calculateTotalResponseResult.Value);
 
-            if (!calculateTotalResponse.Body.IsSuccess)
-            {
-                return Result.Failure<Total>(calculateTotalResponse.Body.ErrorMessage);
-            }
+			if (calculateTotalResponse!= null && !calculateTotalResponse.Body.IsSuccess)
+			{
+				return Result.Failure<Total>(calculateTotalResponse.Body.ErrorMessage);
+			}
 
-            return new Total { Price = (decimal)calculateTotalResponse.Body.TotalPrice };
-        }
+			return new Total { Price = (decimal)calculateTotalResponse.Body.TotalPrice };
 
-        private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order)
+		}
+
+        private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order, Session session)
         {
             var request = new GetBasketAddProductsRequest
             {
-                session = _session,
+                session = session,
                 request = order.Items.Select(item => new GetBasketAddProductsRequest.Product()
                 {
                     Quantity = item.Quantity,
@@ -100,22 +100,21 @@ namespace PoS
             return await SendRequest<GetBasketAddProductsRequest, GetBasketResponse, Basket>(request, Urls.GetBasketAddProduct).ConfigureAwait(false);
         }
 
-        private async Task<Result<Menu>> GetMenuAndStartOrder()
+        private async Task<Result<Menu>> GetMenuAndStartOrder(Session session)
         {
             var request = new GetMenuAndStartOrderRequest
             {
-                session = _session,
+                session = session,
                 request = new GetMenuAndStartOrderRequest.RequestBody
                 {
-                    Context = null,
+                    Context = new object(),
                     CurrentMenuId = 73,
                     StoreId = "1344",
-                    //StoreId = "1198",
                     OrderClass = 1,
                     FulfillmentTimeType = 1,
                     OrderTime = System.DateTime.Now,
-                    RemoveEmptyCategory = null
-                }
+                    RemoveEmptyCategory = new object()
+				}
             };
 
             var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, Menu>(request, Urls.GetMenuAndStartOrder).ConfigureAwait(false);
@@ -123,11 +122,11 @@ namespace PoS
             return getMenuResponse;
         }
 
-        private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order)
+        private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
         {
             var request = new GetCategoryAndStartOrderRequest
             {
-                session = _session,
+                session = session,
                 request = new GetCategoryAndStartOrderRequest.RequestBody
                 {
                     FulfillmentTimeType = 2,
@@ -147,7 +146,7 @@ namespace PoS
 
         }
 
-        private async Task<Result> StartSession()
+        private async Task<Result<Session>> StartSession()
         {
             var request = new StartSessionRequest
             {
@@ -160,14 +159,7 @@ namespace PoS
 
             var sessionResponse = await SendRequest<StartSessionRequest, StartSessionResponse, Session>(request, Urls.StartSession).ConfigureAwait(false);
 
-            if (sessionResponse.IsFailure)
-            {
-                return Result.Failure(sessionResponse.Error);
-            }
-
-            _session = sessionResponse.Value;
-
-            return Result.Success();
+            return sessionResponse.IsFailure ? Result.Failure<Session>(sessionResponse.Error) : Result.Success(sessionResponse.Value);
         }
 
         private async Task<Result<string>> SendRequest(object request, string endpoint)
@@ -179,7 +171,7 @@ namespace PoS
             if (!httpResponse.IsSuccessStatusCode)
             {
                 var error = JsonConvert.DeserializeObject<Error>(body);
-                return Result.Failure<string>(error.Message);
+                return Result.Failure<string>(error?.Message);
             }
 
             return Result.Success(body);
@@ -201,7 +193,7 @@ namespace PoS
                     return Result.Failure<V>(httpResponse.ReasonPhrase);
 
                 var error = JsonConvert.DeserializeObject<Error>(body, settings);
-                return Result.Failure<V>(error.Message);
+                return Result.Failure<V>(error?.Message);
             }
 
             var response = JsonConvert.DeserializeObject<U>(body, settings);

@@ -7,6 +7,6 @@ namespace AggregatorIntegrator
     {
         public OrderAggregator Aggregator { get; set; }
 
-        public string OrderId { get; set; }
-    }
+        public string OrderId { get; set; } = default!;
+	}
 }

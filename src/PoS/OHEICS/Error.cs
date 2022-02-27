@@ -2,36 +2,36 @@
 {
     public class Error
     {
-        public Exceptiondetail ExceptionDetail { get; set; }
-        public string ExceptionType { get; set; }
-        public string Message { get; set; }
-        public string StackTrace { get; set; }
-    }
+        public Exceptiondetail ExceptionDetail { get; set; } = default!;
+		public string ExceptionType { get; set; } = default!;
+		public string Message { get; set; } = default!;
+		public string StackTrace { get; set; } = default!;
+	}
 
     public class Exceptiondetail
     {
-        public object HelpLink { get; set; }
-        public Innerexception InnerException { get; set; }
-        public string Message { get; set; }
-        public string StackTrace { get; set; }
-        public string Type { get; set; }
-    }
+        public object HelpLink { get; set; } = default!;
+		public Innerexception InnerException { get; set; } = default!;
+		public string Message { get; set; } = default!;
+		public string StackTrace { get; set; } = default!;
+		public string Type { get; set; } = default!;
+	}
 
     public class Innerexception
     {
-        public object HelpLink { get; set; }
-        public Innerexception1 InnerException { get; set; }
-        public string Message { get; set; }
-        public string StackTrace { get; set; }
-        public string Type { get; set; }
-    }
+        public object HelpLink { get; set; } = default!;
+		public Innerexception1 InnerException { get; set; } = default!;
+		public string Message { get; set; } = default!;
+		public string StackTrace { get; set; } = default!;
+		public string Type { get; set; } = default!;
+	}
 
     public class Innerexception1
     {
-        public object HelpLink { get; set; }
-        public object InnerException { get; set; }
-        public string Message { get; set; }
-        public string StackTrace { get; set; }
-        public string Type { get; set; }
-    }
+        public object HelpLink { get; set; } = default!;
+		public object InnerException { get; set; } = default!;
+		public string Message { get; set; } = default!;
+		public string StackTrace { get; set; } = default!;
+		public string Type { get; set; } = default!;
+	}
 }

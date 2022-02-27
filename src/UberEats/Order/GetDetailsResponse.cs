@@ -4,143 +4,143 @@ namespace UberEats.Order
 {
     public class GetDetailsResponse
     {
-        public string id { get; set; }
-        public string display_id { get; set; }
-        public string external_reference_id { get; set; }
-        public string current_state { get; set; }
-        public Store store { get; set; }
-        public Eater eater { get; set; }
-        public Eater[] eaters { get; set; }
-        public Cart cart { get; set; }
-        public Payment payment { get; set; }
-        public DateTime placed_at { get; set; }
+        public string id { get; set; } = default!;
+		public string display_id { get; set; } = default!;
+		public string external_reference_id { get; set; } = default!;
+		public string current_state { get; set; } = default!;
+		public Store store { get; set; } = default!;
+		public Eater eater { get; set; } = default!;
+		public Eater[] eaters { get; set; } = default!;
+		public Cart cart { get; set; } = default!;
+		public Payment payment { get; set; } = default!;
+		public DateTime placed_at { get; set; }
         public DateTime estimated_ready_for_pickup_at { get; set; }
-        public string type { get; set; }
-        public string brand { get; set; }
-        public Delivery[] deliveries { get; set; }
-    }
+        public string type { get; set; } = default!;
+		public string brand { get; set; } = default!;
+		public Delivery[] deliveries { get; set; } = default!;
+	}
 
     public class Store
     {
-        public string id { get; set; }
-        public string name { get; set; }
-        public string external_reference_id { get; set; }
-    }
+        public string id { get; set; } = default!;
+		public string name { get; set; } = default!;
+		public string external_reference_id { get; set; } = default!;
+	}
 
     public class Eater
     {
-        public string id { get; set; }
-        public string first_name { get; set; }
-        public string phone { get; set; }
-        public string phone_code { get; set; }
-    }
+        public string id { get; set; } = default!;
+		public string first_name { get; set; } = default!;
+		public string phone { get; set; } = default!;
+		public string phone_code { get; set; } = default!;
+	}
 
     public class Cart
     {
-        public Item[] items { get; set; }
-        public Fulfillment_Issues[] fulfillment_issues { get; set; }
-    }
+        public Item[] items { get; set; } = default!;
+		public Fulfillment_Issues[] fulfillment_issues { get; set; } = default!;
+	}
 
     public class Item
     {
-        public string id { get; set; }
-        public string instance_id { get; set; }
-        public string title { get; set; }
-        public string external_data { get; set; }
-        public int quantity { get; set; }
-        public Price price { get; set; }
-        public Selected_Modifier_Groups[] selected_modifier_groups { get; set; }
-        public string eater_id { get; set; }
-        public string special_instructions { get; set; }
-    }
+        public string id { get; set; } = default!;
+		public string instance_id { get; set; } = default!;
+		public string title { get; set; } = default!;
+		public string external_data { get; set; } = default!;
+		public int quantity { get; set; }
+        public Price price { get; set; } = default!;
+		public Selected_Modifier_Groups[] selected_modifier_groups { get; set; } = default!;
+		public string eater_id { get; set; } = default!;
+		public string special_instructions { get; set; } = default!;
+	}
 
     public class Price
     {
-        public Unit_Price unit_price { get; set; }
-        public Total_Price total_price { get; set; }
-        public Base_Unit_Price base_unit_price { get; set; }
-        public Base_Total_Price base_total_price { get; set; }
-    }
+        public Unit_Price unit_price { get; set; } = default!;
+		public Total_Price total_price { get; set; } = default!;
+		public Base_Unit_Price base_unit_price { get; set; } = default!;
+		public Base_Total_Price base_total_price { get; set; } = default!;
+	}
 
     public class Unit_Price
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Total_Price
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Base_Unit_Price
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Base_Total_Price
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Selected_Modifier_Groups
     {
-        public string id { get; set; }
-        public string title { get; set; }
-        public string external_data { get; set; }
-        public Selected_Items[] selected_items { get; set; }
-        public Removed_Items[] removed_items { get; set; }
-    }
+        public string id { get; set; } = default!;
+		public string title { get; set; } = default!;
+		public string external_data { get; set; } = default!;
+		public Selected_Items[] selected_items { get; set; } = default!;
+		public Removed_Items[] removed_items { get; set; } = default!;
+	}
 
     public class Selected_Items
     {
-        public string id { get; set; }
-        public string title { get; set; }
-        public string external_data { get; set; }
-        public int quantity { get; set; }
-        public Price price { get; set; }
-        public int default_quantity { get; set; }
+        public string id { get; set; } = default!;
+		public string title { get; set; } = default!;
+		public string external_data { get; set; } = default!;
+		public int quantity { get; set; }
+        public Price price { get; set; } = default!;
+		public int default_quantity { get; set; }
     }
 
     public class Removed_Items
     {
-        public string id { get; set; }
-        public string title { get; set; }
-        public string external_data { get; set; }
-        public int quantity { get; set; }
-        public Price price { get; set; }
-        public int default_quantity { get; set; }
+        public string id { get; set; } = default!;
+		public string title { get; set; } = default!;
+		public string external_data { get; set; } = default!;
+		public int quantity { get; set; }
+        public Price price { get; set; } = default!;
+		public int default_quantity { get; set; }
     }
 
     public class Fulfillment_Issues
     {
-        public string fulfillment_issue_type { get; set; }
-        public string fulfillment_action_type { get; set; }
-        public Root_Item root_item { get; set; }
-        public Item_Availability_Info item_availability_info { get; set; }
-    }
+        public string fulfillment_issue_type { get; set; } = default!;
+		public string fulfillment_action_type { get; set; } = default!;
+		public Root_Item root_item { get; set; } = default!;
+		public Item_Availability_Info item_availability_info { get; set; } = default!;
+	}
 
     public class Root_Item
     {
-        public string id { get; set; }
-        public string instance_id { get; set; }
-        public string title { get; set; }
-        public string external_data { get; set; }
-        public int quantity { get; set; }
-        public Fulfillment_Action fulfillment_action { get; set; }
-    }
+        public string id { get; set; } = default!;
+		public string instance_id { get; set; } = default!;
+		public string title { get; set; } = default!;
+		public string external_data { get; set; } = default!;
+		public int quantity { get; set; }
+        public Fulfillment_Action fulfillment_action { get; set; } = default!;
+	}
 
     public class Fulfillment_Action
     {
-        public string fulfillment_action_type { get; set; }
-    }
+        public string fulfillment_action_type { get; set; } = default!;
+	}
 
     public class Item_Availability_Info
     {
@@ -150,95 +150,95 @@ namespace UberEats.Order
 
     public class Payment
     {
-        public Charges charges { get; set; }
-        public Accounting accounting { get; set; }
-    }
+        public Charges charges { get; set; } = default!;
+		public Accounting accounting { get; set; } = default!;
+	}
 
     public class Charges
     {
-        public Total total { get; set; }
-        public Sub_Total sub_total { get; set; }
-        public Tax tax { get; set; }
-        public Total_Fee total_fee { get; set; }
-    }
+        public Total total { get; set; } = default!;
+		public Sub_Total sub_total { get; set; } = default!;
+		public Tax tax { get; set; } = default!;
+		public Total_Fee total_fee { get; set; } = default!;
+	}
 
     public class Total
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Sub_Total
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Tax
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Total_Fee
     {
         public int amount { get; set; }
-        public string currency_code { get; set; }
-        public string formatted_amount { get; set; }
-    }
+        public string currency_code { get; set; } = default!;
+		public string formatted_amount { get; set; } = default!;
+	}
 
     public class Accounting
     {
-        public Taxremittance taxRemittance { get; set; }
-    }
+        public Taxremittance taxRemittance { get; set; } = default!;
+	}
 
     public class Taxremittance
     {
-        public Tax1 tax { get; set; }
-        public object totalFeeTax { get; set; }
-        public object deliveryFeeTax { get; set; }
-        public object smallOrderFeeTax { get; set; }
-    }
+        public Tax1 tax { get; set; } = default!;
+		public object totalFeeTax { get; set; } = default!;
+		public object deliveryFeeTax { get; set; } = default!;
+		public object smallOrderFeeTax { get; set; } = default!;
+	}
 
     public class Tax1
     {
-        public Uber[] uber { get; set; }
-        public object restaurant { get; set; }
-        public object courier { get; set; }
-        public object eater { get; set; }
-    }
+        public Uber[] uber { get; set; } = default!;
+		public object restaurant { get; set; } = default!;
+		public object courier { get; set; } = default!;
+		public object eater { get; set; } = default!;
+	}
 
     public class Uber
     {
-        public Value value { get; set; }
-    }
+        public Value value { get; set; } = default!;
+	}
 
     public class Value
     {
         public int amount { get; set; }
-        public string currencyCode { get; set; }
-        public string formattedAmount { get; set; }
-    }
+        public string currencyCode { get; set; } = default!;
+		public string formattedAmount { get; set; } = default!;
+	}
 
     public class Delivery
     {
-        public string id { get; set; }
-        public string first_name { get; set; }
-        public Vehicle vehicle { get; set; }
-        public string picture_url { get; set; }
-        public DateTime estimated_pickup_time { get; set; }
-        public string current_state { get; set; }
-        public string phone { get; set; }
-        public string phone_code { get; set; }
-    }
+        public string id { get; set; } = default!;
+		public string first_name { get; set; } = default!;
+		public Vehicle vehicle { get; set; } = default!;
+		public string picture_url { get; set; } = default!;
+		public DateTime estimated_pickup_time { get; set; }
+        public string current_state { get; set; } = default!;
+		public string phone { get; set; } = default!;
+		public string phone_code { get; set; } = default!;
+	}
 
     public class Vehicle
     {
-        public string make { get; set; }
-        public string model { get; set; }
-        public string license_plate { get; set; }
-    }
+        public string make { get; set; } = default!;
+		public string model { get; set; } = default!;
+		public string license_plate { get; set; } = default!;
+	}
 }

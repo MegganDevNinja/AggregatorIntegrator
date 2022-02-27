@@ -2,6 +2,6 @@
 {
     internal class ProviderSchedule
     {
-        public GenericInterval[] day { get; set; }
-    }
+        public GenericInterval[] day { get; set; } = default!;
+	}
 }
