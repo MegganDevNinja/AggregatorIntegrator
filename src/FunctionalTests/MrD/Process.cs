@@ -40,8 +40,9 @@ namespace Functional.Tests.MrD
                 .WithPlaceOrder();
 
             var apiClient = _apiFactory.CreateClient().WithBasicAuthentication();
-            
-            _ = await apiClient.PostAsync("/MrD", _orderWithSingleItem.CreateStringContent());
+
+            var orderRequest = await apiClient.PostAsync("/MrD", _orderWithSingleItem.CreateStringContent());
+			Assert.True(orderRequest.IsSuccessStatusCode);
 
             var status = OrderStatus.Received.ToString();
             while (status != OrderStatus.SentToPoS.ToString())
@@ -76,13 +77,14 @@ namespace Functional.Tests.MrD
                 Id = orderId,
                 Items = new List<MrDItem>()
                 {
-                    new()
+                    new ()
                     {
-                        Price = 10,
-                        Quantity = 1,
-                        Sku = "5001"
+	                   Price = 10,
+	                   Quantity = 1,
+	                   Sku = "5001"
                     }
                 },
+				Notes = "None",
                 NotificationEndpoint = new Uri($"http://localhost:6010/pos/notification/store/${storeId}/order/${orderId}"),
                 StoreId = storeId,
                 Total = 10,

@@ -2,13 +2,13 @@
 {
     public class Settings
     {
-        public string StorageConnectionString { get; set; }
-        public string ApiKey { get; set; }
-        public string OHEICSApplicationId { get; set; }
-        public string OHEICSCultureCode { get; set; }
-        public string BoltIntegratorId { get; set; }
-        public string BoltSecretKey { get; set; }
-        public string UberClientId { get; set; }
-        public string UberClientSecret { get; set; }
-    }
+        public string StorageConnectionString { get; set; } = default!;
+		public string ApiKey { get; set; } = default!;
+		public string OHEICSApplicationId { get; set; } = default!;
+		public string OHEICSCultureCode { get; set; } = default!;
+		public string BoltIntegratorId { get; set; } = default!;
+		public string BoltSecretKey { get; set; } = default!;
+		public string UberClientId { get; set; } = default!;
+		public string UberClientSecret { get; set; } = default!;
+	}
 }

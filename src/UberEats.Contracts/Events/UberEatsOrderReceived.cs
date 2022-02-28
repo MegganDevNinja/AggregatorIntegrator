@@ -4,6 +4,6 @@ namespace UberEats.Contracts.Events
 {
     public class UberEatsOrderReceived : IEvent
     {
-        public string OrderId { get; set; }
-    }
+        public string OrderId { get; set; } = default!;
+	}
 }

@@ -4,6 +4,6 @@ namespace Bolt.Contracts.Commands
 {
     public class BoltRejectOrder : ICommand
     {
-        public string OrderId { get; set; }
+	    public string OrderId { get; set; } = default!;
     }
 }

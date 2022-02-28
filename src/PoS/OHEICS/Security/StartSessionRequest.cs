@@ -5,12 +5,12 @@ namespace PoS.OHEICS.Security
     public class StartSessionRequest
     {
         [JsonProperty("request")]
-        public RequestBody Body { get; set; }
+        public RequestBody Body { get; set; } = default!;
 
-        public class RequestBody
+		public class RequestBody
         {
-            public string ApplicationId { get; set; }
-            public string CultureCode { get; set; }
-        }
+            public string ApplicationId { get; set; } = default!;
+			public string CultureCode { get; set; } = default!;
+		}
     }
 }

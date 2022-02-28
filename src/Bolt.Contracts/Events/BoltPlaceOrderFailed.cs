@@ -4,6 +4,6 @@ namespace Bolt.Contracts.Events
 {
     public class BoltPlaceOrderFailed : IEvent
     {
-        public string OrderId { get; set; }
-    }
+        public string OrderId { get; set; } = default!;
+	}
 }

@@ -41,17 +41,17 @@ namespace AggregatorIntegrator.Contracts
 
         public string OrderType { get; } // Delivery or Collection
 
-        public string Notes { get; set; }
+        public string Notes { get; set; } = default!;
 
-        public string StoreId { get; }
+		public string StoreId { get; } = default!;
 
-        public IReadOnlyList<Item> Items { get; }
+		public IReadOnlyList<Item> Items { get; }
 
         public decimal Total => Items.Sum(x => x.Price * x.Quantity);
 
-        public Uri AggregatorEndpoint { get; set; }
+        public Uri AggregatorEndpoint { get; set; } = default!;
 
-        public OrderStatus Status { get; set; }
+		public OrderStatus Status { get; set; }
 
         public record Item
         {

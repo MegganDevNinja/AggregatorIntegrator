@@ -2,7 +2,7 @@
 {
     internal class UpdateProviderScheduleRequest
     {
-        public string provider_id { get; set; }
-        public ProviderSchedule schedule { get; set; }
-    }
+        public string provider_id { get; set; } = default!;
+		public ProviderSchedule schedule { get; set; } = default!;
+	}
 }

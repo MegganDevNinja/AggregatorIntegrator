@@ -1,4 +1,4 @@
-using Bolt;
+﻿using Bolt;
 using Common;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -52,7 +52,7 @@ namespace WorkflowHost
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.BoltClient)}"]);
             });
-            services.AddScoped<OHEICSService>();
+            services.AddTransient<OHEICSService>();
             services.AddScoped<UberEatsService>();
             services.AddScoped<BoltService>();
             services.AddScoped<Repository>();

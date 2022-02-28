@@ -4,12 +4,12 @@ namespace PoS.Contracts
 {
     public record Order
     {
-        public string PoSOrderId { get; set; }
-        public string AggregatorOrderId { get; set; }
-        public IReadOnlyList<Item> Items { get; set; }
-        public string StoreId { get; set; }
+        public string PoSOrderId { get; set; } = default!;
+		public string AggregatorOrderId { get; set; } = default!;
+		public IReadOnlyList<Item> Items { get; set; } = default!;
+		public string StoreId { get; set; } = default!;
 
-        public record Item
+		public record Item
         {
             public int ProductId { get; set; }
 
