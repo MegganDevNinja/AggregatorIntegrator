@@ -2,11 +2,10 @@
 
   <PropertyGroup>
     <TargetFramework>net5.0</TargetFramework>
+	<Nullable>enable</Nullable>
+	<language>latest</language>
   </PropertyGroup>
-	<PropertyGroup>
-		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
-	</PropertyGroup>
-  <ItemGroup>
+	<ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" Version="5.0.0" />
     <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.20.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.ApplicationInsights" Version="2.20.0" />
@@ -23,6 +22,7 @@
     <ProjectReference Include="..\Bolt\Bolt.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\MrD\MrD.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\PoS\PoS.csproj" />
     <ProjectReference Include="..\UberEats\UberEats.csproj" />
   </ItemGroup>

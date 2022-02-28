@@ -83,7 +83,7 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   location: resourceGroup().location
   sku: {
     name: 'B1'
-    capacity: 2
+    capacity: 1
   }
 }
 

@@ -1,8 +1,12 @@
-﻿using NServiceBus;
-using Persistance;
+﻿using System;
+using System.Linq;
+using NServiceBus;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using Persistence;
+using Order = PoS.Contracts.Order;
 
 namespace PoS.Handlers
 {
@@ -16,16 +20,26 @@ namespace PoS.Handlers
             _service = service;
             _repository = repository;
         }
-
+        
         public async Task Handle(CreateOrder message, IMessageHandlerContext context)
         {
-            // make call to OHEICS here and respond accordingly
-            await _repository.Update(new AggregatorIntegrator.Contracts.Order { Id = message.OrderId, Status = AggregatorIntegrator.Contracts.OrderStatus.SentToPoS.ToString() });
-            var res = await _service.CreateOrder();
+            
+            var order = await _repository.Get(message.OrderId);
+            
+            var res = await _service.CreateOrder(new Order()
+            {
+                StoreId = order.StoreId,
+                AggregatorOrderId = order.Id,
+                Items = order.Items.Select(x => new Order.Item()
+                {
+                    Quantity = x.Quantity,
+                    ProductId = Convert.ToInt16(x.Sku)
+                }).ToList()
+            });
 
             if (res.IsFailure)
             {
-                await _repository.Update(new AggregatorIntegrator.Contracts.Order { Id = message.OrderId, Status = AggregatorIntegrator.Contracts.OrderStatus.FailedSentToPoS.ToString() });
+                await _repository.Update(order with { Status = OrderStatus.FailedSentToPoS });
 
                 await context.Publish(new OrderFailed
                 {
@@ -34,7 +48,7 @@ namespace PoS.Handlers
                 return;
             }
 
-            await _repository.Update(new AggregatorIntegrator.Contracts.Order { Id = message.OrderId, Status = AggregatorIntegrator.Contracts.OrderStatus.SentToPoS.ToString() });
+            await _repository.Update(order with { Status = OrderStatus.SentToPoS});
 
             await context.Publish(new OrderCreated
             {

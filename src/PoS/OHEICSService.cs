@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using System.Linq;
+using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -25,13 +26,13 @@ namespace PoS
             _settings = options.Value;
         }
 
-        public async Task<Result> CreateOrder() =>
+        public async Task<Result> CreateOrder(Contracts.Order order) =>
             await StartSession()
                 //.Tap(() => GetMenuAndStartOrder())
-                .Tap(() => GetCategoryAndStartOrder())
-                .Tap(() => GetBasketAddProduct())
-                .Tap(() => CalculateTotal())
-                .Tap(() => PlaceOrder())
+                .Tap(() => GetCategoryAndStartOrder(order))
+                .Tap(() => GetBasketAddProduct(order))
+                .Tap(CalculateTotal)
+                .Tap(PlaceOrder)
                 .OnFailure(result => Log(result))
                 .Finally(async result => {
                     await EndSession();
@@ -51,7 +52,6 @@ namespace PoS
                     {
                         new PlaceOrderRequest.PaymentDto
                         {
-
                         }
                     }
                 }
@@ -86,25 +86,18 @@ namespace PoS
             return new Total { Price = (decimal)calculateTotalResponse.Body.TotalPrice };
         }
 
-        private async Task<Result<Basket>> GetBasketAddProduct()
+        private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order)
         {
-            var request = new GetBasketAddProductRequest
+            var request = new GetBasketAddProductsRequest
             {
                 session = _session,
-                request = new GetBasketAddProductRequest.RequestBody
+                request = order.Items.Select(item => new GetBasketAddProductsRequest.Product()
                 {
-                    Quantity = 1,
-                    ProductTypeId = 26384,
-                    ContainerStateDTO = new GetBasketAddProductRequest.Containerstatedto
-                    {
-                        ProductId = 26384,
-                        Quantity = 3
-                    }
-                }
+                    Quantity = item.Quantity,
+                    ProductTypeId = item.ProductId
+                }).ToArray(),
             };
-            var getBasketResponse = await SendRequest<GetBasketAddProductRequest, GetBasketResponse, Basket>(request, Urls.GetBasketAddProduct).ConfigureAwait(false);
-
-            return getBasketResponse;
+            return await SendRequest<GetBasketAddProductsRequest, GetBasketResponse, Basket>(request, Urls.GetBasketAddProduct).ConfigureAwait(false);
         }
 
         private async Task<Result<Menu>> GetMenuAndStartOrder()
@@ -130,7 +123,7 @@ namespace PoS
             return getMenuResponse;
         }
 
-        private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder()
+        private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order)
         {
             var request = new GetCategoryAndStartOrderRequest
             {
@@ -141,7 +134,7 @@ namespace PoS
                     OrderClass = 1,
                     OrderTime = System.DateTime.Now,
                     RemoveEmptyCategory = null,
-                    StoreId = "1344"
+                    StoreId = order.StoreId
                 }
             };
             var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, Urls.GetCategoryAndStartOrder).ConfigureAwait(false);

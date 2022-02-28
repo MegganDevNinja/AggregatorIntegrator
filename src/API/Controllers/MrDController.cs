@@ -2,14 +2,14 @@
 using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using MrD.Contracts.Commands;
 using Newtonsoft.Json;
 using NServiceBus;
-using Persistance;
+using Persistence;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace API.Controllers
 {

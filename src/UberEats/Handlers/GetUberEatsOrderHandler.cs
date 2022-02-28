@@ -1,5 +1,5 @@
 ﻿using NServiceBus;
-using Persistance;
+using Persistence;
 using System.Threading.Tasks;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;

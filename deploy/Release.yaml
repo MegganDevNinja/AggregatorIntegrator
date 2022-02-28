@@ -15,12 +15,14 @@ stages:
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
-                projects: '**/API.csproj'
+                publishWebProjects: false
+                projects: '/$(Build.SourcesDirectory)/src/API/API.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
-                projects: '**/WorkflowHost.csproj'
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
             - task: CopyFiles@2
               inputs:
@@ -32,9 +34,9 @@ stages:
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/loadtest/'
             - publish: $(Build.ArtifactStagingDirectory)/environment
               artifact: environment
-            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip
+            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/
               artifact: workflowhost
-            - publish: $(Build.ArtifactStagingDirectory)/Api/API.zip
+            - publish: $(Build.ArtifactStagingDirectory)/Api/
               artifact: api
             - publish: $(Build.ArtifactStagingDirectory)/loadtest
               artifact: loadtest
@@ -48,11 +50,15 @@ stages:
               sudo mkdir azurite
               sudo azurite --silent --location azurite --debug azurite\debug.log &
             displayName: 'Install and Run Azurite'
-          - task: DotNetCoreCLI@2
-            inputs:
-              command: publish
-              projects: '**/API.Tests.csproj'
-              arguments: '--output $(Build.ArtifactStagingDirectory)/Tests/'
+          - bash: |
+              az storage queue create --name aggint-audit
+              az storage queue create --name aggint-error
+              az storage queue create --name aggint-monitoring
+              az storage table create --name CloudTable
+              az storage table list
+              az storage queue list
+            env:
+              AZURE_STORAGE_CONNECTION_STRING: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;QueueEndpoint=http://127.0.0.1:10001/devstoreaccount1;TableEndpoint=http://127.0.0.1:10002/devstoreaccount1;"
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:

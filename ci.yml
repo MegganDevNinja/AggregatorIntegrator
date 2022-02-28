@@ -4,11 +4,11 @@ trigger: none
 steps:
 - task: DotNetCoreCLI@2
   inputs:
-    command: publish
+    command: build
     projects: '**/API.csproj'
     arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
 - task: DotNetCoreCLI@2
   inputs:
-    command: publish
+    command: build
     projects: '**/WorkflowHost.csproj'
     arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
