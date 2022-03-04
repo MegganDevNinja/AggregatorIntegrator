@@ -10,5 +10,7 @@
 		public string BoltSecretKey { get; set; } = default!;
 		public string UberClientId { get; set; } = default!;
 		public string UberClientSecret { get; set; } = default!;
-	}
+		public string MrDUserName { get; set; } = default!;
+		public string MrDPassword { get; set; } = default!;
+    }
 }

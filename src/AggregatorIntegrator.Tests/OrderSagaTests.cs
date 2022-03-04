@@ -1,8 +1,8 @@
-﻿using MrD.Contracts.Commands;
-using NServiceBus.Testing;
+﻿using NServiceBus.Testing;
 using PoS.Contracts.Events;
 using System;
 using System.Threading.Tasks;
+using MrD.Contracts.Events;
 using Xunit;
 
 namespace AggregatorIntegrator.Tests

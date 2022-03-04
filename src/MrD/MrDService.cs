@@ -2,88 +2,136 @@
 using CSharpFunctionalExtensions;
 using Newtonsoft.Json;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using MrD.Auth;
+using MrD.Notification;
 
 namespace MrD
 {
-    public class MrDService
-    {
-        private readonly HttpClient _httpClient;
+	public class MrDService
+	{
+		private readonly ILogger<MrDService> _logger;
+		private readonly HttpClient _httpClient;
+		private readonly Settings _settings;
 
-        public MrDService(IHttpClientFactory clientFactory)
-        {
-            _httpClient = clientFactory.CreateClient(Constants.MrDClient);
-        }
+		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory)
+		{
+			_logger = logger;
+			_httpClient = clientFactory.CreateClient(Constants.MrDClient);
+			_settings = options.Value;
+		}
 
-        public async Task<Result> OrderPlaced() =>
-            await Login()
-                    .Tap(() => UpdateNotification())
-                    .Finally(result =>
-                    {
-                        Log();
-                        return result;
-                    });
+		public async Task<Result> OrderPlaced(string orderId, string storeId) =>
+			await Login()
+					.Check(_ => UpdateNotification(orderId,storeId, new UpdateNotificationRequest
+					{
+						response_code = "1", 
+						response_description = "Success"
+					}))
+					.Finally(result =>
+					{
+						_logger.LogInformation("UpdateNotification completed");
+						return result;
+					});
 
 
-        public async Task<Result> OrderFailed() =>
-            await Login()
-                    .Tap(() => UpdateNotification())
-                    .Finally(result =>
-                    {
-                        Log();
-                        return result;
-                    });
+		public async Task<Result> OrderFailed() =>
+			await Login()
+					.Check( _ => UpdateNotification("1","1",new UpdateNotificationRequest
+					{
+						response_code = "2", 
+						response_description = "Failed"
+					} ))
+					.Finally(result =>
+					{
+						Log();
+						return result;
+					});
 
-        private async Task<Result> UpdateNotification()
-        {
-            var loginResult = await SendRequest(null, Urls.Notification, HttpMethod.Put).ConfigureAwait(false);
-            return loginResult;
-        }
+		private async Task<Result> UpdateNotification(string orderId, string storeId, UpdateNotificationRequest update)
+		{
+			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
+				update, HttpMethod.Put,
+				$"{Urls.Notification}/{storeId}/order/{orderId}"));
+		}
+		private async Task<Result> GetNotification()
+		{
+			var loginResult = await SendRequest(null, Urls.Notification, HttpMethod.Get).ConfigureAwait(false);
+			return loginResult;
+		}
 
-        private async Task<Result> GetNotification()
-        {
-            var loginResult = await SendRequest(null, Urls.Notification, HttpMethod.Get).ConfigureAwait(false);
-            return loginResult;
-        }
+		private async Task<Result<Token>> Login() =>
+			(await SendRequest<LoginResponse>(
+				CreateHttpRequest(
+					new LoginRequest()
+					{
+						grant_type = "password", 
+						user = _settings.MrDUserName, 
+						password = _settings.MrDPassword
+					}, HttpMethod.Post, Urls.Auth)))
+			.Bind(s => Result.Success(new Token(s.access_token, s.expires_in)))
+			.Check(token =>
+			{
+				_httpClient.DefaultRequestHeaders.Authorization ??= new AuthenticationHeaderValue("Bearer", token.Bearer);
+				return Result.Success(token);
+			});
+		 
+		private async Task CheckHealth()
+		{
+			var healthResult = await SendRequest(null, Urls.Health, HttpMethod.Get).ConfigureAwait(false);
+		}
 
-        private async Task<Result> Login()
-        {
-            var loginResult = await SendRequest(null, Urls.Auth, HttpMethod.Post).ConfigureAwait(false);
-            return loginResult;
-        }
+		private async Task<Result<string>> SendRequest(object request, string endpoint, HttpMethod method)
+		{
+			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint)).ConfigureAwait(false);
 
-        private async Task CheckHealth()
-        {
-            var healthResult = await SendRequest(null, Urls.Health, HttpMethod.Get).ConfigureAwait(false);
-        }
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-        private async Task<Result<string>> SendRequest(object request, string endpoint, HttpMethod method)
-        {
-            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint)).ConfigureAwait(false);
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				return Result.Failure<string>(httpResponse.StatusCode.ToString());
+			}
 
-            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+			return Result.Success(body);
+		}
+		
+		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
+			where TResponseType : class
+		{
+			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                return Result.Failure<string>(httpResponse.StatusCode.ToString());
-            }
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-            return Result.Success(body);
-        }
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+					return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
+			}
 
-        private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
-        {
-            var httpRequest = new HttpRequestMessage(method, url);
-            var content = new StringContent(JsonConvert.SerializeObject(request), Encoding.UTF8, MediaTypeNames.Application.Json);
-            httpRequest.Content = content;
-            return httpRequest;
-        }
+			var response = JsonConvert.DeserializeObject<TResponseType>(body);
 
-        private void Log()
-        {
+			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
+		}
 
-        }
-    }
+		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
+		{
+			var httpRequest = new HttpRequestMessage(method, url);
+			var microsoftDateFormatSettings = new JsonSerializerSettings
+			{
+				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
+			};
+			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings), Encoding.UTF8, MediaTypeNames.Application.Json);
+			httpRequest.Content = content;
+			return httpRequest;
+		}
+
+		private void Log()
+		{
+
+		}
+	}
 }

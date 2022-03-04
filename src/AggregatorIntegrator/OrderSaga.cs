@@ -41,14 +41,15 @@ namespace AggregatorIntegrator
 
         public Task Handle(BoltOrderReceived message, IMessageHandlerContext context)
         {
+			
             Data.Aggregator = OrderAggregator.Bolt;
             return Task.CompletedTask;
         }
 
-        public Task Handle(OrderCreated message, IMessageHandlerContext context)
+        public async Task Handle(OrderCreated message, IMessageHandlerContext context)
         {
-            Console.WriteLine("All is well");
-            return Task.CompletedTask;
+            await context.Publish(GetSpecificOrderCompleted(Data.Aggregator, message));
+			MarkAsComplete();
         }
 
         public async Task Handle(OrderFailed message, IMessageHandlerContext context)
@@ -59,6 +60,16 @@ namespace AggregatorIntegrator
 
             MarkAsComplete();
         }
+
+        private static IEvent GetSpecificOrderCompleted(OrderAggregator orderAggregator, OrderCreated orderCreated) =>
+	        orderAggregator switch
+	        {
+		        OrderAggregator.MrD => new MrDOrderCreated()
+		        {
+			        OrderId = orderCreated.OrderId, 
+			        StoreId = orderCreated.StoreId
+		        }
+	        };
 
         private static object GetSpecificFail(OrderAggregator aggregator, string orderId) => aggregator switch
         {

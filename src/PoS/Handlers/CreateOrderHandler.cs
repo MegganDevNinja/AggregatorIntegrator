@@ -52,7 +52,8 @@ namespace PoS.Handlers
 
             await context.Publish(new OrderCreated
             {
-                OrderId = message.OrderId
+                OrderId = message.OrderId,
+				StoreId = order.StoreId
             });
         }
     }

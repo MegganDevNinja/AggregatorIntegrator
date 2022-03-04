@@ -2,9 +2,17 @@
 {
     public enum OrderStatus
     {
+		/// <summary>
+		/// Received at the API and stored
+		/// </summary>
         Received,
+		/// <summary>
+		/// Submitted to the POS system
+		/// </summary>
         SentToPoS,
-        FailedSentToPoS,
-        Processed
+		/// <summary>
+		/// Failed to submit to the POS system
+		/// </summary>
+        FailedSentToPoS
     }
 }

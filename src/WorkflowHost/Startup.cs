@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Persistence;
 using PoS;
 using System;
+using MrD;
 using UberEats;
 
 namespace WorkflowHost
@@ -53,9 +54,10 @@ namespace WorkflowHost
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.BoltClient)}"]);
             });
             services.AddTransient<OHEICSService>();
+            services.AddTransient<MrDService>();
             services.AddScoped<UberEatsService>();
             services.AddScoped<BoltService>();
-            services.AddScoped<Repository>();
+            services.AddSingleton<Repository>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

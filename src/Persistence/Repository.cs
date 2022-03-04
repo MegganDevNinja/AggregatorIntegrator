@@ -3,6 +3,7 @@ using Azure.Data.Tables;
 using Common;
 using Microsoft.Extensions.Options;
 using System.Threading.Tasks;
+using Azure;
 using Newtonsoft.Json;
 
 namespace Persistence
@@ -28,10 +29,10 @@ namespace Persistence
         public async Task Update(Order order)
         {
             var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
-
+			
             qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
-            await _tableClient.UpdateEntityAsync(qEntity.Value, qEntity.Value.ETag);
+            await _tableClient.UpdateEntityAsync(qEntity.Value,new ETag("*"));
 		}
 		
         /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
