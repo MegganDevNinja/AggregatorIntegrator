@@ -83,7 +83,7 @@ stages:
                  - task: AzureCLI@2
                    name: CreateUpdateEnvironment
                    inputs:
-                     azureSubscription: 'sc-burgerking-dev'
+                     azureSubscription: 'sc-bk-dev'
                      scriptType: bash
                      scriptLocation: inlineScript
                      inlineScript: |
@@ -95,7 +95,7 @@ stages:
                  - task: AzureCLI@2
                    name: ReleaseProperties
                    inputs:
-                      azureSubscription: 'sc-burgerking-dev'
+                      azureSubscription: 'sc-bk-dev'
                       scriptType: bash
                       scriptLocation: inlineScript
                       inlineScript: |  
@@ -115,13 +115,13 @@ stages:
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseAPI
                    inputs:
-                     azureSubscription: 'sc-burgerking-dev'
+                     azureSubscription: 'sc-bk-dev'
                      WebAppName: $(apiName)
                      packageForLinux: $(Pipeline.Workspace)/api/API.zip
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseWorkflowHost
                    inputs:
-                     azureSubscription: 'sc-burgerking-dev'
+                     azureSubscription: 'sc-bk-dev'
                      WebAppName: $(workflowHostName)
                      packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
     - stage: LoadTest
@@ -139,7 +139,7 @@ stages:
                 steps:
                   - task: AzureLoadTest@1
                     inputs:
-                      azureSubscription: sc-burgerking-dev
+                      azureSubscription: sc-bk-dev
                       loadTestConfigFile: '$(Pipeline.Workspace)/loadtest/loadtest.yaml'
                       resourceGroup: $(resourceGroup)
                       loadTestResource: $(loadTestResource)
