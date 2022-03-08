@@ -89,7 +89,7 @@ stages:
                      inlineScript: |
                        az deployment group create \
                          --name 'Release' \
-                         --resource-group 'rg-burgerking-dev' \
+                         --resource-group 'aggint-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                  - task: AzureCLI@2
@@ -99,7 +99,7 @@ stages:
                       scriptType: bash
                       scriptLocation: inlineScript
                       inlineScript: |  
-                        deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
+                        deploymentoutputs=$(az deployment group show --resource-group 'aggint-dev' --name 'Release' \
                         --query properties.outputs)
                         echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                           while IFS=$"\n" read -r c; do
