@@ -27,7 +27,7 @@ namespace AggregatorIntegrator.Sagas
 
         public async Task Handle(UberEatsOrderRetrieved message, IMessageHandlerContext context)
         {
-            await context.Send(new CreateOrder
+            await context.Send(new PlaceOrder
             {
 
             });

@@ -1,8 +1,9 @@
-﻿using NServiceBus;
+﻿
+using NServiceBus;
 
-namespace MrD.Contracts.Events
+namespace MrD.Contracts.Commands
 {
-	public class MrDOrderCreated : IEvent
+	public class ConfirmOrder : ICommand
 	{
 		public string OrderId { get; set; } = default!;
 		public string StoreId { get; set; } = default!;

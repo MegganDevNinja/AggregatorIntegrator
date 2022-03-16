@@ -6,20 +6,20 @@ using NServiceBus;
 
 namespace MrD.Handlers
 {
-	public class MrDAcceptOrderHandler : IHandleMessages<MrDAcceptOrder>
+	public class ConfirmOrderHandler : IHandleMessages<ConfirmOrder>
 	{
 		private readonly MrDService _mrDService;
 
-		public MrDAcceptOrderHandler(MrDService mrDService)
+		public ConfirmOrderHandler(MrDService mrDService)
 		{
 			_mrDService = mrDService;
 		}
-		public async Task Handle(MrDAcceptOrder message, IMessageHandlerContext context)
+		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
 		{
 			await _mrDService.OrderPlaced(message.OrderId,message.StoreId)
 				.Match(
-				() => context.Publish(new MrDOrderAccepted { OrderId = message.OrderId }),
-				s => context.Publish(new MrDOrderAcceptFailed(){ OrderId = message.OrderId})
+				() => context.Publish(new MrDOrderConfirmed() { OrderId = message.OrderId }),
+				s => context.Publish(new MrDOrderRejected(){ OrderId = message.OrderId})
 			).ConfigureAwait(false);
 		}
 	}

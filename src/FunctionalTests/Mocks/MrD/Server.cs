@@ -36,10 +36,15 @@ namespace Functional.Tests.Mocks.MrD
 
 		public Task WaitForRequest(string path)
 		{
+			if (MockServer.LogEntries.Any(x => x.RequestMessage.Url.Contains(path)))
+			{
+				return Task.CompletedTask;
+			}
+
 			_containsFilters.Add(path);
 			_stopwatch = Stopwatch.StartNew();
 			
-			while (!_found)
+			while (!_found && _stopwatch.ElapsedMilliseconds < 12 * 1000)
 			{
 				Task.Delay(1000);
 			}

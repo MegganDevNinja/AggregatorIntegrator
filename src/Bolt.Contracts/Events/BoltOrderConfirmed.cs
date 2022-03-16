@@ -1,8 +1,8 @@
 ﻿using NServiceBus;
 
-namespace MrD.Contracts.Events
+namespace Bolt.Contracts.Events
 {
-	public class MrDOrderAccepted : IEvent
+	public class BoltOrderConfirmed : IEvent
 	{
 		public string OrderId { get; set; } = default!;
 	}

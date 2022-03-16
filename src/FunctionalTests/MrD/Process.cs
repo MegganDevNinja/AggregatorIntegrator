@@ -76,8 +76,15 @@ namespace Functional.Tests.MrD
 
 			await mrD.WaitForRequest("/pos/notification/store");
 
-			var order = await _repository.Get(_orderWithSingleItem.Id).ConfigureAwait(false);
-			Assert.Equal(OrderStatus.SentToPoS, order.Status);
+			var status = OrderStatus.Received.ToString();
+			while (status != OrderStatus.SentToPoS.ToString())
+			{
+				await Task.Delay(1000);
+				var order = await _repository.Get(_orderWithSingleItem.Id).ConfigureAwait(false);
+				status = order.Status.ToString();
+			}
+			
+			Assert.Equal(OrderStatus.SentToPoS.ToString(), status);
 		}
 
 		[Fact]

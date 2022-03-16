@@ -1,8 +1,8 @@
 ﻿using NServiceBus;
 
-namespace MrD.Contracts.Events
+namespace PoS.Contracts.Events
 {
-    public class MrDOrderReceived : IEvent
+    public class OrderRejected : IEvent
     {
         public string OrderId { get; set; } = default!;
 	}

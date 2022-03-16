@@ -17,12 +17,15 @@ namespace API.Models.Extensions
                 OrderStatus.Received);
         }
 
-        public static Result<BoltPlaceOrder> AsOrder(this BoltOrderRequest request)
+        public static Result<Order> AsOrder(this BoltOrderRequest request)
         {
-            return new BoltPlaceOrder
-            {
-
-            };
+	        return new Order(
+		        request.order_id.ToString(),
+		        "Order",
+		        "1",
+		        request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty)).ToList(),
+				OrderStatus.Received
+	        );
         }
     }
 }

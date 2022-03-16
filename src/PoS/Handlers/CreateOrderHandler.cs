@@ -10,7 +10,7 @@ using Order = PoS.Contracts.Order;
 
 namespace PoS.Handlers
 {
-    internal class CreateOrderHandler : IHandleMessages<CreateOrder>
+    internal class CreateOrderHandler : IHandleMessages<PlaceOrder>
     {
         private readonly OHEICSService _service;
         private readonly Repository _repository;
@@ -21,7 +21,7 @@ namespace PoS.Handlers
             _repository = repository;
         }
         
-        public async Task Handle(CreateOrder message, IMessageHandlerContext context)
+        public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
         {
             
             var order = await _repository.Get(message.OrderId);
@@ -41,7 +41,7 @@ namespace PoS.Handlers
             {
                 await _repository.Update(order with { Status = OrderStatus.FailedSentToPoS });
 
-                await context.Publish(new OrderFailed
+                await context.Publish(new OrderRejected
                 {
                     OrderId = message.OrderId
                 });
@@ -50,7 +50,7 @@ namespace PoS.Handlers
 
             await _repository.Update(order with { Status = OrderStatus.SentToPoS});
 
-            await context.Publish(new OrderCreated
+            await context.Publish(new OrderPlaced
             {
                 OrderId = message.OrderId,
 				StoreId = order.StoreId

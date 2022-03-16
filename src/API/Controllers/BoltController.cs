@@ -8,25 +8,35 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NServiceBus;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Commands;
+using Persistence;
 
 namespace API.Controllers
 {
     [Authorize]
     public class BoltController : BaseController
     {
-        public BoltController(ILogger<BoltController> logger, IMessageSession messageSession) : base(logger, messageSession)
-        {
-        }
+	    private readonly Repository _repository;
+
+	    public BoltController(ILogger<BoltController> logger, IMessageSession messageSession, Repository repository) : base(logger, messageSession)
+	    {
+		    _repository = repository;
+	    }
 
         [HttpPost("Create")]
         public Task<IActionResult> Post(BoltOrderRequest request) =>
             request.AsOrder()
-                .Tap(() => _logger.LogInformation(JsonConvert.SerializeObject(request)))
-                .Tap(async result => await _messageSession.Send(result))
+                .Tap(async x =>
+                {
+					_logger.LogInformation(JsonConvert.SerializeObject(request));
+					await _repository.Add(x);
+                })
+				.Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = request.order_id.ToString(), Aggregator = OrderAggregator.Bolt }))
                 .OnFailure(error => _logger.LogError(error))
-                .Finally<BoltPlaceOrder, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
-
-        [HttpPost("Cancel")]
+                .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
+		
+		[HttpPost("Cancel")]
         public IActionResult CancelOrder(BoltCancelOrder request)
         {
             return Ok();

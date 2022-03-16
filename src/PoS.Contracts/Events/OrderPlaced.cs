@@ -1,8 +1,8 @@
 ﻿using NServiceBus;
 
-namespace MrD.Contracts.Commands
+namespace PoS.Contracts.Events
 {
-    public class MrDAcceptOrder : ICommand
+    public class OrderPlaced : IEvent
     {
         public string OrderId { get; set; } = default!;
         public string StoreId { get; set; } = default!;
