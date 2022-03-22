@@ -7,7 +7,10 @@ parameters:
     type: string
 stages:
     - stage: '${{ parameters.environment_name }}Release'
-      dependsOn: [Test]
+      ${{ if eq(parameters.environment_name, 'dev') }}:
+        dependsOn: [Test]
+      ${{ if eq(parameters.environment_name, 'prod') }}:
+        dependsOn: [LoadTest]
       variables:
         resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
       jobs:
