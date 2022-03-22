@@ -69,7 +69,6 @@ stages:
       dependsOn: [Test, DevSettings]
       variables:
         resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
-        loadTestResource: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
       jobs:
         - deployment: DevDeploy
           environment: dev
@@ -89,7 +88,7 @@ stages:
                      inlineScript: |
                        az deployment group create \
                          --name 'Release' \
-                         --resource-group 'aggint-dev' \
+                         --resource-group '$(resourceGroup)' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                  - task: AzureCLI@2
@@ -99,7 +98,7 @@ stages:
                       scriptType: bash
                       scriptLocation: inlineScript
                       inlineScript: |  
-                        deploymentoutputs=$(az deployment group show --resource-group 'aggint-dev' --name 'Release' \
+                        deploymentoutputs=$(az deployment group show --resource-group '$(resourceGroup)' --name 'Release' \
                         --query properties.outputs)
                         echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                           while IFS=$"\n" read -r c; do

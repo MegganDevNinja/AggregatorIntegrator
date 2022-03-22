@@ -39,11 +39,7 @@ namespace PoS
 				.Check(CalculateTotal)
 				.Check(PlaceOrder)
 				.OnFailure(result => _logger.LogError(result))
-				.Finally(async result =>
-				{
-					await EndSession();
-					return result;
-				});
+				.Finally(result => result);
 
 		private async Task<Result<Order>> PlaceOrder(Session session)
 		{
@@ -160,12 +156,7 @@ namespace PoS
 
 			return getCategoryResponse;
 		}
-
-		private async Task EndSession()
-		{
-
-		}
-
+		
 		private async Task<Result<Session>> StartSession()
 		{
 			var endpointSettings = Endpoints.StartSession;

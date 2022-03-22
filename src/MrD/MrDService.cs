@@ -28,30 +28,24 @@ namespace MrD
 
 		public async Task<Result> OrderPlaced(string orderId, string storeId) =>
 			await Login()
-					.Check(_ => UpdateNotification(orderId,storeId, new UpdateNotificationRequest
-					{
-						response_code = "1", 
-						response_description = "Success"
-					}))
-					.Finally(result =>
-					{
-						_logger.LogInformation("UpdateNotification completed");
-						return result;
-					});
+				.Check(_ => UpdateNotification(orderId, storeId,
+					new UpdateNotificationRequest { response_code = "1", response_description = "Success" }))
+				.Finally(result =>
+				{
+					_logger.LogInformation("UpdateNotification completed");
+					return result;
+				});
 
 
 		public async Task<Result> OrderFailed() =>
 			await Login()
-					.Check( _ => UpdateNotification("1","1",new UpdateNotificationRequest
-					{
-						response_code = "2", 
-						response_description = "Failed"
-					} ))
-					.Finally(result =>
-					{
-						Log();
-						return result;
-					});
+				.Check(_ => UpdateNotification("1", "1",
+					new UpdateNotificationRequest { response_code = "2", response_description = "Failed" }))
+				.Finally(result =>
+				{
+					_logger.LogInformation("OrderFailed completed");
+					return result;
+				});
 
 		private async Task<Result> UpdateNotification(string orderId, string storeId, UpdateNotificationRequest update)
 		{
@@ -59,6 +53,7 @@ namespace MrD
 				update, HttpMethod.Put,
 				$"{Urls.Notification}/{storeId}/order/{orderId}"));
 		}
+
 		private async Task<Result> GetNotification()
 		{
 			var loginResult = await SendRequest(null, Urls.Notification, HttpMethod.Get).ConfigureAwait(false);
@@ -70,17 +65,18 @@ namespace MrD
 				CreateHttpRequest(
 					new LoginRequest()
 					{
-						grant_type = "password", 
-						user = _settings.MrDUserName, 
+						grant_type = "password",
+						user = _settings.MrDUserName,
 						password = _settings.MrDPassword
 					}, HttpMethod.Post, Urls.Auth)))
 			.Bind(s => Result.Success(new Token(s.access_token, s.expires_in)))
 			.Check(token =>
 			{
-				_httpClient.DefaultRequestHeaders.Authorization ??= new AuthenticationHeaderValue("Bearer", token.Bearer);
+				_httpClient.DefaultRequestHeaders.Authorization ??=
+					new AuthenticationHeaderValue("Bearer", token.Bearer);
 				return Result.Success(token);
 			});
-		 
+
 		private async Task CheckHealth()
 		{
 			var healthResult = await SendRequest(null, Urls.Health, HttpMethod.Get).ConfigureAwait(false);
@@ -88,7 +84,8 @@ namespace MrD
 
 		private async Task<Result<string>> SendRequest(object request, string endpoint, HttpMethod method)
 		{
-			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint)).ConfigureAwait(false);
+			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint))
+				.ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
@@ -99,7 +96,7 @@ namespace MrD
 
 			return Result.Success(body);
 		}
-		
+
 		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class
 		{
@@ -109,7 +106,7 @@ namespace MrD
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
-					return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
+				return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
 			}
 
 			var response = JsonConvert.DeserializeObject<TResponseType>(body);
@@ -124,14 +121,11 @@ namespace MrD
 			{
 				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
 			};
-			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings), Encoding.UTF8, MediaTypeNames.Application.Json);
+			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings),
+				Encoding.UTF8, MediaTypeNames.Application.Json);
 			httpRequest.Content = content;
 			return httpRequest;
 		}
 
-		private void Log()
-		{
-
-		}
 	}
 }
