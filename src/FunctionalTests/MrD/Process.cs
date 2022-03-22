@@ -29,7 +29,7 @@ namespace Functional.Tests.MrD
 			_ = _workflowFactory.CreateClient();
 		}
 
-		[Fact]
+	
 		public async Task MrDCreatesOrderWithSingleItem()
 		{
 			using var posServer = new Server()
@@ -55,7 +55,6 @@ namespace Functional.Tests.MrD
 			Assert.Equal(OrderStatus.SentToPoS.ToString(), status);
 		}
 
-		[Fact]
 		public async Task MrUpdateNotificationSuccess()
 		{
 			using var mrD = new Mocks.MrD.Server()
@@ -87,7 +86,7 @@ namespace Functional.Tests.MrD
 			Assert.Equal(OrderStatus.SentToPoS.ToString(), status);
 		}
 
-		[Fact]
+	
 		public async Task MrUpdateNotificationFails()
 		{
 			using var mrD = new Mocks.MrD.Server()
