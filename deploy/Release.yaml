@@ -83,23 +83,23 @@ stages:
                  - task: AzureCLI@2
                    name: CreateUpdateEnvironment
                    inputs:
-                     azureSubscription: 'sc-burgerking-dev'
+                     azureSubscription: 'sc-bk-dev'
                      scriptType: bash
                      scriptLocation: inlineScript
                      inlineScript: |
                        az deployment group create \
                          --name 'Release' \
-                         --resource-group 'rg-burgerking-dev' \
+                         --resource-group 'aggint-dev' \
                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                  - task: AzureCLI@2
                    name: ReleaseProperties
                    inputs:
-                      azureSubscription: 'sc-burgerking-dev'
+                      azureSubscription: 'sc-bk-dev'
                       scriptType: bash
                       scriptLocation: inlineScript
                       inlineScript: |  
-                        deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
+                        deploymentoutputs=$(az deployment group show --resource-group 'aggint-dev' --name 'Release' \
                         --query properties.outputs)
                         echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                           while IFS=$"\n" read -r c; do
@@ -115,13 +115,13 @@ stages:
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseAPI
                    inputs:
-                     azureSubscription: 'sc-burgerking-dev'
+                     azureSubscription: 'sc-bk-dev'
                      WebAppName: $(apiName)
                      packageForLinux: $(Pipeline.Workspace)/api/API.zip
                  - task: AzureRmWebAppDeployment@4
                    name: ReleaseWorkflowHost
                    inputs:
-                     azureSubscription: 'sc-burgerking-dev'
+                     azureSubscription: 'sc-bk-dev'
                      WebAppName: $(workflowHostName)
                      packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
     - stage: LoadTest
@@ -139,7 +139,7 @@ stages:
                 steps:
                   - task: AzureLoadTest@1
                     inputs:
-                      azureSubscription: sc-burgerking-dev
+                      azureSubscription: sc-bk-dev
                       loadTestConfigFile: '$(Pipeline.Workspace)/loadtest/loadtest.yaml'
                       resourceGroup: $(resourceGroup)
                       loadTestResource: $(loadTestResource)
