@@ -74,6 +74,7 @@ stages:
       parameters:
         environment_name: 'prod'
         service_connection: 'sc-bk-prod'
+        resource_group: $[stageDependencies.prodSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
     - stage: LoadTest
       dependsOn: [DevRelease,devSettings]
       jobs:
