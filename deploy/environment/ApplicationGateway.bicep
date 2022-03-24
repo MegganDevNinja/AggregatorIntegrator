@@ -163,7 +163,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     ]
     webApplicationFirewallConfiguration:{
       enabled:true
-      firewallMode:'Detection'
+      firewallMode:'Prevention'
       ruleSetType: 'OWASP'
       ruleSetVersion: '3.2'
       requestBodyCheck: true
