@@ -17,8 +17,12 @@ stages:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
           variables:
-            MrDClientUrl: $[stageDependencies.$(environment)Settings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-            OHEICSClientUrl: $[stageDependencies.${{ parameters.environment_name }}Settings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+            ${{ if eq(parameters.environment_name, 'dev') }}:
+              MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+            ${{ if eq(parameters.environment_name, 'prod') }}:
+              MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
           strategy:
             runOnce:
               deploy:
