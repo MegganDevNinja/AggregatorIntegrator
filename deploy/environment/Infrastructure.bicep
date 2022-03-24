@@ -182,7 +182,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
     tenantId: subscription().tenantId
     accessPolicies: [
         {
-          objectId: managedIdentity.id
+          objectId: managedIdentity.properties.principalId
           tenantId: subscription().tenantId
           permissions: {
             certificates:[

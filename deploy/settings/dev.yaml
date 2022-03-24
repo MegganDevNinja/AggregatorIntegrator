@@ -4,8 +4,8 @@ stages:
         - job: LoadSettings
           steps:
             - script: |
-                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
-                echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
+                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://api.qa.mrd.com/pos/"
+                echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]"https://rgjzj.mocklab.io/"
               name: SystemEndpoints
             - script: |
                 echo "##vso[task.setvariable variable=ResourceGroup;isOutput=true]aggint-dev"
