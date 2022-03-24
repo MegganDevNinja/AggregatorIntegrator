@@ -69,12 +69,10 @@ stages:
       parameters:
         environment_name: 'dev'
         service_connection: 'sc-bk-dev'
-        resource_group: 'aggint-dev'
     - template: Environment.yml
       parameters:
         environment_name: 'prod'
         service_connection: 'sc-bk-prod'
-        resource_group: 'aggint-prod'
     - stage: LoadTest
       dependsOn: [DevRelease,devSettings]
       jobs:
