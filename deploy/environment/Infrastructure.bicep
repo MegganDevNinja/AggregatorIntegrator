@@ -125,7 +125,7 @@ module applicationGateway 'ApplicationGateway.bicep' = {
     systemName: SystemName
     apiHostName: apiWebSite.properties.defaultHostName
     location: defaultLocation
-    identityId:managedIdentity.id
+    identityId:managedIdentity.name
     keyvaultUri:keyvault.properties.vaultUri
   }
 }
