@@ -11,8 +11,6 @@ stages:
         dependsOn: [Test,devSettings]
       ${{ if eq(parameters.environment_name, 'prod') }}:
         dependsOn: [LoadTest,prodSettings]
-      variables:
-        resourceGroup: ${{ parameters.resource_group }}
       jobs:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
