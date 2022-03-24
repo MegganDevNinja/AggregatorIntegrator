@@ -139,7 +139,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           }
           protocol:'Https'
           sslCertificate:{
-            id:'${applicationGatewayId}/sslCertificates/RihanTest'
+            id:'${applicationGatewayId}/sslCertificates/cert-${systemName}-${envName}-agw'
           }
         }
       }
