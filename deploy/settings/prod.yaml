@@ -1,5 +1,5 @@
 stages:
-    - stage: ProdSettings
+    - stage: prodSettings
       jobs:
         - job: LoadSettings
           steps:

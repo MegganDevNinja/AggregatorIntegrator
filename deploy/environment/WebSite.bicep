@@ -5,10 +5,11 @@ param siteSecurity object = {
   accessibleVnetId: ''
   vnetName: ''
 }
+param defaultLocation string = resourceGroup().location
 
 resource webSite 'Microsoft.Web/sites@2021-02-01' = {
   name: siteName
-  location: resourceGroup().location
+  location: defaultLocation
   properties:{
     serverFarmId: serverFarmId
     clientAffinityEnabled:false

@@ -1,9 +1,10 @@
 param storageName string
 param systemName string
+param defaultLocation string = resourceGroup().location
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' ={
   name: storageName
-  location: resourceGroup().location
+  location: defaultLocation
   sku: {
     name: 'Standard_LRS'
   }
