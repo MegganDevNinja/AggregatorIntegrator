@@ -5,6 +5,9 @@ parameters:
   - name: service_connection
     displayName: The azure service connection to use
     type: string
+  - name: resource_group
+    displayName: resource group to use
+    type: string
 stages:
     - stage: '${{ parameters.environment_name }}Release'
       ${{ if eq(parameters.environment_name, 'dev') }}:
@@ -12,17 +15,13 @@ stages:
       ${{ if eq(parameters.environment_name, 'prod') }}:
         dependsOn: [LoadTest]
       variables:
-        resourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+        resourceGroup: ${{ parameters.resource_group }}
       jobs:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
           variables:
-            ${{ if eq(parameters.environment_name, 'dev') }}:
               MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
               OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
-            ${{ if eq(parameters.environment_name, 'prod') }}:
-              MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-              OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
           strategy:
             runOnce:
               deploy:
