@@ -11,9 +11,9 @@ parameters:
 stages:
     - stage: '${{ parameters.environment_name }}Release'
       ${{ if eq(parameters.environment_name, 'dev') }}:
-        dependsOn: [Test]
+        dependsOn: [Test,devSettings]
       ${{ if eq(parameters.environment_name, 'prod') }}:
-        dependsOn: [LoadTest]
+        dependsOn: [LoadTest,devSettings]
       variables:
         resourceGroup: ${{ parameters.resource_group }}
       jobs:
