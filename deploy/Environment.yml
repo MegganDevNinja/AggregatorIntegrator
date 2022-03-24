@@ -12,12 +12,12 @@ stages:
       ${{ if eq(parameters.environment_name, 'prod') }}:
         dependsOn: [LoadTest]
       variables:
-        resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+        resourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
       jobs:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
           variables:
-            MrDClientUrl: $[stageDependencies.${{ parameters.environment_name }}Settings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+            MrDClientUrl: $[stageDependencies.$(environment)Settings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
             OHEICSClientUrl: $[stageDependencies.${{ parameters.environment_name }}Settings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
           strategy:
             runOnce:
