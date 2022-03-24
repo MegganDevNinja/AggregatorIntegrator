@@ -123,7 +123,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {        
         name: 'cert-${systemName}-${envName}-agw'
         properties:{
-          keyVaultSecretId: '${keyvaultUri}/secrets/${envName}bkzadeliveronline'
+          keyVaultSecretId: '${keyvaultUri}certificates/${envName}bkzadeliveronline'
         }
       }
     ]
