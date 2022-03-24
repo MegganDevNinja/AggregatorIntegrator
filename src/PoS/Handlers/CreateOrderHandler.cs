@@ -41,7 +41,7 @@ namespace PoS.Handlers
             {
                 await _repository.Update(order with { Status = OrderStatus.FailedSentToPoS });
 
-                await context.Publish(new OrderRejected
+                await context.Publish(new OrderAbandoned
                 {
                     OrderId = message.OrderId
                 });

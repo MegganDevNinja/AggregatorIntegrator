@@ -4,7 +4,7 @@
 	{
 		internal static Endpoint StartSession = new()
 		{
-			MethodName = "startsession",
+			MethodName = "StartSession",
 			ServiceName = "SecurityService"
 		};
 		internal static Endpoint GetMenuAndStartOrder = new()

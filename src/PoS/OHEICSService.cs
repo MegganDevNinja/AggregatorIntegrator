@@ -120,12 +120,13 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new GetMenuAndStartOrderRequest.RequestBody
 				{
-					Context = new object(),
+					Context = null!,
+					CurrentMenuId = 0,
 					StoreId = order.StoreId,
 					OrderClass = 1,
 					FulfillmentTimeType = 1,
 					OrderTime = DateTime.UtcNow,
-					RemoveEmptyCategory = new object()
+					RemoveEmptyCategory = null!
 				}
 			};
 
@@ -147,7 +148,7 @@ namespace PoS
 				{
 					FulfillmentTimeType = 2,
 					OrderClass = 1,
-					OrderTime = System.DateTime.Now,
+					OrderTime = DateTime.UtcNow,
 					RemoveEmptyCategory = null,
 					StoreId = order.StoreId
 				}
@@ -207,7 +208,10 @@ namespace PoS
 			_logger.LogInformation($"Response");
 			_logger.LogInformation($"{body}");
 
-			var settings = new JsonSerializerSettings { ContractResolver = new GenericContractResolver<V>() };
+			var settings = new JsonSerializerSettings
+			{
+				ContractResolver = new GenericContractResolver<V>()
+			};
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{

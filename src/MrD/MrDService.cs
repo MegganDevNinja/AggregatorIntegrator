@@ -29,7 +29,7 @@ namespace MrD
 		public async Task<Result> OrderPlaced(string orderId, string storeId) =>
 			await Login()
 				.Check(_ => UpdateNotification(orderId, storeId,
-					new UpdateNotificationRequest { response_code = "1", response_description = "Success" }))
+					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
 				.Finally(result =>
 				{
 					_logger.LogInformation("UpdateNotification completed");
@@ -37,10 +37,10 @@ namespace MrD
 				});
 
 
-		public async Task<Result> OrderFailed() =>
+		public async Task<Result> OrderFailed(string orderId, string storeId) =>
 			await Login()
-				.Check(_ => UpdateNotification("1", "1",
-					new UpdateNotificationRequest { response_code = "2", response_description = "Failed" }))
+				.Check(_ => UpdateNotification(orderId, storeId,
+					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
 				.Finally(result =>
 				{
 					_logger.LogInformation("OrderFailed completed");
