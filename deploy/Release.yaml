@@ -8,6 +8,7 @@ trigger:
      - main
 stages:
     - template: settings/dev.yaml
+    - template: settings/prod.yaml
     - stage: Build
       jobs:
         - job: Building
@@ -64,68 +65,16 @@ stages:
             inputs:
               command: test
               projects: '**/*.Tests.csproj'
-      
-    - stage: Release
-      dependsOn: [Test, DevSettings]
-      variables:
-        resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
-        loadTestResource: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
-      jobs:
-        - deployment: DevDeploy
-          environment: dev
-          variables:
-            MrDClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-            OHEICSClientUrl: $[stageDependencies.DevSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
-          strategy:
-           runOnce:
-             deploy:
-               steps:
-                 - task: AzureCLI@2
-                   name: CreateUpdateEnvironment
-                   inputs:
-                     azureSubscription: 'sc-burgerking-dev'
-                     scriptType: bash
-                     scriptLocation: inlineScript
-                     inlineScript: |
-                       az deployment group create \
-                         --name 'Release' \
-                         --resource-group 'rg-burgerking-dev' \
-                         --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                         --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
-                 - task: AzureCLI@2
-                   name: ReleaseProperties
-                   inputs:
-                      azureSubscription: 'sc-burgerking-dev'
-                      scriptType: bash
-                      scriptLocation: inlineScript
-                      inlineScript: |  
-                        deploymentoutputs=$(az deployment group show --resource-group 'rg-burgerking-dev' --name 'Release' \
-                        --query properties.outputs)
-                        echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
-                          while IFS=$"\n" read -r c; do
-                            varName=$(echo "$c" | jq -r '.[0]')
-                            outputname=OUT_$(echo "$c" | jq -r '.[0]')
-                            outputvalue=$(echo "$c" | jq -r '.[1]')
-                            varValue=$(echo "$c" | jq -r '.[1]')
-                            echo "setting variable $varName=$varValue"
-                            echo "##vso[task.setvariable variable=$varName]$varValue"
-                            echo "setting output variable $outputname=$outputvalue"
-                            echo "##vso[task.setvariable variable=$outputname;isOutput=true;]$outputvalue"
-                          done
-                 - task: AzureRmWebAppDeployment@4
-                   name: ReleaseAPI
-                   inputs:
-                     azureSubscription: 'sc-burgerking-dev'
-                     WebAppName: $(apiName)
-                     packageForLinux: $(Pipeline.Workspace)/api/API.zip
-                 - task: AzureRmWebAppDeployment@4
-                   name: ReleaseWorkflowHost
-                   inputs:
-                     azureSubscription: 'sc-burgerking-dev'
-                     WebAppName: $(workflowHostName)
-                     packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
+    - template: Environment.yml
+      parameters:
+        environment_name: 'dev'
+        service_connection: 'sc-bk-dev'
+    - template: Environment.yml
+      parameters:
+        environment_name: 'prod'
+        service_connection: 'sc-bk-prod'
     - stage: LoadTest
-      dependsOn: [Release,DevSettings]
+      dependsOn: [DevRelease,DevSettings]
       jobs:
         - deployment: LoadTest
           environment: dev
@@ -139,7 +88,7 @@ stages:
                 steps:
                   - task: AzureLoadTest@1
                     inputs:
-                      azureSubscription: sc-burgerking-dev
+                      azureSubscription: sc-bk-dev
                       loadTestConfigFile: '$(Pipeline.Workspace)/loadtest/loadtest.yaml'
                       resourceGroup: $(resourceGroup)
                       loadTestResource: $(loadTestResource)

@@ -2,8 +2,9 @@
 
 namespace PoS.Contracts.Events
 {
-    public class OrderFailed : IEvent
+    public class OrderPlaced : IEvent
     {
         public string OrderId { get; set; } = default!;
-	}
+        public string StoreId { get; set; } = default!;
+    }
 }

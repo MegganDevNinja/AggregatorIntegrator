@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
+using System.Net;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
@@ -9,219 +11,263 @@ using PoS.OHEICS.Payment;
 using PoS.OHEICS.Security;
 using System.Net.Http;
 using System.Net.Mime;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace PoS
 {
-    public class OHEICSService
-    {
-        private readonly HttpClient _httpClient;
-        private readonly Settings _settings;
+	public class OHEICSService
+	{
+		private readonly ILogger _logger;
+		private readonly HttpClient _httpClient;
+		private readonly Settings _settings;
 
-        public OHEICSService(IOptions<Settings> options, IHttpClientFactory httpClientFactory)
-        {
-            _httpClient = httpClientFactory.CreateClient(Constants.OHEICSClient);
-            _settings = options.Value;
-        }
+		public OHEICSService(ILogger<OHEICSService> logger, IOptions<Settings> options, IHttpClientFactory httpClientFactory)
+		{
+			_logger = logger;
+			_httpClient = httpClientFactory.CreateClient(Constants.OHEICSClient);
+			_settings = options.Value;
+		}
 
-        public async Task<Result> CreateOrder(Contracts.Order order) =>
-            await StartSession()
-                //.Tap(() => GetMenuAndStartOrder())
-                .Check((session) => GetCategoryAndStartOrder(order, session))
-                .Check((session) => GetBasketAddProduct(order, session))
-                .Check(CalculateTotal)
-                .Check(PlaceOrder)
-                .OnFailure(result => Log(result))
-                .Finally(async result => {
-                    await EndSession();
-                    return result; }
-                );        
+		public async Task<Result> CreateOrder(Contracts.Order order) =>
+			await StartSession()
+				.Check((session) => GetMenuAndStartOrder(session, order))
+				.Check((session) => GetCategoryAndStartOrder(order, session))
+				.Check((session) => GetBasketAddProduct(order, session))
+				.Check(CalculateTotal)
+				.Check(PlaceOrder)
+				.OnFailure(result => _logger.LogError(result))
+				.Finally(result => result);
 
-        private async Task<Result<Order>> PlaceOrder(Session session)
-        {
-            var request = new PlaceOrderRequest
-            {
-                session = session,
-                request = new PlaceOrderRequest.Request
-                {
-                    ContactTelephonePrimary = "1111111111",
-                    LastName = "teststing",
-                    OrderPayments = new PlaceOrderRequest.PaymentDto[]
-                    {
-                        new PlaceOrderRequest.PaymentDto
-                        {
-                        }
-                    }
-                }
-            };
-            var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse, Order>(request, Urls.PlaceOrder).ConfigureAwait(false);
+		private async Task<Result<Order>> PlaceOrder(Session session)
+		{
+			var endpointSetting = Endpoints.PlaceOrder;
 
-            return placeOrderResponse;
-        }
+			var request = new PlaceOrderRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new PlaceOrderRequest.Request
+				{
+					ContactTelephonePrimary = "1111111111",
+					LastName = "teststing",
+					OrderPayments = new PlaceOrderRequest.PaymentDto[]
+					{
+						new PlaceOrderRequest.PaymentDto
+						{
+						}
+					}
+				}
+			};
+			var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse, Order>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
-        private async Task<Result<Total>> CalculateTotal(Session session)
-        {
-            var request = new PlaceOrderRequest
-            {
-                session = session,
-                request = new PlaceOrderRequest.Request
-                {
-                    ContactTelephonePrimary = "1234567890",
-                    LastName = "adfs"
-                }
-            };
+			return placeOrderResponse;
+		}
 
-			var calculateTotalResponseResult = await SendRequest(request, Urls.CalculateTotal).ConfigureAwait(false);
+		private async Task<Result<Total>> CalculateTotal(Session session)
+		{
+			var endpointSetting = Endpoints.CalculateTotal;
+
+			var request = new PlaceOrderRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new PlaceOrderRequest.Request
+				{
+					ContactTelephonePrimary = "1234567890",
+					LastName = "adfs"
+				}
+			};
+
+			var calculateTotalResponseResult = await SendRequest(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 			// use specific deserialization as calculate total response does not include a nested property for the data
 			var calculateTotalResponse = JsonConvert.DeserializeObject<CalculateTotalResponse>(calculateTotalResponseResult.Value);
 
-			if (calculateTotalResponse!= null && !calculateTotalResponse.Body.IsSuccess)
+			if (calculateTotalResponse != null && !calculateTotalResponse.Body.IsSuccess)
 			{
 				return Result.Failure<Total>(calculateTotalResponse.Body.ErrorMessage);
 			}
 
-			return new Total { Price = (decimal)calculateTotalResponse.Body.TotalPrice };
-
+			return new Total
+			{
+				Price = calculateTotalResponse != null ? (decimal)calculateTotalResponse.Body.TotalPrice : Decimal.Zero
+			};
 		}
 
-        private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order, Session session)
-        {
-            var request = new GetBasketAddProductsRequest
-            {
-                session = session,
-                request = order.Items.Select(item => new GetBasketAddProductsRequest.Product()
-                {
-                    Quantity = item.Quantity,
-                    ProductTypeId = item.ProductId
-                }).ToArray(),
-            };
-            return await SendRequest<GetBasketAddProductsRequest, GetBasketResponse, Basket>(request, Urls.GetBasketAddProduct).ConfigureAwait(false);
-        }
+		private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order, Session session)
+		{
+			var endpointSetting = Endpoints.GetBasketAddProduct;
 
-        private async Task<Result<Menu>> GetMenuAndStartOrder(Session session)
-        {
-            var request = new GetMenuAndStartOrderRequest
-            {
-                session = session,
-                request = new GetMenuAndStartOrderRequest.RequestBody
-                {
-                    Context = new object(),
-                    CurrentMenuId = 73,
-                    StoreId = "1344",
-                    OrderClass = 1,
-                    FulfillmentTimeType = 1,
-                    OrderTime = System.DateTime.Now,
-                    RemoveEmptyCategory = new object()
+			var request = new GetBasketAddProductsRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = order.Items.Select(item => new GetBasketAddProductsRequest.Product()
+				{
+					Quantity = item.Quantity,
+					ProductTypeId = item.ProductId
+				}).ToArray(),
+			};
+			return await SendRequest<GetBasketAddProductsRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+		}
+
+		private async Task<Result<Menu>> GetMenuAndStartOrder(Session session, Contracts.Order order)
+		{
+			var endpointSetting = Endpoints.GetMenuAndStartOrder;
+
+			var request = new GetMenuAndStartOrderRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new GetMenuAndStartOrderRequest.RequestBody
+				{
+					Context = null!,
+					CurrentMenuId = 0,
+					StoreId = order.StoreId,
+					OrderClass = 1,
+					FulfillmentTimeType = 1,
+					OrderTime = DateTime.UtcNow,
+					RemoveEmptyCategory = null!
 				}
-            };
+			};
 
-            var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, Menu>(request, Urls.GetMenuAndStartOrder).ConfigureAwait(false);
+			var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, Menu>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
-            return getMenuResponse;
-        }
+			return getMenuResponse;
+		}
 
-        private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
-        {
-            var request = new GetCategoryAndStartOrderRequest
-            {
-                session = session,
-                request = new GetCategoryAndStartOrderRequest.RequestBody
-                {
-                    FulfillmentTimeType = 2,
-                    OrderClass = 1,
-                    OrderTime = System.DateTime.Now,
-                    RemoveEmptyCategory = null,
-                    StoreId = order.StoreId
-                }
-            };
-            var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, Urls.GetCategoryAndStartOrder).ConfigureAwait(false);
 
-            return getCategoryResponse;
-        }
 
-        private async Task EndSession()
-        {
+		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
+		{
+			var endpointSetting = Endpoints.GetCategoryAndStartOrder;
 
-        }
+			var request = new GetCategoryAndStartOrderRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new GetCategoryAndStartOrderRequest.RequestBody
+				{
+					FulfillmentTimeType = 2,
+					OrderClass = 1,
+					OrderTime = DateTime.UtcNow,
+					RemoveEmptyCategory = null,
+					StoreId = order.StoreId
+				}
+			};
+			var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
-        private async Task<Result<Session>> StartSession()
-        {
-            var request = new StartSessionRequest
-            {
-                Body = new StartSessionRequest.RequestBody
-                {
-                    ApplicationId = _settings.OHEICSApplicationId,
-                    CultureCode = _settings.OHEICSCultureCode
-                }
-            };
+			return getCategoryResponse;
+		}
+		
+		private async Task<Result<Session>> StartSession()
+		{
+			var endpointSettings = Endpoints.StartSession;
+			var timeStampToken = GetDateTimeToken;
 
-            var sessionResponse = await SendRequest<StartSessionRequest, StartSessionResponse, Session>(request, Urls.StartSession).ConfigureAwait(false);
+			var request = new StartSessionRequest
+			{
+				Body = new StartSessionRequest.RequestBody
+				{
+					ApplicationId = _settings.OHEICSApplicationId,
+					CultureCode = _settings.OHEICSCultureCode,
+					TimeStampToken = timeStampToken,
+					Signature = CreateSignature(endpointSettings.ServiceName, endpointSettings.MethodName, timeStampToken)
+				}
+			};
 
-            return sessionResponse.IsFailure ? Result.Failure<Session>(sessionResponse.Error) : Result.Success(sessionResponse.Value);
-        }
+			var sessionResponse = await SendRequest<StartSessionRequest, StartSessionResponse, Session>(request, Endpoints.StartSession.UrlSuffix).ConfigureAwait(false);
 
-        private async Task<Result<string>> SendRequest(object request, string endpoint)
-        {
-            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
+			return sessionResponse.IsFailure ? Result.Failure<Session>(sessionResponse.Error) : Result.Success(sessionResponse.Value);
+		}
 
-            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+		private async Task<Result<string>> SendRequest(object request, string endpoint)
+		{
+			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                var error = JsonConvert.DeserializeObject<Error>(body);
-                return Result.Failure<string>(error?.Message);
-            }
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-            return Result.Success(body);
-        }
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				var error = JsonConvert.DeserializeObject<Error>(body);
+				return Result.Failure<string>(error?.Message);
+			}
 
-        private async Task<Result<V>> SendRequest<T, U, V>(T request, string endpoint) 
-            where T : class
-            where U : ResponseBase<V>
-        {
-            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
+			return Result.Success(body);
+		}
 
-            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+		private async Task<Result<V>> SendRequest<T, U, V>(T request, string endpoint)
+			where T : class
+			where U : ResponseBase<V>
+		{
+			_logger.LogInformation($"Object to be sent over the wire to {endpoint}");
+			_logger.LogInformation($"{ JsonConvert.SerializeObject(request)}");
 
-            var settings = new JsonSerializerSettings { ContractResolver = new GenericContractResolver<V>() };
+			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                if (string.IsNullOrEmpty(body))
-                    return Result.Failure<V>(httpResponse.ReasonPhrase);
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-                var error = JsonConvert.DeserializeObject<Error>(body, settings);
-                return Result.Failure<V>(error?.Message);
-            }
+			_logger.LogInformation($"Response");
+			_logger.LogInformation($"{body}");
 
-            var response = JsonConvert.DeserializeObject<U>(body, settings);
+			var settings = new JsonSerializerSettings
+			{
+				ContractResolver = new GenericContractResolver<V>()
+			};
 
-            if (!response.Body.IsSuccess)
-            {
-                var error = JsonConvert.DeserializeObject<OHEICSError>(body, settings);
-                return Result.Failure<V>(response.Body.ErrorMessage);
-            }
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				if (string.IsNullOrEmpty(body) || httpResponse.StatusCode == HttpStatusCode.InternalServerError)
+				{
+					return Result.Failure<V>(httpResponse.ReasonPhrase);
+				}
 
-            return Result.Success(response.Body.Data);
-        }
+				var error = JsonConvert.DeserializeObject<Error>(body, settings);
+				return Result.Failure<V>(error?.Message);
+			}
 
-        private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
-        {
-            var httpRequest = new HttpRequestMessage(method, url);
-            var microsoftDateFormatSettings = new JsonSerializerSettings
-            {
-                DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
-            };
-            var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings), Encoding.UTF8, MediaTypeNames.Application.Json);
-            httpRequest.Content = content;
-            return httpRequest;
-        }
+			var response = JsonConvert.DeserializeObject<U>(body, settings);
 
-        private void Log(string result)
-        {
+			if (!response.Body.IsSuccess)
+			{
+				var error = JsonConvert.DeserializeObject<OHEICSError>(body, settings);
+				return Result.Failure<V>(response.Body.ErrorMessage);
+			}
 
-        }
-    }
+			return Result.Success(response.Body.Data);
+		}
+
+		private Session CreateNextSession(Session session, Endpoint endpoint)
+		{
+			var timeStamp = GetDateTimeToken;
+			return new Session()
+			{
+				ApplicationId = _settings.OHEICSApplicationId,
+				CultureCode = _settings.OHEICSCultureCode,
+				SessionId = session.SessionId,
+				TimeStampToken = timeStamp,
+				Signature = CreateSignature(endpoint.ServiceName, endpoint.MethodName, timeStamp)
+			};
+		}
+
+		private static string GetDateTimeToken => DateTime.UtcNow.ToString("O");
+
+		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
+		{
+			var httpRequest = new HttpRequestMessage(method, url);
+			var microsoftDateFormatSettings = new JsonSerializerSettings
+			{
+				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
+			};
+			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings), Encoding.UTF8, MediaTypeNames.Application.Json);
+			httpRequest.Content = content;
+			return httpRequest;
+		}
+
+		public string CreateSignature(string serviceName, string methodName, string timeStampToken)
+		{
+			var hmacSha =
+				new HMACSHA1(Convert.FromBase64String(_settings.OHEICSAccessKey));
+			var hashArray = hmacSha.ComputeHash(Encoding.ASCII.GetBytes($"{serviceName}{methodName}{timeStampToken}"));
+			return Convert.ToHexString(hashArray);
+		}
+	}
 }

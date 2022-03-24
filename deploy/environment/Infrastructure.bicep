@@ -5,7 +5,7 @@ param SystemEndpoints object = {
 }
 
 param ApiKey string = 'TOBEREPLACED'
-
+param defaultLocation string = resourceGroup().location
 var envName = 'dev'
 var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${envName}'
@@ -28,7 +28,7 @@ var loadTestingSettings = {
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${envName}'
-  location: resourceGroup().location
+  location: defaultLocation
   properties: {
     addressSpace: {
       addressPrefixes: [
@@ -78,9 +78,14 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
   name: 'externalSubnet'
 }
 
+resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' ={
+  name: 'mi-${SystemName}-${envName}'
+  location:defaultLocation 
+}
+
 resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   name: hostingPlanName
-  location: resourceGroup().location
+  location: defaultLocation
   sku: {
     name: 'B1'
     capacity: 1
@@ -119,6 +124,8 @@ module applicationGateway 'ApplicationGateway.bicep' = {
     envName: envName
     systemName: SystemName
     apiHostName: apiWebSite.properties.defaultHostName
+    location: defaultLocation
+    identityId:managedIdentity.id
   }
 }
 
@@ -165,7 +172,7 @@ module storage 'Storage.bicep' = {
 
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
   name: keyvaultSettings.name
-  location: resourceGroup().location
+  location: defaultLocation
   properties: {
     sku: {
       family: 'A'
@@ -173,13 +180,26 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
     }
     tenantId: subscription().tenantId
     accessPolicies: [
+        {
+          objectId: managedIdentity.id
+          tenantId: subscription().tenantId
+          permissions: {
+            certificates:[
+              'get'
+              'list'
+            ]
+            secrets:[
+              'get'
+            ]
+          }
+        }
     ]
   }
 }
 
 resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' = {
   name: 'la-${SystemName}-${envName}'
-  location: resourceGroup().location
+  location: defaultLocation
   properties:{
     retentionInDays: 30
     sku: {
@@ -190,7 +210,7 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
 
 resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
   name: 'ai-${SystemName}-${envName}'
-  location: resourceGroup().location
+  location: defaultLocation
   kind: 'web'
   properties: {
     Application_Type: 'web'

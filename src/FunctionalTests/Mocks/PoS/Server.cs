@@ -1,10 +1,11 @@
-﻿using WireMock.RequestBuilders;
+﻿using System;
+using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
 
 namespace Functional.Tests.Mocks.PoS
 {
-    public class Server
+    public class Server : IDisposable
     {
         private readonly WireMockServer _server;
 
@@ -74,5 +75,10 @@ namespace Functional.Tests.Mocks.PoS
             return this;
         }
 
+        public void Dispose()
+        {
+			_server.Stop();
+	        _server.Dispose();
+        }
     }
 }

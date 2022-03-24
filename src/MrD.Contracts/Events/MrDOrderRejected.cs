@@ -2,7 +2,7 @@
 
 namespace MrD.Contracts.Events
 {
-    public class MrDOrderReceived : IEvent
+    public class MrDOrderRejected : IEvent
     {
         public string OrderId { get; set; } = default!;
 	}

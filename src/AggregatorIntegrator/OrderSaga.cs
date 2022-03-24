@@ -1,70 +1,81 @@
-﻿using AggregatorIntegrator.Contracts;
-using Bolt.Contracts.Events;
-using MrD.Contracts.Commands;
-using MrD.Contracts.Events;
+﻿using System;
 using NServiceBus;
-using PoS.Contracts.Events;
-using System;
 using System.Threading.Tasks;
-using UberEats.Contracts.Commands;
-using UberEats.Contracts.Events;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Commands;
+using Bolt.Contracts.Commands;
+using MrD.Contracts.Commands;
+using Aggregator = AggregatorIntegrator.Contracts.Events;
+using Pos = PoS.Contracts.Events;
 
 namespace AggregatorIntegrator
 {
-    public class OrderSaga : Saga<OrderData>,
-                                IAmStartedByMessages<MrDOrderReceived>,
-                                IAmStartedByMessages<BoltOrderReceived>,
-                                IAmStartedByMessages<UberEatsOrderReceived>,
-                                IHandleMessages<OrderCreated>,
-                                IHandleMessages<OrderFailed>
-    {
-        protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
-        {
-            mapper.ConfigureMapping<UberEatsOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-            mapper.ConfigureMapping<MrDOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-            mapper.ConfigureMapping<BoltOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-            mapper.ConfigureMapping<OrderCreated>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-            mapper.ConfigureMapping<OrderFailed>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-        }
+	public class OrderSaga : Saga<OrderData>,
+								IAmStartedByMessages<PlaceOrder>,
 
-        public Task Handle(UberEatsOrderReceived message, IMessageHandlerContext context)
-        {
-            Data.Aggregator = OrderAggregator.UberEats;
-            return Task.CompletedTask;
-        }
+								IHandleMessages<Aggregator.OrderPlaced>,
 
-        public Task Handle(MrDOrderReceived message, IMessageHandlerContext context)
-        {
-            Data.Aggregator = OrderAggregator.MrD;
-            return Task.CompletedTask;
-        }
+								IHandleMessages<Pos.OrderPlaced>,
+								IHandleMessages<Pos.OrderAbandoned>,
 
-        public Task Handle(BoltOrderReceived message, IMessageHandlerContext context)
-        {
-            Data.Aggregator = OrderAggregator.Bolt;
-            return Task.CompletedTask;
-        }
+								IHandleMessages<Aggregator.OrderCompleted>
 
-        public Task Handle(OrderCreated message, IMessageHandlerContext context)
-        {
-            Console.WriteLine("All is well");
-            return Task.CompletedTask;
-        }
+	{
+		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
+		{
+			mapper.MapSaga(sagaData => sagaData.OrderId)
+				.ToMessage<PlaceOrder>(message => message.OrderId)
+				.ToMessage<Pos.OrderPlaced>(message => message.OrderId)
+				.ToMessage<Pos.OrderAbandoned>(message => message.OrderId)
+				.ToMessage<Aggregator.OrderPlaced>(message => message.OrderId)
+				.ToMessage<Aggregator.OrderCompleted>(message => message.OrderId);
+		}
 
-        public async Task Handle(OrderFailed message, IMessageHandlerContext context)
-        {
-            Console.WriteLine("Things have gone wrong");
+		private static ICommand PlaceOrderWithAggregator(string orderId, OrderAggregator aggregator) => aggregator switch
+		{
+			OrderAggregator.MrD => new MrDPlaceOrder() { OrderId = orderId },
+			OrderAggregator.Bolt => new BoltPlaceOrder() { OrderId = orderId },
+			_ => throw new NotImplementedException()
+		};
+		private static ICommand ConfirmOrderWithAggregator(string orderId, string storeId, OrderAggregator aggregator) =>
+			aggregator switch
+			{
+				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
+				OrderAggregator.Bolt => new BoltConfirmOrder() { OrderId = orderId },
+				_ => throw new NotImplementedException()
+			};
+		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator) =>
+			aggregator switch
+			{
+				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
+				_ => throw new NotImplementedException("Still need to do these")
+			};
+		
+		public Task Handle(PlaceOrder message, IMessageHandlerContext context)
+		{
+			Data.Aggregator = message.Aggregator;
 
-            await context.Publish(GetSpecificFail(Data.Aggregator, message.OrderId));
-
-            MarkAsComplete();
-        }
-
-        private static object GetSpecificFail(OrderAggregator aggregator, string orderId) => aggregator switch
-        {
-            OrderAggregator.MrD => new MrDPlaceOrderFailed { OrderId = orderId },
-            OrderAggregator.UberEats => new UberEatsPlaceOrderFailed { OrderId = orderId },
-            OrderAggregator.Bolt => new BoltPlaceOrderFailed { OrderId = orderId }
-        };
-    }
+			return context.Send(PlaceOrderWithAggregator(message.OrderId, message.Aggregator));
+		}
+		public Task Handle(Aggregator.OrderPlaced message, IMessageHandlerContext context)
+		{
+			return context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId });
+		}
+		public Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
+		{
+			return context.Send(ConfirmOrderWithAggregator(
+				message.OrderId,
+				message.StoreId,
+				Data.Aggregator));
+		}
+		public Task Handle(Pos.OrderAbandoned message, IMessageHandlerContext context)
+		{
+			return context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator));
+		}
+		public Task Handle(Aggregator.OrderCompleted message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return Task.CompletedTask;
+		}
+	}
 }

@@ -1,0 +1,6 @@
+{
+	"token_type": "bearer",
+	"access_token": "someaccesstoken..jkdhgjkdfghjdfkghk",
+	"expires_in": 123,
+	"refresh_token": "somerefreshtoken..xafdwfdfasdffdafad"
+}

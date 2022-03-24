@@ -1,0 +1,13 @@
+stages:
+    - stage: ProdSettings
+      jobs:
+        - job: LoadSettings
+          steps:
+            - script: |
+                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
+                echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
+              name: SystemEndpoints
+            - script: |
+                echo "##vso[task.setvariable variable=ResourceGroup;isOutput=true]aggint-prod"
+                echo "##vso[task.setvariable variable=LoadTestResource;isOutput=true]lt-aggint-prod"
+              name: Resources

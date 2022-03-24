@@ -1,17 +1,16 @@
-using Azure.Storage.Blobs;
+﻿using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
-using Bolt.Contracts.Events;
 using Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using MrD.Contracts.Events;
 using NServiceBus;
 using NServiceBus.Features;
-using PoS.Contracts.Commands;
 using System;
-using UberEats.Contracts.Commands;
+using Bolt.Contracts.Commands;
+using MrD.Contracts.Commands;
+using PoS.Contracts.Commands;
 
 namespace WorkflowHost
 {
@@ -29,23 +28,26 @@ namespace WorkflowHost
                     var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
                     var account = CloudStorageAccount.Parse(connectionString);
 
-                    var endpointConfiguration = new EndpointConfiguration(Constants.EndpointName);
+                    var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
                     var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>();
                     var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
-                    endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
+                    var delayedDelivery = transport.DelayedDelivery();
+                    delayedDelivery.DisableDelayedDelivery();
+					delayedDelivery.DisableTimeoutManager();
+
+					endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
                     endpointConfiguration.DisableFeature<TimeoutManager>();
 
                     transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
                     transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
                     transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
 
-                    transport.Routing().RouteToEndpoint(typeof(CreateOrder).Assembly, Constants.EndpointName);
-                    transport.Routing().RouteToEndpoint(typeof(MrDOrderReceived).Assembly, Constants.EndpointName);
-                    transport.Routing().RouteToEndpoint(typeof(UberEatsPlaceOrder).Assembly, Constants.EndpointName);
-                    transport.Routing().RouteToEndpoint(typeof(BoltOrderReceived).Assembly, Constants.EndpointName);
+                    transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
-                    persistence.ConnectionString(connectionString);
+					persistence.ConnectionString(connectionString);
                     persistence.DefaultTable(nameof(CloudTable));
 
                     endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);

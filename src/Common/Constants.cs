@@ -2,8 +2,12 @@
 {
     public static class Constants
     {
-        public const string EndpointName = "MrDEndpoint";
-        public const string SenderEndpointName = "MrDSender";
+	    public static class Endpoints
+	    {
+		    public const string OrderProcessor = "OrderProcessor";
+		    public const string SenderEndpointName = "API";
+	    }
+	    
         public const string MetricsQueueName = "aggint-monitoring";
         public const string ErrorQueueName = "aggint-error";
         public const string AuditQueueName = "aggint-audit";

@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts.Commands;
 using Microsoft.AspNetCore.Authorization;
 
 namespace API.Controllers
@@ -31,7 +32,7 @@ namespace API.Controllers
                     _logger.LogInformation(JsonConvert.SerializeObject(request));
                     await _repository.Add(x);
                 })
-                .Tap(async result => await _messageSession.Send(new MrDPlaceOrder { OrderId = result.Id }))
+                .Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = result.Id, Aggregator = OrderAggregator.MrD}))
                 .OnFailure(error => _logger.LogError(error))
                 .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }

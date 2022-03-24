@@ -2,7 +2,7 @@
 
 namespace PoS.Contracts.Commands
 {
-    public class CreateOrder : ICommand
+    public class PlaceOrder : ICommand
     {
         public string OrderId { get; set; } = default!;
 	}

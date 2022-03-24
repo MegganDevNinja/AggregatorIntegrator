@@ -1,0 +1,69 @@
+parameters:
+  - name: environment_name
+    displayName: The name of the target environment
+    type: string
+  - name: service_connection
+    displayName: The azure service connection to use
+    type: string
+stages:
+    - stage: '${{ parameters.environment_name }}Release'
+      ${{ if eq(parameters.environment_name, 'dev') }}:
+        dependsOn: [Test]
+      ${{ if eq(parameters.environment_name, 'prod') }}:
+        dependsOn: [LoadTest]
+      variables:
+        resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+      jobs:
+        - deployment: ${{ parameters.environment_name }}Deploy
+          environment: ${{ parameters.environment_name }}
+          variables:
+            MrDClientUrl: $[stageDependencies.${{ parameters.environment_name }}Settings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+            OHEICSClientUrl: $[stageDependencies.${{ parameters.environment_name }}Settings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                  - task: AzureCLI@2
+                    name: CreateUpdateEnvironment
+                    inputs:
+                      azureSubscription: ${{ parameters.service_connection }}
+                      scriptType: bash
+                      scriptLocation: inlineScript
+                      inlineScript: |
+                        az deployment group create \
+                          --name 'Release' \
+                          --resource-group '$(resourceGroup)' \
+                          --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
+                  - task: AzureCLI@2
+                    name: ReleaseProperties
+                    inputs:
+                        azureSubscription: ${{ parameters.service_connection }}
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        inlineScript: |  
+                          deploymentoutputs=$(az deployment group show --resource-group '$(resourceGroup)' --name 'Release' \
+                          --query properties.outputs)
+                          echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
+                            while IFS=$"\n" read -r c; do
+                              varName=$(echo "$c" | jq -r '.[0]')
+                              outputname=OUT_$(echo "$c" | jq -r '.[0]')
+                              outputvalue=$(echo "$c" | jq -r '.[1]')
+                              varValue=$(echo "$c" | jq -r '.[1]')
+                              echo "setting variable $varName=$varValue"
+                              echo "##vso[task.setvariable variable=$varName]$varValue"
+                              echo "setting output variable $outputname=$outputvalue"
+                              echo "##vso[task.setvariable variable=$outputname;isOutput=true;]$outputvalue"
+                            done
+                  - task: AzureRmWebAppDeployment@4
+                    name: ReleaseAPI
+                    inputs:
+                      azureSubscription: ${{ parameters.service_connection }}
+                      WebAppName: $(apiName)
+                      packageForLinux: $(Pipeline.Workspace)/api/API.zip
+                  - task: AzureRmWebAppDeployment@4
+                    name: ReleaseWorkflowHost
+                    inputs:
+                      azureSubscription: ${{ parameters.service_connection }}
+                      WebAppName: $(workflowHostName)
+                      packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip

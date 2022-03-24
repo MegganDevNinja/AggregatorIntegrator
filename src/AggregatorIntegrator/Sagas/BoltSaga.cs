@@ -1,36 +1,57 @@
-﻿using AggregatorIntegrator.Sagas;
+﻿using System.Threading.Tasks;
 using Bolt.Contracts.Commands;
 using Bolt.Contracts.Events;
 using NServiceBus;
-using PoS.Contracts.Commands;
-using System.Threading.Tasks;
 
-namespace AggregatorIntegrator.Saga
+using Aggregator = AggregatorIntegrator.Contracts.Events;
+
+namespace AggregatorIntegrator.Sagas
 {
     internal class BoltSaga : Saga<BoltData>,
-                                IAmStartedByMessages<BoltOrderReceived>,
-                                IHandleMessages<BoltPlaceOrderFailed>
-    {
+                                IAmStartedByMessages<BoltPlaceOrder>,
+
+								IHandleMessages<BoltOrderPlaced>,
+								IHandleMessages<BoltOrderRejected>,
+								
+								IHandleMessages<BoltOrderConfirmed>,
+                                IHandleMessages<BoltOrderDeclined>
+	{
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<BoltData> mapper)
         {
-            mapper.ConfigureMapping<BoltOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-            mapper.ConfigureMapping<BoltPlaceOrderFailed>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+	        mapper.MapSaga(saga => saga.OrderId)
+		        .ToMessage<BoltPlaceOrder>(m => m.OrderId)
+		        .ToMessage<BoltOrderPlaced>(m => m.OrderId)
+		        .ToMessage<BoltOrderRejected>(m => m.OrderId)
+		        .ToMessage<BoltOrderConfirmed>(m => m.OrderId)
+		        .ToMessage<BoltOrderDeclined>(m => m.OrderId);
         }
 
-        public async Task Handle(BoltOrderReceived message, IMessageHandlerContext context)
+
+        public Task Handle(BoltPlaceOrder message, IMessageHandlerContext context)
         {
-            await context.Send(new CreateOrder
-            {
-                OrderId = message.OrderId
-            });
+	        return context.Publish(new BoltOrderPlaced(){OrderId = message.OrderId});
         }
 
-        public async Task Handle(BoltPlaceOrderFailed message, IMessageHandlerContext context)
+        public Task Handle(BoltOrderPlaced message, IMessageHandlerContext context)
         {
-            await context.Send(new BoltRejectOrder
-            {
-                OrderId = message.OrderId
-            });
+	        return context.Publish(new Aggregator.OrderPlaced() { OrderId = message.OrderId });
         }
-    }
+
+        public Task Handle(BoltOrderRejected message, IMessageHandlerContext context)
+        {
+	        throw new System.NotImplementedException();
+        }
+
+        public Task Handle(BoltOrderConfirmed message, IMessageHandlerContext context)
+        {
+			MarkAsComplete();
+			return context.Publish(new Aggregator.OrderCompleted(){OrderId = message.OrderId});
+		}
+
+        public Task Handle(BoltOrderDeclined message, IMessageHandlerContext context)
+        {
+			MarkAsComplete();
+			return context.Publish(new Aggregator.OrderCompleted() { OrderId = message.OrderId });
+		}
+	}
 }
