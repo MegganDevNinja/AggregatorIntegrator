@@ -74,7 +74,7 @@ stages:
         environment_name: 'prod'
         service_connection: 'sc-bk-prod'
     - stage: LoadTest
-      enabled: false
+      condition: false
       dependsOn: [DevRelease,devSettings]
       jobs:
         - deployment: LoadTest
