@@ -6,7 +6,7 @@ param SystemEndpoints object = {
 
 param ApiKey string = 'TOBEREPLACED'
 param defaultLocation string = resourceGroup().location
-var envName = 'dev'
+param envName string = 'dev'
 var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${envName}'
 var WorkflowHostSiteSettings = {
