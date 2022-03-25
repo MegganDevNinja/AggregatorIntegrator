@@ -15,14 +15,15 @@ stages:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
           variables:
-              ${{ if eq(parameters.environment_name, 'dev') }}:
-                MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-                OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
-                ResourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
-              ${{ if eq(parameters.environment_name, 'prod') }}:
-                MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-                OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
-                ResourceGroup: $[stageDependencies.prodSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+            CurrentEnvironment: ${{ parameters.environment_name }}
+            ${{ if eq(parameters.environment_name, 'dev') }}:
+              MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+              ResourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+            ${{ if eq(parameters.environment_name, 'prod') }}:
+              MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+              ResourceGroup: $[stageDependencies.prodSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
           strategy:
             runOnce:
               deploy:
@@ -38,7 +39,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameter '{ "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
+                          --parameter '{ "envName": "$(CurrentEnvironment)" "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:
