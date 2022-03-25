@@ -39,7 +39,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameter '{ "envName": "$(CurrentEnvironment)" "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
+                          --parameters '{ "envName": "$(CurrentEnvironment)", "SystemEndpoints": { "value" : {"MrDClient":"$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }' 
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:
