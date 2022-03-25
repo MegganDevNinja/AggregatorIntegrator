@@ -8,21 +8,21 @@ parameters:
 stages:
     - stage: '${{ parameters.environment_name }}Release'
       ${{ if eq(parameters.environment_name, 'dev') }}:
-        dependsOn: [Test]
+        dependsOn: [Test,devSettings]
       ${{ if eq(parameters.environment_name, 'prod') }}:
-        dependsOn: [LoadTest]
-      variables:
-        resourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+        dependsOn: [LoadTest,prodSettings]
       jobs:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
           variables:
-            ${{ if eq(parameters.environment_name, 'dev') }}:
-              MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-              OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
-            ${{ if eq(parameters.environment_name, 'prod') }}:
-              MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
-              OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+              ${{ if eq(parameters.environment_name, 'dev') }}:
+                MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+                OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+                ResourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+              ${{ if eq(parameters.environment_name, 'prod') }}:
+                MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+                OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+                ResourceGroup: $[stageDependencies.prodSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
           strategy:
             runOnce:
               deploy:

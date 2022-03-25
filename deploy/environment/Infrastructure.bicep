@@ -96,6 +96,7 @@ module createWorkflowHostWebSite 'WebSite.bicep' = {
   name: 'managmentWebSite'
   params: {
     serverFarmId: hostingPlan.id
+    defaultLocation: defaultLocation
     siteName: WorkflowHostSiteSettings.name
     siteSecurity:{
       externalFacing: false
@@ -110,6 +111,7 @@ module createApiWebSite 'WebSite.bicep' = {
   params: {
     serverFarmId: hostingPlan.id
     siteName: apiSiteSettings.name
+    defaultLocation: defaultLocation
     siteSecurity:{
       externalFacing: true
       accessibleVnetId: externalSubnet.id
@@ -168,6 +170,7 @@ module storage 'Storage.bicep' = {
   params: {
     storageName: storageSettings.name
     systemName: SystemName
+    defaultLocation: defaultLocation
   }
 }
 
@@ -182,7 +185,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
     tenantId: subscription().tenantId
     accessPolicies: [
         {
-          objectId: managedIdentity.id
+          objectId: managedIdentity.properties.principalId
           tenantId: subscription().tenantId
           permissions: {
             certificates:[

@@ -74,14 +74,14 @@ stages:
         environment_name: 'prod'
         service_connection: 'sc-bk-prod'
     - stage: LoadTest
-      dependsOn: [DevRelease,DevSettings]
+      dependsOn: [DevRelease,devSettings]
       jobs:
         - deployment: LoadTest
           environment: dev
           variables:
             serverName: $[ stageDependencies.Release.DevDeploy.outputs['DevDeploy.ReleaseProperties.OUT_publicIpAddress'] ]
-            resourceGroup: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
-            loadTestResource: $[stageDependencies.DevSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
+            resourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+            loadTestResource: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
           strategy:
             runOnce:
               deploy:

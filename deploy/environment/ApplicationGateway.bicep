@@ -123,7 +123,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {        
         name: 'cert-${systemName}-${envName}-agw'
         properties:{
-          keyVaultSecretId: '${keyvaultUri}/secrets/${envName}bkzadeliveronline'
+          keyVaultSecretId: '${keyvaultUri}secrets/${envName}bkzadeliveronline'
         }
       }
     ]
@@ -139,7 +139,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           }
           protocol:'Https'
           sslCertificate:{
-            id:'${applicationGatewayId}/sslCertificates/RihanTest'
+            id:'${applicationGatewayId}/sslCertificates/cert-${systemName}-${envName}-agw'
           }
         }
       }
@@ -163,12 +163,17 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     ]
     webApplicationFirewallConfiguration:{
       enabled:true
-      firewallMode:'Detection'
+      firewallMode:'Prevention'
       ruleSetType: 'OWASP'
       ruleSetVersion: '3.2'
       requestBodyCheck: true
       maxRequestBodySizeInKb: 10
       fileUploadLimitInMb:1
+      disabledRuleGroups:[
+        {
+          ruleGroupName: 'REQUEST-931-APPLICATION-ATTACK-RFI'
+        }
+      ]
     }
   }
 }
