@@ -39,8 +39,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameters ' \
-                                         { \
+                          --parameters '{ \
                                             "envName":{ \
                                               "value": "$(CurrentEnvironment)" \
                                             }, \
