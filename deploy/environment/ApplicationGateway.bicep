@@ -169,6 +169,11 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       requestBodyCheck: true
       maxRequestBodySizeInKb: 10
       fileUploadLimitInMb:1
+      disabledRuleGroups:[
+        {
+          ruleGroupName: 'REQUEST-931-APPLICATION-ATTACK-RFI'
+        }
+      ]
     }
   }
 }
