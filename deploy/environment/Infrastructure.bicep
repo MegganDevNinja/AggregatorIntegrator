@@ -7,6 +7,7 @@ param SystemEndpoints object = {
 param Passwords object = {
   MrD: 'notProvided'
 }
+param ServiceConnectionObjectId string = 'NotProvided'
 
 param ApiKey string = 'TOBEREPLACED'
 param defaultLocation string = resourceGroup().location
@@ -14,7 +15,7 @@ param EnvName string = 'dev'
 var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var WorkflowHostSiteSettings = {
-  name: 'wa-${SystemName}-workflowhost-${envName}'
+  name: 'wa-${SystemName}-workflowhost-${EnvName}'
 }
 var apiSiteSettings = {
   name: 'wa-${SystemName}-api-${EnvName}'
@@ -199,6 +200,16 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
             ]
             secrets:[
               'get'
+            ]
+          }
+        }
+        {
+          objectId: ServiceConnectionObjectId
+          tenantId: subscription().tenantId
+          permissions: {
+            secrets:[
+              'get'
+              'list'
             ]
           }
         }
