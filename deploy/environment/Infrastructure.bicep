@@ -4,9 +4,14 @@ param SystemEndpoints object = {
   OHEICSClient: 'https://TOBEREPLACED.com'
 }
 
-param Passwords object = {
+param ApiPasswords object = {
   MrD: 'notProvided'
 }
+
+param AggPasswords object = {
+  MrDUserPassword: 'NotSet'
+}
+
 param ServiceConnectionObjectId string = 'NotProvided'
 
 param ApiKey string = 'TOBEREPLACED'
@@ -157,7 +162,7 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:MrDClient' : SystemEndpoints.MrDClient
     'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient
-    
+    'Settings:MrDPassword': AggPasswords.MrDUserPassword
   }
 }
 
@@ -168,7 +173,7 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:ApiKey': ApiKey
-    'Settings:UsernamePasswords:MrD' : Passwords.MrD  
+    'Settings:UsernamePasswords:MrD' : ApiPasswords.MrD  
   }
 }
 

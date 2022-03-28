@@ -6,7 +6,6 @@ namespace Common
     {
         public string StorageConnectionString { get; set; } = default!;
         public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
-
         public List<string> ApiKeys { get; set; } = default!;
 
 		public string OHEICSApplicationId { get; set; } = default!;
