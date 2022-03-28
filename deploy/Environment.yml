@@ -28,6 +28,11 @@ stages:
             runOnce:
               deploy:
                 steps:
+                  - task: AzureKeyVault@2
+                    inputs:
+                      azureSubscription: '${{ parameters.service_connection }}'
+                      KeyVaultName: 'kv-aggint-${{ parameters.environment_name}}'
+                      SecretsFilter: '*'
                   - task: AzureCLI@2
                     name: CreateUpdateEnvironment
                     inputs:
