@@ -32,12 +32,19 @@ namespace WorkflowHost
                     var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>();
                     var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
-                    var delayedDelivery = transport.DelayedDelivery();
-                    delayedDelivery.DisableDelayedDelivery();
-					delayedDelivery.DisableTimeoutManager();
-
 					endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
                     endpointConfiguration.DisableFeature<TimeoutManager>();
+
+                    var recoverability = endpointConfiguration.Recoverability();
+
+                    recoverability.Immediate(settings =>
+                    {
+						settings.NumberOfRetries(1);
+                    });
+                    recoverability.Delayed(settings =>
+                    {
+	                    settings.NumberOfRetries(1);
+                    });
 
                     transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
                     transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));

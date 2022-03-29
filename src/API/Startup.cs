@@ -1,4 +1,4 @@
-using API.Authentication;
+﻿using API.Authentication;
 using Common;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;

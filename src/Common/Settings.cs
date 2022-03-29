@@ -1,11 +1,15 @@
-﻿namespace Common
+﻿using System.Collections.Generic;
+
+namespace Common
 {
     public class Settings
     {
         public string StorageConnectionString { get; set; } = default!;
-		public string ApiKey { get; set; } = default!;
+        public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
+        public List<string> ApiKeys { get; set; } = default!;
+
 		public string OHEICSApplicationId { get; set; } = default!;
-		public string OHEICSCultureCode { get; set; } = default!;
+		public string OHEICSCultureCode { get; set; } = "en-ZA";
 		public string OHEICSAccessKey { get; set; } = default!;
 		public string BoltIntegratorId { get; set; } = default!;
 		public string BoltSecretKey { get; set; } = default!;

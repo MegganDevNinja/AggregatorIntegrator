@@ -23,7 +23,6 @@ namespace PoS.Handlers
         
         public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
         {
-            
             var order = await _repository.Get(message.OrderId);
             
             var res = await _service.CreateOrder(new Order()

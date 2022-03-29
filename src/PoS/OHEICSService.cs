@@ -33,7 +33,7 @@ namespace PoS
 
 		public async Task<Result> CreateOrder(Contracts.Order order) =>
 			await StartSession()
-				.Check((session) => GetMenuAndStartOrder(session, order))
+				//.Check((session) => GetMenuAndStartOrder(session, order))
 				.Check((session) => GetCategoryAndStartOrder(order, session))
 				.Check((session) => GetBasketAddProduct(order, session))
 				.Check(CalculateTotal)

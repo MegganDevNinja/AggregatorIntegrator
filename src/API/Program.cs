@@ -34,10 +34,6 @@ namespace API
 					endpointConfiguration.SendOnly();
                     
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>();
-					var delayedDelivery = transport.DelayedDelivery();
-					delayedDelivery.DisableDelayedDelivery();
-					delayedDelivery.DisableTimeoutManager();
-
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 

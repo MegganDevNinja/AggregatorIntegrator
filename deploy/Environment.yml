@@ -5,6 +5,9 @@ parameters:
   - name: service_connection
     displayName: The azure service connection to use
     type: string
+  - name: service_connection_id
+    displayName: The azure service connection id
+    type: string
 stages:
     - stage: '${{ parameters.environment_name }}Release'
       ${{ if eq(parameters.environment_name, 'dev') }}:
@@ -16,6 +19,7 @@ stages:
           environment: ${{ parameters.environment_name }}
           variables:
             CurrentEnvironment: ${{ parameters.environment_name }}
+            ServiceConnectionId: ${{parameters.service_connection_id}}
             ${{ if eq(parameters.environment_name, 'dev') }}:
               MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
               OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
@@ -28,6 +32,11 @@ stages:
             runOnce:
               deploy:
                 steps:
+                  - task: AzureKeyVault@2
+                    inputs:
+                      azureSubscription: '${{ parameters.service_connection }}'
+                      KeyVaultName: 'kv-aggint-${{ parameters.environment_name}}'
+                      SecretsFilter: '*'
                   - task: AzureCLI@2
                     name: CreateUpdateEnvironment
                     inputs:
@@ -39,7 +48,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameters '{ "envName":{ "value": "$(CurrentEnvironment)" },"SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }'
+                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" } },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)"} }}'
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:

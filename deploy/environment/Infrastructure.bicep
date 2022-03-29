@@ -1,33 +1,48 @@
 
 param SystemEndpoints object = {
   MrDClient: 'https://TOBEREPLACED/pos/'
-  OHEICSClient: 'https://TOBEREPLACED.com'
 }
+
+param OHEICS object = {
+  Client: 'https://TOBEREPLACED.com'
+  AccessKey: 'toBeReplaced'
+  ApplicationId: 'ToBeReplaced'
+}
+
+param ApiPasswords object = {
+  MrD: 'notProvided'
+}
+
+param AggPasswords object = {
+  MrDUserPassword: 'NotSet'
+}
+
+param ServiceConnectionObjectId string = 'NotProvided'
 
 param ApiKey string = 'TOBEREPLACED'
 param defaultLocation string = resourceGroup().location
-param envName string = 'dev'
+param EnvName string = 'dev'
 var SystemName = 'aggint'
-var hostingPlanName = 'plan-${SystemName}-${envName}'
+var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var WorkflowHostSiteSettings = {
-  name: 'wa-${SystemName}-workflowhost-${envName}'
+  name: 'wa-${SystemName}-workflowhost-${EnvName}'
 }
 var apiSiteSettings = {
-  name: 'wa-${SystemName}-api-${envName}'
+  name: 'wa-${SystemName}-api-${EnvName}'
 }
 var storageSettings = {
-  name: 'st${SystemName}${envName}'
+  name: 'st${SystemName}${EnvName}'
 }
 var keyvaultSettings = {
- name: 'kv-${SystemName}-${envName}' 
+ name: 'kv-${SystemName}-${EnvName}' 
 }
 var loadTestingSettings = {
-  name: 'lt-${SystemName}-${envName}'
+  name: 'lt-${SystemName}-${EnvName}'
   location: 'australiaeast'
 }
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
-  name: 'vnet-${SystemName}-${envName}'
+  name: 'vnet-${SystemName}-${EnvName}'
   location: defaultLocation
   properties: {
     addressSpace: {
@@ -79,7 +94,7 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
 }
 
 resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' ={
-  name: 'mi-${SystemName}-${envName}'
+  name: 'mi-${SystemName}-${EnvName}'
   location:defaultLocation 
 }
 
@@ -123,7 +138,7 @@ module createApiWebSite 'WebSite.bicep' = {
 module applicationGateway 'ApplicationGateway.bicep' = {
   name: 'applicationGateway'
   params: {
-    envName: envName
+    envName: EnvName
     systemName: SystemName
     apiHostName: apiWebSite.properties.defaultHostName
     location: defaultLocation
@@ -150,8 +165,11 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
   properties:{
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+    'Settings:OHEICSAccessKey': OHEICS.AccessKey
+    'Settings:OHEICSApplicationId': OHEICS.ApplicationId
+    'Settings:OHEICSClient' : OHEICS.Client
     'Settings:MrDClient' : SystemEndpoints.MrDClient
-    'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient  
+    'Settings:MrDPassword': AggPasswords.MrDUserPassword
   }
 }
 
@@ -162,6 +180,7 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:ApiKey': ApiKey
+    'Settings:UsernamePasswords:MrD' : ApiPasswords.MrD  
   }
 }
 
@@ -197,12 +216,22 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
             ]
           }
         }
+        {
+          objectId: ServiceConnectionObjectId
+          tenantId: subscription().tenantId
+          permissions: {
+            secrets:[
+              'get'
+              'list'
+            ]
+          }
+        }
     ]
   }
 }
 
 resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' = {
-  name: 'la-${SystemName}-${envName}'
+  name: 'la-${SystemName}-${EnvName}'
   location: defaultLocation
   properties:{
     retentionInDays: 30
@@ -213,7 +242,7 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
 }
 
 resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
-  name: 'ai-${SystemName}-${envName}'
+  name: 'ai-${SystemName}-${EnvName}'
   location: defaultLocation
   kind: 'web'
   properties: {

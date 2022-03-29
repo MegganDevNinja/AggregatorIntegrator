@@ -27,7 +27,7 @@ namespace API.Attributes
 
             public void OnActionExecuting(ActionExecutingContext context)
             {
-                if (!context.HttpContext.Request.Headers.TryGetValue(Constants.ApiKey, out var extractedApiKey))
+                if (!context.HttpContext.Request.Headers.TryGetValue(Common.Constants.ApiKey, out var extractedApiKey))
                 {
                     context.Result = new ContentResult()
                     {
@@ -37,7 +37,7 @@ namespace API.Attributes
                     return;
                 }
 
-                if (!_settings.ApiKey.Equals(extractedApiKey))
+                if (!_settings.ApiKeys.Exists(item => item.Equals(extractedApiKey)))
                 {
                     context.Result = new ContentResult()
                     {
