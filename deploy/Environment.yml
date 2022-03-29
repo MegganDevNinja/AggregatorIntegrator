@@ -36,7 +36,7 @@ stages:
                     inputs:
                       azureSubscription: '${{ parameters.service_connection }}'
                       KeyVaultName: 'kv-aggint-${{ parameters.environment_name}}'
-                      SecretsFilter: 'MrD'
+                      SecretsFilter: '*'
                   - task: AzureCLI@2
                     name: CreateUpdateEnvironment
                     inputs:
