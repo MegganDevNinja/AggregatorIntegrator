@@ -48,7 +48,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" },"ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" },"ApiPasswords": { "value": { "MrD": "$(MrD)" } },"AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" } }, "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)", "OHEICSClient": "$(OHEICSClientUrl)" } } }'
+                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" } },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)"} }}'
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:

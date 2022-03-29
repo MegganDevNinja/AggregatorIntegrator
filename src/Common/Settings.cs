@@ -9,7 +9,7 @@ namespace Common
         public List<string> ApiKeys { get; set; } = default!;
 
 		public string OHEICSApplicationId { get; set; } = default!;
-		public string OHEICSCultureCode { get; set; } = default!;
+		public string OHEICSCultureCode { get; set; } = "en-ZA";
 		public string OHEICSAccessKey { get; set; } = default!;
 		public string BoltIntegratorId { get; set; } = default!;
 		public string BoltSecretKey { get; set; } = default!;

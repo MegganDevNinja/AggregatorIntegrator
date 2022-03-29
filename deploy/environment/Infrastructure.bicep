@@ -1,7 +1,12 @@
 
 param SystemEndpoints object = {
   MrDClient: 'https://TOBEREPLACED/pos/'
-  OHEICSClient: 'https://TOBEREPLACED.com'
+}
+
+param OHEICS object = {
+  Client: 'https://TOBEREPLACED.com'
+  AccessKey: 'toBeReplaced'
+  ApplicationId: 'ToBeReplaced'
 }
 
 param ApiPasswords object = {
@@ -160,8 +165,10 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
   properties:{
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+    'Settings:OHEICSAccessKey': OHEICS.AccessKey
+    'Settings:OHEICSApplicationId': OHEICS.ApplicationId
+    'Settings:OHEICSClient' : OHEICS.Client
     'Settings:MrDClient' : SystemEndpoints.MrDClient
-    'Settings:OHEICSClient' : SystemEndpoints.OHEICSClient
     'Settings:MrDPassword': AggPasswords.MrDUserPassword
   }
 }
