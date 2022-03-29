@@ -160,7 +160,6 @@ namespace PoS
 		
 		private async Task<Result<Session>> StartSession()
 		{
-			_logger.LogInformation("Session Start - Rihan");
 			var endpointSettings = Endpoints.StartSession;
 			var timeStampToken = GetDateTimeToken;
 
