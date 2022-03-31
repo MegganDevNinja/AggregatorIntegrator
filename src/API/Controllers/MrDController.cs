@@ -1,20 +1,19 @@
-﻿using AggregatorIntegrator.Contracts;
+﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Commands;
 using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using MrD.Contracts.Commands;
 using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
-using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts.Commands;
-using Microsoft.AspNetCore.Authorization;
 
 namespace API.Controllers
 {
-    [Authorize]
+	[Authorize]
     public class MrDController : BaseController
     {
         private readonly Repository _repository;

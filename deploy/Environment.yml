@@ -20,6 +20,7 @@ stages:
           variables:
             CurrentEnvironment: ${{ parameters.environment_name }}
             ServiceConnectionId: ${{parameters.service_connection_id}}
+            MrDApiUserName: $[stageDependencies.devSettings.LoadSettings.outputs['MrD.UserName'] ]
             ${{ if eq(parameters.environment_name, 'dev') }}:
               MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
               OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
@@ -48,7 +49,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" } },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)"} }}'
+                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" , "MrDUsername": "$(MrDApiUserName)"} },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)"} }}'
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:
