@@ -9,7 +9,6 @@ using NServiceBus;
 using NServiceBus.Features;
 using System;
 using Bolt.Contracts.Commands;
-using Microsoft.Extensions.Logging.ApplicationInsights;
 using MrD.Contracts.Commands;
 using PoS.Contracts.Commands;
 
