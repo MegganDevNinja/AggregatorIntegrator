@@ -9,6 +9,7 @@ using NServiceBus;
 using NServiceBus.Features;
 using System;
 using Bolt.Contracts.Commands;
+using Microsoft.Extensions.Logging.ApplicationInsights;
 using MrD.Contracts.Commands;
 using PoS.Contracts.Commands;
 
@@ -73,7 +74,7 @@ namespace WorkflowHost
                 {
                     var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
                                              Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
-
+					
                     builder.AddApplicationInsights(instrumentationKey);
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
