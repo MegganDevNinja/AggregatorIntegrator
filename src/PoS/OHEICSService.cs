@@ -209,8 +209,8 @@ namespace PoS
 			where T : class
 			where U : ResponseBase<V>
 		{
-			_logger.LogInformation($"Object to be sent over the wire to {endpoint}");
-			_logger.LogInformation($"{ JsonConvert.SerializeObject(request)}");
+			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
+			_logger.LogTrace($"{ JsonConvert.SerializeObject(request)}");
 
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
@@ -231,6 +231,7 @@ namespace PoS
 					return Result.Failure<V>(httpResponse.ReasonPhrase);
 				}
 
+				_logger.LogTrace(body);
 				var error = JsonConvert.DeserializeObject<Error>(body, settings);
 				return Result.Failure<V>(error?.Message);
 			}

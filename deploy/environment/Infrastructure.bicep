@@ -15,6 +15,7 @@ param ApiPasswords object = {
 
 param AggPasswords object = {
   MrDUserPassword: 'NotSet'
+  MrDUsername: 'notSet'
 }
 
 param ServiceConnectionObjectId string = 'NotProvided'
@@ -170,6 +171,7 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:OHEICSClient' : OHEICS.Client
     'Settings:MrDClient' : SystemEndpoints.MrDClient
     'Settings:MrDPassword': AggPasswords.MrDUserPassword
+    'Settings:MrDUserName': AggPasswords.MrDUsername
   }
 }
 

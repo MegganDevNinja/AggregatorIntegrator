@@ -114,7 +114,7 @@ namespace MrD
 			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
 		}
 
-		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
+		private HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
 		{
 			var httpRequest = new HttpRequestMessage(method, url);
 			var microsoftDateFormatSettings = new JsonSerializerSettings
@@ -124,6 +124,7 @@ namespace MrD
 			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings),
 				Encoding.UTF8, MediaTypeNames.Application.Json);
 			httpRequest.Content = content;
+			_logger.LogTrace(content.ToString());
 			return httpRequest;
 		}
 
