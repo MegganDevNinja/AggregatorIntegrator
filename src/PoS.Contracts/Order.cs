@@ -13,7 +13,10 @@ namespace PoS.Contracts
             public int ProductId { get; set; }
 
             public int Quantity { get; set; }
-            
-        }
+
+			public IReadOnlyList<Item> Modifiers { get; set; } = default!;
+
+			public int ParentProductId { get; set; }
+		}
     }
 }

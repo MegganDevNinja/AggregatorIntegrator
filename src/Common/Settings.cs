@@ -11,6 +11,7 @@ namespace Common
 		public string OHEICSApplicationId { get; set; } = default!;
 		public string OHEICSCultureCode { get; set; } = "en-ZA";
 		public string OHEICSAccessKey { get; set; } = default!;
+		public string OHEICSContactEmail { get; set; } = default!;
 		public string BoltIntegratorId { get; set; } = default!;
 		public string BoltSecretKey { get; set; } = default!;
 		public string UberClientId { get; set; } = default!;

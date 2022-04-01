@@ -14,12 +14,17 @@
 		};
 		internal static Endpoint GetCategoryAndStartOrder = new()
 		{
-			MethodName = "GetCategoryAndStartOrder",
+			MethodName = "GetCategoryandStartOrder",
 			ServiceName = "OrderService"
 		};
 		internal static Endpoint GetBasketAddProduct = new()
 		{
 			MethodName = "GetBasketAddProduct",
+			ServiceName = "OrderService"
+		};
+		internal static Endpoint GetBasketAddMultipleProducts = new()
+		{
+			MethodName = "GetBasketAddMultipleProducts",
 			ServiceName = "OrderService"
 		};
 		internal static Endpoint CalculateTotal = new()
