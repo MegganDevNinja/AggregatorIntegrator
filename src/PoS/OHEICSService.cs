@@ -1,20 +1,21 @@
 ﻿using System;
 using System.Linq;
 using System.Net;
-using Common;
-using CSharpFunctionalExtensions;
-using Microsoft.Extensions.Options;
-using Newtonsoft.Json;
-using PoS.OHEICS;
-using PoS.OHEICS.Order;
-using PoS.OHEICS.Payment;
-using PoS.OHEICS.Security;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using Common;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
+using PoS.Extensions;
+using PoS.OHEICS;
+using PoS.OHEICS.Order;
+using PoS.OHEICS.Payment;
+using PoS.OHEICS.Security;
 
 namespace PoS
 {
@@ -35,7 +36,7 @@ namespace PoS
 			await StartSession()
 				//.Check((session) => GetMenuAndStartOrder(session, order))
 				.Check((session) => GetCategoryAndStartOrder(order, session))
-				.Check((session) => GetBasketAddProduct(order, session))
+				.Check((session) => GetBasketAddMultipleProducts(order, session))
 				.Check(CalculateTotal)
 				.Check(PlaceOrder)
 				.OnFailure(result => _logger.LogError(result))
@@ -51,7 +52,9 @@ namespace PoS
 				request = new PlaceOrderRequest.Request
 				{
 					ContactTelephonePrimary = "1111111111",
+					ContactEmailPrimary = _settings.OHEICSContactEmail,
 					LastName = "teststing",
+					ChannelPaymentMethodId = 219,
 					OrderPayments = new PlaceOrderRequest.PaymentDto[]
 					{
 						new PlaceOrderRequest.PaymentDto
@@ -95,20 +98,28 @@ namespace PoS
 			};
 		}
 
-		private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order, Session session)
+		private async Task<Result<Basket>> GetBasketAddMultipleProducts(Contracts.Order order, Session session)
 		{
-			var endpointSetting = Endpoints.GetBasketAddProduct;
-
-			var request = new GetBasketAddProductsRequest
+			var endpointSetting = Endpoints.GetBasketAddMultipleProducts;
+			var request = new GetBasketAddMultipleProductsRequest
 			{
 				session = CreateNextSession(session, endpointSetting),
-				request = order.Items.Select(item => new GetBasketAddProductsRequest.Product()
+				request = new GetBasketAddMultipleProductsRequest.RequestBody
 				{
-					Quantity = item.Quantity,
-					ProductTypeId = item.ProductId
-				}).ToArray(),
+					BasketProductCollection = order.Items.Select(item => new GetBasketAddMultipleProductsRequest.Product()
+					{
+						ProductTypeId = item.ProductId,
+						ContainerStateDTO = new GetBasketAddMultipleProductsRequest.Containerstatedto
+						{
+							Quantity = item.Quantity,
+							ProductId = item.ProductId,
+							ProductModifiers = item.Modifiers.ToList().AsProductModifier()
+						}
+					}).ToArray()
+				}
 			};
-			return await SendRequest<GetBasketAddProductsRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			var res =  await SendRequest<GetBasketAddMultipleProductsRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			return res;
 		}
 
 		private async Task<Result<Menu>> GetMenuAndStartOrder(Session session, Contracts.Order order)
@@ -146,7 +157,7 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new GetCategoryAndStartOrderRequest.RequestBody
 				{
-					FulfillmentTimeType = 2,
+					FulfillmentTimeType = 1,
 					OrderClass = 1,
 					OrderTime = DateTime.UtcNow,
 					RemoveEmptyCategory = null,
@@ -215,7 +226,7 @@ namespace PoS
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
-				if (string.IsNullOrEmpty(body) || httpResponse.StatusCode == HttpStatusCode.InternalServerError)
+				if (string.IsNullOrEmpty(body) && httpResponse.StatusCode == HttpStatusCode.InternalServerError)
 				{
 					return Result.Failure<V>(httpResponse.ReasonPhrase);
 				}

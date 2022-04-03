@@ -55,7 +55,7 @@ namespace AggregatorIntegrator.Contracts
 
         public record Item
         {
-            public Item(string sku, decimal price, int quantity)
+            public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers)
             {
                 if (IsNullOrWhiteSpace(sku))
                 {
@@ -75,6 +75,7 @@ namespace AggregatorIntegrator.Contracts
                 Sku = sku;
                 Price = price;
                 Quantity = quantity;
+				Modifiers = modifiers;
             }
 
             public string Sku { get;  }
@@ -83,6 +84,7 @@ namespace AggregatorIntegrator.Contracts
 
             public int Quantity { get; }
             
+			public IEnumerable<Item> Modifiers { get; }
         }
     }
 }

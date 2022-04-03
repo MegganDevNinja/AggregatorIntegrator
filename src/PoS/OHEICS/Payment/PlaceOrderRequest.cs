@@ -9,6 +9,7 @@
         {
             public Billingaddress BillingAddress { get; set; } = default!;
 			public bool CalculateTaxFromPOS { get; set; }
+			public int ChannelPaymentMethodId { get; set; }
             public object CallbackComments { get; set; } = default!;
 			public object CheckId { get; set; } = default!;
 			public bool ConfirmOrder { get; set; }
