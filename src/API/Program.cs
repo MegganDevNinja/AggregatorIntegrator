@@ -12,6 +12,7 @@ using NServiceBus.Features;
 using System;
 using AggregatorIntegrator.Contracts.Commands;
 using UberEats.Contracts.Events;
+using UberEats.Contracts.Commands;
 
 namespace API
 {
@@ -46,6 +47,7 @@ namespace API
                     transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
 
                     transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(UberEatsPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
                     persistence.ConnectionString(connectionString);
                     persistence.DefaultTable(nameof(CloudTable));

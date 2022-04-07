@@ -26,7 +26,17 @@ namespace API.Models.Extensions
 		        request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
 				OrderStatus.Received
 	        );
-        }
+		}
+
+		public static Result<Order> AsOrder(this UberEatsOrderRequest request)
+		{
+			return new Order(
+				request.Metadata.ResourceId,
+				request.EventType,
+				request.EventId,
+				new List<Order.Item>(),
+				OrderStatus.Received);
+		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
 		{
