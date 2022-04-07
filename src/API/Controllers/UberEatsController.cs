@@ -1,28 +1,37 @@
-﻿using API.Models;
+﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Commands;
+using API.Models;
+using API.Models.Extensions;
+using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NServiceBus;
-using System.Threading.Tasks;
-using UberEats.Contracts.Commands;
+using Persistence;
 
 namespace API.Controllers
 {
-    //[HMACAuth]
-    public class UberEatsController : BaseController
-    {
-        public UberEatsController(ILogger<UberEatsController> logger, IMessageSession messageSession) : base(logger, messageSession)
-        {
-        }
+	//[HMACAuth]
+	public class UberEatsController : BaseController
+	{
+		private readonly Repository _repository;
 
-        [HttpPost]
-        public async Task<IActionResult> Post(UberEatsOrderRequest request)
-        {
-            await _messageSession.Send(new UberEatsPlaceOrder
-            {
-                Id = request.Metadata.ResourceId
-            });
+		public UberEatsController(ILogger<UberEatsController> logger, IMessageSession messageSession, Repository repository) : base(logger, messageSession)
+		{
+			_repository = repository;
+		}
 
-            return Ok();
-        }
+		[HttpPost]
+        public Task<IActionResult> Post(UberEatsOrderRequest request) =>
+			request.AsOrder()
+				.Tap(async x =>
+				{
+					_logger.LogInformation(JsonConvert.SerializeObject(request));
+					await _repository.Add(x);
+				})
+				.Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = result.Id, Aggregator = OrderAggregator.UberEats }))
+				.OnFailure(error => _logger.LogError(error))
+				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }
 }

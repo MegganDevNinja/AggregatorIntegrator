@@ -11,6 +11,7 @@ using System;
 using Bolt.Contracts.Commands;
 using MrD.Contracts.Commands;
 using PoS.Contracts.Commands;
+using UberEats.Contracts.Commands;
 
 namespace WorkflowHost
 {
@@ -52,6 +53,7 @@ namespace WorkflowHost
 
                     transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(GetUberEatsOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
