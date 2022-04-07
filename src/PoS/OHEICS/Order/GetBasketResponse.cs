@@ -5,16 +5,16 @@ namespace PoS.OHEICS.Order
 {
 	internal class GetBasketResponse : ResponseBase<Basket>
 	{
-		private BResponseBody basketBody;
+		private ResponseBody basketBody = default!;
 
 		[JsonProperty("D")]
-		public BResponseBody BaksetBody
+		public ResponseBody BaksetBody
 		{
 			get { return basketBody; }
 			set
 			{
 				basketBody = value;
-				this.Body = new ResponseBody
+				this.Body = new ResponseBase<Basket>.ResponseBody
 				{
 					Data = value.Basket,
 					ErrorMessage = value.ErrorMessage,
@@ -23,7 +23,7 @@ namespace PoS.OHEICS.Order
 			}
 		}
 
-		public class BResponseBody
+		public new class ResponseBody
 		{
 			public bool IsSuccess { get; set; } = default!;
 			public string ErrorMessage { get; set; } = default!;
