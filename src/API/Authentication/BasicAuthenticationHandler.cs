@@ -45,7 +45,7 @@ namespace API.Authentication
                 var credentials = Encoding.UTF8.GetString(credentialBytes).Split(new[] { ':' }, 2);
                 var username = credentials[0];
                 var password = credentials[1];
-
+				Logger.LogInformation($"{username}: {password}");
 				if(_settings.UsernamePasswords.ContainsKey(username) && _settings.UsernamePasswords[username].Equals(password))
 				{
 					var claims = new[] {
