@@ -1,4 +1,5 @@
 ﻿using API.Authentication;
+using Azureblue.ApplicationInsights.RequestLogging;
 using Common;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -11,7 +12,7 @@ using Persistence;
 
 namespace API
 {
-    public class Startup
+	public class Startup
     {
         public Startup(IConfiguration configuration)
         {
@@ -28,8 +29,9 @@ namespace API
             {
                 options.EnableRequestTrackingTelemetryModule = true;
             });
+			services.AddAppInsightsHttpBodyLogging();
 
-            services.AddScoped<Repository>();
+			services.AddScoped<Repository>();
 
             services.AddControllers();
             services.AddHealthChecks()
@@ -53,7 +55,8 @@ namespace API
                 app.UseSwagger();
                 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1"));
             }
-            
+
+			app.UseAppInsightsHttpBodyLogging();
             app.UseRouting();
 
             app.UseAuthentication();
