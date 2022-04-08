@@ -119,13 +119,13 @@ namespace Functional.Tests.MrD
 			return new MrDOrderRequest()
 			{
 				Id = orderId,
-				Items = new List<MrDItem>()
+				Items = new MrDItem[]
 				{
-					new ()
+					new MrDItem
 					{
-					   Price = 10,
-					   Quantity = 1,
-					   Sku = "5001"
+						   Price = 10,
+						   Quantity = 1,
+						   Sku = "5001"
 					}
 				},
 				Notes = "None",
