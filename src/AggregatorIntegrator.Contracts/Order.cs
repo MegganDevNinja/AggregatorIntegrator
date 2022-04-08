@@ -75,7 +75,7 @@ namespace AggregatorIntegrator.Contracts
                 Sku = sku;
                 Price = price;
                 Quantity = quantity;
-				Modifiers = modifiers;
+				Modifiers = modifiers ?? new List<Item>();
             }
 
             public string Sku { get;  }
