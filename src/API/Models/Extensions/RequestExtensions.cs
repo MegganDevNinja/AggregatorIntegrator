@@ -48,7 +48,7 @@ namespace API.Models.Extensions
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
 		{
-			return items.Where(x => x != null).Select(x => new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers.AsModifiers()));
+			return items?.Where(x => x != null).Select(x => new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers.AsModifiers()));
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
