@@ -19,7 +19,7 @@ namespace API.Models
         public string StoreId { get; set; } = default!;
 
 		[JsonPropertyName("items")]
-        public List<MrDItem> Items { get; set; } = default!;
+        public MrDItem[] Items { get; set; } = default!;
 
 		[JsonPropertyName("total")]
         public decimal Total { get; set; }
