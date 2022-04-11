@@ -24,10 +24,12 @@ stages:
             ${{ if eq(parameters.environment_name, 'dev') }}:
               MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
               OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+              OHEICSContactEmail: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSContactEmail'] ]
               ResourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
             ${{ if eq(parameters.environment_name, 'prod') }}:
               MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
               OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+              OHEICSContactEmail: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSContactEmail'] ]
               ResourceGroup: $[stageDependencies.prodSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
           strategy:
             runOnce:
@@ -49,7 +51,7 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" , "MrDUsername": "$(MrDApiUserName)"} },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)"} }}'
+                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)", "Bolt":"$(Bolt)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" , "MrDUsername": "$(MrDApiUserName)"} },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)", "ContactEmail":"$(OHEICSContactEmail)"} }}'
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:

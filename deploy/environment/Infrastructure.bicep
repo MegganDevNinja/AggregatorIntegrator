@@ -7,10 +7,12 @@ param OHEICS object = {
   Client: 'https://TOBEREPLACED.com'
   AccessKey: 'toBeReplaced'
   ApplicationId: 'ToBeReplaced'
+  ContactEmail: 'To@BeRepla.ced'
 }
 
 param ApiPasswords object = {
   MrD: 'notProvided'
+  Bolt: 'notProvided'
 }
 
 param AggPasswords object = {
@@ -169,6 +171,7 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:OHEICSAccessKey': OHEICS.AccessKey
     'Settings:OHEICSApplicationId': OHEICS.ApplicationId
     'Settings:OHEICSClient' : OHEICS.Client
+    'Settings:OHEICSContactEmail' : OHEICS.ContactEmail
     'Settings:MrDClient' : SystemEndpoints.MrDClient
     'Settings:MrDPassword': AggPasswords.MrDUserPassword
     'Settings:MrDUserName': AggPasswords.MrDUsername
@@ -182,7 +185,8 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:ApiKey': ApiKey
-    'Settings:UsernamePasswords:MrD' : ApiPasswords.MrD  
+    'Settings:UsernamePasswords:MrD' : ApiPasswords.MrD 
+    'Settings:UsernamePasswords:Bolt' : ApiPasswords.Bolt  
   }
 }
 
