@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
+using API.Authentication;
 using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
@@ -12,7 +13,6 @@ using Persistence;
 
 namespace API.Controllers
 {
-	//[HMACAuth]
 	public class UberEatsController : BaseController
 	{
 		private readonly Repository _repository;
@@ -23,7 +23,8 @@ namespace API.Controllers
 		}
 
 		[HttpPost]
-        public Task<IActionResult> Post(UberEatsOrderRequest request)
+		[UberAuthentication]
+		public Task<IActionResult> Post(UberEatsOrderRequest request)
 		{
 			_logger.LogInformation(JsonConvert.SerializeObject(request));
 
