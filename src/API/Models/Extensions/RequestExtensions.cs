@@ -22,8 +22,8 @@ namespace API.Models.Extensions
 		{
 			return new Order(
 				request.order_id.ToString(),
-				"Order",
-				"1",
+				request.order_type,
+				request.provider_id,
 				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
 				OrderStatus.Received
 			);

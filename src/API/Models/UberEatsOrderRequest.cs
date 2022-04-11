@@ -11,7 +11,7 @@ namespace API.Models
         public string EventId { get; set; } = default!;
 
 		[JsonPropertyName("event_time")]
-        public int EventTime { get; set; }
+        public long EventTime { get; set; }
 
         [JsonPropertyName("meta")]
         public Meta Metadata { get; set; } = default!;
