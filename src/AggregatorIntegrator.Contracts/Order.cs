@@ -13,6 +13,8 @@ namespace AggregatorIntegrator.Contracts
 		public static Order InitializeOrder(string id, string orderType, OrderStatus status) =>
 			new(id, orderType, status);
 
+		private Order() { }
+
 		private Order(string id, string orderType, OrderStatus status)
 		{
 			if (IsNullOrWhiteSpace(id))
@@ -60,15 +62,15 @@ namespace AggregatorIntegrator.Contracts
 			Status = status;
 		}
 
-		public string Id { get; }
+		public string Id { get; init; }
 
-		public string OrderType { get; } // Delivery or Collection
+		public string OrderType { get; init; } // Delivery or Collection
 
 		public string Notes { get; set; } = default!;
 
-		public string StoreId { get; } = default!;
+		public string StoreId { get; init; } = default!;
 
-		public IReadOnlyList<Item> Items { get; }
+		public IReadOnlyList<Item> Items { get; init; }
 
 		public decimal Total => Items.Sum(x => x.Price * x.Quantity);
 
