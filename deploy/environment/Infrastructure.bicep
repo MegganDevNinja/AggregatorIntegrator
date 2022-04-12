@@ -1,8 +1,3 @@
-
-param SystemEndpoints object = {
-  MrDClient: 'https://TOBEREPLACED/pos/'
-}
-
 param OHEICS object = {
   Client: 'https://TOBEREPLACED.com'
   AccessKey: 'toBeReplaced'
@@ -10,14 +5,25 @@ param OHEICS object = {
   ContactEmail: 'To@BeRepla.ced'
 }
 
-param ApiPasswords object = {
-  MrD: 'notProvided'
-  Bolt: 'notProvided'
+param Uber object = {
+  Client:'https://TOBEREPLACED.com'
+  Login:'https://TOBEREPLACED.com'
+  Id:'ToBeReplaced'
+  Secret:'ToBeReplaced'
 }
 
-param AggPasswords object = {
-  MrDUserPassword: 'NotSet'
-  MrDUsername: 'notSet'
+param Bolt object = {
+  Client:'https://TOBEREPLACED.com'
+  Id:'ToBeReplaced'
+  Secret:'ToBeReplaced'
+  ApiPassword:'ToBeReplaced'
+}
+
+param MrD object = {
+  Client: 'https://TOBEREPLACED/pos/'
+  Username:'ToBeReplaced'
+  Password:'ToBeReplaced'
+  ApiPassword:'ToBeReplaced'
 }
 
 param ServiceConnectionObjectId string = 'NotProvided'
@@ -172,9 +178,16 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:OHEICSApplicationId': OHEICS.ApplicationId
     'Settings:OHEICSClient' : OHEICS.Client
     'Settings:OHEICSContactEmail' : OHEICS.ContactEmail
-    'Settings:MrDClient' : SystemEndpoints.MrDClient
-    'Settings:MrDPassword': AggPasswords.MrDUserPassword
-    'Settings:MrDUserName': AggPasswords.MrDUsername
+    'Settings:MrDClient' : MrD.Client
+    'Settings:MrDPassword': MrD.Password
+    'Settings:MrDUserName': MrD.Username
+    'Settings:UberEatsLogin': Uber.Login
+    'Settings:UberEatsClient': Uber.Client
+    'Settings:UberClientId': Uber.Id
+    'Settings:UberClientSecret': Uber.Secret
+    'Settings:BoltClient': Bolt.Client
+    'Settings:BoltIntegratorId': Bolt.Id
+    'Settings:BoltSecretKey': Bolt.Secret
   }
 }
 
@@ -185,8 +198,8 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:ApiKey': ApiKey
-    'Settings:UsernamePasswords:MrD' : ApiPasswords.MrD 
-    'Settings:UsernamePasswords:Bolt' : ApiPasswords.Bolt  
+    'Settings:UsernamePasswords:MrD' : MrD.ApiPassword
+    'Settings:UsernamePasswords:Bolt' : Bolt.ApiPassword
   }
 }
 
