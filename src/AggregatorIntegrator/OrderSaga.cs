@@ -1,10 +1,11 @@
 ﻿using System;
-using NServiceBus;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using Bolt.Contracts.Commands;
 using MrD.Contracts.Commands;
+using NServiceBus;
+using UberEats.Contracts.Commands;
 using Aggregator = AggregatorIntegrator.Contracts.Events;
 using Pos = PoS.Contracts.Events;
 
@@ -35,8 +36,10 @@ namespace AggregatorIntegrator
 		{
 			OrderAggregator.MrD => new MrDPlaceOrder() { OrderId = orderId },
 			OrderAggregator.Bolt => new BoltPlaceOrder() { OrderId = orderId },
+			OrderAggregator.UberEats => new UberEatsPlaceOrder() { OrderId = orderId },
 			_ => throw new NotImplementedException()
 		};
+
 		private static ICommand ConfirmOrderWithAggregator(string orderId, string storeId, OrderAggregator aggregator) =>
 			aggregator switch
 			{
@@ -44,6 +47,7 @@ namespace AggregatorIntegrator
 				OrderAggregator.Bolt => new BoltConfirmOrder() { OrderId = orderId },
 				_ => throw new NotImplementedException()
 			};
+
 		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator) =>
 			aggregator switch
 			{
@@ -57,10 +61,12 @@ namespace AggregatorIntegrator
 
 			return context.Send(PlaceOrderWithAggregator(message.OrderId, message.Aggregator));
 		}
+
 		public Task Handle(Aggregator.OrderPlaced message, IMessageHandlerContext context)
 		{
 			return context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId });
 		}
+
 		public Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
 		{
 			return context.Send(ConfirmOrderWithAggregator(
@@ -68,10 +74,12 @@ namespace AggregatorIntegrator
 				message.StoreId,
 				Data.Aggregator));
 		}
+
 		public Task Handle(Pos.OrderAbandoned message, IMessageHandlerContext context)
 		{
 			return context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator));
 		}
+
 		public Task Handle(Aggregator.OrderCompleted message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();

@@ -1,5 +1,6 @@
-﻿using NServiceBus;
-using PoS.Contracts.Commands;
+﻿using AggregatorIntegrator.Contracts.Commands;
+using AggregatorIntegrator.Contracts.Events;
+using NServiceBus;
 using System.Threading.Tasks;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
@@ -7,36 +8,47 @@ using UberEats.Contracts.Events;
 namespace AggregatorIntegrator.Sagas
 {
     internal class UberEatsSaga: Saga<UberEatsData>,
-                                IAmStartedByMessages<UberEatsOrderReceived>,
+                                IAmStartedByMessages<UberEatsStartOrder>,
+                                IHandleMessages<UberEatsOrderRetrieved>,
+                                IHandleMessages<UberEatsPlaceOrder>,
                                 IHandleMessages<UberEatsPlaceOrderFailed>
     {
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<UberEatsData> mapper)
-        {
-            mapper.ConfigureMapping<UberEatsOrderReceived>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
-            mapper.ConfigureMapping<UberEatsPlaceOrderFailed>(message => message.OrderId).ToSaga(sagaData => sagaData.OrderId);
+		{
+			mapper.MapSaga(sagaData => sagaData.OrderId)
+				.ToMessage<UberEatsStartOrder>(message => message.OrderId)
+				.ToMessage<UberEatsOrderRetrieved>(message => message.OrderId)
+				.ToMessage<UberEatsPlaceOrder>(message => message.OrderId)
+				.ToMessage<UberEatsPlaceOrderFailed>(message => message.OrderId);
         }
 
-        public async Task Handle(UberEatsOrderReceived message, IMessageHandlerContext context)
-        {
-            // get order details
-            await context.Send(new GetUberEatsOrder
-            {
-                Id = message.OrderId
-            });
-        }
+		public async Task Handle(UberEatsStartOrder message, IMessageHandlerContext context)
+		{
+			// get order details
+			await context.Send(new GetUberEatsOrder
+			{
+				Id = message.OrderId
+			});
+		}
 
         public async Task Handle(UberEatsOrderRetrieved message, IMessageHandlerContext context)
         {
             await context.Send(new PlaceOrder
             {
-
+				OrderId = message.OrderId,
+				Aggregator = Contracts.OrderAggregator.UberEats
             });
-        }
+		}
 
-        public Task Handle(UberEatsPlaceOrderFailed message, IMessageHandlerContext context)
+		public Task Handle(UberEatsPlaceOrder message, IMessageHandlerContext context)
+		{
+			return context.Publish(new OrderPlaced() { OrderId = message.OrderId });
+		}
+
+		public Task Handle(UberEatsPlaceOrderFailed message, IMessageHandlerContext context)
         {
             //call deny order
             return Task.CompletedTask;
         }
-    }
+	}
 }

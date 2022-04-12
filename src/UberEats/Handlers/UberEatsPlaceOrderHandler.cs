@@ -12,7 +12,7 @@ namespace UberEats.Handlers
             // Save order to DB for idempotency purposes
             await context.Publish(new UberEatsOrderReceived
             {
-                OrderId = message.Id
+                OrderId = message.OrderId
             });
         }
     }
