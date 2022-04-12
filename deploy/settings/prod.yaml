@@ -5,6 +5,9 @@ stages:
           steps:
             - script: |
                 echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://TOBEREPLACED/pos/"
+                echo "##vso[task.setvariable variable=UberEatsClient;isOutput=true]https://TOBEREPLACED/"
+                echo "##vso[task.setvariable variable=UberEatsLogin;isOutput=true]https://TOBEREPLACED/"
+                echo "##vso[task.setvariable variable=BoltClient;isOutput=true]https://TOBEREPLACED/"
                 echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
                 echo "##vso[task.setvariable variable=OHEICSContactEmail;isOutput=true]To@BeRepla.ced"
               name: SystemEndpoints

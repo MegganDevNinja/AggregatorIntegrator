@@ -23,11 +23,17 @@ stages:
             MrDApiUserName: $[stageDependencies.devSettings.LoadSettings.outputs['MrD.UserName'] ]
             ${{ if eq(parameters.environment_name, 'dev') }}:
               MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              UberEatsClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.UberEatsClient'] ]
+              UberEatsLoginUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.UberEatsLogin'] ]
+              BoltClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.BoltClient'] ]
               OHEICSClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
               OHEICSContactEmail: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSContactEmail'] ]
               ResourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
             ${{ if eq(parameters.environment_name, 'prod') }}:
               MrDClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              UberEatsClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.UberEatsClient'] ]
+              UberEatsLoginUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.UberEatsLogin'] ]
+              BoltClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.BoltClient'] ]
               OHEICSClientUrl: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
               OHEICSContactEmail: $[stageDependencies.prodSettings.LoadSettings.outputs['SystemEndpoints.OHEICSContactEmail'] ]
               ResourceGroup: $[stageDependencies.prodSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
@@ -51,7 +57,13 @@ stages:
                           --name 'Release' \
                           --resource-group '$(resourceGroup)' \
                           --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                          --parameters '{ "EnvName":{ "value": "$(CurrentEnvironment)" }, "ServiceConnectionObjectId":{ "value": "$(ServiceConnectionId)" }, "ApiPasswords": { "value": { "MrD": "$(MrD)", "Bolt":"$(Bolt)" } }, "AggPasswords": { "value": { "MrDUserPassword": "$(AggMrdPassword)" , "MrDUsername": "$(MrDApiUserName)"} },   "SystemEndpoints": { "value": { "MrDClient": "$(MrDClientUrl)"} }, "OHEICS": { "value": {"Client":"$(OHEICSClientUrl)","AccessKey":"$(OHEICSAccessKey)","ApplicationId":"$(OHEICSApplicationId)", "ContactEmail":"$(OHEICSContactEmail)"} }}'
+                          --parameters '{ \
+                              "EnvName": {"value": "$(CurrentEnvironment)"}, \
+                              "ServiceConnectionObjectId": {"value": "$(ServiceConnectionId)"}, \
+                              "Bolt": {"value": {"Client": "$(BoltClientUrl)",	"Id": "$(BoltIntegratorId)",	"Secret": "$(BoltSecretKey)",	"ApiPassword": "$(Bolt)"}}, \
+                              "Uber": {"value": {"Client": "$(UberEatsClientUrl)",	"Login": "$(UberEatsLoginUrl)",	"Id": "$(UberClientId)", "Secret": "$(UberClientSecret)"}}, \
+                              "MrD": {"value": {"Client": "$(MrDClientUrl)",	"Username": "$(MrDApiUserName)",	"Password": "$(AggMrdPassword)", "ApiPassword": "$(MrD)"}}, \
+                              "OHEICS": {	"value": {"Client": "$(OHEICSClientUrl)",	"AccessKey": "$(OHEICSAccessKey)", "ApplicationId": "$(OHEICSApplicationId)", "ContactEmail": "$(OHEICSContactEmail)"}}}'
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:
