@@ -73,7 +73,6 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
 		{
 			return context.Send(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
-		}
-		
+		}		
 	}
 }
