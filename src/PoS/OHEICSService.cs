@@ -146,8 +146,6 @@ namespace PoS
 			return getMenuResponse;
 		}
 
-
-
 		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
 		{
 			var endpointSetting = Endpoints.GetCategoryAndStartOrder;
@@ -192,9 +190,15 @@ namespace PoS
 
 		private async Task<Result<string>> SendRequest(object request, string endpoint)
 		{
+			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
+			_logger.LogTrace($"{ JsonConvert.SerializeObject(request)}");
+
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			_logger.LogInformation($"Response");
+			_logger.LogInformation($"{body}");
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
