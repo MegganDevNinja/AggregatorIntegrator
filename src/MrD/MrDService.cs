@@ -47,12 +47,10 @@ namespace MrD
 					return result;
 				});
 
-		private async Task<Result> UpdateNotification(string orderId, string storeId, UpdateNotificationRequest update)
-		{
-			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
+		private async Task<Result> UpdateNotification(string orderId, string storeId, UpdateNotificationRequest update) =>
+			await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put,
 				$"{Urls.Notification}/{storeId}/order/{orderId}"));
-		}
 
 		private async Task<Result> GetNotification()
 		{
@@ -127,6 +125,5 @@ namespace MrD
 			_logger.LogTrace(content.ToString());
 			return httpRequest;
 		}
-
 	}
 }
