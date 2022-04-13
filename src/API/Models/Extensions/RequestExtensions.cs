@@ -8,13 +8,19 @@ namespace API.Models.Extensions
 {
 	public static class RequestExtensions
 	{
-		public static Result<Order> AsOrder(this MrDOrderRequest request) =>
-			Order.CreateOrder(
+		public static Result<Order> AsOrder(this MrDOrderRequest request)
+		{
+			var order = Order.CreateOrder(
 				request.Id,
 				request.Type,
 				request.StoreId,
 				request.Items.Select(x => new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers.AsModifiers())).ToList(),
 				OrderStatus.Received);
+
+			order.AggregatorEndpoint = request.NotificationEndpoint;
+
+			return order;
+		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
 			Order.CreateOrder(

@@ -109,7 +109,7 @@ resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-
 
 resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   name: hostingPlanName
-  location: defaultLocation
+  location: 'southafricanorth'
   sku: {
     name: 'B1'
     capacity: 1
@@ -120,7 +120,7 @@ module createWorkflowHostWebSite 'WebSite.bicep' = {
   name: 'managmentWebSite'
   params: {
     serverFarmId: hostingPlan.id
-    defaultLocation: defaultLocation
+    defaultLocation: 'southafricanorth'
     siteName: WorkflowHostSiteSettings.name
     siteSecurity:{
       externalFacing: false
@@ -135,7 +135,7 @@ module createApiWebSite 'WebSite.bicep' = {
   params: {
     serverFarmId: hostingPlan.id
     siteName: apiSiteSettings.name
-    defaultLocation: defaultLocation
+    defaultLocation: 'southafricanorth'
     siteSecurity:{
       externalFacing: true
       accessibleVnetId: externalSubnet.id
