@@ -49,6 +49,9 @@ var loadTestingSettings = {
   name: 'lt-${SystemName}-${EnvName}'
   location: 'australiaeast'
 }
+var webAppsLocation = {
+  location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
+}
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -109,7 +112,7 @@ resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-
 
 resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   name: hostingPlanName
-  location: 'southafricanorth'
+  location: webAppsLocation.location
   sku: {
     name: 'B1'
     capacity: 1
@@ -120,7 +123,7 @@ module createWorkflowHostWebSite 'WebSite.bicep' = {
   name: 'managmentWebSite'
   params: {
     serverFarmId: hostingPlan.id
-    defaultLocation: 'southafricanorth'
+    defaultLocation: webAppsLocation.location
     siteName: WorkflowHostSiteSettings.name
     siteSecurity:{
       externalFacing: false
@@ -135,7 +138,7 @@ module createApiWebSite 'WebSite.bicep' = {
   params: {
     serverFarmId: hostingPlan.id
     siteName: apiSiteSettings.name
-    defaultLocation: 'southafricanorth'
+    defaultLocation: webAppsLocation.location
     siteSecurity:{
       externalFacing: true
       accessibleVnetId: externalSubnet.id
