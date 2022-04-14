@@ -33,14 +33,14 @@ namespace PoS.OHEICS.Order
 
 	public class Basket
 	{
-		public string __type { get; set; }
-		public object AppliedDiscounts { get; set; }
-		public object AvailableDiscounts { get; set; }
+		public string __type { get; set; } = default!;
+		public object AppliedDiscounts { get; set; } = default!;
+		public object AvailableDiscounts { get; set; } = default!;
 		public int BasketId { get; set; }
-		public object[] BasketItemMessages { get; set; }
-		public Basketitem[] BasketItems { get; set; }
-		public object[] BasketSurcharges { get; set; }
-		public object[] BasketTaxes { get; set; }
+		public object[] BasketItemMessages { get; set; } = default!;
+		public Basketitem[] BasketItems { get; set; } = default!;
+		public object[] BasketSurcharges { get; set; } = default!;
+		public object[] BasketTaxes { get; set; } = default!;
 		public float BasketTotal { get; set; }
 		public int DeliveryChargeAmount { get; set; }
 		public float DiscountAmount { get; set; }
@@ -52,24 +52,24 @@ namespace PoS.OHEICS.Order
 		public DateTime OrderTime { get; set; }
 		public int SavedAmount { get; set; }
 		public int TaxChargeAmount { get; set; }
-		public object VoucherCode { get; set; }
-		public object VoucherDescription { get; set; }
+		public object VoucherCode { get; set; } = default!;
+		public object VoucherDescription { get; set; } = default!;
 		public int VoucherDiscountAmount { get; set; }
 		public bool VoucherDiscountIsPercentage { get; set; }
-		public object VoucherId { get; set; }
-		public object[] VoucherResult { get; set; }
+		public object VoucherId { get; set; } = default!;
+		public object[] VoucherResult { get; set; } = default!;
 	}
 
 	public class Basketitem
 	{
-		public string __type { get; set; }
-		public Basketitem[] BasketItemCollection { get; set; }
+		public string __type { get; set; } = default!;
+		public Basketitem[] BasketItemCollection { get; set; } = default!;
 		public int BasketItemId { get; set; }
-		public string ConfigurationAlias { get; set; }
-		public string Description { get; set; }
+		public string ConfigurationAlias { get; set; } = default!;
+		public string Description { get; set; } = default!;
 		public int DisplayOrder { get; set; }
-		public object InviteeId { get; set; }
-		public string InviteeName { get; set; }
+		public object InviteeId { get; set; } = default!;
+		public string InviteeName { get; set; } = default!;
 		public bool IsConfigurationRequired { get; set; }
 		public bool IsDefault { get; set; }
 		public bool IsOfferProduct { get; set; }
@@ -77,16 +77,16 @@ namespace PoS.OHEICS.Order
 		public bool IsUpdateable { get; set; }
 		public bool IsVisible { get; set; }
 		public float LineTotal { get; set; }
-		public string MarketingDescription { get; set; }
+		public string MarketingDescription { get; set; } = default!;
 		public int MinimumOrderValue { get; set; }
 		public int OfferAdded { get; set; }
-		public object ParentProductId { get; set; }
+		public object ParentProductId { get; set; } = default!;
 		public float Price { get; set; }
 		public float PriceWithTaxAndDiscount { get; set; }
 		public int ProductId { get; set; }
 		public int Quantity { get; set; }
-		public string Reference { get; set; }
-		public object SurchargeName { get; set; }
+		public string Reference { get; set; } = default!;
+		public object SurchargeName { get; set; } = default!;
 		public int SurchargeType { get; set; }
 		public int UnitAmountOfDiscount { get; set; }
 		public int UnitAmountOfTax { get; set; }

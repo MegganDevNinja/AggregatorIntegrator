@@ -62,15 +62,15 @@ namespace AggregatorIntegrator.Contracts
 			Status = status;
 		}
 
-		public string Id { get; init; }
+		public string Id { get; init; } = default!;
 
-		public string OrderType { get; init; } // Delivery or Collection
+		public string OrderType { get; init; } = default!; // Delivery or Collection
 
 		public string Notes { get; set; } = default!;
 
 		public string StoreId { get; init; } = default!;
 
-		public IReadOnlyList<Item> Items { get; init; }
+		public IReadOnlyList<Item> Items { get; init; } = default!;
 
 		public decimal Total => Items.Sum(x => x.Price * x.Quantity);
 

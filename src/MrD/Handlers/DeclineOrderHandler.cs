@@ -17,7 +17,7 @@ namespace MrD.Handlers
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
-			await _mrDService.OrderFailed(message.OrderId, message.StoreId)
+			await _mrDService.OrderFailed(message.OrderId)
 				.Match(
 					() => context.Publish(new OrderDeclined() { OrderId = message.OrderId }),
 					s => context.Publish(new OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId})

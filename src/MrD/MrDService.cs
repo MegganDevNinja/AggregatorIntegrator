@@ -1,15 +1,16 @@
-﻿using Common;
-using CSharpFunctionalExtensions;
-using Newtonsoft.Json;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using System.Threading.Tasks;
+using Common;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD.Auth;
 using MrD.Notification;
+using Newtonsoft.Json;
+using Persistence;
 
 namespace MrD
 {
@@ -18,44 +19,38 @@ namespace MrD
 		private readonly ILogger<MrDService> _logger;
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
+		private readonly Repository _respository;
 
-		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory)
+		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository respository)
 		{
 			_logger = logger;
 			_httpClient = clientFactory.CreateClient(Constants.MrDClient);
 			_settings = options.Value;
+			_respository = respository;
 		}
 
-		public async Task<Result> OrderPlaced(string orderId, string storeId) =>
+		public async Task<Result> OrderPlaced(string orderId) =>
 			await Login()
-				.Check(_ => UpdateNotification(orderId, storeId,
+				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
-				.Finally(result =>
-				{
-					_logger.LogInformation("UpdateNotification completed");
-					return result;
-				});
+				.Log(_logger)
+				.Finally(result => result);
 
 
-		public async Task<Result> OrderFailed(string orderId, string storeId) =>
+		public async Task<Result> OrderFailed(string orderId) =>
 			await Login()
-				.Check(_ => UpdateNotification(orderId, storeId,
+				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
-				.Finally(result =>
-				{
-					_logger.LogInformation("OrderFailed completed");
-					return result;
-				});
+				.Log(_logger)
+				.Finally(result => result);
 
-		private async Task<Result> UpdateNotification(string orderId, string storeId, UpdateNotificationRequest update) =>
-			await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
-				update, HttpMethod.Put,
-				$"{Urls.Notification}/{storeId}/order/{orderId}"));
 
-		private async Task<Result> GetNotification()
+		private async Task<Result> UpdateNotification(string orderId, UpdateNotificationRequest update)
 		{
-			var loginResult = await SendRequest(null, Urls.Notification, HttpMethod.Get).ConfigureAwait(false);
-			return loginResult;
+			var order = await _respository.Get(orderId).ConfigureAwait(false);
+
+			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
+				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));
 		}
 
 		private async Task<Result<Token>> Login() =>
@@ -74,26 +69,6 @@ namespace MrD
 					new AuthenticationHeaderValue("Bearer", token.Bearer);
 				return Result.Success(token);
 			});
-
-		private async Task CheckHealth()
-		{
-			var healthResult = await SendRequest(null, Urls.Health, HttpMethod.Get).ConfigureAwait(false);
-		}
-
-		private async Task<Result<string>> SendRequest(object request, string endpoint, HttpMethod method)
-		{
-			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint))
-				.ConfigureAwait(false);
-
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
-			if (!httpResponse.IsSuccessStatusCode)
-			{
-				return Result.Failure<string>(httpResponse.StatusCode.ToString());
-			}
-
-			return Result.Success(body);
-		}
 
 		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class
