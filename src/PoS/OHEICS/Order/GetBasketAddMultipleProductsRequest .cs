@@ -37,7 +37,7 @@
             public int ParentProductId { get; set; }
             public int ProductId { get; set; }
             public object ProductKey { get; set; } = default!;
-			public Containerstatedto[] ProductModifiers { get; set; } = default!;
+			public Containerstatedto[]? ProductModifiers { get; set; } = default!;
 			public int Quantity { get; set; }
             public object Reference { get; set; } = default!;
 		}

@@ -13,40 +13,43 @@ using Microsoft.Extensions.Options;
 
 namespace API.Authentication
 {
-    public class BasicAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
-    {
-        private readonly Settings _settings;
+	public class BasicAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+	{
+		private readonly Settings _settings;
 
-        public BasicAuthenticationHandler(
-            IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
-            ILoggerFactory logger,
-            UrlEncoder encoder,
-            ISystemClock clock,
-            IOptions<Settings> options)
-            : base(optionsMonitor, logger, encoder, clock)
-        {
-            _settings = options.Value;
-        }
+		public BasicAuthenticationHandler(
+			IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
+			ILoggerFactory logger,
+			UrlEncoder encoder,
+			ISystemClock clock,
+			IOptions<Settings> options)
+			: base(optionsMonitor, logger, encoder, clock)
+		{
+			_settings = options.Value;
+		}
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-        {
-            // skip authentication if endpoint has [AllowAnonymous] attribute
-            var endpoint = Context.GetEndpoint();
-            if (endpoint?.Metadata?.GetMetadata<IAllowAnonymous>() != null)
-                return Task.FromResult(AuthenticateResult.NoResult());
+		protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+		{
+			// skip authentication if endpoint has [AllowAnonymous] attribute
+			var endpoint = Context.GetEndpoint();
+			if (endpoint?.Metadata?.GetMetadata<IAllowAnonymous>() != null)
+				return Task.FromResult(AuthenticateResult.NoResult());
 
-            if (!Request.Headers.ContainsKey("Authorization"))
-	            return Task.FromResult(AuthenticateResult.Fail("Missing Authorization Header"));
-			
-            try
-            {
-                var authHeader = AuthenticationHeaderValue.Parse(Request.Headers["Authorization"]);
-                var credentialBytes = Convert.FromBase64String(authHeader.Parameter);
-                var credentials = Encoding.UTF8.GetString(credentialBytes).Split(new[] { ':' }, 2);
-                var username = credentials[0];
-                var password = credentials[1];
+			if (!Request.Headers.ContainsKey("Authorization"))
+				return Task.FromResult(AuthenticateResult.Fail("Missing Authorization Header"));
+
+			try
+			{
+				var authHeader = AuthenticationHeaderValue.Parse(Request.Headers["Authorization"]);
+				if (authHeader.Parameter is null)
+					return Task.FromResult(AuthenticateResult.Fail("Missing Authorization Header"));
+
+				var credentialBytes = Convert.FromBase64String(authHeader.Parameter);
+				var credentials = Encoding.UTF8.GetString(credentialBytes).Split(new[] { ':' }, 2);
+				var username = credentials[0];
+				var password = credentials[1];
 				Logger.LogInformation($"{username}: {password}");
-				if(_settings.UsernamePasswords.ContainsKey(username) && _settings.UsernamePasswords[username].Equals(password))
+				if (_settings.UsernamePasswords.ContainsKey(username) && _settings.UsernamePasswords[username].Equals(password))
 				{
 					var claims = new[] {
 						new Claim(ClaimTypes.NameIdentifier, username),
@@ -58,19 +61,19 @@ namespace API.Authentication
 
 					return Task.FromResult(AuthenticateResult.Success(ticket));
 				}
-            }
-            catch
-            {
-                return Task.FromResult(AuthenticateResult.Fail("Invalid Authorization Header"));
-            }
+			}
+			catch
+			{
+				return Task.FromResult(AuthenticateResult.Fail("Invalid Authorization Header"));
+			}
 
-            return Task.FromResult(AuthenticateResult.Fail("Invalid Username or Password"));
-        }
+			return Task.FromResult(AuthenticateResult.Fail("Invalid Username or Password"));
+		}
 
-        protected override Task HandleChallengeAsync(AuthenticationProperties properties)
-        {
-            Response.Headers["WWW-Authenticate"] = "Basic realm=\"\", charset=\"UTF-8\"";
-            return base.HandleChallengeAsync(properties);
-        }
-    }
+		protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+		{
+			Response.Headers["WWW-Authenticate"] = "Basic realm=\"\", charset=\"UTF-8\"";
+			return base.HandleChallengeAsync(properties);
+		}
+	}
 }

@@ -1,14 +1,14 @@
-﻿using AggregatorIntegrator.Contracts;
+﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using Azure;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.Extensions.Options;
-using System.Threading.Tasks;
-using Azure;
 using Newtonsoft.Json;
 
 namespace Persistence
 {
-    public class Repository
+	public class Repository
     {
         private readonly TableClient _tableClient;
         private const string SerializedDataColumnName = "data";

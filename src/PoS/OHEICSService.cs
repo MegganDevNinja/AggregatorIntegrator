@@ -78,7 +78,8 @@ namespace PoS
 				request = new PlaceOrderRequest.Request
 				{
 					ContactTelephonePrimary = "1234567890",
-					LastName = "adfs"
+					LastName = "adfs",
+					ContactEmailPrimary = _settings.OHEICSContactEmail
 				}
 			};
 
@@ -113,7 +114,7 @@ namespace PoS
 						{
 							Quantity = item.Quantity,
 							ProductId = item.ProductId,
-							ProductModifiers = item.Modifiers.ToList().AsProductModifier()
+							ProductModifiers = item.Modifiers.Any() ? item.Modifiers.ToList().AsProductModifier() : null
 						}
 					}).ToArray()
 				}
@@ -158,7 +159,6 @@ namespace PoS
 					FulfillmentTimeType = 1,
 					OrderClass = 1,
 					OrderTime = DateTime.UtcNow,
-					RemoveEmptyCategory = null,
 					StoreId = order.StoreId
 				}
 			};
@@ -242,9 +242,8 @@ namespace PoS
 
 			var response = JsonConvert.DeserializeObject<U>(body, settings);
 
-			if (!response.Body.IsSuccess)
+			if (response is not null && !response.Body.IsSuccess)
 			{
-				var error = JsonConvert.DeserializeObject<OHEICSError>(body, settings);
 				return Result.Failure<V>(response.Body.ErrorMessage);
 			}
 

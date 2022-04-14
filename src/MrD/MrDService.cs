@@ -1,15 +1,15 @@
-﻿using Common;
-using CSharpFunctionalExtensions;
-using Newtonsoft.Json;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using System.Threading.Tasks;
+using Common;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD.Auth;
 using MrD.Notification;
+using Newtonsoft.Json;
 using Persistence;
 
 namespace MrD
@@ -33,22 +33,17 @@ namespace MrD
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
-				.Finally(result =>
-				{
-					_logger.LogInformation("UpdateNotification completed");
-					return result;
-				});
+				.Log(_logger)
+				.Finally(result => result);
 
 
 		public async Task<Result> OrderFailed(string orderId) =>
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
-				.Finally(result =>
-				{
-					_logger.LogInformation("OrderFailed completed");
-					return result;
-				});
+				.Log(_logger)
+				.Finally(result => result);
+
 
 		private async Task<Result> UpdateNotification(string orderId, UpdateNotificationRequest update)
 		{
@@ -56,12 +51,6 @@ namespace MrD
 
 			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));
-		}
-
-		private async Task<Result> GetNotification()
-		{
-			var loginResult = await SendRequest(null, Urls.Notification, HttpMethod.Get).ConfigureAwait(false);
-			return loginResult;
 		}
 
 		private async Task<Result<Token>> Login() =>
@@ -80,26 +69,6 @@ namespace MrD
 					new AuthenticationHeaderValue("Bearer", token.Bearer);
 				return Result.Success(token);
 			});
-
-		private async Task CheckHealth()
-		{
-			var healthResult = await SendRequest(null, Urls.Health, HttpMethod.Get).ConfigureAwait(false);
-		}
-
-		private async Task<Result<string>> SendRequest(object request, string endpoint, HttpMethod method)
-		{
-			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint))
-				.ConfigureAwait(false);
-
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
-			if (!httpResponse.IsSuccessStatusCode)
-			{
-				return Result.Failure<string>(httpResponse.StatusCode.ToString());
-			}
-
-			return Result.Success(body);
-		}
 
 		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class

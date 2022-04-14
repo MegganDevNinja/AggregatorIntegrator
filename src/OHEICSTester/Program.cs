@@ -32,12 +32,13 @@ using (var serviceScope = host.Services.CreateScope())
 	try
 	{
 		var myService = services.GetRequiredService<OHEICSService>();
-		var modifiers = new List<Order.Item>();
-		modifiers.Add(new Order.Item
+		var modifiers = new List<Order.Item>
 		{
-			Quantity = 1,
-			ProductId = 27221,
-			Modifiers = new List<Order.Item>
+			new Order.Item
+			{
+				Quantity = 1,
+				ProductId = 27221,
+				Modifiers = new List<Order.Item>
 			{
 				new Order.Item
 				{
@@ -46,7 +47,8 @@ using (var serviceScope = host.Services.CreateScope())
 					ParentProductId = 27221
 				}
 			}
-		});
+			}
+		};
 		var result = await myService.CreateOrder(new PoS.Contracts.Order()
 		{
 			AggregatorOrderId = "123",
@@ -61,7 +63,7 @@ using (var serviceScope = host.Services.CreateScope())
 
 		Console.WriteLine(result.IsFailure);
 	}
-	catch (Exception ex)
+	catch (Exception)
 	{
 		Console.WriteLine("Error Occured");
 	}

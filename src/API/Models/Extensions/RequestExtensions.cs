@@ -14,7 +14,8 @@ namespace API.Models.Extensions
 				request.Id,
 				request.Type,
 				request.StoreId,
-				request.Items.Select(x => new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers.AsModifiers())).ToList(),
+				request.Items.Select(x => 
+					new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 				OrderStatus.Received);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
@@ -48,7 +49,9 @@ namespace API.Models.Extensions
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
 		{
-			return items?.Where(x => x != null).Select(x => new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers.AsModifiers()));
+			return items.Where(x => x != null)
+							.Select(x => 
+								new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
