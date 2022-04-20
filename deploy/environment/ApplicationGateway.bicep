@@ -216,6 +216,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         }
       ]
     }
+    forceFirewallPolicyAssociation: true
     firewallPolicy:{
       id: wafPolicies.id
     }
