@@ -55,7 +55,7 @@ var webAppsLocation = {
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
-  location: defaultLocation
+  location: webAppsLocation.location
   properties: {
     addressSpace: {
       addressPrefixes: [
