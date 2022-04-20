@@ -6,6 +6,47 @@ param identityId string
 param keyvaultUri string
 var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', 'agw-${systemName}-${envName}')
 
+resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies@2021-05-01' = {
+  name: 'wafPolicies'
+  location: location
+  properties: {
+    customRules: [
+      {
+        name: 'allowMrD'
+        priority: 10
+        ruleType: 'MatchRule'
+        action: 'Allow'
+        matchConditions: [
+          {
+            matchVariables: [
+              {
+                variableName: 'RequestUri'
+              }
+            ]
+            operator: 'Contains'
+            negationConditon: false
+            matchValues: [
+              'mrd'
+            ]
+            transforms: [
+              'Lowercase'
+            ]
+          }
+        ]
+      }
+    ]
+    managedRules: {
+      managedRuleSets: [
+        {
+          ruleSetType: 'OWASP'
+          ruleSetVersion: '3.1'
+          ruleGroupOverrides: []
+        }
+      ]
+      exclusions: []
+    }
+  }
+}
 
 resource pipApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
   name: 'pip-${systemName}-agw-${envName}'
@@ -174,6 +215,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           ruleGroupName: 'REQUEST-931-APPLICATION-ATTACK-RFI'
         }
       ]
+    }
+    firewallPolicy:{
+      id: wafPolicies.id
     }
   }
 }
