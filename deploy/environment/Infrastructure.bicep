@@ -211,7 +211,7 @@ module storage 'Storage.bicep' = {
   params: {
     storageName: storageSettings.name
     systemName: SystemName
-    defaultLocation: defaultLocation
+    defaultLocation: webAppsLocation.location
   }
 }
 
