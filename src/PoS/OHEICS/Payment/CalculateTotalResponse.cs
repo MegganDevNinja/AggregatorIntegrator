@@ -16,7 +16,8 @@ namespace PoS.OHEICS.Payment
             public float TotalAmountOfTax { get; set; }
             public float TotalPrice { get; set; }
             public float TotalPriceOriginal { get; set; }
-        }
+			public string POSResponse { get; set; } = default!;
+		}
     }
     public class Total
     {

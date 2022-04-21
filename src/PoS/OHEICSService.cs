@@ -90,7 +90,11 @@ namespace PoS
 
 			if (calculateTotalResponse != null && !calculateTotalResponse.Body.IsSuccess)
 			{
-				return Result.Failure<Total>(calculateTotalResponse.Body.ErrorMessage);
+				var error = string.IsNullOrEmpty(calculateTotalResponse.Body.ErrorMessage) ? 
+					string.IsNullOrEmpty(calculateTotalResponse.Body.POSResponse) ? "Unspecified error"
+					: calculateTotalResponse.Body.POSResponse 
+					: calculateTotalResponse.Body.ErrorMessage;
+				return Result.Failure<Total>(error);
 			}
 
 			return new Total

@@ -36,6 +36,7 @@ namespace AggregatorIntegrator.Sagas
             await context.Send(new PlaceOrder
             {
 				OrderId = message.OrderId,
+				StoreId = message.StoreId,
 				Aggregator = Contracts.OrderAggregator.UberEats
             });
 		}

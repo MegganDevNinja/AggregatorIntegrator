@@ -32,7 +32,8 @@ namespace UberEats.Handlers
 
             await context.Publish(new UberEatsOrderRetrieved
             {
-                OrderId = message.Id
+                OrderId = message.Id,
+				StoreId = uberEatsOrderResult.Value.store.id
             });
         }
     }
