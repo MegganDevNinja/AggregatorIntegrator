@@ -13,13 +13,11 @@ namespace AggregatorIntegrator
 {
 	public class OrderSaga : Saga<OrderData>,
 								IAmStartedByMessages<PlaceOrder>,
-
 								IHandleMessages<Aggregator.OrderPlaced>,
-
 								IHandleMessages<Pos.OrderPlaced>,
 								IHandleMessages<Pos.OrderAbandoned>,
-
-								IHandleMessages<Aggregator.OrderCompleted>
+								IHandleMessages<Aggregator.OrderCompleted>,
+								IHandleTimeouts<OrderPlaceTimeout>
 
 	{
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
@@ -55,11 +53,14 @@ namespace AggregatorIntegrator
 				_ => throw new NotImplementedException("Still need to do these")
 			};
 		
-		public Task Handle(PlaceOrder message, IMessageHandlerContext context)
+		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
 		{
-			Data.Aggregator = message.Aggregator;
+			await RequestTimeout<OrderPlaceTimeout>(context, TimeSpan.FromMinutes(10));
 
-			return context.Send(PlaceOrderWithAggregator(message.OrderId, message.Aggregator));
+			Data.Aggregator = message.Aggregator;
+			Data.StoreId = message.StoreId;
+
+			await context.Send(PlaceOrderWithAggregator(message.OrderId, message.Aggregator));
 		}
 
 		public Task Handle(Aggregator.OrderPlaced message, IMessageHandlerContext context)
@@ -84,6 +85,14 @@ namespace AggregatorIntegrator
 		{
 			MarkAsComplete();
 			return Task.CompletedTask;
+		}
+
+		public async Task Timeout(OrderPlaceTimeout state, IMessageHandlerContext context)
+		{
+			// cancel oheics
+			// inform aggregator
+			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
+			MarkAsComplete();
 		}
 	}
 }

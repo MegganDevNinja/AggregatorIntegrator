@@ -32,7 +32,12 @@ namespace API.Controllers
 					_logger.LogInformation(JsonConvert.SerializeObject(request));
 					await _repository.Add(x);
                 })
-				.Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = request.order_id.ToString(), Aggregator = OrderAggregator.Bolt }))
+				.Tap(async result => await _messageSession.Send(new PlaceOrder() 
+																		{ 
+																			OrderId = result.Id,
+																			StoreId = result.StoreId,
+																			Aggregator = OrderAggregator.Bolt 
+																		}))
                 .OnFailure(error => _logger.LogError(error))
                 .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
 		
