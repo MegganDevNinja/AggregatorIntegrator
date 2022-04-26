@@ -82,21 +82,6 @@ namespace AggregatorIntegrator.Contracts
 		{
 			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers)
 			{
-				if (IsNullOrWhiteSpace(sku))
-				{
-					throw new ArgumentException("Invalid or empty sku", nameof(sku));
-				}
-
-				if (price <= 0)
-				{
-					throw new ArgumentException("Invalid price", nameof(price));
-				}
-
-				if (quantity <= 0)
-				{
-					throw new ArgumentException("Invalid quantity", nameof(quantity));
-				}
-
 				Sku = sku;
 				Price = price;
 				Quantity = quantity;
