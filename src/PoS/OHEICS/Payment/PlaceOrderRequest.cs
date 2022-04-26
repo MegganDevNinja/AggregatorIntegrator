@@ -101,7 +101,7 @@
 			public int Latitude { get; set; }
             public int Longitude { get; set; }
             public object OrganisationName { get; set; } = default!;
-			public object PostCodeOrZip { get; set; } = default!;
+			public string PostCodeOrZip { get; set; } = default!;
 			public object ProviderAddressKey { get; set; } = default!;
 			public object RoomNumber { get; set; } = default!;
 			public object RoomNumberHigh { get; set; } = default!;
