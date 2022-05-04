@@ -1,10 +1,10 @@
 ﻿
 using Common;
+using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PoS;
-using PoS.Contracts;
 
 var configuration = new ConfigurationBuilder()
 			.SetBasePath(Directory.GetCurrentDirectory())
@@ -21,6 +21,7 @@ var builder = new HostBuilder()
 				   });
 				   services.Configure<Settings>(configuration.GetSection("Settings"));
 				   services.AddTransient<OHEICSService>();
+				   services.AddTransient<TelemetryClient>();
 			   }).UseConsoleLifetime();
 
 var host = builder.Build();
@@ -32,34 +33,29 @@ using (var serviceScope = host.Services.CreateScope())
 	try
 	{
 		var myService = services.GetRequiredService<OHEICSService>();
-		var modifiers = new List<Order.Item>
+		var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>
 		{
-			new Order.Item
-			{
-				Quantity = 1,
-				ProductId = 27221,
-				Modifiers = new List<Order.Item>
-			{
-				new Order.Item
-				{
-					Quantity = 1,
-					ProductId = 27355,
-					ParentProductId = 27221
-				}
-			}
-			}
+			new AggregatorIntegrator.Contracts.Order.Item
+			(
+				"26387",
+				10,
+				1,
+				null
+			)
 		};
-		var result = await myService.CreateOrder(new PoS.Contracts.Order()
-		{
-			AggregatorOrderId = "123",
-			StoreId = "1344",
-			Items = Enumerable.Range(1, 4).Select(x => new Order.Item()
-			{
-				Quantity = x,
-				ProductId = 26387,
-				Modifiers = modifiers
-			}).ToList()
-		}).ConfigureAwait(false);
+		var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+			"123",
+			"1",
+			"1526",
+			Enumerable.Range(1, 4).Select(x => new AggregatorIntegrator.Contracts.Order.Item(
+				"26387",
+				10,
+				x,
+				modifiers
+			)).ToList(),
+			AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
+			AggregatorIntegrator.Contracts.OrderAggregator.MrD
+		)).ConfigureAwait(false);
 
 		Console.WriteLine(result.IsFailure);
 	}

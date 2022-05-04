@@ -16,7 +16,8 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => 
 					new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
-				OrderStatus.Received);
+				OrderStatus.Received,
+				OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
 
@@ -29,8 +30,8 @@ namespace API.Models.Extensions
 				request.order_type,
 				request.provider_id,
 				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
-				OrderStatus.Received
-			);
+				OrderStatus.Received,
+				OrderAggregator.Bolt);
 
 		public static Result<Order> AsOrder(this UberEatsOrderRequest request)
 		{
@@ -39,7 +40,8 @@ namespace API.Models.Extensions
 				return Order.InitializeOrder(
 					request.Metadata.ResourceId,
 					request.EventType,
-					OrderStatus.Received);
+					OrderStatus.Received,
+					OrderAggregator.UberEats);
 			}
 			catch (ArgumentException exception)
 			{

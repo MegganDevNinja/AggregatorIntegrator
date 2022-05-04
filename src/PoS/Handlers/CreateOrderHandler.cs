@@ -4,7 +4,6 @@ using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
-using PoS.Extensions;
 
 namespace PoS.Handlers
 {
@@ -23,7 +22,7 @@ namespace PoS.Handlers
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 
-			var res = await _service.CreateOrder(order.AsPoSOrder());
+			var res = await _service.CreateOrder(order);
 
 			if (res.IsFailure)
 			{

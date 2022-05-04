@@ -3,6 +3,7 @@ using AggregatorIntegrator.Contracts;
 using Azure;
 using Azure.Data.Tables;
 using Common;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 
@@ -18,12 +19,20 @@ namespace Persistence
             _tableClient = new TableClient(options.Value.StorageConnectionString, "CloudTable");
         }
 
-        public async Task Add(Order order)
+        public async Task<Result<Order>> Add(Order order)
         {
-            await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Id)
-            {
-                { SerializedDataColumnName, JsonConvert.SerializeObject(order)}
-            });
+			try
+			{
+				await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Id)
+				{
+					{ SerializedDataColumnName, JsonConvert.SerializeObject(order)}
+				});
+			}
+			catch (RequestFailedException ex)
+			{
+				return Result.Failure<Order>(ex.ErrorCode);
+			}
+			return Result.Success(order);
         }
 
         public async Task Update(Order order)

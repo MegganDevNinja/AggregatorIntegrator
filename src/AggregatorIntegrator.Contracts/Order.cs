@@ -7,15 +7,15 @@ namespace AggregatorIntegrator.Contracts
 {
 	public record Order
 	{
-		public static Order CreateOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status) =>
-			new(id, orderType, storeId, items, status);
+		public static Order CreateOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
+			new(id, orderType, storeId, items, status, aggregator);
 
-		public static Order InitializeOrder(string id, string orderType, OrderStatus status) =>
-			new(id, orderType, status);
+		public static Order InitializeOrder(string id, string orderType, OrderStatus status, OrderAggregator aggregator) =>
+			new(id, orderType, status, aggregator);
 
 		private Order() { }
 
-		private Order(string id, string orderType, OrderStatus status)
+		private Order(string id, string orderType, OrderStatus status, OrderAggregator aggregator)
 		{
 			if (IsNullOrWhiteSpace(id))
 			{
@@ -31,9 +31,10 @@ namespace AggregatorIntegrator.Contracts
 			OrderType = orderType;
 			Items = new List<Item>();
 			Status = status;
+			Aggregator = aggregator;
 		}
 
-		private Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status)
+		private Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
 		{
 			if (IsNullOrWhiteSpace(id))
 			{
@@ -60,6 +61,7 @@ namespace AggregatorIntegrator.Contracts
 			StoreId = storeId;
 			Items = items.ToList();
 			Status = status;
+			Aggregator = aggregator;
 		}
 
 		public string Id { get; init; } = default!;
@@ -73,6 +75,8 @@ namespace AggregatorIntegrator.Contracts
 		public IReadOnlyList<Item> Items { get; init; } = default!;
 
 		public decimal Total => Items.Sum(x => x.Price * x.Quantity);
+
+		public OrderAggregator Aggregator { get; set; }
 
 		public Uri AggregatorEndpoint { get; set; } = default!;
 
