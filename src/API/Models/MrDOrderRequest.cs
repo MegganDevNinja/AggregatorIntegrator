@@ -1,12 +1,26 @@
 ﻿using System;
 using System.Text.Json.Serialization;
+using AggregatorIntegrator.Contracts;
+using Common;
 
 namespace API.Models
 {
-	public class MrDOrderRequest
+	public class MrDOrderRequest : BaseOrderRequest
     {
-        [JsonPropertyName("id")]
-        public string Id { get; set; } = default!;
+		public override string Aggregator => nameof(OrderAggregator.MrD);
+
+		[JsonPropertyName("id")]
+		public string Id
+		{
+			get
+			{
+				return OrderId;
+			}
+			set
+			{
+				OrderId = value;
+			}
+		}
 
 		[JsonPropertyName("type")]
         public string Type { get; set; } = default!;

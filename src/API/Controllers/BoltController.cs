@@ -1,37 +1,34 @@
-﻿using API.Models;
+﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Commands;
+using API.Models;
 using API.Models.Extensions;
-using Bolt.Contracts.Commands;
 using CSharpFunctionalExtensions;
+using Microsoft.ApplicationInsights;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using NServiceBus;
-using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts;
-using AggregatorIntegrator.Contracts.Commands;
 using Persistence;
 
 namespace API.Controllers
 {
-    [Authorize]
+	[Authorize]
     public class BoltController : BaseController
     {
 	    private readonly Repository _repository;
 
-	    public BoltController(ILogger<BoltController> logger, IMessageSession messageSession, Repository repository) : base(logger, messageSession)
+	    public BoltController(ILogger<BoltController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient) : 
+			base(logger, messageSession, telemetryClient)
 	    {
 		    _repository = repository;
 	    }
 
         [HttpPost("Create")]
         public Task<IActionResult> Post(BoltOrderRequest request) =>
-            request.AsOrder()
-                .Tap(async x =>
-                {
-					_logger.LogInformation(JsonConvert.SerializeObject(request));
-					await _repository.Add(x);
-                })
+            Log(request)
+				.AsOrder()
+                .Check(async x => await _repository.Add(x))
 				.Tap(async result => await _messageSession.Send(new PlaceOrder() 
 																		{ 
 																			OrderId = result.Id,

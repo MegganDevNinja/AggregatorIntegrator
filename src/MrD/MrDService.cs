@@ -33,7 +33,6 @@ namespace MrD
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
-				.Log(_logger)
 				.Finally(result => result);
 
 
@@ -41,7 +40,6 @@ namespace MrD
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
-				.Log(_logger)
 				.Finally(result => result);
 
 

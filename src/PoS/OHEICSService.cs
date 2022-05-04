@@ -32,13 +32,14 @@ namespace PoS
 			_settings = options.Value;
 		}
 
-		public async Task<Result> CreateOrder(Contracts.Order order) =>
+		public async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession()
-				//.Check((session) => GetMenuAndStartOrder(session, order))
-				.Check((session) => GetCategoryAndStartOrder(order, session))
-				.Check((session) => GetBasketAddMultipleProducts(order, session))
-				.Check(CalculateTotal)
-				.Check(PlaceOrder)
+				.Map(session => (session, posOrder: order.AsPoSOrder()))
+				//.Check(res => GetMenuAndStartOrder(res.session, res.posOrder))
+				.Check(res => GetCategoryAndStartOrder(res.posOrder, res.session))
+				.Check(res => GetBasketAddMultipleProducts(res.posOrder, res.session))
+				.Check(res => CalculateTotal(res.session))
+				.Check(res => PlaceOrder(res.session))
 				.OnFailure(result => _logger.LogError(result))
 				.Finally(result => result);
 
@@ -77,9 +78,14 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
-					ContactTelephonePrimary = "1234567890",
-					LastName = "adfs",
-					ContactEmailPrimary = _settings.OHEICSContactEmail
+					ContactTelephonePrimary = "0215551234",
+					LastName = "Avalidname",
+					FirstName = "Avalidsurname",
+					ContactEmailPrimary = _settings.OHEICSContactEmail,
+					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
+					{
+						PostCodeOrZip = "8001"
+					}
 				}
 			};
 
@@ -127,7 +133,7 @@ namespace PoS
 			return res;
 		}
 
-		private async Task<Result<Menu>> GetMenuAndStartOrder(Session session, Contracts.Order order)
+		private async Task<Result<MenuRootCategory>> GetMenuAndStartOrder(Session session, Contracts.Order order)
 		{
 			var endpointSetting = Endpoints.GetMenuAndStartOrder;
 
@@ -139,15 +145,15 @@ namespace PoS
 					Context = null!,
 					CurrentMenuId = 0,
 					StoreId = order.StoreId,
-					OrderClass = 1,
+					OrderClass = 2,
 					FulfillmentTimeType = 1,
 					OrderTime = DateTime.UtcNow,
 					RemoveEmptyCategory = null!
 				}
 			};
 
-			var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, Menu>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
-
+			var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			
 			return getMenuResponse;
 		}
 
@@ -160,7 +166,7 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new GetCategoryAndStartOrderRequest.RequestBody
 				{
-					FulfillmentTimeType = 1,
+					FulfillmentTimeType = 2,
 					OrderClass = 1,
 					OrderTime = DateTime.UtcNow,
 					StoreId = order.StoreId

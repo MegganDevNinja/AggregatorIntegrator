@@ -29,7 +29,6 @@ namespace API
             {
                 options.EnableRequestTrackingTelemetryModule = true;
             });
-			services.AddAppInsightsHttpBodyLogging();
 
 			services.AddScoped<Repository>();
 
@@ -56,7 +55,6 @@ namespace API
                 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1"));
             }
 
-			app.UseAppInsightsHttpBodyLogging();
             app.UseRouting();
 
             app.UseAuthentication();

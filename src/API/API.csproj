@@ -21,7 +21,12 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator\AggregatorIntegrator.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\Monitoring.Contracts\Monitoring.Contracts.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Filters\" />
   </ItemGroup>
 
 </Project>

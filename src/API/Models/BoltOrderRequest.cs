@@ -1,10 +1,13 @@
-﻿namespace API.Models
-{
-    public class BoltOrderRequest
-    {
+﻿using AggregatorIntegrator.Contracts;
+using Common;
 
-	    public string provider_id { get; set; } = default!;
-		public int order_id { get; set; } = default!;
+namespace API.Models
+{
+    public class BoltOrderRequest : BaseOrderRequest
+    {
+		public override string Aggregator => nameof(OrderAggregator.Bolt);
+		public string provider_id { get; set; } = default!;
+		public string order_id => OrderId;
 		public string order_reference_id { get; set; } = default!;
 		public string order_type { get; set; } = default!;
 		public string payment_type { get; set; } = default!;

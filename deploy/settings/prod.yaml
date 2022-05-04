@@ -9,7 +9,7 @@ stages:
                 echo "##vso[task.setvariable variable=UberEatsLogin;isOutput=true]https://TOBEREPLACED/"
                 echo "##vso[task.setvariable variable=BoltClient;isOutput=true]https://TOBEREPLACED/"
                 echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://TOBEREPLACED/pos/"
-                echo "##vso[task.setvariable variable=OHEICSContactEmail;isOutput=true]To@BeRepla.ced"
+                echo "##vso[task.setvariable variable=OHEICSContactEmail;isOutput=true]AggregatorD@whopper.co.za"
               name: SystemEndpoints
             - script: |
                 echo "##vso[task.setvariable variable=ResourceGroup;isOutput=true]aggint-prod"
