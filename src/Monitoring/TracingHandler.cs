@@ -12,7 +12,7 @@ namespace Monitoring
 {
 	internal class TracingHandler : IHandleMessages<LogItem>,
 										IHandleMessages<PlaceOrder>, 
-										IHandleMessages<OrderPlaced>, 
+										IHandleMessages<AggregatorIntegrator.Contracts.Events.OrderPlaced>, 
 										IHandleMessages<OrderAbandoned>,
 										IHandleMessages<OrderCompleted>
 	{
