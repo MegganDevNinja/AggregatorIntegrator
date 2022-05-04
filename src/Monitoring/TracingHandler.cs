@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
+using AggregatorIntegrator.Contracts.Events;
 using Microsoft.ApplicationInsights;
 using Monitoring.Contracts;
 using NServiceBus;
@@ -9,7 +10,11 @@ using PoS.Contracts.Events;
 
 namespace Monitoring
 {
-	internal class TracingHandler : IHandleMessages<LogItem>, IHandleMessages<PlaceOrder>, IHandleMessages<OrderAbandoned>
+	internal class TracingHandler : IHandleMessages<LogItem>,
+										IHandleMessages<PlaceOrder>, 
+										IHandleMessages<OrderPlaced>, 
+										IHandleMessages<OrderAbandoned>,
+										IHandleMessages<OrderCompleted>
 	{
 		private readonly TelemetryClient _telemetryClient;
 		private readonly Repository _repository;
@@ -37,6 +42,20 @@ namespace Monitoring
 		{
 			var order = await _repository.Get(message.OrderId);
 			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.FailedSentToPoS);
+			_telemetryClient.TrackTrace(TelemetryMarker.Tracking, logItem.AsDictionary());
+		}
+
+		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
+		{
+			var order = await _repository.Get(message.OrderId);
+			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.Complete);
+			_telemetryClient.TrackTrace(TelemetryMarker.Tracking, logItem.AsDictionary());
+		}
+
+		public async Task Handle(AggregatorIntegrator.Contracts.Events.OrderPlaced message, IMessageHandlerContext context)
+		{
+			var order = await _repository.Get(message.OrderId);
+			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.SentToPoS);
 			_telemetryClient.TrackTrace(TelemetryMarker.Tracking, logItem.AsDictionary());
 		}
 	}
