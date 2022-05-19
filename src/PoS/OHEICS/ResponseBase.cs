@@ -11,6 +11,7 @@ namespace PoS.OHEICS
         {
             public bool IsSuccess { get; set; }
             public string ErrorMessage { get; set; } = default!;
+			public string PoSResponse { get; set; } = default!;
 			public virtual T Data { get; set; } = default!;
 		}
     }
