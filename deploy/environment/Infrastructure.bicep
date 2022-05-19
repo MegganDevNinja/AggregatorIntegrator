@@ -278,6 +278,14 @@ resource loadTestService 'Microsoft.LoadTestService/loadTests@2021-12-01-preview
   location: loadTestingSettings.location
 }
 
+module workbooks 'Workbooks.bicep' = {
+  name: 'workbooks'
+  params: {
+    workspaceId: logAnalyticalWorkspace.id
+    location:defaultLocation
+  }
+}
+
 output apiName string = apiWebSite.name
 output workflowHostName string = workflowHostWebSite.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress

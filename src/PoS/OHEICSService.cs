@@ -125,7 +125,8 @@ namespace PoS
 							Quantity = item.Quantity,
 							ProductId = item.ProductId,
 							ProductModifiers = item.Modifiers.Any() ? item.Modifiers.ToList().AsProductModifier() : null
-						}
+						},
+						Quantity = item.Quantity
 					}).ToArray()
 				}
 			};
@@ -254,7 +255,7 @@ namespace PoS
 
 			if (response is not null && !response.Body.IsSuccess)
 			{
-				return Result.Failure<V>(response.Body.ErrorMessage);
+				return Result.Failure<V>(!string.IsNullOrEmpty(response.Body.ErrorMessage) ? response.Body.ErrorMessage : response.Body.PoSResponse);
 			}
 
 			return Result.Success(response.Body.Data);
