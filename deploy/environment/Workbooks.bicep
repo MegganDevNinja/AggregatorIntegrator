@@ -34,7 +34,7 @@ var workbookOrdersByAggregator = {
 }
 
 resource workbook 'Microsoft.Insights/workbooks@2021-08-01' = {
-  name: 'Operational Dashboard'
+  name: 'OperationalDashboard'
   location: location
   kind: 'shared'
   properties:{
