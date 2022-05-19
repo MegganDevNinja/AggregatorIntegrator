@@ -1,6 +1,4 @@
-﻿using Newtonsoft.Json;
-
-namespace PoS.OHEICS.Order
+﻿namespace PoS.OHEICS.Order
 {
     internal class GetCategoryAndStartOrderResponse : ResponseBase<MenuRootCategory>
     {
@@ -14,6 +12,7 @@ namespace PoS.OHEICS.Order
 	{
 		public string Title { get; set; }
 		public string ProductId { get; set; }
+		public string Categoryid { get; set; }
 		public Category[] Categories { get; set; }
 		public Product[] Products { get; set; }
 	}
@@ -22,5 +21,17 @@ namespace PoS.OHEICS.Order
 	{
 		public string Title { get; set; }
 		public string ProductId { get; set; }
+		public bool IsVisible { get; set; }
+		public double Price { get; set; }
+		public string Description { get; set; }
+		public string MarketingDescription { get; set; }
+		public Product[] RelatedProducts { get; set; }
+		public KeyValuePair[] ProductKeyValuePairList { get; set; }
+	}
+
+	public class KeyValuePair
+	{
+		public string key { get; set; }
+		public string value { get; set; }
 	}
 }

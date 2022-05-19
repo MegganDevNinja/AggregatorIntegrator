@@ -32,6 +32,10 @@ namespace PoS
 			_settings = options.Value;
 		}
 
+		public async Task<Result<MenuRootCategory>> GetMenu(string storeId) =>
+			await StartSession()
+					.Finally(res => GetMenuAndStartOrder(res.Value, storeId));
+
 		public async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession()
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
@@ -134,7 +138,7 @@ namespace PoS
 			return res;
 		}
 
-		private async Task<Result<MenuRootCategory>> GetMenuAndStartOrder(Session session, Contracts.Order order)
+		private async Task<Result<MenuRootCategory>> GetMenuAndStartOrder(Session session, string storeId)
 		{
 			var endpointSetting = Endpoints.GetMenuAndStartOrder;
 
@@ -145,7 +149,7 @@ namespace PoS
 				{
 					Context = null!,
 					CurrentMenuId = 0,
-					StoreId = order.StoreId,
+					StoreId = storeId,
 					OrderClass = 2,
 					FulfillmentTimeType = 1,
 					OrderTime = DateTime.UtcNow,

@@ -1,9 +1,9 @@
-﻿
-using Common;
+﻿using Common;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using OHEICSTester;
 using PoS;
 
 var configuration = new ConfigurationBuilder()
@@ -21,6 +21,7 @@ var builder = new HostBuilder()
 				   });
 				   services.Configure<Settings>(configuration.GetSection("Settings"));
 				   services.AddTransient<OHEICSService>();
+				   services.AddTransient<MenuGenerator>();
 				   services.AddTransient<TelemetryClient>();
 			   }).UseConsoleLifetime();
 
@@ -33,36 +34,46 @@ using (var serviceScope = host.Services.CreateScope())
 	try
 	{
 		var myService = services.GetRequiredService<OHEICSService>();
-		var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>
+		if (true)
 		{
-			new AggregatorIntegrator.Contracts.Order.Item
-			(
-				"26387",
-				10,
-				1,
-				null
-			)
-		};
-		var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
-			"123",
-			"1",
-			"1526",
-			Enumerable.Range(1, 4).Select(x => new AggregatorIntegrator.Contracts.Order.Item(
-				"26387",
-				10,
-				x,
-				modifiers
-			)).ToList(),
-			AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
-			AggregatorIntegrator.Contracts.OrderAggregator.MrD
-		)).ConfigureAwait(false);
+			var menuGenerator = services.GetRequiredService<MenuGenerator>();
+			await menuGenerator.GetMenu("1526");
+		}
+		else
+		{
+			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
+			{
+				new AggregatorIntegrator.Contracts.Order.Item
+				(
+					"27486",
+					10,
+					1,
+					new List<AggregatorIntegrator.Contracts.Order.Item>
+					{
+						new AggregatorIntegrator.Contracts.Order.Item("27409",0,1, new List<AggregatorIntegrator.Contracts.Order.Item>
+						{
+							new AggregatorIntegrator.Contracts.Order.Item("27217", 0, 1, null)
+						})
+					}
+				)
+			};
+			var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+				"123a",
+				"1",
+				"1526",
+				new List<AggregatorIntegrator.Contracts.Order.Item>
+				{
+				new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
+				},
+				AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
+				AggregatorIntegrator.Contracts.OrderAggregator.MrD
+			)).ConfigureAwait(false);
 
-		Console.WriteLine(result.IsFailure);
+			Console.WriteLine(result.IsFailure);
+		}
 	}
 	catch (Exception)
 	{
 		Console.WriteLine("Error Occured");
 	}
 }
-
-
