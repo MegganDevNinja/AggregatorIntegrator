@@ -5,6 +5,7 @@ using Azure.Storage.Blobs;
 using Common;
 using Microsoft.Extensions.Options;
 using Microsoft.SharePoint.Client;
+using Newtonsoft.Json;
 using PnP.Framework;
 using PoS;
 using PoS.OHEICS.Order;
@@ -20,6 +21,8 @@ namespace OHEICSTester
 		private readonly BlobContainerClient blobServiceClient;
 		private List<string> ids = new ();
 		private List<string> imageIds = new ();
+		private List<string> condimentIds = new();
+		private List<string> condimentCategoryIds = new();
 
 		public MenuGenerator(OHEICSService service, IOptions<Settings> options)
 		{
@@ -32,17 +35,161 @@ namespace OHEICSTester
 		{
 			try
 			{
-				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-				GetIds(menu.Value);
+				var menuString = System.IO.File.ReadAllText(@"C:\Users\altus\OneDrive - Haefele Software Ltd\Burger King\Oracle\menuexport.json");
+				var menuFromString = JsonConvert.DeserializeObject<GetMenuAndStartOrderResponse>(menuString);
+				var categories = menuFromString.Body.Data.Categories.ToList();
+				var symphonyProducts = new List<Product>();
+				categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
 
-				await GetImages();
+				using var writer = System.IO.File.CreateText("newmenu.txt");
+				await WriteModifiersOnly(writer, symphonyProducts);
 
-				await SaveToDisk(menu.Value);
+				//await WriteEntiremenu(writer, symphonyProducts);
+
+				//var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+				//GetIds(menu.Value);
+
+				//await GetImages();
+
+				//await SaveToDisk(menu.Value);
 			}
 			catch (Exception ex)
 			{
 				Console.WriteLine(ex.Message);
 			}
+		}
+
+		private async Task WriteEntiremenu(StreamWriter writer, List<Product> symphonyProducts)
+		{
+
+			foreach (var range in Ranges().Select((value, i) => new { i, value }))
+			{
+				writer.WriteLine($"Category: {range.value.category} - {range.value.id}");
+				Func<Product, bool> f = x => x.ObjectNumber < Ranges().ElementAt(range.i + 1).id && x.ObjectNumber >= range.value.id;
+				if (range.i + 1 == Ranges().Count)
+				{
+					f = x => x.ObjectNumber >= range.value.id;
+				}
+				var productType = symphonyProducts.Where(f);
+				var alacarteProducts = productType.Where(x => x.ObjectNumber % 2 != 0);
+				foreach (var alacarteProduct in alacarteProducts.OrderBy(x => x.ObjectNumber))
+				{
+					writer.WriteLine($"\t{alacarteProduct.Title}");
+					writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId}");
+					foreach (var related in alacarteProduct.RelatedProducts)
+					{
+						await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+					}
+					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
+					foreach (var meal in associatedMeals)
+					{
+						writer.WriteLine($"\t\t{meal.Title} - {meal.ObjectNumber} - {meal.ProductId}");
+
+						foreach (var related in meal.RelatedProducts)
+						{
+							await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+						}
+					}
+				}
+			}
+		}
+
+		private async Task WriteModifiersOnly(StreamWriter writer, List<Product> symphonyProducts)
+		{
+			foreach (var range in Ranges().Select((value, i) => new { i, value }))
+			{
+				Func<Product, bool> f = x => x.ObjectNumber < Ranges().ElementAt(range.i + 1).id && x.ObjectNumber >= range.value.id;
+				if (range.i + 1 == Ranges().Count)
+				{
+					f = x => x.ObjectNumber >= range.value.id;
+				}
+				var productType = symphonyProducts.Where(f);
+				var alacarteProducts = productType.Where(x => x.ObjectNumber % 2 != 0);
+				foreach (var alacarteProduct in alacarteProducts)
+				{
+					foreach (var related in alacarteProduct.RelatedProducts)
+					{
+						await WriteModifier(related, writer, 0, "").ConfigureAwait(false);
+					}
+					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
+					foreach (var meal in associatedMeals)
+					{
+						foreach (var related in meal.RelatedProducts)
+						{
+							await WriteModifier(related, writer, 0, "").ConfigureAwait(false);
+						}
+					}
+				}
+			}
+		}
+
+		private bool IsModifier(Product product)
+		{
+			return !product.RelatedProducts.Any();
+		}
+
+		private bool IsModifierCategory(Product product)
+		{
+			return product.RelatedProducts.Any();
+		}
+
+		private async Task WriteModifier(Product product, StreamWriter writer, int indent, string currentIds)
+		{
+			indent++;
+			for (int i = 0; i < indent; i++)
+			{
+				//writer.Write("\t");
+			}
+			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
+			if (IsModifier(product) && !condimentIds.Contains(product.ProductId))
+			{
+				await writer.WriteLineAsync($"\tModifier: {product.Title}-{product.ProductId}").ConfigureAwait(false);
+				condimentIds.Add(product.ProductId);
+			} 
+			else if (IsModifierCategory(product) && !condimentCategoryIds.Contains(product.ProductId))
+			{
+				//await writer.WriteLineAsync($"Modifier Category: {product.Title}-{product.ProductId}").ConfigureAwait(false);
+				//condimentCategoryIds.Add(product.ProductId);
+			}
+			else
+			{
+				//if(IsModifierCategory(product))
+				//await writer.WriteLineAsync($"\t\tRelated Modifier: {product.Title}-{product.ProductId}").ConfigureAwait(false);
+				//return;
+			}
+
+			foreach (var related in product.RelatedProducts)
+			{
+				await WriteModifier(related, writer, indent, currentIds);
+			}
+		}
+
+		private List<(int id, string category)> Ranges()
+		{
+			return new List<(int, string)>
+			{
+				(1001000,"Whoppers"),
+				(1002000,"Burgers"),
+				(1003000,"Salads (Not Used)"),
+				(1004000,"Chicken & More"),
+				(1005000,"Other Sandwiches (Not Used)"),
+				(1006000,"King Jr Meals"),
+				(1007000,"LTO AND PROMO"),
+				(1008000,"Coupons"),
+				(1009100,"Crew Meals"),
+				(1009200,"Manager Meals"),
+				(1013000,"Sides"),
+				(1014000,"Desserts"),
+				(2101000,"Value Size Beverages (Not Used)"),
+				(2102000,"Small Size Beverages"),
+				(2103000,"Medium Size Beverages"),
+				(2104000,"Large Size Beverages"),
+				(2106000,"Kids Size Beverages (Not Used)"),
+				(2200000,"Hot Beverages"),
+				(9000000,"Condiments"),
+				(9251000,"Add’s"),
+				(9252000,"No’s")
+			};
 		}
 
 		private void GetIds(MenuRootCategory menuRootCategory)
@@ -52,6 +199,24 @@ namespace OHEICSTester
 				GetCategories(item);
 			}
 		}
+
+		private List<Product> GetProductsOnly(Category category)
+		{
+			var prods = new List<Product>();
+			if (category.Categories.Any())
+			{
+				category.Categories.ToList().ForEach(x => prods.AddRange(GetProductsOnly(x)));
+			}
+
+			var products = category.Products.Where(x => x.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault() != null);
+			if (products.Any())
+			{
+				 prods.AddRange(products);
+				return prods;
+			}
+			return prods;
+		}
+
 		private void GetCategories(Category category)
 		{
 			foreach (var cat in category.Categories)
@@ -189,7 +354,7 @@ namespace OHEICSTester
 				writer.Write("\t");
 			}
 			var imageUri = imageIds.Contains(product.ProductId) ? blobServiceClient.GetBlobClient(product.ProductId + ".jpg").Uri.AbsoluteUri : "";
-			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum").FirstOrDefault()?.value;
+			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
 			await writer.WriteLineAsync($"Prod: {product.Title}-{product.ProductId}-{product.Price}-{objNum}-{imageUri}").ConfigureAwait(false);
 			foreach (var rel in product.RelatedProducts)
 			{
@@ -204,7 +369,7 @@ namespace OHEICSTester
 			{
 				writer.Write("\t");
 			}
-			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum").FirstOrDefault()?.value;
+			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
 			currentIds = $"{product.ProductId}";
 			await writer.WriteLineAsync($"Modifier: {product.Title}-{currentIds}-{product.Price}-{objNum}").ConfigureAwait(false);
 

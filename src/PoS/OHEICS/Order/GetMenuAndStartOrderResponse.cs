@@ -2,7 +2,7 @@
 
 namespace PoS.OHEICS.Order
 {
-    internal class GetMenuAndStartOrderResponse : ResponseBase<MenuRootCategory>
+    public class GetMenuAndStartOrderResponse : ResponseBase<MenuRootCategory>
 	{
 		private ResponseBody menuBody = default!;
 

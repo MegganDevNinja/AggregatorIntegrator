@@ -1,4 +1,7 @@
-﻿namespace PoS.OHEICS.Order
+﻿using System;
+using System.Linq;
+
+namespace PoS.OHEICS.Order
 {
     internal class GetCategoryAndStartOrderResponse : ResponseBase<MenuRootCategory>
     {
@@ -27,6 +30,7 @@
 		public string MarketingDescription { get; set; }
 		public Product[] RelatedProducts { get; set; }
 		public KeyValuePair[] ProductKeyValuePairList { get; set; }
+		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
 	}
 
 	public class KeyValuePair
