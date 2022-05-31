@@ -21,10 +21,9 @@ stages:
           environment: ${{ parameters.environment_name }}
           variables:
             ${{ if eq(parameters.environment_name, 'loadtest') }}:
-              environment: 'dev'
+              CurrentEnvironment: 'dev'
             ${{ else }}:
-              environment: ${{ parameters.environment_name }}
-            CurrentEnvironment: ${{ parameters.environment_name }}
+              CurrentEnvironment: ${{ parameters.environment_name }}
             ServiceConnectionId: ${{parameters.service_connection_id}}
             MrDApiUserName: $[stageDependencies.devSettings.LoadSettings.outputs['MrD.UserName'] ]
             ${{ if eq(parameters.environment_name, 'loadtest') }}:
@@ -58,7 +57,7 @@ stages:
                   - task: AzureKeyVault@2
                     inputs:
                       azureSubscription: '${{ parameters.service_connection }}'
-                      KeyVaultName: 'kv-aggint-${{ variables.environment }}'
+                      KeyVaultName: 'kv-aggint-${{ variables.CurrentEnvironment }}'
                       SecretsFilter: '*'
                   - task: AzureCLI@2
                     name: CreateUpdateEnvironment
