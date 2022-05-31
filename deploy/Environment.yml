@@ -8,10 +8,17 @@ parameters:
   - name: service_connection_id
     displayName: The azure service connection id
     type: string
+variables:
+  ${{ if eq(parameters.environment_name, 'loadtest') }}:
+    environment: 'dev'
+  ${{ else }}:
+    environment: ${{ parameters.environment_name }}
 stages:
     - stage: '${{ parameters.environment_name }}Release'
+      ${{ if eq(parameters.environment_name, 'loadtest') }}:
+        dependsOn: [Test,loadtestSettings]
       ${{ if eq(parameters.environment_name, 'dev') }}:
-        dependsOn: [Test,devSettings]
+        dependsOn: [loadtestRelease,devSettings]
       ${{ if eq(parameters.environment_name, 'prod') }}:
         dependsOn: [devRelease,prodSettings]
       jobs:
@@ -21,6 +28,14 @@ stages:
             CurrentEnvironment: ${{ parameters.environment_name }}
             ServiceConnectionId: ${{parameters.service_connection_id}}
             MrDApiUserName: $[stageDependencies.devSettings.LoadSettings.outputs['MrD.UserName'] ]
+            ${{ if eq(parameters.environment_name, 'loadtest') }}:
+              MrDClientUrl: $[stageDependencies.loadtestSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
+              UberEatsClientUrl: $[stageDependencies.loadtestSettings.LoadSettings.outputs['SystemEndpoints.UberEatsClient'] ]
+              UberEatsLoginUrl: $[stageDependencies.loadtestSettings.LoadSettings.outputs['SystemEndpoints.UberEatsLogin'] ]
+              BoltClientUrl: $[stageDependencies.loadtestSettings.LoadSettings.outputs['SystemEndpoints.BoltClient'] ]
+              OHEICSClientUrl: $[stageDependencies.loadtestSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
+              OHEICSContactEmail: $[stageDependencies.loadtestSettings.LoadSettings.outputs['SystemEndpoints.OHEICSContactEmail'] ]
+              ResourceGroup: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
             ${{ if eq(parameters.environment_name, 'dev') }}:
               MrDClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.MrDClient'] ]
               UberEatsClientUrl: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.UberEatsClient'] ]
@@ -44,7 +59,7 @@ stages:
                   - task: AzureKeyVault@2
                     inputs:
                       azureSubscription: '${{ parameters.service_connection }}'
-                      KeyVaultName: 'kv-aggint-${{ parameters.environment_name}}'
+                      KeyVaultName: 'kv-aggint-${{ variables.environment }}'
                       SecretsFilter: '*'
                   - task: AzureCLI@2
                     name: CreateUpdateEnvironment

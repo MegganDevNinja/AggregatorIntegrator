@@ -7,6 +7,7 @@ trigger:
    include:
      - main
 stages:
+    - template: settings/loadtest.yaml
     - template: settings/dev.yaml
     - template: settings/prod.yaml
     - stage: Build
@@ -67,17 +68,12 @@ stages:
               projects: '**/*.Tests.csproj'
     - template: Environment.yml
       parameters:
-        environment_name: 'dev'
+        environment_name: 'loadtest'
         service_connection: 'sc-bk-dev'
-        service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-    - template: Environment.yml
-      parameters:
-        environment_name: 'prod'
-        service_connection: 'sc-bk-prod'
         service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
     - stage: LoadTest
       condition: false
-      dependsOn: [DevRelease,devSettings]
+      dependsOn: [loadtestRelease,loadtestSettings]
       jobs:
         - deployment: LoadTest
           environment: dev
@@ -102,3 +98,13 @@ stages:
                           "value": "$(serverName)"
                           }
                         ]
+    - template: Environment.yml
+      parameters:
+        environment_name: 'dev'
+        service_connection: 'sc-bk-dev'
+        service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+    - template: Environment.yml
+      parameters:
+        environment_name: 'prod'
+        service_connection: 'sc-bk-prod'
+        service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
