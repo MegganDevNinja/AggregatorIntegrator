@@ -17,6 +17,7 @@ namespace AggregatorIntegrator
 								IHandleMessages<Pos.OrderPlaced>,
 								IHandleMessages<Pos.OrderAbandoned>,
 								IHandleMessages<Aggregator.OrderCompleted>,
+								IHandleMessages<MarkAsComplete>,
 								IHandleTimeouts<OrderPlaceTimeout>
 
 	{
@@ -93,6 +94,12 @@ namespace AggregatorIntegrator
 			// inform aggregator
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 			MarkAsComplete();
+		}
+
+		public Task Handle(MarkAsComplete message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return Task.CompletedTask;
 		}
 	}
 }
