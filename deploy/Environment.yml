@@ -13,7 +13,7 @@ stages:
       ${{ if eq(parameters.environment_name, 'loadtest') }}:
         dependsOn: [Test,loadtestSettings]
       ${{ if eq(parameters.environment_name, 'dev') }}:
-        dependsOn: [loadtestRelease,devSettings]
+        dependsOn: [loadTest,devSettings]
       ${{ if eq(parameters.environment_name, 'prod') }}:
         dependsOn: [devRelease,prodSettings]
       jobs:
