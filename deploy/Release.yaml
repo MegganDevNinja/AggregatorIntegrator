@@ -72,15 +72,14 @@ stages:
         service_connection: 'sc-bk-dev'
         service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
     - stage: LoadTest
-      condition: false
       dependsOn: [loadtestRelease,loadtestSettings]
       jobs:
         - deployment: LoadTest
           environment: dev
           variables:
             serverName: $[ stageDependencies.Release.DevDeploy.outputs['DevDeploy.ReleaseProperties.OUT_publicIpAddress'] ]
-            resourceGroup: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
-            loadTestResource: $[stageDependencies.devSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
+            resourceGroup: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
+            loadTestResource: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
           strategy:
             runOnce:
               deploy:
