@@ -33,10 +33,10 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<OrderConfirmedFailed>(message => message.OrderId);
 
 		}
-		private Task OrderDeclinedCompleted(string orderId, IMessageHandlerContext context)
+		private Task OrderCompleted(string orderId, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new OrderCompleted(){OrderId = orderId});
+			return context.Send(new Contracts.Commands.MarkAsComplete { OrderId = orderId});
 		}
 
 		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
@@ -52,17 +52,17 @@ namespace AggregatorIntegrator.Sagas
 
 		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			return OrderDeclinedCompleted(message.OrderId, context);
+			return OrderCompleted(message.OrderId, context);
 		}
 
 		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
-			return OrderDeclinedCompleted(message.OrderId, context);
+			return OrderCompleted(message.OrderId, context);
 		}
 
 		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			return OrderDeclinedCompleted(message.OrderId, context);
+			return OrderCompleted(message.OrderId, context);
 		}
 
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
