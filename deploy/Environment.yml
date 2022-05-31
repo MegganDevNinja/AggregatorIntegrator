@@ -8,11 +8,6 @@ parameters:
   - name: service_connection_id
     displayName: The azure service connection id
     type: string
-variables:
-  ${{ if eq(parameters.environment_name, 'loadtest') }}:
-    environment: 'dev'
-  ${{ else }}:
-    environment: ${{ parameters.environment_name }}
 stages:
     - stage: '${{ parameters.environment_name }}Release'
       ${{ if eq(parameters.environment_name, 'loadtest') }}:
@@ -25,6 +20,10 @@ stages:
         - deployment: ${{ parameters.environment_name }}Deploy
           environment: ${{ parameters.environment_name }}
           variables:
+            ${{ if eq(parameters.environment_name, 'loadtest') }}:
+              environment: 'dev'
+            ${{ else }}:
+              environment: ${{ parameters.environment_name }}
             CurrentEnvironment: ${{ parameters.environment_name }}
             ServiceConnectionId: ${{parameters.service_connection_id}}
             MrDApiUserName: $[stageDependencies.devSettings.LoadSettings.outputs['MrD.UserName'] ]
