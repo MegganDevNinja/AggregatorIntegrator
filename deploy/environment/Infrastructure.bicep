@@ -260,7 +260,54 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
     sku: {
       name: 'PerGB2018'
     }
+    workspaceCapping:{
+      dailyQuotaGb: 2
+    }
   }
+}
+
+resource criticalActionGroup 'Microsoft.Insights/actionGroups@2022-04-01' = {
+  name: 'ag-critical-alerts'
+  location: defaultLocation
+  properties:{
+    enabled: true
+    groupShortName: 'Critical'
+    emailReceivers: [
+      {
+        name: 'Dirk Koekemoer'
+        emailAddress: 'dirkk@whopper.co.za'
+      }
+    ]
+  }
+}
+
+resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-01'= {
+  name: 'LoggingCapReached'
+  location: defaultLocation
+  properties:{
+    actions: {
+      actionGroups: [
+        criticalActionGroup.id
+      ]
+    }
+    windowSize: 'PT5M'
+    criteria: {
+      allOf: [
+        {
+          query: '_LogOperation | where Operation =~ "Data collection stopped" | where Detail contains "OverQuota"\n'
+          timeAggregation: 'Count'
+          resourceIdColumn: '_ResourceId'
+          operator: 'GreaterThan'
+          threshold: 0
+          failingPeriods:{
+            numberOfEvaluationPeriods: 1
+            minFailingPeriodsToAlert: 1
+          }
+        }
+      ]
+    }
+  }
+    
 }
 
 resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
@@ -270,6 +317,7 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
   properties: {
     Application_Type: 'web'
     WorkspaceResourceId: logAnalyticalWorkspace.id
+
   }
 }
 
