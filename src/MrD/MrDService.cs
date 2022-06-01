@@ -19,14 +19,14 @@ namespace MrD
 		private readonly ILogger<MrDService> _logger;
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
-		private readonly Repository _respository;
+		private readonly Repository _repository;
 
-		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository respository)
+		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository repository)
 		{
 			_logger = logger;
 			_httpClient = clientFactory.CreateClient(Constants.MrDClient);
 			_settings = options.Value;
-			_respository = respository;
+			_repository = repository;
 		}
 
 		public async Task<Result> OrderPlaced(string orderId) =>
@@ -45,7 +45,7 @@ namespace MrD
 
 		private async Task<Result> UpdateNotification(string orderId, UpdateNotificationRequest update)
 		{
-			var order = await _respository.Get(orderId).ConfigureAwait(false);
+			var order = await _repository.Get(orderId).ConfigureAwait(false);
 
 			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));
