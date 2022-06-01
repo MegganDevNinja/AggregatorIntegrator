@@ -47,7 +47,7 @@ var keyvaultSettings = {
 }
 var loadTestingSettings = {
   name: 'lt-${SystemName}-${EnvName}'
-  location: 'australiaeast'
+  location: 'southafricanorth'
 }
 var webAppsLocation = {
   location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
