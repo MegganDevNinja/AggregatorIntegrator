@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Persistence;
 using PoS;
 using System;
+using Microsoft.ApplicationInsights.Extensibility;
 using MrD;
 using UberEats;
 
@@ -28,6 +29,7 @@ namespace WorkflowHost
             services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
             services.AddApplicationInsightsTelemetry(options =>
             {
+	            options.EnableAdaptiveSampling = false;
                 options.EnableRequestTrackingTelemetryModule = true;
             });
             services.AddHealthChecks()
@@ -61,14 +63,18 @@ namespace WorkflowHost
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)
         {
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
             }
 
-            app.UseHttpsRedirection();
+            var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
+            builder.UseAdaptiveSampling(10, "Events");
+            builder.Build();
+
+			app.UseHttpsRedirection();
 
             app.UseRouting();
 
