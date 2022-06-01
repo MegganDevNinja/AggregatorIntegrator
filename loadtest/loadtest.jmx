@@ -46,7 +46,7 @@
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Authorization</stringProp>
-              <stringProp name="Header.value">Basic Og==</stringProp>
+              <stringProp name="Header.value">Basic TXJEOnFyYnZBSllSeCpUXn1iYw==</stringProp>
             </elementProp>
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Content-Type</stringProp>
@@ -82,7 +82,7 @@
     {&#xd;
       &quot;price&quot;: 1,&#xd;
       &quot;quantity&quot;: 1,&#xd;
-      &quot;sku&quot;: &quot;26396&quot;&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
     }&#xd;
   ],&#xd;
   &quot;total&quot;: 1,&#xd;
