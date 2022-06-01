@@ -77,7 +77,7 @@ stages:
         - deployment: LoadTest
           environment: dev
           variables:
-            serverName: $[ stageDependencies.Release.loadtestDeploy.outputs['loadtestDeploy.ReleaseProperties.OUT_publicIpAddress'] ]
+            serverName: $[ stageDependencies.loadtestRelease.loadtestDeploy.outputs['loadtestDeploy.ReleaseProperties.OUT_publicIpAddress'] ]
             resourceGroup: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
             loadTestResource: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
           strategy:
