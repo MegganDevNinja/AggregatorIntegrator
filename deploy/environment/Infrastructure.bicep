@@ -290,6 +290,9 @@ resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-
         criticalActionGroup.id
       ]
     }
+    scopes: [
+      logAnalyticalWorkspace.id
+    ]
     windowSize: 'PT5M'
     criteria: {
       allOf: [
