@@ -268,7 +268,7 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
 
 resource criticalActionGroup 'Microsoft.Insights/actionGroups@2022-04-01' = {
   name: 'ag-critical-alerts'
-  location: defaultLocation
+  location: 'global'
   properties:{
     enabled: true
     groupShortName: 'Critical'
