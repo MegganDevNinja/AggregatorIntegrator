@@ -293,6 +293,7 @@ resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-
     scopes: [
       logAnalyticalWorkspace.id
     ]
+    severity: 0
     evaluationFrequency: 'PT5M'
     windowSize: 'PT5M'
     criteria: {
