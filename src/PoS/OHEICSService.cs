@@ -25,6 +25,8 @@ namespace PoS
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
 
+		protected OHEICSService() { }
+
 		public OHEICSService(ILogger<OHEICSService> logger, IOptions<Settings> options, IHttpClientFactory httpClientFactory)
 		{
 			_logger = logger;
@@ -32,7 +34,7 @@ namespace PoS
 			_settings = options.Value;
 		}
 
-		public async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
+		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession()
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
 				//.Check(res => GetMenuAndStartOrder(res.session, res.posOrder))

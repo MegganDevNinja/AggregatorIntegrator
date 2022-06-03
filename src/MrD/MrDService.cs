@@ -21,6 +21,8 @@ namespace MrD
 		private readonly Settings _settings;
 		private readonly Repository _repository;
 
+		protected MrDService() { }
+
 		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository repository)
 		{
 			_logger = logger;
@@ -29,14 +31,14 @@ namespace MrD
 			_repository = repository;
 		}
 
-		public async Task<Result> OrderPlaced(string orderId) =>
+		public virtual async Task<Result> OrderPlaced(string orderId) =>
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
 				.Finally(result => result);
 
 
-		public async Task<Result> OrderFailed(string orderId) =>
+		public virtual async Task<Result> OrderFailed(string orderId) =>
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
