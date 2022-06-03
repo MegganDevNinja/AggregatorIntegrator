@@ -71,7 +71,7 @@ namespace WorkflowHost
             }
 
             var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
-            builder.UseAdaptiveSampling(10, "events");
+            builder.UseAdaptiveSampling(10, "Event");
             builder.Build();
 
 			app.UseHttpsRedirection();
