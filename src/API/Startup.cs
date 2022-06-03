@@ -57,7 +57,7 @@ namespace API
             }
 
             var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
-            builder.UseAdaptiveSampling(10, "Events");
+            builder.UseAdaptiveSampling(1, "events");
             builder.Build();
 
 			app.UseRouting();
