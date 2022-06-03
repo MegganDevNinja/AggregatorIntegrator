@@ -37,16 +37,21 @@ namespace OHEICSTester
 			{
 				var menuString = System.IO.File.ReadAllText(@"C:\Users\altus\OneDrive - Haefele Software Ltd\Burger King\Oracle\menuexport.json");
 				var menuFromString = JsonConvert.DeserializeObject<GetMenuAndStartOrderResponse>(menuString);
-				var categories = menuFromString.Body.Data.Categories.ToList();
+				//var categories = menuFromString.Body.Data.Categories.ToList();
+
+				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+				var categories = menu.Value.Categories.ToList();
+
 				var symphonyProducts = new List<Product>();
-				categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+				//categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+				categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
 
 				using var writer = System.IO.File.CreateText("newmenu.txt");
-				await WriteModifiersOnly(writer, symphonyProducts);
+				//await WriteModifiersOnly(writer, symphonyProducts);
 
 				//await WriteEntiremenu(writer, symphonyProducts);
+				await WriteMissingObjNumberItems(writer, symphonyProducts);
 
-				//var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 				//GetIds(menu.Value);
 
 				//await GetImages();
@@ -59,9 +64,33 @@ namespace OHEICSTester
 			}
 		}
 
+		private async Task WriteMissingObjNumberItems(StreamWriter writer, List<Product> symphonyProducts)
+		{
+			var productType = new List<Product>();
+			var alacarteProducts = symphonyProducts.Where(x => x.ObjectNumber == 0);
+			foreach (var alacarteProduct in alacarteProducts.OrderBy(x => x.ObjectNumber))
+			{
+				writer.WriteLine($"\t{alacarteProduct.Title}");
+				writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId}");
+				foreach (var related in alacarteProduct.RelatedProducts)
+				{
+					//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+				}
+				var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
+				foreach (var meal in associatedMeals)
+				{
+					writer.WriteLine($"\t\t{meal.Title} - {meal.ObjectNumber} - {meal.ProductId}");
+
+					foreach (var related in meal.RelatedProducts)
+					{
+						//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+					}
+				}
+			}
+		}
+
 		private async Task WriteEntiremenu(StreamWriter writer, List<Product> symphonyProducts)
 		{
-
 			foreach (var range in Ranges().Select((value, i) => new { i, value }))
 			{
 				writer.WriteLine($"Category: {range.value.category} - {range.value.id}");
@@ -72,13 +101,14 @@ namespace OHEICSTester
 				}
 				var productType = symphonyProducts.Where(f);
 				var alacarteProducts = productType.Where(x => x.ObjectNumber % 2 != 0);
+
 				foreach (var alacarteProduct in alacarteProducts.OrderBy(x => x.ObjectNumber))
 				{
 					writer.WriteLine($"\t{alacarteProduct.Title}");
 					writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId}");
 					foreach (var related in alacarteProduct.RelatedProducts)
 					{
-						await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+						//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 					}
 					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
 					foreach (var meal in associatedMeals)
@@ -87,7 +117,7 @@ namespace OHEICSTester
 
 						foreach (var related in meal.RelatedProducts)
 						{
-							await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+							//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 						}
 					}
 				}
@@ -198,6 +228,23 @@ namespace OHEICSTester
 			{
 				GetCategories(item);
 			}
+		}
+
+		private List<Product> GetNonObjNumberProductsOnly(Category category)
+		{
+			var prods = new List<Product>();
+			if (category.Categories.Any())
+			{
+				category.Categories.ToList().ForEach(x => prods.AddRange(GetNonObjNumberProductsOnly(x)));
+			}
+
+			var products = category.Products.Where(x => x.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault() == null);
+			if (products.Any())
+			{
+				prods.AddRange(products);
+				return prods;
+			}
+			return prods;
 		}
 
 		private List<Product> GetProductsOnly(Category category)
