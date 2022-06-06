@@ -5,7 +5,6 @@ using Azure.Storage.Blobs;
 using Common;
 using Microsoft.Extensions.Options;
 using Microsoft.SharePoint.Client;
-using Newtonsoft.Json;
 using PnP.Framework;
 using PoS;
 using PoS.OHEICS.Order;
@@ -23,6 +22,7 @@ namespace OHEICSTester
 		private List<string> imageIds = new ();
 		private List<string> condimentIds = new();
 		private List<string> condimentCategoryIds = new();
+		private List<(string, string)> menuItems = new();
 
 		public MenuGenerator(OHEICSService service, IOptions<Settings> options)
 		{
@@ -31,36 +31,65 @@ namespace OHEICSTester
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
 		}
 
-		public async Task GetMenu(string storeId)
+		public async Task GetMenuAndImagesAndSave(string storeId)
 		{
 			try
 			{
-				var menuString = System.IO.File.ReadAllText(@"C:\Users\altus\OneDrive - Haefele Software Ltd\Burger King\Oracle\menuexport.json");
-				var menuFromString = JsonConvert.DeserializeObject<GetMenuAndStartOrderResponse>(menuString);
-				//var categories = menuFromString.Body.Data.Categories.ToList();
-
 				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-				var categories = menu.Value.Categories.ToList();
+				
+				GetIds(menu.Value);
 
-				var symphonyProducts = new List<Product>();
-				//categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
-				categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
+				await GetImages();
 
-				using var writer = System.IO.File.CreateText("newmenu.txt");
-				//await WriteModifiersOnly(writer, symphonyProducts);
-
-				//await WriteEntiremenu(writer, symphonyProducts);
-				await WriteMissingObjNumberItems(writer, symphonyProducts);
-
-				//GetIds(menu.Value);
-
-				//await GetImages();
-
-				//await SaveToDisk(menu.Value);
+				await SaveToDisk(menu.Value);
 			}
 			catch (Exception ex)
 			{
 				Console.WriteLine(ex.Message);
+			}
+		}
+
+		public async Task WriteMenuForReport(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+
+			using var writer = System.IO.File.CreateText("newmenu.txt");
+			await WriteMenuIds(writer, menu.Value);
+
+			var stores = await _service.GetStores().ConfigureAwait(false);
+
+			if (stores.IsFailure)
+				Console.WriteLine("Error occured");
+
+			foreach (var store in stores.Value)
+			{
+				writer.WriteLine($"{store.StoreId},{store.StoreName}");
+			}
+		}
+
+		public async Task GetSymphonyMenuItems(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var categories = menu.Value.Categories.ToList();
+
+			var symphonyProducts = new List<Product>();
+			//categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+			categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
+
+			using var writer = System.IO.File.CreateText("newmenu.txt");
+			//await WriteModifiersOnly(writer, symphonyProducts);
+
+			await WriteEntiremenu(writer, symphonyProducts);
+			await WriteMissingObjNumberItems(writer, symphonyProducts);
+		}
+
+		private async Task WriteMenuIds(StreamWriter writer, MenuRootCategory value)
+		{
+			GetIds(value);
+			menuItems = menuItems.OrderBy(x => x.Item1).ToList();
+			foreach (var item in menuItems)
+			{
+				writer.WriteLine($"{item.Item1},{item.Item2}");
 			}
 		}
 
@@ -282,6 +311,8 @@ namespace OHEICSTester
 		private void GetProduct(Product product)
 		{
 			ids.Add(product.ProductId);
+			if (!menuItems.Contains((product.ProductId, product.Title)))
+				menuItems.Add((product.ProductId, product.Title));
 			foreach (var rel in product.RelatedProducts)
 			{
 				GetRelatedProducts(rel);
@@ -290,6 +321,8 @@ namespace OHEICSTester
 		private void GetRelatedProducts(Product product)
 		{
 			ids.Add(product.ProductId);
+			if(!menuItems.Contains((product.ProductId, product.Title)))
+				menuItems.Add((product.ProductId, product.Title));
 
 			foreach (var related in product.RelatedProducts)
 			{

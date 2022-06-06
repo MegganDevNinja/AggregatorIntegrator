@@ -16,6 +16,8 @@ using PoS.OHEICS;
 using PoS.OHEICS.Order;
 using PoS.OHEICS.Payment;
 using PoS.OHEICS.Security;
+using PoS.OHEICS.Store;
+using static PoS.OHEICS.Store.StoreSearchRequest;
 
 namespace PoS
 {
@@ -37,6 +39,10 @@ namespace PoS
 		public async Task<Result<MenuRootCategory>> GetMenu(string storeId) =>
 			await StartSession()
 					.Finally(res => GetMenuAndStartOrder(res.Value, storeId));
+
+		public async Task<Result<Storelist[]>> GetStores() =>
+			await StartSession()
+					.Finally(res => StoreNameSearch(res.Value));
 
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession()
@@ -183,7 +189,39 @@ namespace PoS
 
 			return getCategoryResponse;
 		}
-		
+
+		private async Task<Result<Storelist[]>> StoreSearch(Session session)
+		{
+			var request = new StoreSearchRequest
+			{
+				session = CreateNextSession(session, Endpoints.StoreSearch),
+				request = new StoreSearchRequest.Request
+				{
+					ClientOrderType = 128,
+					OrderTime = DateTime.UtcNow,
+					Address = new Address
+					{
+						Longitude = 1,
+						Latitude = 1,
+						AddressType = 3
+					}
+				}
+			};
+
+			return await SendRequest<StoreSearchRequest, StoreSearchResponse, Storelist[]>(request, Endpoints.StoreSearch.UrlSuffix);
+		}
+
+		private async Task<Result<Storelist[]>> StoreNameSearch(Session session)
+		{
+			var request = new StoreNameSearchRequest
+			{
+				session = CreateNextSession(session, Endpoints.StoreNameSearch),
+				request = new StoreNameSearchRequest.Request()
+			};
+
+			return await SendRequest<StoreNameSearchRequest, StoreNameSearchResponse, Storelist[]>(request, Endpoints.StoreNameSearch.UrlSuffix);
+		}
+
 		private async Task<Result<Session>> StartSession()
 		{
 			var endpointSettings = Endpoints.StartSession;
