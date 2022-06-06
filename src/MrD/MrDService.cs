@@ -19,24 +19,26 @@ namespace MrD
 		private readonly ILogger<MrDService> _logger;
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
-		private readonly Repository _respository;
+		private readonly Repository _repository;
 
-		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository respository)
+		protected MrDService() { }
+
+		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository repository)
 		{
 			_logger = logger;
 			_httpClient = clientFactory.CreateClient(Constants.MrDClient);
 			_settings = options.Value;
-			_respository = respository;
+			_repository = repository;
 		}
 
-		public async Task<Result> OrderPlaced(string orderId) =>
+		public virtual async Task<Result> OrderPlaced(string orderId) =>
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
 				.Finally(result => result);
 
 
-		public async Task<Result> OrderFailed(string orderId) =>
+		public virtual async Task<Result> OrderFailed(string orderId) =>
 			await Login()
 				.Check(_ => UpdateNotification(orderId,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
@@ -45,7 +47,7 @@ namespace MrD
 
 		private async Task<Result> UpdateNotification(string orderId, UpdateNotificationRequest update)
 		{
-			var order = await _respository.Get(orderId).ConfigureAwait(false);
+			var order = await _repository.Get(orderId).ConfigureAwait(false);
 
 			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));

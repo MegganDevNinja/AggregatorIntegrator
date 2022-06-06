@@ -1,6 +1,6 @@
 ﻿using API.Authentication;
-using Azureblue.ApplicationInsights.RequestLogging;
 using Common;
+using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -27,6 +27,7 @@ namespace API
             services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
             services.AddApplicationInsightsTelemetry(options =>
             {
+	            options.EnableAdaptiveSampling = false;
                 options.EnableRequestTrackingTelemetryModule = true;
             });
 
@@ -44,9 +45,9 @@ namespace API
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
             });
         }
-
+		
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+		public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)
         {
             if (env.IsDevelopment())
             {
@@ -55,7 +56,11 @@ namespace API
                 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1"));
             }
 
-            app.UseRouting();
+            var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
+            builder.UseAdaptiveSampling(10, "Event");
+            builder.Build();
+
+			app.UseRouting();
 
             app.UseAuthentication();
             app.UseAuthorization();

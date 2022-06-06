@@ -1,22 +1,26 @@
-﻿using NServiceBus.Testing;
-using PoS.Contracts.Events;
-using System;
-using System.Threading.Tasks;
-using MrD.Contracts.Events;
+﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Commands;
+using AggregatorIntegrator.Tests.TestFactories;
+using Microsoft.Extensions.DependencyInjection;
+using NServiceBus;
 using Xunit;
+using static NServiceBus.Extensions.IntegrationTesting.EndpointFixture;
 
 namespace AggregatorIntegrator.Tests
 {
-    public class OrderSagaTests
+	public class OrderSagaTests : IClassFixture<TestFactory>
     {
-	   
-        public async Task OrderFailedShouldRaiseSpecificEvent()
-        {
-            //var saga = new OrderSaga { Data = new OrderData { Aggregator = Contracts.OrderAggregator.MrD } };
-            //var context = new TestableMessageHandlerContext();
-            //var orderFailed = new OrderFailed { OrderId = Guid.NewGuid().ToString() };
-            //await saga.Handle(orderFailed, context).ConfigureAwait(false);
-			
-        }
-    }
+		private TestFactory _factory;
+
+		public OrderSagaTests(TestFactory factory) => _factory = factory;
+
+		[Fact]
+		public async Task TestSuccessOrderSaga()
+		{
+			var session = _factory.Services.GetService<IMessageSession>();
+
+			var result = await ExecuteAndWaitForSagaCompletion<OrderSaga>(() => session.SendLocal(new PlaceOrder { Aggregator = OrderAggregator.MrD, OrderId = "adf" }));
+		}
+	}
 }
