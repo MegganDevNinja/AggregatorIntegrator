@@ -1,26 +1,21 @@
-﻿using Bolt;
-using Common;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using Moq;
+using MrD;
 using Persistence;
 using PoS;
-using System;
-using MrD;
-using UberEats;
-using Moq;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-using AggregatorIntegrator.Contracts;
-using CSharpFunctionalExtensions;
 
-namespace AggregatorIntegrator.Tests
+namespace AggregatorIntegrator.Tests.TestFactories
 {
-	public class Startup
+	internal class AllOfflineStartup
 	{
-		public Startup(IConfiguration configuration)
+		public AllOfflineStartup(IConfiguration configuration)
 		{
 			Configuration = configuration;
 		}
@@ -36,18 +31,18 @@ namespace AggregatorIntegrator.Tests
 			});
 
 			var mockRepo = new Mock<Repository>();
-			mockRepo.Setup(e => e.Get(It.IsAny<string>())).Returns(Task.FromResult(Order.CreateOrder("a","d","1",new List<Order.Item> { new Contracts.Order.Item("",1,1,null) },Contracts.OrderStatus.Ingested,Contracts.OrderAggregator.MrD)));
+			mockRepo.Setup(e => e.Get(It.IsAny<string>())).Returns(Task.FromResult(Order.CreateOrder("a", "d", "1", new List<Order.Item> { new Contracts.Order.Item("", 1, 1, null) }, Contracts.OrderStatus.Ingested, Contracts.OrderAggregator.MrD)));
 			mockRepo.Setup(e => e.Update(It.IsAny<Order>())).Returns(Task.CompletedTask);
 
 			var mockOheicsService = new Mock<OHEICSService>();
-			mockOheicsService.Setup(e => e.CreateOrder(It.IsAny<Order>())).Returns(Task.FromResult(Result.Success()));
+			mockOheicsService.Setup(e => e.CreateOrder(It.IsAny<Order>())).Returns(Task.FromResult(Result.Failure("oheics offline")));
 
 			var mockMrDService = new Mock<MrDService>();
-			mockMrDService.Setup(e => e.OrderPlaced(It.IsAny<string>())).Returns(Task.FromResult(Result.Success()));
+			mockMrDService.Setup(e => e.OrderPlaced(It.IsAny<string>())).Returns(Task.FromResult(Result.Failure("mrd offline")));
 
-			services.AddSingleton<OHEICSService>(mockOheicsService.Object);
-			services.AddSingleton<MrDService>(mockMrDService.Object);
-			services.AddSingleton<Repository>(mockRepo.Object);
+			services.AddSingleton(mockOheicsService.Object);
+			services.AddSingleton(mockMrDService.Object);
+			services.AddSingleton(mockRepo.Object);
 		}
 
 		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
