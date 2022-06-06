@@ -14,6 +14,8 @@ namespace Persistence
         private readonly TableClient _tableClient;
         private const string SerializedDataColumnName = "data";
 
+		protected Repository() { }
+
         public Repository(IOptions<Settings> options)
         {
             _tableClient = new TableClient(options.Value.StorageConnectionString, "CloudTable");
@@ -35,7 +37,7 @@ namespace Persistence
 			return Result.Success(order);
         }
 
-        public async Task Update(Order order)
+        public virtual async Task Update(Order order)
         {
             var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
 			
@@ -45,7 +47,7 @@ namespace Persistence
 		}
 		
         /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
-        public async Task<Order> Get(string id)
+        public virtual async Task<Order> Get(string id)
         {
             var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;

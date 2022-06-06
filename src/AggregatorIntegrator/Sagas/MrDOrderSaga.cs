@@ -18,9 +18,7 @@ namespace AggregatorIntegrator.Sagas
 
 								IHandleMessages<OrderDeclined>,
 								IHandleMessages<OrderDeclinedFailed>
-
 	{
-
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<MrDData> mapper)
 		{
 			mapper.MapSaga(saga => saga.OrderId)
@@ -31,8 +29,8 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<OrderDeclined>(message => message.OrderId)
 				.ToMessage<OrderDeclinedFailed>(message => message.OrderId)
 				.ToMessage<OrderConfirmedFailed>(message => message.OrderId);
-
 		}
+
 		private Task OrderCompleted(string orderId, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
