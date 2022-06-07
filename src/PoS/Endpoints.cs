@@ -37,5 +37,15 @@
 			MethodName = "PlaceOrder",
 			ServiceName = "PaymentService"
 		};
+		internal static Endpoint StoreSearch = new()
+		{
+			MethodName = "StoreSearch",
+			ServiceName = "StoreService"
+		};
+		internal static Endpoint StoreNameSearch = new()
+		{
+			MethodName = "GetStoreNames",
+			ServiceName = "StoreService"
+		};
 	}
 }

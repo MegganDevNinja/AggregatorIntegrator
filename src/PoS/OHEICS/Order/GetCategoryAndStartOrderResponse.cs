@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using System;
+using System.Linq;
 
 namespace PoS.OHEICS.Order
 {
@@ -14,6 +15,7 @@ namespace PoS.OHEICS.Order
 	{
 		public string Title { get; set; }
 		public string ProductId { get; set; }
+		public string Categoryid { get; set; }
 		public Category[] Categories { get; set; }
 		public Product[] Products { get; set; }
 	}
@@ -22,5 +24,18 @@ namespace PoS.OHEICS.Order
 	{
 		public string Title { get; set; }
 		public string ProductId { get; set; }
+		public bool IsVisible { get; set; }
+		public double Price { get; set; }
+		public string Description { get; set; }
+		public string MarketingDescription { get; set; }
+		public Product[] RelatedProducts { get; set; }
+		public KeyValuePair[] ProductKeyValuePairList { get; set; }
+		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
+	}
+
+	public class KeyValuePair
+	{
+		public string key { get; set; }
+		public string value { get; set; }
 	}
 }
