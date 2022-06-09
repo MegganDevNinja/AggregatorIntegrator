@@ -28,7 +28,7 @@ namespace UberEats.Handlers
             }
 
             // persist order, this might have to happen earlier for idempotency, will need to investigate further
-            await _repository.Add(uberEatsOrderResult.Value.AsOrder());
+            await _repository.Update(uberEatsOrderResult.Value.AsOrder());
 
             await context.Publish(new UberEatsOrderRetrieved
             {

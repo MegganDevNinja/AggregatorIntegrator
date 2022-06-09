@@ -11,6 +11,7 @@ namespace AggregatorIntegrator.Sagas
                                 IAmStartedByMessages<UberEatsStartOrder>,
                                 IHandleMessages<UberEatsOrderRetrieved>,
                                 IHandleMessages<UberEatsPlaceOrder>,
+								IHandleMessages<UberConfirmOrder>,
                                 IHandleMessages<UberEatsPlaceOrderFailed>
     {
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<UberEatsData> mapper)
@@ -19,6 +20,7 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<UberEatsStartOrder>(message => message.OrderId)
 				.ToMessage<UberEatsOrderRetrieved>(message => message.OrderId)
 				.ToMessage<UberEatsPlaceOrder>(message => message.OrderId)
+				.ToMessage<UberConfirmOrder>(message => message.OrderId)
 				.ToMessage<UberEatsPlaceOrderFailed>(message => message.OrderId);
         }
 
@@ -44,6 +46,11 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(UberEatsPlaceOrder message, IMessageHandlerContext context)
 		{
 			return context.Publish(new OrderPlaced() { OrderId = message.OrderId });
+		}
+
+		public Task Handle(UberConfirmOrder message, IMessageHandlerContext context)
+		{
+			return context.Send(new AcceptOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 
 		public Task Handle(UberEatsPlaceOrderFailed message, IMessageHandlerContext context)

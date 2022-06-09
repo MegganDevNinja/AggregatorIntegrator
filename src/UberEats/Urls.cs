@@ -6,5 +6,6 @@
         internal const string Orders = "/v2/eats/order/";
         internal const string OrderAccept = "/accept_pos_order";
         internal const string OrderDeny = "/deny_pos_order";
+        internal const string OrderCancel = "/cancel";
     }
 }
