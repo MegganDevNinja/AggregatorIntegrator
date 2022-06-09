@@ -46,20 +46,23 @@ namespace UberEats
 
         private async Task<Result> AcceptOrder(string orderId)
         {
-			var request = new AcceptRequest();
-			return await SendRequest(request, $"{orderId}/{Urls.OrderAccept}", HttpMethod.Post);
+			var request = new AcceptRequest
+			{
+				reason = "Order has been accepted"
+			};
+			return await SendRequest(request, $"{orderId}{Urls.OrderAccept}", HttpMethod.Post);
         }
 
         private async Task<Result> DenyOrder(string orderId)
         {
 			var request = new DenyRequest();
-			return await SendRequest(request, $"{orderId}/{Urls.OrderDeny}", HttpMethod.Post);
+			return await SendRequest(request, $"{orderId}{Urls.OrderDeny}", HttpMethod.Post);
         }
 
         private async Task<Result> CancelOrder(string orderId)
         {
 			var request = new CancelRequest();
-			return await SendRequest(request, $"{orderId}/{Urls.OrderCancel}", HttpMethod.Post);
+			return await SendRequest(request, $"{orderId}{Urls.OrderCancel}", HttpMethod.Post);
         }
 
         private async Task<Result<GetDetailsResponse>> GetOrder(string orderId)
@@ -103,7 +106,7 @@ namespace UberEats
 
         private async Task<Result> SendRequest(object request, string endpoint, HttpMethod method)
         {
-            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, endpoint)).ConfigureAwait(false);
+            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, $"{Urls.Orders}{endpoint}")).ConfigureAwait(false);
 
             if (!httpResponse.IsSuccessStatusCode)
             {
