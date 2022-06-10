@@ -23,7 +23,7 @@ namespace UberEats.Extensions
 						x.quantity, 
 						x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())).ToList(),
 				OrderStatus.Received,
-				OrderAggregator.MrD);
+				OrderAggregator.UberEats);
 
 			return order;
 		}
