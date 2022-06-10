@@ -67,7 +67,7 @@ namespace UberEats
 
         private async Task<Result<GetDetailsResponse>> GetOrder(string orderId)
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, $"/v2/eats/order/{orderId}");
+            var request = new HttpRequestMessage(HttpMethod.Get, $"{Urls.Order}{orderId}");
 
             var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
@@ -106,7 +106,11 @@ namespace UberEats
 
         private async Task<Result> SendRequest(object request, string endpoint, HttpMethod method)
         {
-            var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, method, $"{Urls.Orders}{endpoint}")).ConfigureAwait(false);
+			var req = new HttpRequestMessage(method, $"{Urls.Orders}{endpoint}")
+			{
+				Content = new StringContent(JsonConvert.SerializeObject(request))
+			};
+			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 
             if (!httpResponse.IsSuccessStatusCode)
             {
