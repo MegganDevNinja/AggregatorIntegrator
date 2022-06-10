@@ -1,4 +1,5 @@
-﻿using NServiceBus;
+﻿using CSharpFunctionalExtensions;
+using NServiceBus;
 using Persistence;
 using System.Threading.Tasks;
 using UberEats.Contracts.Commands;
@@ -20,21 +21,26 @@ namespace UberEats.Handlers
 
         public async Task Handle(GetUberEatsOrder message, IMessageHandlerContext context)
         {
-            var uberEatsOrderResult = await _uberEatsService.GetOrderDetails(message.Id);
+            await _uberEatsService.GetOrderDetails(message.Id)
+				.Tap(
+					async s =>
+					{
+						await _repository.Update(s.AsOrder());
 
-            if (uberEatsOrderResult.IsFailure)
-            {
-                return;
-            }
-
-            // persist order, this might have to happen earlier for idempotency, will need to investigate further
-            await _repository.Update(uberEatsOrderResult.Value.AsOrder());
-
-            await context.Publish(new UberEatsOrderRetrieved
-            {
-                OrderId = message.Id,
-				StoreId = uberEatsOrderResult.Value.store.id
-            });
+						await context.Publish(new UberEatsOrderRetrieved
+						{
+							OrderId = message.Id,
+							StoreId = s.store.id
+						});
+					})
+				.OnFailure(
+					async () =>
+					{
+						await context.Publish(new UberEatsOrderNotRetrieved
+						{
+							OrderId = message.Id,
+						});
+					});
         }
     }
 }

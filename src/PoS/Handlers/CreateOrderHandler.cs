@@ -1,5 +1,6 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using CSharpFunctionalExtensions;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -22,27 +23,28 @@ namespace PoS.Handlers
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 
-			var res = await _service.CreateOrder(order);
-
-			if (res.IsFailure)
-			{
-				await _repository.Update(order with { Status = OrderStatus.FailedSentToPoS });
-
-				await context.Publish(new OrderAbandoned
+			await _service.CreateOrder(order)
+				.Match(
+				async () =>
 				{
-					OrderId = message.OrderId,
-					StoreId = order.StoreId
-				});
-				return;
-			}
+					await _repository.Update(order with { Status = OrderStatus.SentToPoS });
 
-			await _repository.Update(order with { Status = OrderStatus.SentToPoS });
+					await context.Publish(new OrderPlaced
+					{
+						OrderId = message.OrderId,
+						StoreId = order.StoreId
+					});
+				},
+				async s =>
+				{
+					await _repository.Update(order with { Status = OrderStatus.FailedSentToPoS });
 
-			await context.Publish(new OrderPlaced
-			{
-				OrderId = message.OrderId,
-				StoreId = order.StoreId
-			});
+					await context.Publish(new OrderAbandoned
+					{
+						OrderId = message.OrderId,
+						StoreId = order.StoreId
+					});
+				}).ConfigureAwait(false);
 		}
 	}
 }

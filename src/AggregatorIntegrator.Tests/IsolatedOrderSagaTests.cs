@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using Moq;
 using MrD;
 using MrD.Contracts.Commands;
-using MrD.Contracts.Events;
 using MrD.Handlers;
 using NServiceBus.Testing;
 using PoS.Contracts.Events;

@@ -1,9 +1,7 @@
-﻿using MrD.Contracts.Events;
-using NServiceBus;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts.Events;
 using MrD.Contracts.Commands;
-using Aggregator = AggregatorIntegrator.Contracts.Events;
+using NServiceBus;
 
 namespace AggregatorIntegrator.Sagas
 {
@@ -31,36 +29,33 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<OrderConfirmedFailed>(message => message.OrderId);
 		}
 
-		private Task OrderCompleted(string orderId, IMessageHandlerContext context)
-		{
-			MarkAsComplete();
-			return context.Send(new Contracts.Commands.MarkAsComplete { OrderId = orderId});
-		}
-
 		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
-			return context.Publish(new Aggregator.OrderPlaced() { OrderId = message.OrderId });
+			return context.Publish(new OrderPlaced() { OrderId = message.OrderId });
 		}
 
 		public Task Handle(OrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new OrderCompleted(){OrderId = message.OrderId});
+			return Task.CompletedTask;
 		}
 
 		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			return OrderCompleted(message.OrderId, context);
+			MarkAsComplete();
+			return Task.CompletedTask;
 		}
 
 		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
-			return OrderCompleted(message.OrderId, context);
+			MarkAsComplete();
+			return Task.CompletedTask;
 		}
 
 		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			return OrderCompleted(message.OrderId, context);
+			MarkAsComplete();
+			return Task.CompletedTask;
 		}
 
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)

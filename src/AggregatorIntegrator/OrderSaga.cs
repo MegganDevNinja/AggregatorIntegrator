@@ -2,24 +2,27 @@
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
+using AggregatorIntegrator.Contracts.Events;
 using Bolt.Contracts.Commands;
 using MrD.Contracts.Commands;
 using NServiceBus;
 using UberEats.Contracts.Commands;
-using Aggregator = AggregatorIntegrator.Contracts.Events;
 using Pos = PoS.Contracts.Events;
 
 namespace AggregatorIntegrator
 {
 	public class OrderSaga : Saga<OrderData>,
 								IAmStartedByMessages<PlaceOrder>,
-								IHandleMessages<Aggregator.OrderPlaced>,
+								IHandleMessages<OrderPlaced>,
 								IHandleMessages<Pos.OrderPlaced>,
 								IHandleMessages<Pos.OrderAbandoned>,
-								IHandleMessages<Aggregator.OrderCompleted>,
+								IHandleMessages<OrderConfirmed>,
+								IHandleMessages<OrderConfirmedFailed>,
+								IHandleMessages<OrderDeclined>,
+								IHandleMessages<OrderDeclinedFailed>,
+								IHandleMessages<OrderCompleted>,
 								IHandleMessages<MarkAsComplete>,
 								IHandleTimeouts<OrderPlaceTimeout>
-
 	{
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
 		{
@@ -27,8 +30,12 @@ namespace AggregatorIntegrator
 				.ToMessage<PlaceOrder>(message => message.OrderId)
 				.ToMessage<Pos.OrderPlaced>(message => message.OrderId)
 				.ToMessage<Pos.OrderAbandoned>(message => message.OrderId)
-				.ToMessage<Aggregator.OrderPlaced>(message => message.OrderId)
-				.ToMessage<Aggregator.OrderCompleted>(message => message.OrderId)
+				.ToMessage<OrderConfirmed>(message => message.OrderId)
+				.ToMessage<OrderConfirmedFailed>(message => message.OrderId)
+				.ToMessage<OrderDeclined>(message => message.OrderId)
+				.ToMessage<OrderDeclinedFailed>(message => message.OrderId)
+				.ToMessage<OrderPlaced>(message => message.OrderId)
+				.ToMessage<OrderCompleted>(message => message.OrderId)
 				.ToMessage<MarkAsComplete>(message => message.OrderId);
 		}
 
@@ -67,7 +74,7 @@ namespace AggregatorIntegrator
 			await context.Send(PlaceOrderWithAggregator(message.OrderId, message.Aggregator));
 		}
 
-		public Task Handle(Aggregator.OrderPlaced message, IMessageHandlerContext context)
+		public Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
 			return context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId });
 		}
@@ -85,7 +92,31 @@ namespace AggregatorIntegrator
 			return context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator));
 		}
 
-		public Task Handle(Aggregator.OrderCompleted message, IMessageHandlerContext context)
+		public Task Handle(OrderConfirmed message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return context.Publish(new OrderCompleted() { OrderId = message.OrderId });
+		}
+
+		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
 			return Task.CompletedTask;

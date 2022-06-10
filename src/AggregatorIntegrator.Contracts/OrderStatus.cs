@@ -19,6 +19,10 @@
 		/// </summary>
 		Ingested,
 		/// <summary>
+		/// Could not retrieve order data from aggregator
+		/// </summary>
+		NotRetrieved,
+		/// <summary>
 		/// Submitted to the POS system
 		/// </summary>
 		SentToPoS,

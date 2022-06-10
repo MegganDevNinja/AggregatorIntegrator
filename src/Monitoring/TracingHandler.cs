@@ -4,7 +4,6 @@ using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
 using Microsoft.ApplicationInsights;
 using Monitoring.Contracts;
-using MrD.Contracts.Events;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Events;

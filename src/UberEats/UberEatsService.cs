@@ -71,6 +71,9 @@ namespace UberEats
 
             var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
+			if (!httpResponse.IsSuccessStatusCode)
+				return Result.Failure<GetDetailsResponse>(httpResponse.StatusCode.ToString());
+
             var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             var response = JsonConvert.DeserializeObject<GetDetailsResponse>(body);

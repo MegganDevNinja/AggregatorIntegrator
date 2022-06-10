@@ -1,7 +1,7 @@
 ﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using MrD.Contracts.Commands;
-using MrD.Contracts.Events;
 using NServiceBus;
 
 namespace MrD.Handlers
