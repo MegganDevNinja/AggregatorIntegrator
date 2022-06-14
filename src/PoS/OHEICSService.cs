@@ -26,6 +26,8 @@ namespace PoS
 		private readonly ILogger _logger;
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
+		private string _applicationId;
+		private string _accessKey;
 
 		protected OHEICSService() { }
 
@@ -34,6 +36,8 @@ namespace PoS
 			_logger = logger;
 			_httpClient = httpClientFactory.CreateClient(Constants.OHEICSClient);
 			_settings = options.Value;
+			_applicationId = _settings.OHEICSApplicationId;
+			_accessKey = _settings.OHEICSAccessKey;
 		}
 
 		public async Task<Result<MenuRootCategory>> GetMenu(string storeId) =>
@@ -45,7 +49,7 @@ namespace PoS
 					.Finally(res => StoreNameSearch(res.Value));
 
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
-			await StartSession()
+			await StartSession(order.Aggregator)
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
 				//.Check(res => GetMenuAndStartOrder(res.session, res.posOrder))
 				.Check(res => GetCategoryAndStartOrder(res.posOrder, res.session))
@@ -222,8 +226,9 @@ namespace PoS
 			return await SendRequest<StoreNameSearchRequest, StoreNameSearchResponse, Storelist[]>(request, Endpoints.StoreNameSearch.UrlSuffix);
 		}
 
-		private async Task<Result<Session>> StartSession()
+		private async Task<Result<Session>> StartSession(AggregatorIntegrator.Contracts.OrderAggregator? aggregator = null)
 		{
+			SetOHEICSAggregator(aggregator);
 			var endpointSettings = Endpoints.StartSession;
 			var timeStampToken = GetDateTimeToken;
 
@@ -231,7 +236,7 @@ namespace PoS
 			{
 				Body = new StartSessionRequest.RequestBody
 				{
-					ApplicationId = _settings.OHEICSApplicationId,
+					ApplicationId = _applicationId,
 					CultureCode = _settings.OHEICSCultureCode,
 					TimeStampToken = timeStampToken,
 					Signature = CreateSignature(endpointSettings.ServiceName, endpointSettings.MethodName, timeStampToken)
@@ -310,7 +315,7 @@ namespace PoS
 			var timeStamp = GetDateTimeToken;
 			return new Session()
 			{
-				ApplicationId = _settings.OHEICSApplicationId,
+				ApplicationId = _applicationId,
 				CultureCode = _settings.OHEICSCultureCode,
 				SessionId = session.SessionId,
 				TimeStampToken = timeStamp,
@@ -335,9 +340,30 @@ namespace PoS
 		public string CreateSignature(string serviceName, string methodName, string timeStampToken)
 		{
 			var hmacSha =
-				new HMACSHA1(Convert.FromBase64String(_settings.OHEICSAccessKey));
+				new HMACSHA1(Convert.FromBase64String(_accessKey));
 			var hashArray = hmacSha.ComputeHash(Encoding.ASCII.GetBytes($"{serviceName}{methodName}{timeStampToken}"));
 			return Convert.ToHexString(hashArray);
+		}
+
+		private void SetOHEICSAggregator(AggregatorIntegrator.Contracts.OrderAggregator? aggregator)
+		{
+			switch (aggregator)
+			{
+				case AggregatorIntegrator.Contracts.OrderAggregator.Bolt:
+					_applicationId = _settings.OHEICSBoltApplicationId;
+					_accessKey = _settings.OHEICSBoltAccessKey;
+					break;
+				case AggregatorIntegrator.Contracts.OrderAggregator.MrD:
+					_applicationId = _settings.OHEICSMrDApplicationId;
+					_accessKey = _settings.OHEICSMrDAccessKey;
+					break;
+				case AggregatorIntegrator.Contracts.OrderAggregator.UberEats:
+					_applicationId = _settings.OHEICSUberApplicationId;
+					_accessKey = _settings.OHEICSUberAccessKey;
+					break;
+				default:
+					break;
+			}
 		}
 	}
 }

@@ -76,7 +76,11 @@ stages:
                               "Bolt": {"value": {"Client": "$(BoltClientUrl)",	"Id": "$(BoltIntegratorId)",	"Secret": "$(BoltSecretKey)",	"ApiPassword": "$(Bolt)"}}, \
                               "Uber": {"value": {"Client": "$(UberEatsClientUrl)",	"Login": "$(UberEatsLoginUrl)",	"Id": "$(UberClientId)", "Secret": "$(UberClientSecret)"}}, \
                               "MrD": {"value": {"Client": "$(MrDClientUrl)",	"Username": "$(MrDApiUserName)",	"Password": "$(AggMrdPassword)", "ApiPassword": "$(MrD)"}}, \
-                              "OHEICS": {	"value": {"Client": "$(OHEICSClientUrl)",	"AccessKey": "$(OHEICSAccessKey)", "ApplicationId": "$(OHEICSApplicationId)", "ContactEmail": "$(OHEICSContactEmail)"}}}'
+                              "OHEICS": {	"value": {"Client": "$(OHEICSClientUrl)",	"AccessKey": "$(OHEICSAccessKey)", "ApplicationId": "$(OHEICSApplicationId)", \
+                                "MrD": "value": { "ApplicationId": "$(OHEICSMrDApplicationId)", "AccessKey": "$(OHEICSMrDAccessKey)" }, \
+                                "UberEats": "value": { "ApplicationId": "$(OHEICSUberApplicationId)", "AccessKey": "$(OHEICSUberAccessKey)" }, \
+                                "Bolt": "value": { "ApplicationId": "$(OHEICSBoltApplicationId)", "AccessKey": "$(OHEICSBoltAccessKey)" }, \
+                              "ContactEmail": "$(OHEICSContactEmail)"}}}'
                   - task: AzureCLI@2
                     name: ReleaseProperties
                     inputs:
