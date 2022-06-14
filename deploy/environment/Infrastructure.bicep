@@ -5,15 +5,15 @@ param OHEICS object = {
   ContactEmail: 'To@BeRepla.ced'
   MrD: {
     ApplicationId: 'ToBeReplaced'
-    ContactEmail: 'To@BeRepla.ced'
+    AccessKey: 'toBeReplaced'
   }
   UberEats: {
     ApplicationId: 'ToBeReplaced'
-    ContactEmail: 'To@BeRepla.ced'
+    AccessKey: 'toBeReplaced'
   }
   Bolt: {
     ApplicationId: 'ToBeReplaced'
-    ContactEmail: 'To@BeRepla.ced'
+    AccessKey: 'toBeReplaced'
   }
 }
 
