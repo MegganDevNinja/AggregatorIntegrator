@@ -12,6 +12,7 @@ var sasConfig = {
   canonicalizedResource: '/blob/${storageAccount.name}/lookup/stores.csv'
   signedResource: 'b'
   signedPermissions: 'r'
+  signedServices: 'b'
   signedExpiry: dateTimeAdd(baseTime,'P3Y')
   signedProtocol: 'https'
   keyToSign: 'key1'
