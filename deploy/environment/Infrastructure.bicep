@@ -336,6 +336,7 @@ module workbooks 'Workbooks.bicep' = {
   params: {
     workspaceId: logAnalyticalWorkspace.id
     location:defaultLocation
+    storageAccountName: storageSettings.name
   }
 }
 
