@@ -8,6 +8,7 @@ using Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace API.Attributes
@@ -25,10 +26,12 @@ namespace API.Attributes
 		{
 			private readonly string _signatureHeader = "X-Uber-Signature";
 			private readonly Settings _settings;
+			private readonly ILogger<UberAuthFilter> _logger;
 
-			public UberAuthFilter(IOptions<Settings> options)
+			public UberAuthFilter(IOptions<Settings> options, ILogger<UberAuthFilter> logger)
 			{
 				_settings = options.Value;
+				_logger = logger;
 			}
 
 			public void OnActionExecuted(ActionExecutedContext context)
@@ -66,18 +69,27 @@ namespace API.Attributes
 			}
 			private async Task<bool> IsValidRequest(HttpRequest req, string incomingBase64Signature)
 			{
-				req.Body.Seek(0, SeekOrigin.Begin);
+				try
+				{
+					req.Body.Seek(0, SeekOrigin.Begin);
 
-				using var reader = new StreamReader(req.Body, Encoding.UTF8);
+					using var reader = new StreamReader(req.Body, Encoding.UTF8);
 
-				var body = await reader.ReadToEndAsync().ConfigureAwait(false);
-				body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
-				var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberClientSecret);
-				using var hmac = new HMACSHA256(secretKeyBytes);
-				var bodyHash = hmac.ComputeHash(Encoding.ASCII.GetBytes(body));
-				var signature = Convert.FromHexString(incomingBase64Signature.ToUpper());
+					var body = await reader.ReadToEndAsync().ConfigureAwait(false);
+					body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
+					var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberClientSecret);
+					using var hmac = new HMACSHA256(secretKeyBytes);
+					var bodyHash = hmac.ComputeHash(Encoding.ASCII.GetBytes(body));
+					var signature = Convert.FromHexString(incomingBase64Signature);
 
-				return bodyHash == signature;
+					return bodyHash.SequenceEqual(signature);
+				}
+				catch(Exception ex)
+				{
+					_logger.LogError(ex.Message);
+					_logger.LogError(incomingBase64Signature);
+					return false;
+				}
 			}
 		}
 	}
