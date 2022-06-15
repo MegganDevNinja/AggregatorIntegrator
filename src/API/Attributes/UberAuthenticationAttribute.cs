@@ -47,7 +47,6 @@ namespace API.Attributes
 
 					if (incomingBase64Signature != null)
 					{
-						_logger.LogWarning(incomingBase64Signature);
 						var isValid = IsValidRequest(req, incomingBase64Signature);
 						if (isValid.Result)
 						{
@@ -70,43 +69,27 @@ namespace API.Attributes
 			}
 			private async Task<bool> IsValidRequest(HttpRequest req, string incomingBase64Signature)
 			{
-				var requestContentBase64String = "";
-
-				var hash = await ComputeHash(req).ConfigureAwait(false);
-				if (hash != Array.Empty<byte>())
+				try
 				{
-					requestContentBase64String = Convert.ToBase64String(hash);
+					req.Body.Seek(0, SeekOrigin.Begin);
+
+					using var reader = new StreamReader(req.Body, Encoding.UTF8);
+
+					var body = await reader.ReadToEndAsync().ConfigureAwait(false);
+					body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
+					var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberClientSecret);
+					using var hmac = new HMACSHA256(secretKeyBytes);
+					var bodyHash = hmac.ComputeHash(Encoding.ASCII.GetBytes(body));
+					var signature = Convert.FromHexString(incomingBase64Signature);
+
+					return bodyHash.SequenceEqual(signature);
 				}
-				var data = string.Format(requestContentBase64String);
-				var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberClientSecret);
-				var signature = Encoding.UTF8.GetBytes(data);
-
-				using var hmac = new HMACSHA256(secretKeyBytes);
-				var signatureBytes = hmac.ComputeHash(signature);
-				return (incomingBase64Signature.Equals(Convert.ToBase64String(signatureBytes), StringComparison.Ordinal));
-			}
-
-			private async Task<byte[]> ComputeHash(HttpRequest request)
-			{
-				using var md5 = MD5.Create();
-				byte[] hash = Array.Empty<byte>();
-				var content = await GetBodyBytesAsync(request).ConfigureAwait(false);
-				if (content.Length != 0)
+				catch(Exception ex)
 				{
-					hash = md5.ComputeHash(content);
+					_logger.LogError(ex.Message);
+					_logger.LogError(incomingBase64Signature);
+					return false;
 				}
-				return hash;
-			}
-
-			private async Task<byte[]> GetBodyBytesAsync(HttpRequest req)
-			{
-				req.Body.Seek(0, SeekOrigin.Begin);
-
-				using var reader = new StreamReader(req.Body);
-
-				var body = await reader.ReadToEndAsync().ConfigureAwait(false);
-				_logger.LogWarning(body);
-				return Encoding.ASCII.GetBytes(body);
 			}
 		}
 	}
