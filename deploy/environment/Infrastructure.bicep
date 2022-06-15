@@ -355,9 +355,11 @@ module workbooks 'Workbooks.bicep' = {
   params: {
     workspaceId: logAnalyticalWorkspace.id
     location:defaultLocation
+    storageAccountName: storageSettings.name
   }
 }
 
 output apiName string = apiWebSite.name
 output workflowHostName string = workflowHostWebSite.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
+output sasToken string = workbooks.outputs.sasToken
