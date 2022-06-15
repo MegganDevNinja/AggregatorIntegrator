@@ -221,7 +221,7 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     'Settings:ApiKey': ApiKey
     'Settings:UsernamePasswords:MrD' : MrD.ApiPassword
     'Settings:UsernamePasswords:Bolt' : Bolt.ApiPassword
-    'Settings:UberClientSecret': Uber.Client
+    'Settings:UberClientSecret': Uber.Secret
   }
 }
 
