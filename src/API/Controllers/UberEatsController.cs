@@ -1,6 +1,6 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
-using API.Authentication;
+using API.Attributes;
 using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
