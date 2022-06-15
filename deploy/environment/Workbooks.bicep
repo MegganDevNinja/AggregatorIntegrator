@@ -9,13 +9,10 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2021-09-01' existing 
 }
 
 var sasConfig = {
-  canonicalizedResource: '/blob/${storageAccount.name}/lookup/stores.csv'
-  signedResource: 'b'
-  signedPermissions: 'r'
-  signedServices: 'b'
+  canonicalizedResource: '/blob/${storageAccount.name}/lookup'
+  signedResource: 'c'
+  signedPermission: 'r'
   signedExpiry: dateTimeAdd(baseTime,'P3Y')
-  signedProtocol: 'https'
-  keyToSign: 'key1'
 }
 
 var sasToken = storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken
@@ -110,4 +107,5 @@ resource workbook 'Microsoft.Insights/workbooks@2021-08-01' = {
   }
 }
 
+output sasToken string = sasToken
 
