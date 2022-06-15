@@ -8,6 +8,7 @@ using Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace API.Attributes
@@ -25,10 +26,12 @@ namespace API.Attributes
 		{
 			private readonly string _signatureHeader = "X-Uber-Signature";
 			private readonly Settings _settings;
+			private readonly ILogger<UberAuthFilter> _logger;
 
-			public UberAuthFilter(IOptions<Settings> options)
+			public UberAuthFilter(IOptions<Settings> options, ILogger<UberAuthFilter> logger)
 			{
 				_settings = options.Value;
+				_logger = logger;
 			}
 
 			public void OnActionExecuted(ActionExecutedContext context)
@@ -44,6 +47,7 @@ namespace API.Attributes
 
 					if (incomingBase64Signature != null)
 					{
+						_logger.LogWarning(incomingBase64Signature);
 						var isValid = IsValidRequest(req, incomingBase64Signature);
 						if (isValid.Result)
 						{
@@ -82,7 +86,7 @@ namespace API.Attributes
 				return (incomingBase64Signature.Equals(Convert.ToBase64String(signatureBytes), StringComparison.Ordinal));
 			}
 
-			private static async Task<byte[]> ComputeHash(HttpRequest request)
+			private async Task<byte[]> ComputeHash(HttpRequest request)
 			{
 				using var md5 = MD5.Create();
 				byte[] hash = Array.Empty<byte>();
@@ -94,14 +98,14 @@ namespace API.Attributes
 				return hash;
 			}
 
-			private static async Task<byte[]> GetBodyBytesAsync(HttpRequest req)
+			private async Task<byte[]> GetBodyBytesAsync(HttpRequest req)
 			{
 				req.Body.Seek(0, SeekOrigin.Begin);
 
 				using var reader = new StreamReader(req.Body);
 
 				var body = await reader.ReadToEndAsync().ConfigureAwait(false);
-
+				_logger.LogWarning(body);
 				return Encoding.ASCII.GetBytes(body);
 			}
 		}
