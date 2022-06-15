@@ -3,6 +3,18 @@ param OHEICS object = {
   AccessKey: 'toBeReplaced'
   ApplicationId: 'ToBeReplaced'
   ContactEmail: 'To@BeRepla.ced'
+  MrD: {
+    ApplicationId: 'ToBeReplaced'
+    AccessKey: 'toBeReplaced'
+  }
+  UberEats: {
+    ApplicationId: 'ToBeReplaced'
+    AccessKey: 'toBeReplaced'
+  }
+  Bolt: {
+    ApplicationId: 'ToBeReplaced'
+    AccessKey: 'toBeReplaced'
+  }
 }
 
 param Uber object = {
@@ -179,6 +191,12 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:OHEICSAccessKey': OHEICS.AccessKey
     'Settings:OHEICSApplicationId': OHEICS.ApplicationId
+    'Settings:OHEICSMrDAccessKey': OHEICS.MrDAccessKey
+    'Settings:OHEICSMrDApplicationId': OHEICS.MrDApplicationId
+    'Settings:OHEICSUberAccessKey': OHEICS.UberEatsAccessKey
+    'Settings:OHEICSUberApplicationId': OHEICS.UberEatsApplicationId
+    'Settings:OHEICSBoltAccessKey': OHEICS.BoltAccessKey
+    'Settings:OHEICSBoltApplicationId': OHEICS.BoltApplicationId
     'Settings:OHEICSClient' : OHEICS.Client
     'Settings:OHEICSContactEmail' : OHEICS.ContactEmail
     'Settings:MrDClient' : MrD.Client
@@ -203,6 +221,7 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     'Settings:ApiKey': ApiKey
     'Settings:UsernamePasswords:MrD' : MrD.ApiPassword
     'Settings:UsernamePasswords:Bolt' : Bolt.ApiPassword
+    'Settings:UberClientSecret': Uber.Secret
   }
 }
 
