@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace MrD.Contracts.Events
+namespace AggregatorIntegrator.Contracts.Events
 {
 	public class OrderConfirmedFailed : IEvent
 	{

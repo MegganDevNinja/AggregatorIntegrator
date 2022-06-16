@@ -55,6 +55,7 @@ namespace WorkflowHost
 					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(GetUberEatsOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
                     persistence.DefaultTable(nameof(CloudTable));

@@ -11,6 +11,12 @@ namespace Common
 		public string OHEICSApplicationId { get; set; } = default!;
 		public string OHEICSCultureCode { get; set; } = "en-ZA";
 		public string OHEICSAccessKey { get; set; } = default!;
+		public string OHEICSUberAccessKey { get; set; } = default!;
+		public string OHEICSUberApplicationId { get; set; } = default!;
+		public string OHEICSMrDAccessKey { get; set; } = default!;
+		public string OHEICSMrDApplicationId { get; set; } = default!;
+		public string OHEICSBoltAccessKey { get; set; } = default!;
+		public string OHEICSBoltApplicationId { get; set; } = default!;
 		public string OHEICSContactEmail { get; set; } = default!;
 		public string BoltIntegratorId { get; set; } = default!;
 		public string BoltSecretKey { get; set; } = default!;

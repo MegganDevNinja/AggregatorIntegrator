@@ -1,10 +1,26 @@
 ﻿using System.Text.Json.Serialization;
+using AggregatorIntegrator.Contracts;
+using Common;
 
 namespace API.Models
 {
-    public class UberEatsOrderRequest
-    {
-        [JsonPropertyName("event_type")]
+    public class UberEatsOrderRequest : BaseOrderRequest
+	{
+		public override string Aggregator => nameof(OrderAggregator.UberEats);
+
+		public new string OrderId
+		{
+			get
+			{
+				return Metadata.ResourceId;
+			}
+			set
+			{
+				Metadata.ResourceId = value;
+			}
+		}
+
+		[JsonPropertyName("event_type")]
         public string EventType { get; set; } = default!;
 
 		[JsonPropertyName("event_id")]
