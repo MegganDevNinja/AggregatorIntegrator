@@ -2,8 +2,9 @@
 
 namespace Bolt.Contracts.Commands
 {
-    public class BoltConfirmOrder : ICommand
+    public class BoltAcceptOrder : ICommand
     {
 	    public string OrderId { get; set; } = default!;
+	    public string StoreId { get; set; } = default!;
     }
 }
