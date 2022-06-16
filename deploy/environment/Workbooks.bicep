@@ -78,7 +78,7 @@ var workbookOrdersByAggregator = {
         'type': 3
         'content': {
           'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right. storeId\r\n| project StoreName = name, FailedOrders, [\'state\']'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right. storeId\r\n| project Store = iff(isempty(storeId1), storeId, name), [\'Failed Orders\'] = FailedOrders, [\'Reason\'] = state'
           'size': 0
           'timeContext': {
             'durationMs': 86400000
