@@ -7,7 +7,6 @@ using CSharpFunctionalExtensions;
 using Microsoft.ApplicationInsights;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using UberEats.Contracts.Commands;
@@ -26,15 +25,12 @@ namespace API.Controllers
 
 		[HttpPost]
 		[UberAuthentication]
-		public Task<IActionResult> Post(UberEatsOrderRequest request)
-		{
-			_logger.LogInformation(JsonConvert.SerializeObject(request));
-
-			return request.AsOrder()
+		public Task<IActionResult> Post(UberEatsOrderRequest request) =>
+			Log(request)
+				.AsOrder()
 				.Check(async x =>await _repository.Add(x))
 				.Tap(async result => await _messageSession.Send(new UberEatsStartOrder() { OrderId = result.Id }))
 				.OnFailure(error => _logger.LogError(error))
 				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
-		}
     }
 }
