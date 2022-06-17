@@ -27,12 +27,12 @@ namespace Bolt
 		}
 
 		public Task<Result> RejectOrder(string orderId, string storeId) =>
-			HashPayload(new RejectOrderRequest { order_id = Convert.ToInt32(orderId), provider_id = storeId })
+			HashPayload(new RejectOrderRequest { order_id = Convert.ToInt32(orderId), provider_id = "Q8jIPQJNLV" })
 				.Bind(async res => await SendRequest(res, Urls.RejectOrder, HttpMethod.Post))
 				.Finally(res => res);
 
 		public Task<Result> AcceptOrder(string orderId, string storeId) =>
-			HashPayload(new AcceptOrderRequest { order_id = Convert.ToInt32(orderId), provider_id = storeId })
+			HashPayload(new AcceptOrderRequest { order_id = Convert.ToInt32(orderId), provider_id = "Q8jIPQJNLV" })
 				.Bind(async res => await SendRequest(res, Urls.AcceptOrder, HttpMethod.Post))
 				.Finally(res => res);
 
@@ -47,16 +47,6 @@ namespace Bolt
 			_httpClient.DefaultRequestHeaders.Add("x-server-authorization-hmac-sha256", payload);
 			_logger.LogWarning(body);
 			_logger.LogWarning(payload);
-			//var data = JsonConvert.SerializeObject(request);
-			//var signature = Encoding.UTF8.GetBytes(data);
-			////var secretKeyBytes = Convert.FromBase64String(_settings.BoltSecretKey);
-			//var secretKeyBytes = Convert.ToBase64String(_settings.BoltSecretKey);
-
-			//using var hmac = new HMACSHA256(secretKeyBytes);
-			//var signatureBytes = hmac.ComputeHash(signature);
-			//var payload = Convert.ToBase64String(signatureBytes);
-
-			//_httpClient.DefaultRequestHeaders.Add("x-server-authorization-hmac-sha256", payload);
 
 			return Task.FromResult(Result.Success(request));
 		}
