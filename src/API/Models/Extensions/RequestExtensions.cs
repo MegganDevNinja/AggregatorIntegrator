@@ -27,8 +27,9 @@ namespace API.Models.Extensions
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
 			Order.CreateOrder(
 				request.order_id.ToString(),
-				request.order_type,
-				request.provider_id,
+				request.order_type.ToString(),
+				//request.provider_id,
+				"1526",
 				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Bolt);

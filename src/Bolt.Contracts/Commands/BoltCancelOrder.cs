@@ -1,8 +1,8 @@
 ﻿using NServiceBus;
 
-namespace Bolt.Contracts.Events
+namespace Bolt.Contracts.Commands
 {
-	public class BoltOrderConfirmed : IEvent
+	internal class BoltCancelOrder : ICommand
 	{
 		public string OrderId { get; set; } = default!;
 	}

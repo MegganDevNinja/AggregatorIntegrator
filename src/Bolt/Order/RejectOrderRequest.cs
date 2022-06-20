@@ -2,8 +2,8 @@
 {
     internal class RejectOrderRequest : OrderStatusUpdateRequest
     {
-        public OrderRejectReason reject_reason { get; set; }
-        public string? reject_comment { get; set; }
+        //public string? reject_reason { get; set; }
+        //public string? reject_comment { get; set; }
     }
 
     internal enum OrderRejectReason
