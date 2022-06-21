@@ -23,6 +23,7 @@ var builder = new HostBuilder()
 				   services.AddTransient<OHEICSService>();
 				   services.AddTransient<MenuGenerator>();
 				   services.AddTransient<TelemetryClient>();
+				   services.AddTransient<LookupDataGenerator>();
 			   }).UseConsoleLifetime();
 
 var host = builder.Build();
@@ -31,19 +32,40 @@ using (var serviceScope = host.Services.CreateScope())
 {
 	var services = serviceScope.ServiceProvider;
 
-	try
+	Console.WriteLine("Quite = escape");
+	Console.WriteLine("1 = Generate Lookup");
+	Console.WriteLine("2 = Menu Generator");
+
+
+	do
 	{
-		var myService = services.GetRequiredService<OHEICSService>();
-		if (true)
+		while (!Console.KeyAvailable)
 		{
-			var menuGenerator = services.GetRequiredService<MenuGenerator>();
-			//await menuGenerator.GetMenuAndImagesAndSave("1526");
-			//await menuGenerator.GetSymphonyMenuItems("1526");
-			await menuGenerator.WriteMenuForReport("1526");
-		}
-		else
-		{
-			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
+			switch (Console.ReadKey().Key)
+			{
+				case ConsoleKey.D1:
+					var lookupService = services.GetService<LookupDataGenerator>();
+					if (lookupService is object)
+					{
+						await lookupService.RefreshLookupData();
+						Console.WriteLine("Done");
+					}
+					break;
+				case ConsoleKey.D2:
+					try
+					{
+						var myService = services.GetRequiredService<OHEICSService>();
+						if (true)
+						{
+							var menuGenerator = services.GetRequiredService<MenuGenerator>();
+							//await menuGenerator.GetMenuAndImagesAndSave("1526");
+							//await menuGenerator.GetSymphonyMenuItems("1526");
+							await menuGenerator.WriteMenuForReport("1526");
+
+						}
+						else
+						{
+							var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
 			{
 				new AggregatorIntegrator.Contracts.Order.Item
 				(
@@ -59,23 +81,30 @@ using (var serviceScope = host.Services.CreateScope())
 					}
 				)
 			};
-			var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
-				"123a",
-				"1",
-				"1526",
-				new List<AggregatorIntegrator.Contracts.Order.Item>
-				{
+							var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+								"123a",
+								"1",
+								"1526",
+								new List<AggregatorIntegrator.Contracts.Order.Item>
+								{
 				new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
-				},
-				AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
-				AggregatorIntegrator.Contracts.OrderAggregator.MrD
-			)).ConfigureAwait(false);
+								},
+								AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
+								AggregatorIntegrator.Contracts.OrderAggregator.MrD
+							)).ConfigureAwait(false);
 
-			Console.WriteLine(result.IsFailure);
+							Console.WriteLine(result.IsFailure);
+						}
+					}
+					catch (Exception)
+					{
+						Console.WriteLine("Error Occured");
+					}
+					break;
+				default:
+					Environment.Exit(0);
+					break;
+			}
 		}
-	}
-	catch (Exception)
-	{
-		Console.WriteLine("Error Occured");
-	}
+	} while ((Console.ReadKey(true).Key != ConsoleKey.Escape));
 }
