@@ -32,7 +32,7 @@ using (var serviceScope = host.Services.CreateScope())
 {
 	var services = serviceScope.ServiceProvider;
 
-	Console.WriteLine("Quite = escape");
+	Console.WriteLine("Exit = escape");
 	Console.WriteLine("1 = Generate Lookup");
 	Console.WriteLine("2 = Menu Generator");
 
