@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bolt.Contracts\Bolt.Contracts.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
   </ItemGroup>
 
 </Project>

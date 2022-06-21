@@ -1,9 +1,8 @@
-﻿
-using NServiceBus;
+﻿using NServiceBus;
 
 namespace Bolt.Contracts.Events
 {
-	public class BoltOrderPlaced : IEvent
+	public class BoltOrderAccepted : IEvent
 	{
 		public string OrderId { get; set; } = default!;
 	}
