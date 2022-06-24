@@ -1,17 +1,20 @@
 ﻿#nullable disable
 
+using System;
+using System.Collections.Generic;
+
 namespace MrD.Menu
 {
 	public class MrDMenu
 	{
-		public Time_Categories[] time_categories { get; set; }
 		public string name { get; set; }
 		public string menu_type { get; set; }
-		public Option[] options { get; set; }
+		public List<Option> options { get; set; } = new();
 		public string has_menu_type { get; set; }
-		public Featured_Items[] featured_items { get; set; }
-		public Addon[] addons { get; set; }
-		public Section[] sections { get; set; }
+		public List<Section> sections { get; set; } = new();
+		public Time_Categories[] time_categories { get; set; } = Array.Empty<Time_Categories>();
+		public Addon[] addons { get; set; } = Array.Empty<Addon>();
+		public Featured_Items[] featured_items { get; set; } = Array.Empty<Featured_Items>();
 	}
 
 	public class Time_Categories
@@ -46,7 +49,7 @@ namespace MrD.Menu
 	public class Option
 	{
 		public string name { get; set; }
-		public Item[] items { get; set; }
+		public List<Item> items { get; set; } = new();
 		public Business_Identity business_identity { get; set; }
 		public string label { get; set; }
 		public int minimum_select { get; set; }
@@ -65,7 +68,7 @@ namespace MrD.Menu
 		public string name { get; set; }
 		public bool _default { get; set; }
 		public float price { get; set; }
-		public Availability availability { get; set; }
+		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int orderindex { get; set; }
 		public Business_Identity business_identity { get; set; }
@@ -74,8 +77,8 @@ namespace MrD.Menu
 
 	public class Availability
 	{
-		public string status { get; set; }
-		public string description { get; set; }
+		public string status { get; set; } = "visible";
+		public string description { get; set; } = "Available";
 		public string visibility_timeframe { get; set; }
 		public Last_Updated last_updated { get; set; }
 		public Availability_Timespan availability_timespan { get; set; }
@@ -127,13 +130,13 @@ namespace MrD.Menu
 	public class Section
 	{
 		public string name { get; set; }
-		public Item2[] items { get; set; }
+		public List<Item2> items { get; set; } = new();
 		public Business_Identity business_identity { get; set; }
-		public Availability availability { get; set; }
+		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int orderindex { get; set; }
 		public int id { get; set; }
-		public Option1[] options { get; set; }
+		public Option1[] options { get; set; } = Array.Empty<Option1>();
 	}
 
 	public class Item2
@@ -145,10 +148,10 @@ namespace MrD.Menu
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
-		public Variant[] variants { get; set; }
-		public Availability availability { get; set; }
+		public List<Variant> variants { get; set; } = new();
+		public Availability availability { get; set; } = new();
 		public string description { get; set; }
-		public Option1[] options { get; set; }
+		public Option1[] options { get; set; } = Array.Empty<Option1>();
 		public bool collect_only { get; set; }
 	}
 
@@ -166,11 +169,11 @@ namespace MrD.Menu
 		public string name { get; set; }
 		public bool _default { get; set; }
 		public float price { get; set; }
-		public Availability availability { get; set; }
+		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int id { get; set; }
 		public Business_Identity business_identity { get; set; }
-		public Option1[] options { get; set; }
+		public List<Option1> options { get; set; } = new();
 	}
 
 	public class Option1

@@ -39,7 +39,8 @@ using (var serviceScope = host.Services.CreateScope())
 			var menuGenerator = services.GetRequiredService<MenuGenerator>();
 			//await menuGenerator.GetMenuAndImagesAndSave("1526");
 			//await menuGenerator.GetSymphonyMenuItems("1526");
-			await menuGenerator.WriteMenuForReport("1526");
+			//await menuGenerator.WriteMenuForReport("1526");
+			await menuGenerator.GetMrDMenu("1526");
 		}
 		else
 		{

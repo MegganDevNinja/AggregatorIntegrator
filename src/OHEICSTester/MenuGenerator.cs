@@ -5,6 +5,8 @@ using Azure.Storage.Blobs;
 using Common;
 using Microsoft.Extensions.Options;
 using Microsoft.SharePoint.Client;
+using MrD.Menu;
+using Newtonsoft.Json;
 using PnP.Framework;
 using PoS;
 using PoS.OHEICS.Order;
@@ -54,7 +56,7 @@ namespace OHEICSTester
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 
 			using var writer = System.IO.File.CreateText("newmenu.txt");
-			await WriteMenuIds(writer, menu.Value);
+			WriteMenuIds(writer, menu.Value);
 
 			var stores = await _service.GetStores().ConfigureAwait(false);
 
@@ -83,7 +85,113 @@ namespace OHEICSTester
 			//await WriteMissingObjNumberItems(writer, symphonyProducts);
 		}
 
-		private async Task WriteMenuIds(StreamWriter writer, MenuRootCategory value)
+		public async Task<MrDMenu> GetMrDMenu(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var categories = menu.Value.Categories.ToList();
+			var symphonyProducts = new List<Product>();
+			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x))); // will need to filter the unused categories
+			var mrdMenu = GenerateMrDmenu(symphonyProducts, true);
+			System.IO.File.WriteAllText("mrdmenu.txt", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore}));
+			return mrdMenu;
+		}
+
+		private MrDMenu GenerateMrDmenu(List<Product> symphonyProducts, bool includeModifiers)
+		{
+			var mrdMenu = new MrDMenu
+			{
+				name = "Our new menu",
+				menu_type = "Testing"
+			};
+			foreach (var range in Ranges().Select((value, i) => new { i, value }))
+			{
+				if(range.value.category.Contains("Not Used"))
+				{
+					// these might need to be excluded, to be confirmed
+				}
+				var section = new Section { name = range.value.category, id = range.value.id };
+				Func<Product, bool> f = x => x.ObjectNumber < Ranges().ElementAt(range.i + 1).id && x.ObjectNumber >= range.value.id;
+				if (range.i + 1 == Ranges().Count)
+				{
+					f = x => x.ObjectNumber >= range.value.id;
+				}
+				var productType = symphonyProducts.Where(f);
+				var alacarteProducts = productType.Where(x => x.ObjectNumber % 2 != 0);
+				if (!alacarteProducts.Any())
+					continue;
+				foreach (var alacarteProduct in alacarteProducts.OrderBy(x => x.ObjectNumber))
+				{
+					if (!alacarteProduct.IsVisible)
+						continue;
+					var item = new Item2 { name = alacarteProduct.Title,  };
+					var id = Convert.ToInt32(alacarteProduct.ProductId);
+					var variant = new Variant { name = "Sandwich only", id = id, price = (float)alacarteProduct.Price };
+					item.variants.Add(variant);
+					foreach (var related in alacarteProduct.RelatedProducts)
+					{
+						if (includeModifiers)
+							AddModifiers(related, ref variant, "", ref mrdMenu);
+					}
+					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
+					foreach (var meal in associatedMeals)
+					{
+						var mealId = Convert.ToInt32(meal.ProductId);
+						var mealVariant = new Variant { name = meal.Title, id = mealId, price = (float)meal.Price };
+						item.variants.Add(mealVariant);
+
+						foreach (var related in meal.RelatedProducts)
+						{
+							if (includeModifiers)
+								AddModifiers(related, ref mealVariant, "", ref mrdMenu);
+						}
+					}
+					section.items.Add(item);
+				}
+				mrdMenu.sections.Add(section);
+			}
+			return mrdMenu;
+		}
+
+		private bool AddModifiers(Product product, ref Variant variant, string currentIds, ref MrDMenu menu, Product parent = null, bool next = false)
+		{
+			bool moveToNext = next;
+			if (!moveToNext && IsFinalRelatedCategory(parent, product))
+			{
+				variant.options.Add(new Option1 { id = Convert.ToInt32(parent.ProductId), name = parent.Title });
+				AddToModifierGroup(ref menu, parent);
+				moveToNext = true;
+			}
+			if (!moveToNext)
+			{
+				foreach (var related in product.RelatedProducts)
+				{
+					moveToNext = AddModifiers(related, ref variant, currentIds, ref menu, product, moveToNext);
+				}
+				moveToNext = false;
+			}
+			return moveToNext;
+		}
+
+		private void AddToModifierGroup(ref MrDMenu menu, Product product)
+		{
+			if (menu.options.Any(x => x.id == Convert.ToInt32(product.ProductId)))
+				return;
+			var option = new Option { id = Convert.ToInt32(product.ProductId), name = product.Title };
+			foreach (var related in product.RelatedProducts)
+			{
+				option.items.Add(new Item { id = Convert.ToInt32(related.ProductId), name = related.Title });
+			}
+			menu.options.Add(option);
+		}
+
+		private bool IsFinalRelatedCategory(Product parentProduct, Product currentProduct)
+		{
+			if(parentProduct != null && !currentProduct.RelatedProducts.Any() && parentProduct.RelatedProducts.Any())
+				return true;
+			return false;
+		}
+
+		private void WriteMenuIds(StreamWriter writer, MenuRootCategory value)
 		{
 			GetIds(value);
 			menuItems = menuItems.OrderBy(x => x.Item1).ToList();
