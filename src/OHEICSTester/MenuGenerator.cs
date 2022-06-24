@@ -51,6 +51,7 @@ namespace OHEICSTester
 			}
 		}
 
+
 		public async Task WriteMenuForReport(string storeId)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);

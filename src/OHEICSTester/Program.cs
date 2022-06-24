@@ -23,6 +23,7 @@ var builder = new HostBuilder()
 				   services.AddTransient<OHEICSService>();
 				   services.AddTransient<MenuGenerator>();
 				   services.AddTransient<TelemetryClient>();
+				   services.AddTransient<LookupDataGenerator>();
 			   }).UseConsoleLifetime();
 
 var host = builder.Build();
@@ -31,52 +32,76 @@ using (var serviceScope = host.Services.CreateScope())
 {
 	var services = serviceScope.ServiceProvider;
 
-	try
-	{
-		var myService = services.GetRequiredService<OHEICSService>();
-		if (true)
-		{
-			var menuGenerator = services.GetRequiredService<MenuGenerator>();
-			//await menuGenerator.GetMenuAndImagesAndSave("1526");
-			//await menuGenerator.GetSymphonyMenuItems("1526");
-			//await menuGenerator.WriteMenuForReport("1526");
-			await menuGenerator.GetMrDMenu("1526");
-		}
-		else
-		{
-			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
-			{
-				new AggregatorIntegrator.Contracts.Order.Item
-				(
-					"27486",
-					10,
-					1,
-					new List<AggregatorIntegrator.Contracts.Order.Item>
-					{
-						new AggregatorIntegrator.Contracts.Order.Item("27409",0,1, new List<AggregatorIntegrator.Contracts.Order.Item>
-						{
-							new AggregatorIntegrator.Contracts.Order.Item("27217", 0, 1, null)
-						})
-					}
-				)
-			};
-			var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
-				"123a",
-				"1",
-				"1526",
-				new List<AggregatorIntegrator.Contracts.Order.Item>
-				{
-				new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
-				},
-				AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
-				AggregatorIntegrator.Contracts.OrderAggregator.MrD
-			)).ConfigureAwait(false);
+	Console.WriteLine("Exit = escape");
+	Console.WriteLine("1 = Generate Lookup");
+	Console.WriteLine("2 = Menu Generator");
 
-			Console.WriteLine(result.IsFailure);
-		}
-	}
-	catch (Exception)
+
+	do
 	{
-		Console.WriteLine("Error Occured");
-	}
+		while (!Console.KeyAvailable)
+		{
+			switch (Console.ReadKey().Key)
+			{
+				case ConsoleKey.D1:
+					var lookupService = services.GetRequiredService<LookupDataGenerator>();
+					await lookupService.RefreshLookupData();
+					Console.WriteLine("Done");
+					break;
+				case ConsoleKey.D2:
+					try
+					{
+						var myService = services.GetRequiredService<OHEICSService>();
+						if (true)
+						{
+							var menuGenerator = services.GetRequiredService<MenuGenerator>();
+							//await menuGenerator.GetMenuAndImagesAndSave("1526");
+							//await menuGenerator.GetSymphonyMenuItems("1526");
+							//await menuGenerator.WriteMenuForReport("1526");
+							await menuGenerator.GetMrDMenu("1526");
+						}
+						else
+						{
+							var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
+							{
+								new AggregatorIntegrator.Contracts.Order.Item
+								(
+									"27486",
+									10,
+									1,
+									new List<AggregatorIntegrator.Contracts.Order.Item>
+									{
+										new AggregatorIntegrator.Contracts.Order.Item("27409",0,1, new List<AggregatorIntegrator.Contracts.Order.Item>
+										{
+											new AggregatorIntegrator.Contracts.Order.Item("27217", 0, 1, null)
+										})
+									}
+								)
+							};
+							var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+								"123a",
+								"1",
+								"1526",
+								new List<AggregatorIntegrator.Contracts.Order.Item>
+								{
+									new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
+								},
+								AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
+								AggregatorIntegrator.Contracts.OrderAggregator.MrD
+							)).ConfigureAwait(false);
+
+							Console.WriteLine(result.IsFailure);
+						}
+					}
+					catch (Exception)
+					{
+						Console.WriteLine("Error Occured");
+					}
+					break;
+				default:
+					Environment.Exit(0);
+					break;
+			}
+		}
+	} while ((Console.ReadKey(true).Key != ConsoleKey.Escape));
 }
