@@ -49,6 +49,7 @@ namespace OHEICSTester
 			}
 		}
 
+
 		public async Task WriteMenuForReport(string storeId)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
@@ -73,14 +74,14 @@ namespace OHEICSTester
 			var categories = menu.Value.Categories.ToList();
 
 			var symphonyProducts = new List<Product>();
-			//categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
-			categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
+			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+			//categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
 
 			using var writer = System.IO.File.CreateText("newmenu.txt");
 			//await WriteModifiersOnly(writer, symphonyProducts);
 
-			await WriteEntiremenu(writer, symphonyProducts);
-			await WriteMissingObjNumberItems(writer, symphonyProducts);
+			await WriteEntiremenu(writer, symphonyProducts, true);
+			//await WriteMissingObjNumberItems(writer, symphonyProducts);
 		}
 
 		private async Task WriteMenuIds(StreamWriter writer, MenuRootCategory value)
@@ -118,7 +119,7 @@ namespace OHEICSTester
 			}
 		}
 
-		private async Task WriteEntiremenu(StreamWriter writer, List<Product> symphonyProducts)
+		private async Task WriteEntiremenu(StreamWriter writer, List<Product> symphonyProducts, bool includeModifiers)
 		{
 			foreach (var range in Ranges().Select((value, i) => new { i, value }))
 			{
@@ -134,19 +135,21 @@ namespace OHEICSTester
 				foreach (var alacarteProduct in alacarteProducts.OrderBy(x => x.ObjectNumber))
 				{
 					writer.WriteLine($"\t{alacarteProduct.Title}");
-					writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId}");
+					writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId} - {alacarteProduct.Price}");
 					foreach (var related in alacarteProduct.RelatedProducts)
 					{
-						//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+						if(includeModifiers)
+							await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 					}
 					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
 					foreach (var meal in associatedMeals)
 					{
-						writer.WriteLine($"\t\t{meal.Title} - {meal.ObjectNumber} - {meal.ProductId}");
+						writer.WriteLine($"\t\t{meal.Title} - {meal.ObjectNumber} - {meal.ProductId} - {meal.Price}");
 
 						foreach (var related in meal.RelatedProducts)
 						{
-							//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+							if(includeModifiers)
+								await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 						}
 					}
 				}
@@ -435,7 +438,7 @@ namespace OHEICSTester
 			}
 			var imageUri = imageIds.Contains(product.ProductId) ? blobServiceClient.GetBlobClient(product.ProductId + ".jpg").Uri.AbsoluteUri : "";
 			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
-			await writer.WriteLineAsync($"Prod: {product.Title}-{product.ProductId}-{product.Price}-{objNum}-{imageUri}").ConfigureAwait(false);
+			await writer.WriteLineAsync($"Prod: {product.Title} - {objNum} - {product.ProductId} - {product.Price} - {imageUri}").ConfigureAwait(false);
 			foreach (var rel in product.RelatedProducts)
 			{
 				await WriteRelatedProducts(rel, writer, indent, product.ProductId);
@@ -451,7 +454,7 @@ namespace OHEICSTester
 			}
 			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
 			currentIds = $"{product.ProductId}";
-			await writer.WriteLineAsync($"Modifier: {product.Title}-{currentIds}-{product.Price}-{objNum}").ConfigureAwait(false);
+			await writer.WriteLineAsync($"Modifier: {product.Title} - {objNum} - {currentIds} - {product.Price}").ConfigureAwait(false);
 
 			foreach (var related in product.RelatedProducts)
 			{
