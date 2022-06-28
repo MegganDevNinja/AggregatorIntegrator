@@ -50,7 +50,7 @@ var workbookOrdersByAggregator = {
         'query': 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', \'Success\', \'Failure\')\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize count() by success\r\n| render piechart'
         'size': 0
         'title': 'Success and Failure Overview'
-        'noDataMessage': 'No Orders'
+        'noDataMessage': 'No Orders for time peroid'
         'timeContext': {
           'durationMs': 86400000
         }
@@ -66,6 +66,7 @@ var workbookOrdersByAggregator = {
         'query': 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', 1, 0)\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize Success = countif(success == 1), \r\n            Failed = countif(success == 0) by bin(TimeGenerated, 5m)\r\n| render timechart  '
         'size': 0
         'title': 'Success and Failure over time'
+        'noDataMessage': 'No Orders for time peroid'
         'timeContext': {
           'durationMs': 86400000
         }
@@ -78,8 +79,10 @@ var workbookOrdersByAggregator = {
         'type': 3
         'content': {
           'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right. storeId\r\n| project Store = iff(isempty(storeId1), storeId, name), [\'Failed Orders\'] = FailedOrders, [\'Reason\'] = state'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project Store = iff(isempty(storeId1), storeId, name), [\'Failed Orders\'] = FailedOrders, [\'Reason\'] = state'
           'size': 0
+          'title': 'Order Failure by Store'
+          'noDataMessage': 'No failed orders for time peroid'
           'timeContext': {
             'durationMs': 86400000
           }
@@ -87,6 +90,38 @@ var workbookOrdersByAggregator = {
           'resourceType': 'microsoft.operationalinsights/workspaces'
         }
         'name': 'Order Failure by Store'
+      }
+      {
+        'type': 3
+        'content': {
+          'version': 'KqlItem/1.0'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId\r\n| where isSuccess == false\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']'
+          'size': 0
+          'title': 'Failed order Details'
+          'noDataMessage': 'No failed orders for time peroid'
+          'timeContext': {
+            'durationMs': 86400000
+          }
+          'queryType': 0
+          'resourceType': 'microsoft.operationalinsights/workspaces'
+        }
+        'name': 'Failed order Details'
+      }
+      {
+        'type': 3
+        'content': {
+          'version': 'KqlItem/1.0'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Name\'] = name, Orders'
+          'size': 0
+          'title': 'Busiest Stores'
+          'noDataMessage': 'No orders for time peroid'
+          'timeContext': {
+            'durationMs': 86400000
+          }
+          'queryType': 0
+          'resourceType': 'microsoft.operationalinsights/workspaces'
+        }
+        'name': 'Busiest Stores'
       }
   ]
     'isLocked': false

@@ -4,5 +4,5 @@ testPlan: loadtest.jmx
 description: 'Load test'
 engineInstances: 1
 failureCriteria: 
-    - avg(response_time_ms) > 800
+    - avg(response_time_ms) > 1000
     - percentage(error) > 0
