@@ -107,6 +107,22 @@ var workbookOrdersByAggregator = {
         }
         'name': 'Failed order Details'
       }
+      {
+        'type': 3
+        'content': {
+          'version': 'KqlItem/1.0'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Name\'] = name, Orders'
+          'size': 0
+          'title': 'Busiest Stores'
+          'noDataMessage': 'No orders for time peroid'
+          'timeContext': {
+            'durationMs': 86400000
+          }
+          'queryType': 0
+          'resourceType': 'microsoft.operationalinsights/workspaces'
+        }
+        'name': 'Busiest Stores'
+      }
   ]
     'isLocked': false
     'fallbackResourceIds': [
