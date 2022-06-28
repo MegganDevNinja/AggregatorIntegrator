@@ -5,6 +5,7 @@ using Azure.Storage.Blobs;
 using Common;
 using Microsoft.Extensions.Options;
 using Microsoft.SharePoint.Client;
+using MrD;
 using MrD.Menu;
 using Newtonsoft.Json;
 using PnP.Framework;
@@ -19,15 +20,18 @@ namespace OHEICSTester
 		private readonly string siteurl = "https://whoppersa.sharepoint.com/sites/MarketingTracker";
 		private readonly Settings _settings;
 		private readonly OHEICSService _service;
+		private readonly MrDRSSPService _mrdService;
 		private readonly BlobContainerClient blobServiceClient;
-		private List<string> ids = new ();
-		private List<string> imageIds = new ();
+		private List<string> ids = new();
+		private List<string> imageIds = new();
 		private List<string> condimentIds = new();
 		private List<string> condimentCategoryIds = new();
 		private List<(string, string)> menuItems = new();
+		private int optionsIndex = 99;
 
-		public MenuGenerator(OHEICSService service, IOptions<Settings> options)
+		public MenuGenerator(OHEICSService service, MrDRSSPService mrdService, IOptions<Settings> options)
 		{
+			_mrdService = mrdService;
 			_settings = options.Value;
 			_service = service;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
@@ -38,7 +42,7 @@ namespace OHEICSTester
 			try
 			{
 				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-				
+
 				GetIds(menu.Value);
 
 				await GetImages();
@@ -86,14 +90,16 @@ namespace OHEICSTester
 			//await WriteMissingObjNumberItems(writer, symphonyProducts);
 		}
 
-		public async Task<MrDMenu> GetMrDMenu(string storeId)
+		public async Task<MrDMenu> GetMrDMenu(string storeId, bool uploadMenu)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 			var categories = menu.Value.Categories.ToList();
 			var symphonyProducts = new List<Product>();
 			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x))); // will need to filter the unused categories
 			var mrdMenu = GenerateMrDmenu(symphonyProducts, true);
-			System.IO.File.WriteAllText("mrdmenu.txt", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore}));
+			System.IO.File.WriteAllText("mrdmenu.txt", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
+			if (uploadMenu)
+				Console.WriteLine(await _mrdService.UploadMenu(mrdMenu).ConfigureAwait(false));
 			return mrdMenu;
 		}
 
@@ -106,7 +112,7 @@ namespace OHEICSTester
 			};
 			foreach (var range in Ranges().Select((value, i) => new { i, value }))
 			{
-				if(range.value.category.Contains("Not Used"))
+				if (range.value.category.Contains("Not Used"))
 				{
 					// these might need to be excluded, to be confirmed
 				}
@@ -124,9 +130,9 @@ namespace OHEICSTester
 				{
 					if (!alacarteProduct.IsVisible)
 						continue;
-					var item = new Item2 { name = alacarteProduct.Title,  };
+					var item = new Item2 { name = alacarteProduct.Title, };
 					var id = Convert.ToInt32(alacarteProduct.ProductId);
-					var variant = new Variant { name = "Sandwich only", id = id, price = (float)alacarteProduct.Price };
+					var variant = new Variant { name = $"{alacarteProduct.Title}", id = id, price = (float)alacarteProduct.Price }; // confirm this, drink can be here as well
 					item.variants.Add(variant);
 					foreach (var related in alacarteProduct.RelatedProducts)
 					{
@@ -139,12 +145,14 @@ namespace OHEICSTester
 						var mealId = Convert.ToInt32(meal.ProductId);
 						var mealVariant = new Variant { name = meal.Title, id = mealId, price = (float)meal.Price };
 						item.variants.Add(mealVariant);
-
+						optionsIndex = 0;
 						foreach (var related in meal.RelatedProducts)
 						{
 							if (includeModifiers)
-								AddModifiers(related, ref mealVariant, "", ref mrdMenu);
+								AddModifiers(related, ref mealVariant, "", ref mrdMenu, mealSide: true);
+							optionsIndex++;
 						}
+						optionsIndex = 99;
 					}
 					section.items.Add(item);
 				}
@@ -153,31 +161,39 @@ namespace OHEICSTester
 			return mrdMenu;
 		}
 
-		private bool AddModifiers(Product product, ref Variant variant, string currentIds, ref MrDMenu menu, Product parent = null, bool next = false)
+		private bool AddModifiers(Product product, ref Variant variant, string currentIds, ref MrDMenu menu, Product parent = null, bool next = false, bool mealSide = false)
 		{
 			bool moveToNext = next;
 			if (!moveToNext && IsFinalRelatedCategory(parent, product))
 			{
 				variant.options.Add(new Option1 { id = Convert.ToInt32(parent.ProductId), name = parent.Title });
-				AddToModifierGroup(ref menu, parent);
+				AddToModifierGroup(ref menu, parent, mealSide);
 				moveToNext = true;
 			}
 			if (!moveToNext)
 			{
 				foreach (var related in product.RelatedProducts)
 				{
-					moveToNext = AddModifiers(related, ref variant, currentIds, ref menu, product, moveToNext);
+					moveToNext = AddModifiers(related, ref variant, currentIds, ref menu, product, moveToNext, mealSide);
 				}
 				moveToNext = false;
 			}
 			return moveToNext;
 		}
 
-		private void AddToModifierGroup(ref MrDMenu menu, Product product)
+		private void AddToModifierGroup(ref MrDMenu menu, Product product, bool mealSide)
 		{
 			if (menu.options.Any(x => x.id == Convert.ToInt32(product.ProductId)))
 				return;
-			var option = new Option { id = Convert.ToInt32(product.ProductId), name = product.Title };
+			var option = new Option
+			{
+				id = Convert.ToInt32(product.ProductId),
+				name = product.Title,
+				label = product.Description,
+				minimum_select = mealSide ? 1 : 0,
+				maximum_select = mealSide ? 1 : 99,
+				orderindex = optionsIndex
+			};
 			foreach (var related in product.RelatedProducts)
 			{
 				option.items.Add(new Item { id = Convert.ToInt32(related.ProductId), name = related.Title });
@@ -187,7 +203,7 @@ namespace OHEICSTester
 
 		private bool IsFinalRelatedCategory(Product parentProduct, Product currentProduct)
 		{
-			if(parentProduct != null && !currentProduct.RelatedProducts.Any() && parentProduct.RelatedProducts.Any())
+			if (parentProduct != null && !currentProduct.RelatedProducts.Any() && parentProduct.RelatedProducts.Any())
 				return true;
 			return false;
 		}
@@ -246,7 +262,7 @@ namespace OHEICSTester
 					writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId} - {alacarteProduct.Price}");
 					foreach (var related in alacarteProduct.RelatedProducts)
 					{
-						if(includeModifiers)
+						if (includeModifiers)
 							await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 					}
 					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
@@ -256,7 +272,7 @@ namespace OHEICSTester
 
 						foreach (var related in meal.RelatedProducts)
 						{
-							if(includeModifiers)
+							if (includeModifiers)
 								await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 						}
 					}
@@ -315,7 +331,7 @@ namespace OHEICSTester
 			{
 				await writer.WriteLineAsync($"\tModifier: {product.Title}-{product.ProductId}").ConfigureAwait(false);
 				condimentIds.Add(product.ProductId);
-			} 
+			}
 			else if (IsModifierCategory(product) && !condimentCategoryIds.Contains(product.ProductId))
 			{
 				//await writer.WriteLineAsync($"Modifier Category: {product.Title}-{product.ProductId}").ConfigureAwait(false);
@@ -398,7 +414,7 @@ namespace OHEICSTester
 			var products = category.Products.Where(x => x.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault() != null);
 			if (products.Any())
 			{
-				 prods.AddRange(products);
+				prods.AddRange(products);
 				return prods;
 			}
 			return prods;
@@ -432,7 +448,7 @@ namespace OHEICSTester
 		private void GetRelatedProducts(Product product)
 		{
 			ids.Add(product.ProductId);
-			if(!menuItems.Contains((product.ProductId, product.Title)))
+			if (!menuItems.Contains((product.ProductId, product.Title)))
 				menuItems.Add((product.ProductId, product.Title));
 
 			foreach (var related in product.RelatedProducts)
@@ -468,7 +484,7 @@ namespace OHEICSTester
 				foreach (var file in files)
 				{
 					var y = ids.FirstOrDefault(x => file.Name.Contains(x));
-					if(y != null)
+					if (y != null)
 					{
 						var crstream = file.OpenBinaryStream();
 						ctx.Load(file);
@@ -483,7 +499,7 @@ namespace OHEICSTester
 
 						var blobClient = blobServiceClient.GetBlobClient(y + ".jpg");
 
-						if (crstream != null)						
+						if (crstream != null)
 						{
 							await blobClient.UploadAsync(crstream.Value, true).ConfigureAwait(false);
 							imageIds.Add(y);

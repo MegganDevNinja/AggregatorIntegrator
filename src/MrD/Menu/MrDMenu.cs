@@ -55,6 +55,7 @@ namespace MrD.Menu
 		public int minimum_select { get; set; }
 		public int orderindex { get; set; }
 		public int id { get; set; }
+		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public int maximum_select { get; set; }
 	}
 
@@ -73,6 +74,7 @@ namespace MrD.Menu
 		public int orderindex { get; set; }
 		public Business_Identity business_identity { get; set; }
 		public int id { get; set; }
+		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 	}
 
 	public class Availability
@@ -103,6 +105,7 @@ namespace MrD.Menu
 		public int[] items { get; set; }
 		public string type { get; set; }
 		public int id { get; set; }
+		public int sku { get { return id; } set { id = value; } }
 	}
 
 	public class Addon
@@ -115,6 +118,7 @@ namespace MrD.Menu
 		public int orderindex { get; set; }
 		public string price_modifier { get; set; }
 		public int id { get; set; }
+		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public int maximum_select { get; set; }
 	}
 
@@ -123,6 +127,7 @@ namespace MrD.Menu
 		public int variant_id { get; set; }
 		public bool send_down_options { get; set; }
 		public int id { get; set; }
+		public int sku { get { return id; } set { id = value; } }
 		public int orderindex { get; set; }
 		public bool send_down_extras { get; set; }
 	}
@@ -136,6 +141,7 @@ namespace MrD.Menu
 		public bool visible { get; set; }
 		public int orderindex { get; set; }
 		public int id { get; set; }
+		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public Option1[] options { get; set; } = Array.Empty<Option1>();
 	}
 
@@ -145,6 +151,7 @@ namespace MrD.Menu
 		public Media media { get; set; }
 		public Business_Identity business_identity { get; set; }
 		public int id { get; set; }
+		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
@@ -172,6 +179,7 @@ namespace MrD.Menu
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int id { get; set; }
+		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public Business_Identity business_identity { get; set; }
 		public List<Option1> options { get; set; } = new();
 	}
@@ -180,5 +188,6 @@ namespace MrD.Menu
 	{
 		public string name { get; set; }
 		public int id { get; set; }
+		public int sku { get { return id; } set { id = value; } }
 	}
 }

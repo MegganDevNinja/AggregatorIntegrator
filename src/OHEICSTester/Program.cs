@@ -3,6 +3,7 @@ using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MrD;
 using OHEICSTester;
 using PoS;
 
@@ -19,8 +20,13 @@ var builder = new HostBuilder()
 				   {
 					   config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
 				   });
+				   services.AddHttpClient(Constants.MrDRSSPClient, config =>
+				   {
+					   config.BaseAddress = new Uri("https://rssp-api.qa.mrd.com");
+				   });
 				   services.Configure<Settings>(configuration.GetSection("Settings"));
 				   services.AddTransient<OHEICSService>();
+				   services.AddTransient<MrDRSSPService>();
 				   services.AddTransient<MenuGenerator>();
 				   services.AddTransient<TelemetryClient>();
 				   services.AddTransient<LookupDataGenerator>();
@@ -51,14 +57,14 @@ using (var serviceScope = host.Services.CreateScope())
 				case ConsoleKey.D2:
 					try
 					{
-						var myService = services.GetRequiredService<OHEICSService>();
+						var oheicsService = services.GetRequiredService<OHEICSService>();
 						if (true)
 						{
 							var menuGenerator = services.GetRequiredService<MenuGenerator>();
 							//await menuGenerator.GetMenuAndImagesAndSave("1526");
 							//await menuGenerator.GetSymphonyMenuItems("1526");
 							//await menuGenerator.WriteMenuForReport("1526");
-							await menuGenerator.GetMrDMenu("1526");
+							await menuGenerator.GetMrDMenu("1526", true).ConfigureAwait(false);
 						}
 						else
 						{
@@ -78,7 +84,7 @@ using (var serviceScope = host.Services.CreateScope())
 									}
 								)
 							};
-							var result = await myService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+							var result = await oheicsService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
 								"123a",
 								"1",
 								"1526",
