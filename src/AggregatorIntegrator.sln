@@ -42,11 +42,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		.editorconfig = .editorconfig
 	EndProjectSection
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "OHEICSTester", "OHEICSTester\OHEICSTester.csproj", "{07BFFFD3-A283-4350-B82D-904AEE3D0173}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Utilities", "Utilities\Utilities.csproj", "{07BFFFD3-A283-4350-B82D-904AEE3D0173}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Monitoring", "Monitoring\Monitoring.csproj", "{B40E7FE0-77BF-4B50-BEE8-337B56DB6568}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Monitoring.Contracts", "Monitoring.Contracts\Monitoring.Contracts.csproj", "{34AE4D22-EA83-4092-881D-C1659EF9A342}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Monitoring.Contracts", "Monitoring.Contracts\Monitoring.Contracts.csproj", "{34AE4D22-EA83-4092-881D-C1659EF9A342}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

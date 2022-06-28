@@ -1,96 +1,54 @@
-﻿using System.Security.Cryptography.X509Certificates;
-using Azure.Identity;
-using Azure.Security.KeyVault.Secrets;
-using Azure.Storage.Blobs;
-using Common;
-using Microsoft.Extensions.Options;
-using Microsoft.SharePoint.Client;
-using MrD;
+﻿using MrD;
 using MrD.Menu;
 using Newtonsoft.Json;
-using PnP.Framework;
 using PoS;
 using PoS.OHEICS.Order;
 
-namespace OHEICSTester
+namespace Utilities
 {
-	internal class MenuGenerator
+	internal class MenuGenerator : UtilitiesBase
 	{
-		private readonly string clientId = "0496ee0a-81fb-4f22-8513-54b4974dd1fb";
-		private readonly string siteurl = "https://whoppersa.sharepoint.com/sites/MarketingTracker";
-		private readonly Settings _settings;
-		private readonly OHEICSService _service;
 		private readonly MrDRSSPService _mrdService;
-		private readonly BlobContainerClient blobServiceClient;
-		private List<string> ids = new();
-		private List<string> imageIds = new();
-		private List<string> condimentIds = new();
-		private List<string> condimentCategoryIds = new();
-		private List<(string, string)> menuItems = new();
+		private readonly OHEICSService _service;
+		private readonly List<string> condimentIds = new();
+		private readonly List<string> condimentCategoryIds = new();
 		private int optionsIndex = 99;
 
-		public MenuGenerator(OHEICSService service, MrDRSSPService mrdService, IOptions<Settings> options)
+		private static List<(int id, string category)> Ranges()
+		{
+			return new List<(int, string)>
+			{
+				(1001000,"Whoppers"),
+				(1002000,"Burgers"),
+				(1003000,"Salads (Not Used)"),
+				(1004000,"Chicken & More"),
+				(1005000,"Other Sandwiches (Not Used)"),
+				(1006000,"King Jr Meals"),
+				(1007000,"LTO AND PROMO"),
+				(1008000,"Coupons"),
+				(1009100,"Crew Meals"),
+				(1009200,"Manager Meals"),
+				(1013000,"Sides"),
+				(1014000,"Desserts"),
+				(2101000,"Value Size Beverages (Not Used)"),
+				(2102000,"Small Size Beverages"),
+				(2103000,"Medium Size Beverages"),
+				(2104000,"Large Size Beverages"),
+				(2106000,"Kids Size Beverages (Not Used)"),
+				(2200000,"Hot Beverages"),
+				(9000000,"Condiments"),
+				(9251000,"Add’s"),
+				(9252000,"No’s")
+			};
+		}
+
+		public MenuGenerator(OHEICSService service, MrDRSSPService mrdService)
 		{
 			_mrdService = mrdService;
-			_settings = options.Value;
 			_service = service;
-			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
 		}
 
-		public async Task GetMenuAndImagesAndSave(string storeId)
-		{
-			try
-			{
-				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-
-				GetIds(menu.Value);
-
-				await GetImages();
-
-				await SaveToDisk(menu.Value);
-			}
-			catch (Exception ex)
-			{
-				Console.WriteLine(ex.Message);
-			}
-		}
-
-
-		public async Task WriteMenuForReport(string storeId)
-		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-
-			using var writer = System.IO.File.CreateText("newmenu.txt");
-			WriteMenuIds(writer, menu.Value);
-
-			var stores = await _service.GetStores().ConfigureAwait(false);
-
-			if (stores.IsFailure)
-				Console.WriteLine("Error occured");
-
-			foreach (var store in stores.Value)
-			{
-				writer.WriteLine($"{store.StoreId},{store.StoreName}");
-			}
-		}
-
-		public async Task GetSymphonyMenuItems(string storeId)
-		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-			var categories = menu.Value.Categories.ToList();
-
-			var symphonyProducts = new List<Product>();
-			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
-			//categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
-
-			using var writer = System.IO.File.CreateText("newmenu.txt");
-			//await WriteModifiersOnly(writer, symphonyProducts);
-
-			await WriteEntiremenu(writer, symphonyProducts, true);
-			//await WriteMissingObjNumberItems(writer, symphonyProducts);
-		}
-
-		public async Task<MrDMenu> GetMrDMenu(string storeId, bool uploadMenu)
+		public async Task<MrDMenu> GenerateMrDMenu(string storeId, bool uploadMenu)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 			var categories = menu.Value.Categories.ToList();
@@ -101,6 +59,44 @@ namespace OHEICSTester
 			if (uploadMenu)
 				Console.WriteLine(await _mrdService.UploadMenu(mrdMenu).ConfigureAwait(false));
 			return mrdMenu;
+		}
+
+		public async Task GetSymphonyMenuItems(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var categories = menu.Value.Categories.ToList();
+
+			var symphonyProducts = new List<Product>();
+			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+
+			using var writer = System.IO.File.CreateText("newmenu.txt");
+
+			await WriteEntiremenu(writer, symphonyProducts, true);
+		}
+
+		public async Task GetMissingSymphonyItems(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var categories = menu.Value.Categories.ToList();
+
+			var symphonyProducts = new List<Product>();
+			categories.ForEach(x => symphonyProducts.AddRange(GetNonObjNumberProductsOnly(x)));
+
+			using var writer = System.IO.File.CreateText("newmenu.txt");
+
+			await WriteMissingObjNumberItems(writer, symphonyProducts);
+		}
+
+		public async Task GetModifiersOnly(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var categories = menu.Value.Categories.ToList();
+
+			var symphonyProducts = new List<Product>();
+			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+
+			using var writer = System.IO.File.CreateText("newmenu.txt");
+			await WriteModifiersOnly(writer, symphonyProducts);
 		}
 
 		private MrDMenu GenerateMrDmenu(List<Product> symphonyProducts, bool includeModifiers)
@@ -201,24 +197,14 @@ namespace OHEICSTester
 			menu.options.Add(option);
 		}
 
-		private bool IsFinalRelatedCategory(Product parentProduct, Product currentProduct)
+		private static bool IsFinalRelatedCategory(Product parentProduct, Product currentProduct)
 		{
 			if (parentProduct != null && !currentProduct.RelatedProducts.Any() && parentProduct.RelatedProducts.Any())
 				return true;
 			return false;
 		}
 
-		private void WriteMenuIds(StreamWriter writer, MenuRootCategory value)
-		{
-			GetIds(value);
-			menuItems = menuItems.OrderBy(x => x.Item1).ToList();
-			foreach (var item in menuItems)
-			{
-				writer.WriteLine($"{item.Item1},{item.Item2}");
-			}
-		}
-
-		private async Task WriteMissingObjNumberItems(StreamWriter writer, List<Product> symphonyProducts)
+		private static async Task WriteMissingObjNumberItems(StreamWriter writer, List<Product> symphonyProducts)
 		{
 			var productType = new List<Product>();
 			var alacarteProducts = symphonyProducts.Where(x => x.ObjectNumber == 0);
@@ -309,12 +295,12 @@ namespace OHEICSTester
 			}
 		}
 
-		private bool IsModifier(Product product)
+		private static bool IsModifier(Product product)
 		{
 			return !product.RelatedProducts.Any();
 		}
 
-		private bool IsModifierCategory(Product product)
+		private static bool IsModifierCategory(Product product)
 		{
 			return product.RelatedProducts.Any();
 		}
@@ -350,42 +336,6 @@ namespace OHEICSTester
 			}
 		}
 
-		private List<(int id, string category)> Ranges()
-		{
-			return new List<(int, string)>
-			{
-				(1001000,"Whoppers"),
-				(1002000,"Burgers"),
-				(1003000,"Salads (Not Used)"),
-				(1004000,"Chicken & More"),
-				(1005000,"Other Sandwiches (Not Used)"),
-				(1006000,"King Jr Meals"),
-				(1007000,"LTO AND PROMO"),
-				(1008000,"Coupons"),
-				(1009100,"Crew Meals"),
-				(1009200,"Manager Meals"),
-				(1013000,"Sides"),
-				(1014000,"Desserts"),
-				(2101000,"Value Size Beverages (Not Used)"),
-				(2102000,"Small Size Beverages"),
-				(2103000,"Medium Size Beverages"),
-				(2104000,"Large Size Beverages"),
-				(2106000,"Kids Size Beverages (Not Used)"),
-				(2200000,"Hot Beverages"),
-				(9000000,"Condiments"),
-				(9251000,"Add’s"),
-				(9252000,"No’s")
-			};
-		}
-
-		private void GetIds(MenuRootCategory menuRootCategory)
-		{
-			foreach (var item in menuRootCategory.Categories)
-			{
-				GetCategories(item);
-			}
-		}
-
 		private List<Product> GetNonObjNumberProductsOnly(Category category)
 		{
 			var prods = new List<Product>();
@@ -401,189 +351,6 @@ namespace OHEICSTester
 				return prods;
 			}
 			return prods;
-		}
-
-		private List<Product> GetProductsOnly(Category category)
-		{
-			var prods = new List<Product>();
-			if (category.Categories.Any())
-			{
-				category.Categories.ToList().ForEach(x => prods.AddRange(GetProductsOnly(x)));
-			}
-
-			var products = category.Products.Where(x => x.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault() != null);
-			if (products.Any())
-			{
-				prods.AddRange(products);
-				return prods;
-			}
-			return prods;
-		}
-
-		private void GetCategories(Category category)
-		{
-			foreach (var cat in category.Categories)
-			{
-				GetCategories(cat);
-				foreach (var prod in cat.Products)
-				{
-					if (prod.IsVisible)
-					{
-						GetProduct(prod);
-					}
-				}
-			}
-		}
-
-		private void GetProduct(Product product)
-		{
-			ids.Add(product.ProductId);
-			if (!menuItems.Contains((product.ProductId, product.Title)))
-				menuItems.Add((product.ProductId, product.Title));
-			foreach (var rel in product.RelatedProducts)
-			{
-				GetRelatedProducts(rel);
-			}
-		}
-		private void GetRelatedProducts(Product product)
-		{
-			ids.Add(product.ProductId);
-			if (!menuItems.Contains((product.ProductId, product.Title)))
-				menuItems.Add((product.ProductId, product.Title));
-
-			foreach (var related in product.RelatedProducts)
-			{
-				GetRelatedProducts(related);
-			}
-		}
-
-		private async Task GetImages()
-		{
-			var auth = new AuthenticationManager(clientId, GetCertificate(), $"whoppersa.onmicrosoft.com");
-
-			using ClientContext ctx = await auth.GetContextAsync(siteurl).ConfigureAwait(false);
-
-			var currentWeb = ctx.Web;
-			ctx.Load(currentWeb);
-			ctx.Load(currentWeb.Lists);
-			await ctx.ExecuteQueryRetryAsync().ConfigureAwait(false);
-
-			var folders = currentWeb.Lists.GetByTitle("Documents").RootFolder.Folders;
-			ctx.Load(folders);
-			await ctx.ExecuteQueryRetryAsync().ConfigureAwait(false);
-
-			foreach (var folder in folders)
-			{
-				ctx.Load(folder);
-				if (folder.Name != "Delivery Aggregators") continue;
-				ctx.Load(folder.Files);
-				await ctx.ExecuteQueryRetryAsync().ConfigureAwait(false);
-
-				var files = folder.FindFiles($"*");
-
-				foreach (var file in files)
-				{
-					var y = ids.FirstOrDefault(x => file.Name.Contains(x));
-					if (y != null)
-					{
-						var crstream = file.OpenBinaryStream();
-						ctx.Load(file);
-						try
-						{
-							await ctx.ExecuteQueryRetryAsync().ConfigureAwait(false);
-						}
-						catch (Exception ex)
-						{
-							return;
-						}
-
-						var blobClient = blobServiceClient.GetBlobClient(y + ".jpg");
-
-						if (crstream != null)
-						{
-							await blobClient.UploadAsync(crstream.Value, true).ConfigureAwait(false);
-							imageIds.Add(y);
-						}
-						Console.WriteLine("Uploading to Blob storage as blob:\n\t {0}\n", blobClient.Uri);
-					}
-				}
-			}
-		}
-
-		private X509Certificate2 GetCertificate()
-		{
-			var secretName = "SharepointCert";
-			var keyVaultUri = new Uri($"https://kv-aggint-dev.vault.azure.net/");
-
-			var client = new SecretClient(keyVaultUri, new DefaultAzureCredential());
-			var secret = client.GetSecret(secretName);
-
-			return new X509Certificate2(Convert.FromBase64String(secret.Value.Value));
-		}
-
-		private async Task SaveToDisk(MenuRootCategory menuRootCategory)
-		{
-			using var writer = System.IO.File.CreateText("menu.csv");
-			foreach (var item in menuRootCategory.Categories)
-			{
-				await WriteCategories(item, writer, 0);
-				writer.WriteLine();
-			}
-		}
-
-		private async Task WriteCategories(Category category, StreamWriter writer, int indent)
-		{
-			for (int i = 0; i < indent; i++)
-			{
-				writer.Write("\t");
-			}
-			writer.WriteLine($"Category: {category.Title}-{category.Categoryid}");
-			foreach (var cat in category.Categories)
-			{
-				indent++;
-				await WriteCategories(cat, writer, indent);
-				foreach (var prod in cat.Products)
-				{
-					if (prod.IsVisible)
-					{
-						await WriteProduct(prod, writer, indent);
-					}
-				}
-				indent--;
-			}
-		}
-
-		private async Task WriteProduct(Product product, StreamWriter writer, int indent)
-		{
-			indent++;
-			for (int i = 0; i < indent; i++)
-			{
-				writer.Write("\t");
-			}
-			var imageUri = imageIds.Contains(product.ProductId) ? blobServiceClient.GetBlobClient(product.ProductId + ".jpg").Uri.AbsoluteUri : "";
-			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
-			await writer.WriteLineAsync($"Prod: {product.Title} - {objNum} - {product.ProductId} - {product.Price} - {imageUri}").ConfigureAwait(false);
-			foreach (var rel in product.RelatedProducts)
-			{
-				await WriteRelatedProducts(rel, writer, indent, product.ProductId);
-			}
-		}
-
-		private async Task WriteRelatedProducts(Product product, StreamWriter writer, int indent, string currentIds)
-		{
-			indent++;
-			for (int i = 0; i < indent; i++)
-			{
-				writer.Write("\t");
-			}
-			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
-			currentIds = $"{product.ProductId}";
-			await writer.WriteLineAsync($"Modifier: {product.Title} - {objNum} - {currentIds} - {product.Price}").ConfigureAwait(false);
-
-			foreach (var related in product.RelatedProducts)
-			{
-				await WriteRelatedProducts(related, writer, indent, currentIds);
-			}
 		}
 	}
 }

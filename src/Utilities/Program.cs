@@ -4,8 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MrD;
-using OHEICSTester;
 using PoS;
+using Utilities;
 
 var configuration = new ConfigurationBuilder()
 			.SetBasePath(Directory.GetCurrentDirectory())
@@ -39,8 +39,12 @@ using (var serviceScope = host.Services.CreateScope())
 	var services = serviceScope.ServiceProvider;
 
 	Console.WriteLine("Exit = escape");
-	Console.WriteLine("1 = Generate Lookup");
-	Console.WriteLine("2 = Menu Generator");
+	Console.WriteLine("1 = Generate Store Lookup");
+	Console.WriteLine("2 = Generate Item Lookup");
+	Console.WriteLine("3 = Menu Generator");
+	Console.WriteLine("4 = Copy Sharepoint images");
+	Console.WriteLine("5 = MrD Menu upload");
+	Console.WriteLine("6 = Create test order");
 
 
 	do
@@ -50,25 +54,41 @@ using (var serviceScope = host.Services.CreateScope())
 			switch (Console.ReadKey().Key)
 			{
 				case ConsoleKey.D1:
-					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshLookupData();
-					Console.WriteLine("Done");
+					{
+						var lookupService = services.GetRequiredService<LookupDataGenerator>();
+						await lookupService.RefreshLookupData().ConfigureAwait(false);
+						Console.WriteLine("Done");
+					}
 					break;
 				case ConsoleKey.D2:
-					try
+					{
+						var lookupService = services.GetRequiredService<LookupDataGenerator>();
+						await lookupService.RefreshItemLookupData("1526").ConfigureAwait(false);
+						Console.WriteLine("Done");
+					}
+					break;
+				case ConsoleKey.D3:
+					{
+						var menuGenerator = services.GetRequiredService<MenuGenerator>();
+						await menuGenerator.GetSymphonyMenuItems("1526").ConfigureAwait(false);
+					}
+					break;
+				case ConsoleKey.D4:
+					{
+						var uploader = services.GetRequiredService<SharepointImageUploader>();
+						await uploader.GetMenuAndImagesAndSave("1526").ConfigureAwait(false);
+					}
+					break;
+				case ConsoleKey.D5:
+					{
+						var menuGenerator = services.GetRequiredService<MenuGenerator>();
+						await menuGenerator.GenerateMrDMenu("1526", true).ConfigureAwait(false);
+					}
+					break;
+				case ConsoleKey.D6:
 					{
 						var oheicsService = services.GetRequiredService<OHEICSService>();
-						if (true)
-						{
-							var menuGenerator = services.GetRequiredService<MenuGenerator>();
-							//await menuGenerator.GetMenuAndImagesAndSave("1526");
-							//await menuGenerator.GetSymphonyMenuItems("1526");
-							//await menuGenerator.WriteMenuForReport("1526");
-							await menuGenerator.GetMrDMenu("1526", true).ConfigureAwait(false);
-						}
-						else
-						{
-							var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
+						var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
 							{
 								new AggregatorIntegrator.Contracts.Order.Item
 								(
@@ -84,24 +104,19 @@ using (var serviceScope = host.Services.CreateScope())
 									}
 								)
 							};
-							var result = await oheicsService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
-								"123a",
-								"1",
-								"1526",
-								new List<AggregatorIntegrator.Contracts.Order.Item>
-								{
+						var result = await oheicsService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+							"123a",
+							"1",
+							"1526",
+							new List<AggregatorIntegrator.Contracts.Order.Item>
+							{
 									new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
-								},
-								AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
-								AggregatorIntegrator.Contracts.OrderAggregator.MrD
-							)).ConfigureAwait(false);
+							},
+							AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
+							AggregatorIntegrator.Contracts.OrderAggregator.MrD
+						)).ConfigureAwait(false);
 
-							Console.WriteLine(result.IsFailure);
-						}
-					}
-					catch (Exception)
-					{
-						Console.WriteLine("Error Occured");
+						Console.WriteLine(result.IsFailure);
 					}
 					break;
 				default:
