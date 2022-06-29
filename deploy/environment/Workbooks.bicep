@@ -21,13 +21,6 @@ var workbookOrdersByAggregator = {
   'version': 'Notebook/1.0'
   'items': [
     {
-      'type': 1
-      'content': {
-        'json': '## Operation Dashboard\n---\n\nOperational dashboard to monitor success and failure orders'
-      }
-      'name': 'text - 2'
-    }
-    {
       'type': 3
       'content': {
         'version': 'KqlItem/1.0'
@@ -111,7 +104,7 @@ var workbookOrdersByAggregator = {
         'type': 3
         'content': {
           'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Name\'] = name, Orders'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Store\'] = name, Orders'
           'size': 0
           'title': 'Busiest Stores'
           'noDataMessage': 'No orders for time peroid'
@@ -122,6 +115,22 @@ var workbookOrdersByAggregator = {
           'resourceType': 'microsoft.operationalinsights/workspaces'
         }
         'name': 'Busiest Stores'
+      }
+      {
+        'type': 3
+        'content': {
+          'version': 'KqlItem/1.0'
+          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| | extend data = parse_json(tostring(Properties.Data)).Items\r\n| | extend OrderData = parse_json([\'data\'])\r\n| mv-expand OrderData \r\n| summarize count() by tostring(OrderData.Sku) \r\n| join itemNames on $left.OrderData_Sku == $right.SkuId\r\n| project Item = iif(isempty(name), SkuId, name), Count=count_'
+          'size': 0
+          'title': 'Trending Items'
+          'noDataMessage': 'No items for time peroid'
+          'timeContext': {
+            'durationMs': 86400000
+          }
+          'queryType': 0
+          'resourceType': 'microsoft.operationalinsights/workspaces'
+        }
+        'name': 'Trending Items'
       }
   ]
     'isLocked': false
