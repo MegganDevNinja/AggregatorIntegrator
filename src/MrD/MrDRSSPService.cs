@@ -23,11 +23,18 @@ namespace MrD
 			_httpClient = clientFactory.CreateClient(Constants.MrDRSSPClient);
 		}
 
-		public virtual async Task<Result<int>> UploadMenu(MrDMenu menu) =>
+		public async Task<Result<int>> UploadMenu(MrDMenu menu) =>
 			await GetToken()
 				.Finally(async _ => { 
 					var menuResponse = await Upload(menu);
 					return menuResponse.Value.menu_id;
+				});
+
+		public async Task<Result<MrDMenu>> GetMenu(string menuId) =>
+			await GetToken()
+				.Finally(async _ =>
+				{
+					return await SendRequest<MrDMenu>(CreateHttpRequest(new GetMenuRequest(), HttpMethod.Get, $"/menu/{menuId}"));
 				});
 
 		private async Task<Result<UploadMenuResponse>> Upload(MrDMenu menu) =>

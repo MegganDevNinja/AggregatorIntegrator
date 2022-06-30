@@ -45,7 +45,7 @@ using (var serviceScope = host.Services.CreateScope())
 	Console.WriteLine("4 = Copy Sharepoint images");
 	Console.WriteLine("5 = MrD Menu upload");
 	Console.WriteLine("6 = Create test order");
-
+	Console.WriteLine("7 = Write OHEICS menu to file");
 
 	do
 	{
@@ -57,14 +57,12 @@ using (var serviceScope = host.Services.CreateScope())
 					{
 						var lookupService = services.GetRequiredService<LookupDataGenerator>();
 						await lookupService.RefreshLookupData().ConfigureAwait(false);
-						Console.WriteLine("Done");
 					}
 					break;
 				case ConsoleKey.D2:
 					{
 						var lookupService = services.GetRequiredService<LookupDataGenerator>();
 						await lookupService.RefreshItemLookupData("1526").ConfigureAwait(false);
-						Console.WriteLine("Done");
 					}
 					break;
 				case ConsoleKey.D3:
@@ -115,14 +113,19 @@ using (var serviceScope = host.Services.CreateScope())
 							AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
 							AggregatorIntegrator.Contracts.OrderAggregator.MrD
 						)).ConfigureAwait(false);
-
-						Console.WriteLine(result.IsFailure);
+					}
+					break;
+				case ConsoleKey.D7:
+					{
+						var menuGenerator = services.GetRequiredService<MenuGenerator>();
+						await menuGenerator.GetOHEICSMenu("1526").ConfigureAwait(false);
 					}
 					break;
 				default:
 					Environment.Exit(0);
 					break;
 			}
+			Console.WriteLine("Done");
 		}
 	} while ((Console.ReadKey(true).Key != ConsoleKey.Escape));
 }

@@ -25,6 +25,7 @@ namespace PoS.OHEICS.Order
 		public string Title { get; set; }
 		public string ProductId { get; set; }
 		public bool IsVisible { get; set; }
+		public bool IsDefault { get; set; }
 		public double Price { get; set; }
 		public string Description { get; set; }
 		public string MarketingDescription { get; set; }

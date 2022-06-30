@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MrD.Menu
 {
@@ -48,6 +49,11 @@ namespace MrD.Menu
 
 	public class Option
 	{
+		private Item i;
+		public Option()
+		{
+			i = new Item(this);
+		}
 		public string name { get; set; }
 		public List<Item> items { get; set; } = new();
 		public Business_Identity business_identity { get; set; }
@@ -57,6 +63,7 @@ namespace MrD.Menu
 		public int id { get; set; }
 		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public int maximum_select { get; set; }
+		public float? defaultPrice => items.Where(x => x._default == true).FirstOrDefault()?.fullPrice;
 	}
 
 	public class Business_Identity
@@ -66,9 +73,15 @@ namespace MrD.Menu
 
 	public class Item
 	{
+		private Option o;
+		public Item(Option op)
+		{
+			o = op;
+		}
 		public string name { get; set; }
 		public bool _default { get; set; }
-		public float price { get; set; }
+		public float fullPrice { get; set; }
+		public float price => o.defaultPrice.HasValue ? fullPrice - o.defaultPrice.Value : 0;
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int orderindex { get; set; }

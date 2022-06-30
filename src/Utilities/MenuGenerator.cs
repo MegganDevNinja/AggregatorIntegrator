@@ -99,6 +99,14 @@ namespace Utilities
 			await WriteModifiersOnly(writer, symphonyProducts);
 		}
 
+		public async Task GetOHEICSMenu(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+
+			using var writer = System.IO.File.CreateText("oheicsmenu.json");
+			await writer.WriteAsync(JsonConvert.SerializeObject(menu.Value)).ConfigureAwait(false);
+		}
+
 		private MrDMenu GenerateMrDmenu(List<Product> symphonyProducts, bool includeModifiers)
 		{
 			var mrdMenu = new MrDMenu
@@ -192,7 +200,13 @@ namespace Utilities
 			};
 			foreach (var related in product.RelatedProducts)
 			{
-				option.items.Add(new Item { id = Convert.ToInt32(related.ProductId), name = related.Title });
+				option.items.Add(new Item(option)
+				{
+					id = Convert.ToInt32(related.ProductId),
+					name = related.Title,
+					_default = related.IsDefault,
+					fullPrice = (float)related.Price
+				});
 			}
 			menu.options.Add(option);
 		}
