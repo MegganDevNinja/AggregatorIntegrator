@@ -46,6 +46,7 @@ using (var serviceScope = host.Services.CreateScope())
 	Console.WriteLine("5 = MrD Menu upload");
 	Console.WriteLine("6 = Create test order");
 	Console.WriteLine("7 = Write OHEICS menu to file");
+	Console.WriteLine("8 = Get negative items");
 
 	do
 	{
@@ -119,6 +120,12 @@ using (var serviceScope = host.Services.CreateScope())
 					{
 						var menuGenerator = services.GetRequiredService<MenuGenerator>();
 						await menuGenerator.GetOHEICSMenu("1526").ConfigureAwait(false);
+					}
+					break;
+				case ConsoleKey.D8:
+					{
+						var menuGenerator = services.GetRequiredService<MenuGenerator>();
+						await menuGenerator.GetAllNegativePricedItems("1526").ConfigureAwait(false);
 					}
 					break;
 				default:

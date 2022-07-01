@@ -61,6 +61,41 @@ namespace Utilities
 			return mrdMenu;
 		}
 
+		public async Task<MrDMenu> GetAllNegativePricedItems(string storeId)
+		{
+			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var categories = menu.Value.Categories.ToList();
+			var symphonyProducts = new List<Product>();
+			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+			var mrdMenu = GenerateMrDmenu(symphonyProducts, true);
+			var items = new Dictionary<int, (string name, float price)>();
+			foreach (var option in mrdMenu.options)
+			{
+				foreach (var item in option.items)
+				{
+					if (item.price < 0)
+						items.Add(item.id, (item.name, item.price));
+				}
+			}
+			foreach (var section in mrdMenu.sections)
+			{
+				foreach (var item in section.items)
+				{
+					foreach (var variant in item.variants)
+					{
+						if (variant.price < 0)
+							items.Add(variant.id, (variant.name, variant.price));
+					}
+				}
+			}
+			using var writer = System.IO.File.CreateText("negativeitems.txt");
+			foreach (var item in items)
+			{
+				writer.WriteLine($"{item.Key}, {item.Value.name}: {item.Value.price}");
+			}
+			return mrdMenu;
+		}
+
 		public async Task GetSymphonyMenuItems(string storeId)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
