@@ -1,0 +1,91 @@
+﻿using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Mime;
+using System.Text;
+using System.Threading.Tasks;
+using Common;
+using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Options;
+using MrD.Auth;
+using MrD.Menu;
+using Newtonsoft.Json;
+
+namespace MrD
+{
+	public class MrDRSSPService
+	{
+		private readonly Settings _settings;
+		private readonly HttpClient _httpClient;
+
+		public MrDRSSPService(IOptions<Settings> options, IHttpClientFactory clientFactory)
+		{
+			_settings = options.Value;
+			_httpClient = clientFactory.CreateClient(Constants.MrDRSSPClient);
+		}
+
+		public async Task<Result<int>> UploadMenu(MrDMenu menu) =>
+			await GetToken()
+				.Finally(async _ => { 
+					var menuResponse = await Upload(menu);
+					return menuResponse.Value.menu_id;
+				});
+
+		public async Task<Result<MrDMenu>> GetMenu(string menuId) =>
+			await GetToken()
+				.Finally(async _ =>
+				{
+					return await SendRequest<MrDMenu>(CreateHttpRequest(new GetMenuRequest(), HttpMethod.Get, $"/menu/{menuId}"));
+				});
+
+		private async Task<Result<UploadMenuResponse>> Upload(MrDMenu menu) =>
+			await SendRequest<UploadMenuResponse>(CreateHttpRequest(
+				menu, HttpMethod.Post, "/menu/group/157"));
+
+		private async Task<Result<Token>> GetToken() =>
+			(await SendRequest<LoginResponse>(
+				CreateHttpRequest(
+					new LoginRequest()
+					{
+						grant_type = "password",
+						user = _settings.MrDUserName,
+						password = _settings.MrDPassword
+					}, HttpMethod.Post, Urls.Token)))
+			.Bind(s => Result.Success(new Token(s.access_token, s.expires_in)))
+			.Check(token =>
+			{
+				_httpClient.DefaultRequestHeaders.Authorization ??=
+					new AuthenticationHeaderValue("Bearer", token.Bearer);
+				return Result.Success(token);
+			});
+
+		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
+			where TResponseType : class
+		{
+			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
+			}
+
+			var response = JsonConvert.DeserializeObject<TResponseType>(body);
+
+			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
+		}
+
+		private HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
+		{
+			var httpRequest = new HttpRequestMessage(method, url);
+			var microsoftDateFormatSettings = new JsonSerializerSettings
+			{
+				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
+			};
+			var content = new StringContent(JsonConvert.SerializeObject(request, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }),
+				Encoding.UTF8, MediaTypeNames.Application.Json);
+			httpRequest.Content = content;
+			return httpRequest;
+		}
+	}
+}

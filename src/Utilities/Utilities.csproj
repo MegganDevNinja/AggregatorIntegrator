@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\MrD\MrD.csproj" />
     <ProjectReference Include="..\PoS\PoS.csproj" />
   </ItemGroup>
 
