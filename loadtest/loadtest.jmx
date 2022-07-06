@@ -46,7 +46,7 @@
           <collectionProp name="HeaderManager.headers">
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Authorization</stringProp>
-              <stringProp name="Header.value">Basic TXJEOnFyYnZBSllSeCpUXn1iYw==</stringProp>
+              <stringProp name="Header.value">Basic TXJEOlNlY3VyZVBhc3N3b3Jk</stringProp>
             </elementProp>
             <elementProp name="" elementType="Header">
               <stringProp name="Header.name">Content-Type</stringProp>
@@ -67,7 +67,7 @@
           </collectionProp>
         </HeaderManager>
         <hashTree/>
-        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="MrD" enabled="true">
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="MrD Standard Order" enabled="true">
           <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
             <collectionProp name="Arguments.arguments">
@@ -80,6 +80,241 @@
   &quot;store_id&quot;: &quot;1526&quot;,&#xd;
   &quot;items&quot;: [&#xd;
     {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    }&#xd;
+  ],&#xd;
+  &quot;total&quot;: 1,&#xd;
+  &quot;notification_endpoint&quot;: &quot;https://v81lr.mocklab.io/pos/notification/store/1526/order/3234871&quot;&#xd;
+}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">${serverName}</stringProp>
+          <stringProp name="HTTPSampler.port"></stringProp>
+          <stringProp name="HTTPSampler.protocol">https</stringProp>
+          <stringProp name="HTTPSampler.contentEncoding"></stringProp>
+          <stringProp name="HTTPSampler.path">/MrD</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+          <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+          <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+          <stringProp name="HTTPSampler.response_timeout"></stringProp>
+        </HTTPSamplerProxy>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="MrD Confirm Order Failure" enabled="true">
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{&#xd;
+  &quot;id&quot;: &quot;${__UUID()}&quot;,&#xd;
+  &quot;type&quot;: &quot;delivery&quot;,&#xd;
+  &quot;notes&quot;: &quot;&quot;,&#xd;
+  &quot;store_id&quot;: &quot;7&quot;,&#xd;
+  &quot;items&quot;: [&#xd;
+    {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;1&quot;&#xd;
+    }&#xd;
+  ],&#xd;
+  &quot;total&quot;: 1,&#xd;
+  &quot;notification_endpoint&quot;: &quot;https://v81lr.mocklab.io/pos/notification/store/7/order/${__UUID()}&quot;&#xd;
+}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">${serverName}</stringProp>
+          <stringProp name="HTTPSampler.port"></stringProp>
+          <stringProp name="HTTPSampler.protocol">https</stringProp>
+          <stringProp name="HTTPSampler.contentEncoding"></stringProp>
+          <stringProp name="HTTPSampler.path">/MrD</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.DO_MULTIPART_POST">false</boolProp>
+          <stringProp name="HTTPSampler.embedded_url_re"></stringProp>
+          <stringProp name="HTTPSampler.connect_timeout"></stringProp>
+          <stringProp name="HTTPSampler.response_timeout"></stringProp>
+        </HTTPSamplerProxy>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="MrD Big Order" enabled="true">
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{&#xd;
+  &quot;id&quot;: &quot;${__UUID()}&quot;,&#xd;
+  &quot;type&quot;: &quot;delivery&quot;,&#xd;
+  &quot;notes&quot;: &quot;&quot;,&#xd;
+  &quot;store_id&quot;: &quot;1526&quot;,&#xd;
+  &quot;items&quot;: [&#xd;
+    {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 2,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 3,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 4,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 5,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 6,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 7,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 8,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 9,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
+      &quot;price&quot;: 1,&#xd;
+      &quot;quantity&quot;: 1,&#xd;
+      &quot;sku&quot;: &quot;26387&quot;&#xd;
+    },&#xd;
+        {&#xd;
       &quot;price&quot;: 1,&#xd;
       &quot;quantity&quot;: 1,&#xd;
       &quot;sku&quot;: &quot;26387&quot;&#xd;
