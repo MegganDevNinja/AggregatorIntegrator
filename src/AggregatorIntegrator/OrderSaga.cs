@@ -95,7 +95,6 @@ namespace AggregatorIntegrator
 
 		public Task Handle(OrderConfirmed message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
 			return context.Publish(new OrderCompleted() { OrderId = message.OrderId });
 		}
 
