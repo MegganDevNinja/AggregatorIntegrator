@@ -21,7 +21,6 @@ namespace AggregatorIntegrator
 								IHandleMessages<OrderDeclined>,
 								IHandleMessages<OrderDeclinedFailed>,
 								IHandleMessages<OrderCompleted>,
-								IHandleMessages<MarkAsComplete>,
 								IHandleTimeouts<OrderPlaceTimeout>
 	{
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
@@ -35,8 +34,7 @@ namespace AggregatorIntegrator
 				.ToMessage<OrderDeclined>(message => message.OrderId)
 				.ToMessage<OrderDeclinedFailed>(message => message.OrderId)
 				.ToMessage<OrderPlaced>(message => message.OrderId)
-				.ToMessage<OrderCompleted>(message => message.OrderId)
-				.ToMessage<MarkAsComplete>(message => message.OrderId);
+				.ToMessage<OrderCompleted>(message => message.OrderId);
 		}
 
 		private static ICommand PlaceOrderWithAggregator(string orderId, OrderAggregator aggregator) => aggregator switch
@@ -128,12 +126,6 @@ namespace AggregatorIntegrator
 			// inform aggregator
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 			MarkAsComplete();
-		}
-
-		public Task Handle(MarkAsComplete message, IMessageHandlerContext context)
-		{
-			MarkAsComplete();
-			return Task.CompletedTask;
 		}
 	}
 }
