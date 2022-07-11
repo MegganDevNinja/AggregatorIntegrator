@@ -20,7 +20,6 @@ namespace AggregatorIntegrator.Tests.TestFactories
 					{
 						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "OrderSagaTests");
 						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "OrderSagaTests");
-						transport.Routing().RouteToEndpoint(typeof(MarkAsComplete).Assembly, "OrderSagaTests");
 					});
 					endpoint.UsePersistence<LearningPersistence>();
 
