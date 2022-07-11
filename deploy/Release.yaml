@@ -47,7 +47,7 @@ stages:
         - job: Testjobs
           steps:
           - bash: |
-              sudo -rf $SourceFolder/src/.learningtransport
+              sudo rm -rf $SourceFolder/src/.learningtransport
             displayName: 'Remove learning transport'
             env: 
               SourceFolder: $(Build.SourcesDirectory)
