@@ -9,52 +9,19 @@ namespace Utilities
 	internal class MenuGenerator : UtilitiesBase
 	{
 		private readonly MrDRSSPService _mrdService;
-		private readonly OHEICSService _service;
 		private readonly List<string> condimentIds = new();
 		private readonly List<string> condimentCategoryIds = new();
 		private int optionsIndex = 99;
 
-		private static List<(int id, string category)> Ranges()
-		{
-			return new List<(int, string)>
-			{
-				(1001000,"Whoppers"),
-				(1002000,"Burgers"),
-				(1003000,"Salads (Not Used)"),
-				(1004000,"Chicken & More"),
-				(1005000,"Other Sandwiches (Not Used)"),
-				(1006000,"King Jr Meals"),
-				(1007000,"LTO AND PROMO"),
-				(1008000,"Coupons"),
-				(1009100,"Crew Meals"),
-				(1009200,"Manager Meals"),
-				(1013000,"Sides"),
-				(1014000,"Desserts"),
-				(2101000,"Value Size Beverages (Not Used)"),
-				(2102000,"Small Size Beverages"),
-				(2103000,"Medium Size Beverages"),
-				(2104000,"Large Size Beverages"),
-				(2106000,"Kids Size Beverages (Not Used)"),
-				(2200000,"Hot Beverages"),
-				(9000000,"Condiments"),
-				(9251000,"Add’s"),
-				(9252000,"No’s")
-			};
-		}
-
-		public MenuGenerator(OHEICSService service, MrDRSSPService mrdService)
+		public MenuGenerator(OHEICSService service, MrDRSSPService mrdService) : base(service)
 		{
 			_mrdService = mrdService;
-			_service = service;
 		}
 
 		public async Task<MrDMenu> GenerateMrDMenu(string storeId, bool uploadMenu)
 		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-			var categories = menu.Value.Categories.ToList();
-			var symphonyProducts = new List<Product>();
-			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x))); // will need to filter the unused categories
-			var mrdMenu = GenerateMrDmenu(symphonyProducts, true);
+			var symphonyProducts = await GetMenuForAggregator(storeId).ConfigureAwait(false);
+			var mrdMenu = GetMrDMenu(symphonyProducts, true);
 			System.IO.File.WriteAllText("mrdmenu.txt", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 			if (uploadMenu)
 				Console.WriteLine(await _mrdService.UploadMenu(mrdMenu).ConfigureAwait(false));
@@ -63,11 +30,8 @@ namespace Utilities
 
 		public async Task<MrDMenu> GetAllNegativePricedItems(string storeId)
 		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-			var categories = menu.Value.Categories.ToList();
-			var symphonyProducts = new List<Product>();
-			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
-			var mrdMenu = GenerateMrDmenu(symphonyProducts, true);
+			var symphonyProducts = await GetMenuForAggregator(storeId).ConfigureAwait(false);
+			var mrdMenu = GetMrDMenu(symphonyProducts, true);
 			var items = new Dictionary<int, (string name, float price)>();
 			foreach (var option in mrdMenu.options)
 			{
@@ -96,20 +60,16 @@ namespace Utilities
 			return mrdMenu;
 		}
 
-		public async Task GetSymphonyMenuItems(string storeId)
+		public async Task WriteSymphonyMenuItems(string storeId)
 		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-			var categories = menu.Value.Categories.ToList();
-
-			var symphonyProducts = new List<Product>();
-			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x)));
+			var symphonyProducts = await GetMenuForAggregator(storeId).ConfigureAwait(false);
 
 			using var writer = System.IO.File.CreateText("newmenu.txt");
 
 			await WriteEntiremenu(writer, symphonyProducts, true);
 		}
 
-		public async Task GetMissingSymphonyItems(string storeId)
+		public async Task WriteMissingSymphonyItems(string storeId)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 			var categories = menu.Value.Categories.ToList();
@@ -134,7 +94,7 @@ namespace Utilities
 			await WriteModifiersOnly(writer, symphonyProducts);
 		}
 
-		public async Task GetOHEICSMenu(string storeId)
+		public async Task WriteOHEICSMenu(string storeId)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 
@@ -142,7 +102,7 @@ namespace Utilities
 			await writer.WriteAsync(JsonConvert.SerializeObject(menu.Value)).ConfigureAwait(false);
 		}
 
-		private MrDMenu GenerateMrDmenu(List<Product> symphonyProducts, bool includeModifiers)
+		private MrDMenu GetMrDMenu(List<Product> symphonyProducts, bool includeModifiers)
 		{
 			var mrdMenu = new MrDMenu
 			{
@@ -235,7 +195,7 @@ namespace Utilities
 			};
 			foreach (var related in product.RelatedProducts)
 			{
-				option.items.Add(new Item(option)
+				option.items.Add(new MrD.Menu.Item(option)
 				{
 					id = Convert.ToInt32(related.ProductId),
 					name = related.Title,
@@ -246,14 +206,7 @@ namespace Utilities
 			menu.options.Add(option);
 		}
 
-		private static bool IsFinalRelatedCategory(Product parentProduct, Product currentProduct)
-		{
-			if (parentProduct != null && !currentProduct.RelatedProducts.Any() && parentProduct.RelatedProducts.Any())
-				return true;
-			return false;
-		}
-
-		private static async Task WriteMissingObjNumberItems(StreamWriter writer, List<Product> symphonyProducts)
+		private async Task WriteMissingObjNumberItems(StreamWriter writer, List<Product> symphonyProducts)
 		{
 			var productType = new List<Product>();
 			var alacarteProducts = symphonyProducts.Where(x => x.ObjectNumber == 0);
@@ -263,7 +216,7 @@ namespace Utilities
 				writer.WriteLine($"\t\t{alacarteProduct.Title} - {alacarteProduct.ObjectNumber} - {alacarteProduct.ProductId}");
 				foreach (var related in alacarteProduct.RelatedProducts)
 				{
-					//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+					await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 				}
 				var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
 				foreach (var meal in associatedMeals)
@@ -272,7 +225,7 @@ namespace Utilities
 
 					foreach (var related in meal.RelatedProducts)
 					{
-						//await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
+						await WriteRelatedProducts(related, writer, 2, "").ConfigureAwait(false);
 					}
 				}
 			}
@@ -385,7 +338,7 @@ namespace Utilities
 			}
 		}
 
-		private List<Product> GetNonObjNumberProductsOnly(Category category)
+		private List<Product> GetNonObjNumberProductsOnly(PoS.OHEICS.Order.Category category)
 		{
 			var prods = new List<Product>();
 			if (category.Categories.Any())
