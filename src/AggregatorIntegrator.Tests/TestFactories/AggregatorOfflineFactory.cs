@@ -15,11 +15,11 @@ namespace AggregatorIntegrator.Tests.TestFactories
 			Host.CreateDefaultBuilder()
 				.UseNServiceBus(ctxt =>
 				{
-					var endpoint = new EndpointConfiguration("OrderSagaTests");
+					var endpoint = new EndpointConfiguration("AggregatorOfflineFactory");
 					endpoint.ConfigureTestEndpoint(transport =>
 					{
-						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "OrderSagaTests");
-						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "OrderSagaTests");
+						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "AggregatorOfflineFactory");
+						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "AggregatorOfflineFactory");
 					});
 					endpoint.UsePersistence<LearningPersistence>();
 

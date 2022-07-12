@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using AggregatorIntegrator.Contracts.Commands;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
@@ -16,11 +15,11 @@ namespace AggregatorIntegrator.Tests.TestFactories
 			Host.CreateDefaultBuilder()
 				.UseNServiceBus(ctxt =>
 				{
-					var endpoint = new EndpointConfiguration("OrderSagaTests");
+					var endpoint = new EndpointConfiguration("TestFactory");
 					endpoint.ConfigureTestEndpoint(transport =>
 					{
-						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "OrderSagaTests");
-						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "OrderSagaTests");
+						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "TestFactory");
+						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "TestFactory");
 					});
 					endpoint.UsePersistence<LearningPersistence>();
 
