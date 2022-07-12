@@ -15,11 +15,11 @@ namespace AggregatorIntegrator.Tests.MrDScenarios.PosFailedDeclinedSucceeded
 			Host.CreateDefaultBuilder()
 				.UseNServiceBus(_ =>
 				{
-					var endpoint = new EndpointConfiguration("OrderSagaTests");
+					var endpoint = new EndpointConfiguration("PosFailedDeclinedSucceeded");
 					endpoint.ConfigureTestEndpoint(transport =>
 					{
-						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "OrderSagaTests");
-						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "OrderSagaTests");
+						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "PosFailedDeclinedSucceeded");
+						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "PosFailedDeclinedSucceeded");
 					});
 					endpoint.UsePersistence<LearningPersistence>();
 
