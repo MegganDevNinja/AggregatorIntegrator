@@ -11,13 +11,11 @@ namespace Utilities
 		private const string StoresFileName = "stores.csv";
 		private const string ItemsFileName = "items.csv";
 		private readonly Settings _settings;
-		private readonly OHEICSService _service;
 		private readonly BlobContainerClient blobServiceClient;
 
-		public LookupDataGenerator(OHEICSService service, IOptions<Settings> options)
+		public LookupDataGenerator(OHEICSService service, IOptions<Settings> options) : base(service)
 		{
 			_settings = options.Value;
-			_service = service;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "lookup");
 		}
 
