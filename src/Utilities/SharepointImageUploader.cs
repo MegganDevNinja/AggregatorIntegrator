@@ -13,17 +13,15 @@ namespace Utilities
 {
 	internal class SharepointImageUploader : UtilitiesBase
 	{
-		private readonly OHEICSService _service;
 		private readonly Settings _settings;
 		private readonly BlobContainerClient blobServiceClient;
 
 		private readonly string clientId = "0496ee0a-81fb-4f22-8513-54b4974dd1fb";
 		private readonly string siteurl = "https://whoppersa.sharepoint.com/sites/MarketingTracker";
 
-		public SharepointImageUploader(OHEICSService service, IOptions<Settings> options)
+		public SharepointImageUploader(OHEICSService service, IOptions<Settings> options) : base(service)
 		{
 			_settings = options.Value;
-			_service = service;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
 		}
 

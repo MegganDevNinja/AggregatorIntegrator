@@ -3,10 +3,12 @@ using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 using UberEats.Auth;
+using UberEats.Menu;
 using UberEats.Order;
 
 namespace UberEats
@@ -44,25 +46,41 @@ namespace UberEats
 					.OnFailure(result => _logger.LogError(result))
 					.Finally(result => result);
 
-        private async Task<Result> AcceptOrder(string orderId)
+		public async Task<Result<UberEatsMenu>> GetMenu(string storeId) =>
+			await GetAccessToken()
+					.Bind(async () => await GetMenuCall(storeId))
+					.OnFailure(result => _logger.LogError(result))
+					.Finally(result => result);
+
+		public async Task<Result> UploadMenu(UberEatsMenu menu, string storeId) =>
+			await GetAccessToken()
+					.Bind(async () =>
+					{
+						var r = await SendRequest<string>(menu, $"v2/eats/stores/{storeId}/menus", HttpMethod.Put);
+						return r;
+					})
+					.OnFailure(result => _logger.LogError(result))
+					.Finally(result => result);
+
+		private async Task<Result> AcceptOrder(string orderId)
         {
 			var request = new AcceptRequest
 			{
 				reason = "Order has been accepted"
 			};
-			return await SendRequest(request, $"{orderId}{Urls.OrderAccept}", HttpMethod.Post);
+			return await SendRequest<string>(request, $"{Urls.Orders}{orderId}{Urls.OrderAccept}", HttpMethod.Post);
         }
 
         private async Task<Result> DenyOrder(string orderId)
         {
 			var request = new DenyRequest();
-			return await SendRequest(request, $"{orderId}{Urls.OrderDeny}", HttpMethod.Post);
+			return await SendRequest<string>(request, $"{Urls.Orders}{orderId}{Urls.OrderDeny}", HttpMethod.Post);
         }
 
         private async Task<Result> CancelOrder(string orderId)
         {
 			var request = new CancelRequest();
-			return await SendRequest(request, $"{orderId}{Urls.OrderCancel}", HttpMethod.Post);
+			return await SendRequest<string>(request, $"{Urls.Orders}{orderId}{Urls.OrderCancel}", HttpMethod.Post);
         }
 
         private async Task<Result<GetDetailsResponse>> GetOrder(string orderId)
@@ -81,7 +99,13 @@ namespace UberEats
             return response;
         }
 
-        private async Task<Result> GetAccessToken()
+		private async Task<Result<UberEatsMenu>> GetMenuCall(string storeId)
+		{
+			var request = new { menu_type = "MENU_TYPE_FULFILLMENT_DELIVERY" };
+			return await SendRequest<UberEatsMenu>(request, $"/v2/eats/stores/{storeId}/menus", HttpMethod.Get);
+		}
+
+		private async Task<Result> GetAccessToken()
         {
             var request = new TokenRequest
             {
@@ -107,24 +131,31 @@ namespace UberEats
             return Result.Success();
         }
 
-        private async Task<Result> SendRequest(object request, string endpoint, HttpMethod method)
+        private async Task<Result<T>> SendRequest<T>(object request, string endpoint, HttpMethod method)
         {
-			var req = new HttpRequestMessage(method, $"{Urls.Orders}{endpoint}")
+			var req = new HttpRequestMessage(method, $"{endpoint}")
 			{
 				Content = new StringContent(JsonConvert.SerializeObject(request))
 			};
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 
             if (!httpResponse.IsSuccessStatusCode)
-            {
-                return Result.Failure(httpResponse.StatusCode.ToString());
+			{
+				var errorBody = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				var errorResponse = JsonConvert.DeserializeObject<MenuResponse>(errorBody);
+
+				if (errorResponse is null)
+					return Result.Failure<T>(httpResponse.StatusCode.ToString());
+
+				return Result.Failure<T>(errorResponse.message);
             }
 
             var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-            var response = JsonConvert.DeserializeObject(body);
+            var response = JsonConvert.DeserializeObject<T>(body);
 
-            return Result.Success(response);
+            return Result.Success<T>(response);
         }
 
         private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class

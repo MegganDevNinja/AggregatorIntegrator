@@ -1,14 +1,16 @@
 ﻿#nullable disable
 
+using System.Collections.Generic;
+
 namespace UberEats.Menu
 {
-	internal class UberEatsMenu
+	public class UberEatsMenu
 	{
-		public Item[] items { get; set; }
-		public Display_Options display_options { get; set; }
-		public Menu[] menus { get; set; }
-		public Category[] categories { get; set; }
-		public Modifier_Groups[] modifier_groups { get; set; }
+		public List<Item> items { get; set; } = new();
+		public Display_Options display_options { get; set; } = new();
+		public List<Menu> menus { get; set; } = new();
+		public List<Category> categories { get; set; } = new();
+		public List<Modifier_Groups> modifier_groups { get; set; } = new();
 	}
 
 	public class Display_Options
@@ -23,24 +25,24 @@ namespace UberEats.Menu
 		public Title title { get; set; }
 		public Quantity_Info quantity_info { get; set; }
 		public string external_data { get; set; }
-		public Modifier_Group_Ids modifier_group_ids { get; set; }
+		public Modifier_Group_Ids modifier_group_ids { get; set; } = new();
 		public Price_Info price_info { get; set; }
 		public Tax_Info tax_info { get; set; }
 	}
 
 	public class Description
 	{
-		public Translations translations { get; set; }
+		public Dictionary<string, string> translations { get; set; }
 	}
 
 	public class Translations
 	{
-		public string en_us { get; set; }
+		public Dictionary<string,string> en_us { get; set; }
 	}
 
 	public class Title
 	{
-		public Translations translations { get; set; }
+		public Dictionary<string, string> translations { get; set; }
 	}
 
 	public class Quantity_Info
@@ -62,7 +64,7 @@ namespace UberEats.Menu
 
 	public class Modifier_Group_Ids
 	{
-		public string[] ids { get; set; }
+		public List<string> ids { get; set; } = new();
 	}
 
 	public class Price_Info
@@ -85,15 +87,15 @@ namespace UberEats.Menu
 
 	public class Menu
 	{
-		public Service_Availability[] service_availability { get; set; }
-		public string[] category_ids { get; set; }
+		public List<Service_Availability> service_availability { get; set; } = new();
+		public List<string> category_ids { get; set; } = new();
 		public string id { get; set; }
 		public Title title { get; set; }
 	}
 
 	public class Service_Availability
 	{
-		public Time_Periods[] time_periods { get; set; }
+		public List<Time_Periods> time_periods { get; set; } = new();
 		public string day_of_week { get; set; }
 	}
 
@@ -105,7 +107,7 @@ namespace UberEats.Menu
 
 	public class Category
 	{
-		public Entity[] entities { get; set; }
+		public List<Entity> entities { get; set; } = new();
 		public string id { get; set; }
 		public Title title { get; set; }
 	}
@@ -121,7 +123,7 @@ namespace UberEats.Menu
 		public Quantity_Info1 quantity_info { get; set; }
 		public Title title { get; set; }
 		public string external_data { get; set; }
-		public Modifier_Options[] modifier_options { get; set; }
+		public List<Modifier_Options> modifier_options { get; set; } = new();
 		public object display_type { get; set; }
 		public string id { get; set; }
 	}
