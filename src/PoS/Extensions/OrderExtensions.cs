@@ -27,7 +27,7 @@ namespace PoS.Extensions
 				Items = order.Items.Select(x => new Order.Item()
 				{
 					Quantity = x.Quantity,
-					ProductId = Convert.ToInt16(x.Sku),
+					ProductId = Convert.ToInt32(x.Sku),
 					Modifiers = x.Modifiers.AsModifiers().ToList()
 				}).ToList()
 			};
@@ -39,7 +39,7 @@ namespace PoS.Extensions
 		{
 			return items.Where(x => x != null).Select(x => new Order.Item()
 			{
-				ProductId = Convert.ToInt16(x.Sku),
+				ProductId = Convert.ToInt32(x.Sku),
 				Quantity = x.Quantity,
 				Modifiers = x.Modifiers.AsModifiers().ToList()
 			});
