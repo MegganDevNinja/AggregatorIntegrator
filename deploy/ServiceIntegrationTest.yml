@@ -14,7 +14,7 @@ stages:
               sudo rm -rf $SourceFolder/src/.learningtransport
             displayName: 'Remove learning transport'
             env: 
-              SourceFolder: $(Build.ArtifactStagingDirectory)
+              SourceFolder: $(Build.SourcesDirectory)
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
