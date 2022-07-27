@@ -16,7 +16,7 @@ stages:
             env: 
               SourceFolder: $(Build.SourcesDirectory)
           - task: AzureCLI@2
-            name: Manual test
+            name: ManualTest
             inputs:
               azureSubscription: sc-bk-dev
               scriptType: bash
