@@ -16,12 +16,12 @@ stages:
             env: 
               SourceFolder: $(Build.SourcesDirectory)
           - task: AzureCLI@2
-            name: CreateUpdateEnvironment
+            name: Manual test
             inputs:
               azureSubscription: sc-bk-dev
               scriptType: bash
               scriptLocation: inlineScript
-              inlineScript: dotnet test /src/AggregatorIntegrator.Tests/AggregatorIntegrator.Tests.csproj
+              inlineScript: "dotnet test $(Build.SourcesDirectory)/src/AggregatorIntegrator.Tests/AggregatorIntegrator.Tests.csproj --logger trx"
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
