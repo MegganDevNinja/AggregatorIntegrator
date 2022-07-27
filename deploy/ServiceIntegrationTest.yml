@@ -1,0 +1,17 @@
+schedules:
+- cron: "0 0 * * *"
+  displayName: Daily test run
+  always: true
+  branches:
+    include:
+    - main
+stages:
+    - stage: Test
+      jobs:
+        - job: Testjobs
+          steps:
+          - task: DotNetCoreCLI@2
+            displayName: Test
+            inputs:
+              command: test
+              projects: '**/*.Tests.csproj'
