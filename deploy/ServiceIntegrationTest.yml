@@ -22,8 +22,3 @@ stages:
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: "dotnet test $(Build.SourcesDirectory)/src/AggregatorIntegrator.Tests/AggregatorIntegrator.Tests.csproj --logger trx"
-          - task: DotNetCoreCLI@2
-            displayName: Test
-            inputs:
-              command: test
-              projects: '**/*.Tests.csproj'
