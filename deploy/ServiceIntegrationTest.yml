@@ -15,6 +15,13 @@ stages:
             displayName: 'Remove learning transport'
             env: 
               SourceFolder: $(Build.SourcesDirectory)
+          - task: AzureCLI@2
+            name: CreateUpdateEnvironment
+            inputs:
+              azureSubscription: sc-bk-dev
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: dotnet test /src/AggregatorIntegrator.Tests/AggregatorIntegrator.Tests.csproj
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
