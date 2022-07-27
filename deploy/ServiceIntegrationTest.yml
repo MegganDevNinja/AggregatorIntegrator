@@ -10,11 +10,11 @@ stages:
       jobs:
         - job: Testjobs
           steps:
-            - bash: |
-                sudo rm -rf $SourceFolder/src/.learningtransport
-              displayName: 'Remove learning transport'
-              env: 
-                SourceFolder: $(Build.SourcesDirectory)
+          - bash: |
+              sudo rm -rf $SourceFolder/src/.learningtransport
+            displayName: 'Remove learning transport'
+            env: 
+              SourceFolder: $(Build.ArtifactStagingDirectory)
           - task: DotNetCoreCLI@2
             displayName: Test
             inputs:
