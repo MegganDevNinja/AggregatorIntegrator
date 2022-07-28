@@ -68,9 +68,10 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
-					ContactTelephonePrimary = "1111111111",
+					FirstName = "Guest",
+					ContactTelephonePrimary = "0123456789",
 					ContactEmailPrimary = _settings.OHEICSContactEmail,
-					LastName = "teststing",
+					LastName = "Order",
 					ChannelPaymentMethodId = 219,
 					OrderPayments = new PlaceOrderRequest.PaymentDto[]
 					{
@@ -94,9 +95,9 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
-					ContactTelephonePrimary = "0215551234",
-					LastName = "Avalidname",
-					FirstName = "Avalidsurname",
+					ContactTelephonePrimary = "0123456789",
+					LastName = "Order",
+					FirstName = "Guest",
 					ContactEmailPrimary = _settings.OHEICSContactEmail,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
 					{
