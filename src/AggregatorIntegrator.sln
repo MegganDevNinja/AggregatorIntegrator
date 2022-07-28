@@ -46,6 +46,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Monitoring", "Monitoring\Mo
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Monitoring.Contracts", "Monitoring.Contracts\Monitoring.Contracts.csproj", "{34AE4D22-EA83-4092-881D-C1659EF9A342}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IntegrationTests", "IntegrationTests\IntegrationTests.csproj", "{05872872-DCF6-4F3A-9825-68506D2940B4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -124,12 +126,17 @@ Global
 		{34AE4D22-EA83-4092-881D-C1659EF9A342}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{34AE4D22-EA83-4092-881D-C1659EF9A342}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{34AE4D22-EA83-4092-881D-C1659EF9A342}.Release|Any CPU.Build.0 = Release|Any CPU
+		{05872872-DCF6-4F3A-9825-68506D2940B4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{05872872-DCF6-4F3A-9825-68506D2940B4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{05872872-DCF6-4F3A-9825-68506D2940B4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{05872872-DCF6-4F3A-9825-68506D2940B4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{E85EACAF-7DB6-403B-92F7-98A5A35141BC} = {545FBC59-86C4-441B-A517-AAF08FB8EE22}
+		{05872872-DCF6-4F3A-9825-68506D2940B4} = {545FBC59-86C4-441B-A517-AAF08FB8EE22}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F3ADAF8A-1F08-42D2-AA59-CDFE20535A2F}
