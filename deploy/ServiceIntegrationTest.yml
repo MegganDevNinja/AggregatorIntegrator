@@ -21,4 +21,4 @@ stages:
               azureSubscription: sc-bk-dev
               scriptType: bash
               scriptLocation: inlineScript
-              inlineScript: "dotnet test $(Build.SourcesDirectory)/src/AggregatorIntegrator.Tests/AggregatorIntegrator.Tests.csproj --logger trx"
+              inlineScript: "dotnet test $(Build.SourcesDirectory)/src/IntegrationTests/IntegrationTests.csproj --logger trx"
