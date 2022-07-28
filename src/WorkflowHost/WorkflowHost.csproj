@@ -28,4 +28,10 @@
     <ProjectReference Include="..\UberEats\UberEats.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="License.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

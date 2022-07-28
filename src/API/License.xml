@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<license type="Non-Production Development" Applications="All" expiration="2022-10-26" id="b2fab251-de4d-49bb-baa9-b0b0e6a428cb">
+  <name>rihan@haefelesoftware.com</name>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+    <SignedInfo>
+      <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" />
+      <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" />
+      <Reference URI="">
+        <Transforms>
+          <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" />
+        </Transforms>
+        <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+        <DigestValue>kxk2weE9pDUAUxoV6QEuQrLwYN0=</DigestValue>
+      </Reference>
+    </SignedInfo>
+    <SignatureValue>wfS1XclO+lzieCDz6YH5J+hG2+OtUW9Xl5nXV9ZrgpmDTidYHvL7Q8rS7m5yVS0l3rRkD4zFaZODT32FfhPmwebCsdfGILffNl4KWjajGIGN1LvihrpfgyGDcZZgFS0xmO4/nOtmKXv/Pl30W5FohNLJScaeyinww+eC6UsWIPw=</SignatureValue>
+  </Signature>
+</license>
