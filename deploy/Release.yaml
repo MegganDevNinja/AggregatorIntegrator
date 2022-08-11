@@ -31,7 +31,7 @@ stages:
               artifact: workflowhost
             - publish: $(Build.ArtifactStagingDirectory)/Api/
               artifact: api
-            - publish: $(Build.ArtifactStagingDirectory)/test/loadtest
+            - publish: $(Build.SourcesDirectory)/test/loadtest
               artifact: loadtest
     - stage: Test
       dependsOn: Build
