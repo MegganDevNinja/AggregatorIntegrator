@@ -7,7 +7,7 @@ stages:
     jobs:
       - job: 
         variables:
-          abc: 'abc'
+          abc: $[stageDependencies.devSettings.LoadSettings.outputs['SystemEndpoints.OHEICSClient'] ]
         steps:
           - bash: |
               echo $(abc)
