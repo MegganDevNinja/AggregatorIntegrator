@@ -16,14 +16,14 @@ jobs:
     variables:
       CurrentEnvironment: ${{ parameters.environment_name }}
       ServiceConnectionId: ${{parameters.service_connection_id}}
-      MrDApiUserName: ${{ settings['MrD.UserName'] }} 
-      MrDClientUrl: ${{ settings['SystemEndpoints.MrDClient'] }}  
-      UberEatsClientUrl: ${{ settings['SystemEndpoints.UberEatsClient'] }}  
-      UberEatsLoginUrl: ${{ settings['SystemEndpoints.UberEatsLogin'] }}
-      BoltClientUrl: ${{ settings['SystemEndpoints.BoltClient'] }} 
-      OHEICSClientUrl: ${{ settings['SystemEndpoints.OHEICSClient'] }}  
-      OHEICSContactEmail: ${{ settings['SystemEndpoints.OHEICSContactEmail'] }} 
-      ResourceGroup: ${{ settings['Resources.ResourceGroup'] }}
+      MrDApiUserName: ${{ parameters.settings['MrD.UserName'] }} 
+      MrDClientUrl: ${{ parameters.settings['SystemEndpoints.MrDClient'] }}  
+      UberEatsClientUrl: ${{ parameters.settings['SystemEndpoints.UberEatsClient'] }}  
+      UberEatsLoginUrl: ${{ parameters.settings['SystemEndpoints.UberEatsLogin'] }}
+      BoltClientUrl: ${{ parameters.settings['SystemEndpoints.BoltClient'] }} 
+      OHEICSClientUrl: ${{ parameters.settings['SystemEndpoints.OHEICSClient'] }}  
+      OHEICSContactEmail: ${{ parameters.settings['SystemEndpoints.OHEICSContactEmail'] }} 
+      ResourceGroup: ${{ parameters.settings['Resources.ResourceGroup'] }}
     strategy:
       runOnce:
         deploy:
