@@ -1,0 +1,13 @@
+variables:
+  debug: true
+
+stages:
+  - template: deploy/settings/dev.yaml
+  - stage: RihanTest
+    jobs:
+      - job: 
+        variables:
+          abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
+        steps:
+          - bash: |
+              echo $(abc)
