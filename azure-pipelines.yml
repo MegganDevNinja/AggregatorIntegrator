@@ -6,10 +6,8 @@ stages:
   - stage: RihanTest
     jobs:
       - job: 
+        variables:
+          abc: 'abc'
         steps:
           - bash: |
               echo $(abc)
-            env:
-              abc: 'test rihan'
-          
-      
