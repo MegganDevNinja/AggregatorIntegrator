@@ -3,3 +3,13 @@ variables:
 
 stages:
   - template: deploy/settings/dev.yaml
+  - stage: RihanTest
+    jobs:
+      - job: 
+        steps:
+          - bash: |
+              echo $(abc)
+            env:
+              abc: 'test rihan'
+          
+      
