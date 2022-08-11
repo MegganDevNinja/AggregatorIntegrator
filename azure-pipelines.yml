@@ -7,7 +7,7 @@ stages:
     jobs:
       - job: 
         variables:
-          abc: $[stageDependencies.devSettings.LoadSettings.outputs]
+          abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - bash: |
               echo $(abc)
