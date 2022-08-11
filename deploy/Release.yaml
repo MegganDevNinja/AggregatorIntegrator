@@ -56,44 +56,27 @@ stages:
             inputs:
               command: test
               projects: '**/*.Tests.csproj'
-    - template: Environment.yml
-      parameters:
-        environment_name: 'loadtest'
-        service_connection: 'sc-bk-dev'
-        service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
     - stage: LoadTest
-      dependsOn: [loadtestRelease,loadtestSettings]
       jobs:
-        - deployment: LoadTest
-          environment: dev
-          variables:
-            serverName: $[ stageDependencies.loadtestRelease.loadtestDeploy.outputs['loadtestDeploy.ReleaseProperties.OUT_publicIpAddress'] ]
-            resourceGroup: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.ResourceGroup'] ]
-            loadTestResource: $[stageDependencies.loadtestSettings.LoadSettings.outputs['Resources.LoadTestResource'] ]
-          strategy:
-            runOnce:
-              deploy:
-                steps:
-                  - task: AzureLoadTest@1
-                    inputs:
-                      azureSubscription: sc-bk-dev
-                      loadTestConfigFile: '$(Pipeline.Workspace)/loadtest/loadtest.yaml'
-                      resourceGroup: $(resourceGroup)
-                      loadTestResource: $(loadTestResource)
-                      env: |
-                        [
-                          {
-                          "name": "serverName",
-                          "value": "$(serverName)"
-                          }
-                        ]
-    - template: Environment.yml
-      parameters:
-        environment_name: 'dev'
-        service_connection: 'sc-bk-dev'
-        service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-    - template: Environment.yml
-      parameters:
-        environment_name: 'prod'
-        service_connection: 'sc-bk-prod'
-        service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+        - template: Environment.yml
+          parameters:
+            environment_name: 'loadtest'
+            service_connection: 'sc-bk-dev'
+            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+            settings: $[stageDependencies.loadtestSettings.LoadSettings.outputs]
+    - stage: Dev
+      jobs:
+        - template: Environment.yml
+          parameters:
+            environment_name: 'dev'
+            service_connection: 'sc-bk-dev'
+            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+            settings: $[stageDependencies.devSettings.LoadSettings.outputs]
+    - stage: Prod
+      jobs:
+        - template: Environment.yml
+          parameters:
+            environment_name: 'prod'
+            service_connection: 'sc-bk-prod'
+            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+            settings: $[stageDependencies.prodSettings.LoadSettings.outputs]

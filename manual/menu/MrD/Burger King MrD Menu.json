@@ -267,7 +267,7 @@
           },
           "visible": true,
           "orderindex": 14,
-          "sku": "temp_sku_715",
+          "sku": "26753",
           "id": 4289448
         },
         {
@@ -2500,8 +2500,21 @@
             "description": "Available"
           },
           "visible": true,
-          "orderindex": 0,
+          "orderindex": 1,
           "sku": "temp_sku_850",
+          "id": 451382
+        },
+        {
+          "name": "Fries",
+          "default": true,
+          "price": 0,
+          "availability": {
+            "status": "visible",
+            "description": "Available"
+          },
+          "visible": true,
+          "orderindex": 0,
+          "sku": "26696",
           "id": 451382
         }
       ],
@@ -7784,7 +7797,7 @@
             "mime_type": "image",
             "provider": "thumbor"
           },
-          "sku": "temp_sku_528",
+          "sku": "26552",
           "collect_only": false,
           "visible": true,
           "options": [
@@ -7836,7 +7849,7 @@
                 "description": "Available"
               },
               "id": 667831,
-              "sku": "temp_sku_87",
+              "sku": "26508",
               "options": [
                 {
                   "name": "Meal Drink Flavours",
