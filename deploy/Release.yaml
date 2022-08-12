@@ -57,7 +57,7 @@ stages:
             environment_name: 'dev'
             service_connection: 'sc-bk-dev'
             service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-            static_settings: $[stageDependencies.loadtestSettings.LoadSettings.outputs]
+            static_settings: $[convertToJson(stageDependencies.loadtestSettings.LoadSettings.outputs)]
     - stage: Dev
       jobs:
         - template: Environment.yml
