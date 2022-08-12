@@ -11,6 +11,10 @@ parameters:
   - name: static_settings
     type: object
 jobs:
+  - job: test
+    steps:
+      - ${{ each parameter in parameters}}:
+        - script: echo ${{ parameter.value }}
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
@@ -28,8 +32,6 @@ jobs:
       runOnce:
         deploy:
           steps:
-          - ${{ each parameter in parameters}}:
-            - script: echo ${{ parameter.value }}
             - task: AzureKeyVault@2
               inputs:
                 azureSubscription: '${{ parameters.service_connection }}'
