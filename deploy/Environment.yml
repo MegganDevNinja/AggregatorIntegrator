@@ -13,8 +13,7 @@ parameters:
 jobs:
   - job: test
     steps:
-      - ${{ each parameter in parameters}}:
-        - script: echo ${{ parameter.value }}
+      - script: echo ${{ convertToJson(parameters.static_settings) }}
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
