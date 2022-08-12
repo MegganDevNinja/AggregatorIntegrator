@@ -49,7 +49,7 @@ stages:
               command: test
               projects: '**/*.Tests.csproj'
     - stage: LoadTest
-        dependsOn:[Test,loadtestSettings]
+        dependsOn:['Test','loadtestSettings']
       jobs:
         - template: Environment.yml
           parameters:
@@ -58,7 +58,7 @@ stages:
             service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
             static_settings: $[stageDependencies.loadtestSettings.LoadSettings.outputs]
     - stage: Dev
-        dependsOn:[LoadTest,loaddevSettings]
+        dependsOn:['LoadTest','loaddevSettings']
       jobs:
         - template: Environment.yml
           parameters:
@@ -67,7 +67,7 @@ stages:
             service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
             static_settings: $[stageDependencies.devSettings.LoadSettings.outputs]
     - stage: Prod
-        dependsOn:[LoadTest,loadProdSettings]
+        dependsOn:['LoadTest','loadProdSettings']
       jobs:
         - template: Environment.yml
           parameters:
