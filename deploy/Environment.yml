@@ -13,7 +13,7 @@ parameters:
 jobs:
   - job: test
     steps:
-      - script: echo ${{  }}
+      - script: echo ${{ parameters.static_settings['MrD.UserName'] }}
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
