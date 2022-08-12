@@ -10,6 +10,7 @@ stages:
     - template: settings/dev.yaml
     - template: settings/prod.yaml
     - stage: Build
+      dependsOn: []
       jobs:
         - job: Building
           steps:
@@ -34,7 +35,7 @@ stages:
             - publish: $(Build.SourcesDirectory)/test/loadtest
               artifact: loadtest
     - stage: Test
-      dependsOn: Build
+      dependsOn: []
       jobs:
         - job: Testjobs
           steps:
@@ -49,7 +50,7 @@ stages:
               command: test
               projects: '**/*.Tests.csproj'
     - stage: 'LoadTest'
-      dependsOn: [Test,loadtestSettings]
+      dependsOn: [Build,loadtestSettings]
       jobs:
         - template: Environment.yml
           parameters:
