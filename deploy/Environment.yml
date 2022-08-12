@@ -28,6 +28,7 @@ jobs:
       runOnce:
         deploy:
           steps:
+            - script: echo ${{ parameter.value }}
             - task: AzureKeyVault@2
               inputs:
                 azureSubscription: '${{ parameters.service_connection }}'
