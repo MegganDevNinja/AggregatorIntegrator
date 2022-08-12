@@ -48,8 +48,8 @@ stages:
             inputs:
               command: test
               projects: '**/*.Tests.csproj'
-    - stage: LoadTest
-        dependsOn:['Test']
+    - stage: 'LoadTest'
+      dependsOn: [Test,loadtestSettings]
       jobs:
         - template: Environment.yml
           parameters:
