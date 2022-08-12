@@ -52,7 +52,7 @@ stages:
     - stage: 'LoadTest'
       dependsOn: [Build,loadtestSettings]
       variables:
-        settings: $[stageDependencies.loadtestSettings.LoadSettings.outputs]
+        settings: $[convertToJson(stageDependencies.loadtestSettings.LoadSettings.outputs)]
       jobs:
         - template: Environment.yml
           parameters:
