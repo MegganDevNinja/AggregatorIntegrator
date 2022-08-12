@@ -1,6 +1,6 @@
 parameters:
   - name: environment_name
-    displayName: The name of the target environment
+    displayName: Environmental settings
     type: string
   - name: service_connection
     displayName: The azure service connection to use
@@ -8,7 +8,7 @@ parameters:
   - name: service_connection_id
     displayName: The azure service connection id
     type: string
-  - name: settings
+  - name: static_settings
     type: object
 jobs:
   - deployment: ${{ parameters.environment_name }}Deploy
@@ -16,14 +16,14 @@ jobs:
     variables:
       CurrentEnvironment: ${{ parameters.environment_name }}
       ServiceConnectionId: ${{parameters.service_connection_id}}
-      MrDApiUserName: ${{ parameters.settings['MrD.UserName'] }} 
-      MrDClientUrl: ${{ parameters.settings['SystemEndpoints.MrDClient'] }}  
-      UberEatsClientUrl: ${{ parameters.settings['SystemEndpoints.UberEatsClient'] }}  
-      UberEatsLoginUrl: ${{ parameters.settings['SystemEndpoints.UberEatsLogin'] }}
-      BoltClientUrl: ${{ parameters.settings['SystemEndpoints.BoltClient'] }} 
-      OHEICSClientUrl: ${{ parameters.settings['SystemEndpoints.OHEICSClient'] }}  
-      OHEICSContactEmail: ${{ parameters.settings['SystemEndpoints.OHEICSContactEmail'] }} 
-      ResourceGroup: ${{ parameters.settings['Resources.ResourceGroup'] }}
+      MrDApiUserName: ${{ parameters.static_settings['MrD.UserName'] }} 
+      MrDClientUrl: ${{ parameters.static_settings['SystemEndpoints.MrDClient'] }}  
+      UberEatsClientUrl: ${{ parameters.static_settings['SystemEndpoints.UberEatsClient'] }}  
+      UberEatsLoginUrl: ${{ parameters.static_settings['SystemEndpoints.UberEatsLogin'] }}
+      BoltClientUrl: ${{ parameters.static_settings['SystemEndpoints.BoltClient'] }} 
+      OHEICSClientUrl: ${{ parameters.static_settings['SystemEndpoints.OHEICSClient'] }}  
+      OHEICSContactEmail: ${{ parameters.static_settings['SystemEndpoints.OHEICSContactEmail'] }} 
+      ResourceGroup: ${{ parameters.static_settings['Resources.ResourceGroup'] }}
     strategy:
       runOnce:
         deploy:
