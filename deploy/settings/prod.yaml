@@ -1,5 +1,6 @@
 stages:
     - stage: prodSettings
+      dependsOn: []
       jobs:
         - job: LoadSettings
           steps:

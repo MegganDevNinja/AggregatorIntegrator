@@ -1,5 +1,6 @@
 stages:
     - stage: devSettings
+      dependsOn: []
       jobs:
         - job: LoadSettings
           steps:
