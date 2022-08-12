@@ -9,7 +9,6 @@ parameters:
     displayName: The azure service connection id
     type: string
   - name: static_settings
-    type: object
 jobs:
   - job: test
     steps:
