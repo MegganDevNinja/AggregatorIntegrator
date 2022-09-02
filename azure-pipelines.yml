@@ -14,10 +14,10 @@ stages:
               $obj = ConvertFrom-Json $input 
               foreach($property in $obj.PsObject.Properties) 
               { 
-                  $formatedPropertyName = $property.Name.Replace('.','_') 
-                  Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$property.Value" 
-                  Write-Host '$formatedPropertyName'
-                  Write-Host "##vso[task.setvariable variable=rihanTest;]Ja" 
+                  $formatedPropertyName = $property.Name.Replace('.','_'); 
+                  Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$property.Value";
+                  Write-Host '$formatedPropertyName';
+                  Write-Host "##vso[task.setvariable variable=rihanTest;]Ja";
               } 
               
           - script: |
