@@ -16,7 +16,7 @@ stages:
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_') 
                   Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$property.Value" 
-                  Write-Host "$formatedPropertyName"
+                  Write-Host $formatedPropertyName
               } 
           - powershell: Write-Host '$(MrD_UserName)'
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
