@@ -11,8 +11,12 @@ stages:
         steps:
           - powershell: |
               $settings = ConvertFrom-Json '$(abc)'
-              Write-Host "##vso[task.setvariable variable=settingObject;]$settings"
-          - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
+              $obj = ConvertFrom-Json $input
+              foreach($property in $obj.PsObject.Properties)
+              {
+                  Write-Host "##vso[task.setvariable variable=$($property.Name);]$property.Value"
+              }
+          - powershell: Write-Host "$(Resources.ResourceGroup)""
           - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
             inputs:
