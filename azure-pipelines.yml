@@ -14,9 +14,9 @@ stages:
               Write-Host "##vso[task.setvariable variable=settingObject;]$settings"
           - powershell: Write-Host $env.settingObject
           - script: echo '${{ variables.settingObject}}'
-          - task: Bash@3
+          - task: PowerShell@2
             inputs:
               targetType: inline
-              script: 'env | sort'
+              script: Get-ChildItem -Path Env:\ | Format-List
             
             
