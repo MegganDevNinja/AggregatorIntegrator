@@ -18,7 +18,10 @@ stages:
                   Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$property.Value" 
                   Write-Host '$formatedPropertyName'
               } 
-          - powershell: Write-Host $(MrD_UserName)
+          - script: |
+              echo $(MrD_UserName)
+              echo ${{ env.MrD_UserName }}
+              echo ${{ variables.MrD_UserName }}
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
             inputs:
