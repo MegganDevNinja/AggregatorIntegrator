@@ -10,7 +10,7 @@ stages:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - powershell: |
-              $settings = ConvertFrom-Json '$(abc)' /
+              $settings = ConvertFrom-Json '$(abc)'
               Write-Host $settings
 
             
