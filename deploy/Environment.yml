@@ -11,8 +11,11 @@ parameters:
   - name: static_settings
 jobs:
   - job: test
+    variables:
+      mySetting: $[convertToJson(parameters.static_settings)]
     steps:
-      - script: echo $(${{ parameters.static_settings['MrD.UserName'] }})
+      - script: "echo ${{convertToJson(parameters.static_settings)}}"
+      - script: "echo $(mySettings) "
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
