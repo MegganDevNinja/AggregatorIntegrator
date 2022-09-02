@@ -10,13 +10,14 @@ stages:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - powershell: |
-              $settings = ConvertFrom-Json '$(abc)' \
-              $obj = ConvertFrom-Json $input \
-              foreach($property in $obj.PsObject.Properties) \
-              { \
-                  $formatedPropertyName = $property.Name.Replace('.','_') \
-                  Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$property.Value" \
-              } \
+              $settings = ConvertFrom-Json '$(abc)' 
+              $obj = ConvertFrom-Json $input 
+              foreach($property in $obj.PsObject.Properties) 
+              { 
+                  $formatedPropertyName = $property.Name.Replace('.','_') 
+                  Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$property.Value" 
+                  Write-Host "$formatedPropertyName"
+              } 
           - powershell: Write-Host '$(MrD_UserName)'
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
