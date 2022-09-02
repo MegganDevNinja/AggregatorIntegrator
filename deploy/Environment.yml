@@ -9,12 +9,13 @@ parameters:
     displayName: The azure service connection id
     type: string
   - name: static_settings
+    type: object
 jobs:
   - job: test
     variables:
-      mySetting: $[convertToJson(parameters.static_settings)]
+      mySetting: ${{parameters.static_settings}}
     steps:
-      - script: "echo ${{convertToJson(parameters.static_settings)}}"
+      - script: "echo ${{ parameters.static_settings }}"
       - script: "echo $(mySettings) "
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
