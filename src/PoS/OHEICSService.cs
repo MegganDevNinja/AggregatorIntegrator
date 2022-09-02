@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -47,7 +49,7 @@ namespace PoS
 		public async Task<Result<Storelist[]>> GetStores() =>
 			await StartSession()
 					.Finally(res => StoreNameSearch(res.Value));
-
+		
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
@@ -163,7 +165,7 @@ namespace PoS
 					Context = null!,
 					CurrentMenuId = 0,
 					StoreId = storeId,
-					OrderClass = 2,
+					OrderClass = 1,
 					FulfillmentTimeType = 1,
 					OrderTime = DateTime.UtcNow,
 					RemoveEmptyCategory = null!
@@ -258,6 +260,8 @@ namespace PoS
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
+			//File.WriteAllText($"c://temp//{Guid.NewGuid()}",body);
+
 			_logger.LogInformation($"Response");
 			_logger.LogInformation($"{body}");
 
@@ -280,7 +284,7 @@ namespace PoS
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
+			//File.WriteAllText($"c://temp//{Guid.NewGuid()}", body);
 			_logger.LogInformation($"Response");
 			_logger.LogInformation($"{body}");
 

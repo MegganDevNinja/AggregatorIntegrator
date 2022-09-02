@@ -29,9 +29,14 @@ namespace PoS.OHEICS.Order
 		public double Price { get; set; }
 		public string Description { get; set; }
 		public string MarketingDescription { get; set; }
-		public Product[] RelatedProducts { get; set; }
+		public RelatedProduct[] RelatedProducts { get; set; }
 		public KeyValuePair[] ProductKeyValuePairList { get; set; }
 		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
+	}
+
+	public class RelatedProduct : Product
+	{
+		public bool IsSaleable { get; set; }
 	}
 
 	public class KeyValuePair

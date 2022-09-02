@@ -28,6 +28,7 @@ namespace UberEats.Menu
 		public Modifier_Group_Ids modifier_group_ids { get; set; } = new();
 		public Price_Info price_info { get; set; }
 		public Tax_Info tax_info { get; set; }
+		public string image_url { get; set; }
 	}
 
 	public class Description

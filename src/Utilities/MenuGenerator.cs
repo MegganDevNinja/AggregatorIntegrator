@@ -133,7 +133,7 @@ namespace Utilities
 					var id = Convert.ToInt32(alacarteProduct.ProductId);
 					var variant = new Variant { name = $"{alacarteProduct.Title}", id = id, price = (float)alacarteProduct.Price }; // confirm this, drink can be here as well
 					item.variants.Add(variant);
-					foreach (var related in alacarteProduct.RelatedProducts)
+					foreach (var related in alacarteProduct.RelatedProducts.Where(x => x.IsSaleable))
 					{
 						if (includeModifiers)
 							AddModifiers(related, ref variant, "", ref mrdMenu);
@@ -145,7 +145,7 @@ namespace Utilities
 						var mealVariant = new Variant { name = meal.Title, id = mealId, price = (float)meal.Price };
 						item.variants.Add(mealVariant);
 						optionsIndex = 0;
-						foreach (var related in meal.RelatedProducts)
+						foreach (var related in meal.RelatedProducts.Where(x => x.IsSaleable))
 						{
 							if (includeModifiers)
 								AddModifiers(related, ref mealVariant, "", ref mrdMenu, mealSide: true);
@@ -171,7 +171,7 @@ namespace Utilities
 			}
 			if (!moveToNext)
 			{
-				foreach (var related in product.RelatedProducts)
+				foreach (var related in product.RelatedProducts.Where(x => x.IsSaleable))
 				{
 					moveToNext = AddModifiers(related, ref variant, currentIds, ref menu, product, moveToNext, mealSide);
 				}
@@ -193,7 +193,7 @@ namespace Utilities
 				maximum_select = mealSide ? 1 : 99,
 				orderindex = optionsIndex
 			};
-			foreach (var related in product.RelatedProducts)
+			foreach (var related in product.RelatedProducts.Where(x => x.IsSaleable))
 			{
 				option.items.Add(new MrD.Menu.Item(option)
 				{
@@ -281,14 +281,14 @@ namespace Utilities
 				var alacarteProducts = productType.Where(x => x.ObjectNumber % 2 != 0);
 				foreach (var alacarteProduct in alacarteProducts)
 				{
-					foreach (var related in alacarteProduct.RelatedProducts)
+					foreach (var related in alacarteProduct.RelatedProducts.Where(x => x.IsSaleable))
 					{
 						await WriteModifier(related, writer, 0, "").ConfigureAwait(false);
 					}
 					var associatedMeals = productType.Where(x => x.ProductId != alacarteProduct.ProductId && x.Title.Contains("Meal") && x.Title.Remove(x.Title.IndexOf("Meal")).Trim() == alacarteProduct.Title.Trim());
 					foreach (var meal in associatedMeals)
 					{
-						foreach (var related in meal.RelatedProducts)
+						foreach (var related in meal.RelatedProducts.Where(x => x.IsSaleable))
 						{
 							await WriteModifier(related, writer, 0, "").ConfigureAwait(false);
 						}
@@ -338,7 +338,7 @@ namespace Utilities
 			}
 		}
 
-		private List<Product> GetNonObjNumberProductsOnly(PoS.OHEICS.Order.Category category)
+		private List<Product> GetNonObjNumberProductsOnly(Category category)
 		{
 			var prods = new List<Product>();
 			if (category.Categories.Any())

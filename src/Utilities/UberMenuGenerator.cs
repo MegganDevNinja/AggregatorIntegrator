@@ -9,14 +9,16 @@ namespace Utilities
 	internal class UberMenuGenerator : UtilitiesBase
 	{
 		private readonly UberEatsService _uberService;
+		private string _imageBaseUrl;
 
 		public UberMenuGenerator(OHEICSService service, UberEatsService uberService) : base(service)
 		{
 			_uberService = uberService;
 		}
 
-		public async Task<UberEatsMenu> GenerateUberMenu(string storeId, bool uploadMenu)
+		public async Task<UberEatsMenu> GenerateUberMenu(string storeId, bool uploadMenu,string imageBaseUrl)
 		{
+			_imageBaseUrl = imageBaseUrl;
 			var symphonyProducts = await GetMenuForAggregator("1526").ConfigureAwait(false);
 			var uberEatsMenu = GetUberMenu(symphonyProducts, true);
 			System.IO.File.WriteAllText("ubereatsmenu.txt", JsonConvert.SerializeObject(uberEatsMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
@@ -99,19 +101,24 @@ namespace Utilities
 							{
 								id = meal.ProductId,
 								title = new Title { translations = new Dictionary<string, string> { { "en_us", meal.Title } } },
-								price_info = new Price_Info { price = (int)(meal.Price * 100) }
+								price_info = new Price_Info { price = (int)(meal.Price * 100) },
+								image_url = $"{_imageBaseUrl}/{meal.ProductId}.jpg"
+
 							});
 					}
 
 					var item = new Item
 					{
-						id = alacarteProduct.ProductId+"main",
+						id = alacarteProduct.ProductId,
 						title = new Title
 						{
 							translations = new Dictionary<string, string> { { "en_us", alacarteProduct.Title } }
 						},
 						description = new Description { translations = new Dictionary<string, string> { { "en_us", alacarteProduct.Description } } },
-						price_info = new Price_Info { price = (int)(alacarteProduct.Price * 100) }
+						price_info = new Price_Info { price = (int)(alacarteProduct.Price * 100) },
+						image_url = $"{_imageBaseUrl}/{alacarteProduct.ProductId}.jpg"
+
+
 					};
 
 					AddAllItems(alacarteProduct, ref item, ref uberMenu, null);
@@ -162,7 +169,8 @@ namespace Utilities
 					{
 						id = product.ProductId,
 						title = new Title { translations = new Dictionary<string, string> { { "en_us", product.Title } } },
-						price_info = new Price_Info { price = (int)(product.Price * 100) }
+						price_info = new Price_Info { price = (int)(product.Price * 100) },
+						image_url = $"{_imageBaseUrl}/{product.ProductId}.jpg"
 					});
 				}
 			}
@@ -211,7 +219,8 @@ namespace Utilities
 				{
 					id = related.ProductId,
 					title = new Title { translations = new Dictionary<string, string> { { "en_us", related.Title } } },
-					price_info = new Price_Info { price = (int)(related.Price * 100) }
+					price_info = new Price_Info { price = (int)(related.Price * 100) },
+					image_url = $"{_imageBaseUrl}/{related.ProductId}.jpg"
 				});
 		}
 	}

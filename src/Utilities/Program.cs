@@ -3,6 +3,7 @@ using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using MrD;
 using PoS;
 using UberEats;
@@ -15,6 +16,7 @@ var configuration = new ConfigurationBuilder()
 			.Build();
 
 var builder = new HostBuilder()
+				.ConfigureLogging(logging => logging.AddConsole())
 			   .ConfigureServices((hostContext, services) =>
 			   {
 				   services.AddHttpClient(Constants.OHEICSClient, config =>
@@ -42,6 +44,7 @@ var builder = new HostBuilder()
 				   services.AddTransient<BoltMenuGenerator>();
 				   services.AddTransient<TelemetryClient>();
 				   services.AddTransient<LookupDataGenerator>();
+				   services.AddTransient<SharepointImageUploader>();
 			   }).UseConsoleLifetime();
 
 var host = builder.Build();
@@ -84,7 +87,9 @@ using (var serviceScope = host.Services.CreateScope())
 				case ConsoleKey.D3:
 					{
 						var menuGenerator = services.GetRequiredService<MenuGenerator>();
-						await menuGenerator.WriteSymphonyMenuItems("1526").ConfigureAwait(false);
+						// Uber 1547
+						// mr D 1526
+						await menuGenerator.WriteSymphonyMenuItems("1547").ConfigureAwait(false);
 					}
 					break;
 				case ConsoleKey.D4:
@@ -96,7 +101,7 @@ using (var serviceScope = host.Services.CreateScope())
 				case ConsoleKey.D5:
 					{
 						var menuGenerator = services.GetRequiredService<MenuGenerator>();
-						await menuGenerator.GenerateMrDMenu("1526", true).ConfigureAwait(false);
+						await menuGenerator.GenerateMrDMenu("1526", false).ConfigureAwait(false);
 					}
 					break;
 				case ConsoleKey.D6:
@@ -152,7 +157,7 @@ using (var serviceScope = host.Services.CreateScope())
 				case ConsoleKey.D0:
 					{
 						var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
-						await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true).ConfigureAwait(false);
+						await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 					}
 					break;
 				case ConsoleKey.A:
