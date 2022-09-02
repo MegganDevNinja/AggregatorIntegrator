@@ -11,7 +11,7 @@ stages:
         steps:
           - powershell: |
               $settings = ConvertFrom-Json '$(abc)'
-              Write-Host $settings
-
+              Write-Host "##vso[task.setvariable variable=settingObject;]$settings"
+          - powershell: Write-Host $(settingObject)
             
             
