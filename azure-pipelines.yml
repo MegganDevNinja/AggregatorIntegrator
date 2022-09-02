@@ -9,6 +9,9 @@ stages:
         variables:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
-          - bash: |
-              "echo $(abc['MrD'].UserName)" |
-              "echo '$(abc)'"
+          - powershell: |
+              $settings = ConvertFrom-Json '$(abc)' /
+              Write-Host $settings
+
+            
+            
