@@ -10,4 +10,4 @@ stages:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - bash: |
-              echo $(abc)
+              echo $(abc['MrD'].UserName)
