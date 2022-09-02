@@ -12,11 +12,14 @@ stages:
           - powershell: |
               $settings = ConvertFrom-Json '$(abc)'
               Write-Host "##vso[task.setvariable variable=settingObject;]$settings"
-          - powershell: Write-Host $env.settingObject
+          - powershell: Write-Host $env.settingObject.'MrD.UserName'
           - script: echo '${{ variables.settingObject}}'
           - task: PowerShell@2
             inputs:
               targetType: inline
               script: Get-ChildItem -Path Env:\ | Format-List
-            
+          - task: PowerShell@2
+            inputs:
+              arguments: 
+              
             
