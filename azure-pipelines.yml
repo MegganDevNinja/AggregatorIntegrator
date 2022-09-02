@@ -12,8 +12,8 @@ stages:
           - powershell: |
               $settings = ConvertFrom-Json '$(abc)'
               Write-Host "##vso[task.setvariable variable=settingObject;]$settings"
-          - powershell: Write-Host $env.SETTINGOBJECT.'MrD.UserName'
-          - powershell: Write-Host [string]$env.SETTINGOBJECT.'MrD.UserName'
+          - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
+          - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
             inputs:
               targetType: inline
