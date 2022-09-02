@@ -14,10 +14,10 @@ stages:
               $obj = ConvertFrom-Json $input
               foreach($property in $obj.PsObject.Properties)
               {
-                  Write-Host "##vso[task.setvariable variable=$($property.Name);]$property.Value"
+                  Write-Host "##vso[task.setvariable variable='$($property.Name)';]$property.Value"
               }
-          - powershell: Write-Host "$(Resources.ResourceGroup)""
-          - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
+         # - powershell: Write-Host "$(Resources.ResourceGroup)""
+         # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
             inputs:
               targetType: inline
