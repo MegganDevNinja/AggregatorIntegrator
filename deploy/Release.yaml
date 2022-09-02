@@ -3,7 +3,7 @@ variables:
   System.Debug: true
 trigger: 
  branches:
-   include:
+   exclude:
      - main
 stages:
     - template: settings/loadtest.yaml
