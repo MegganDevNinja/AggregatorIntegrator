@@ -20,7 +20,6 @@ stages:
               } 
           - script: |
               echo $(MrD_UserName) \
-              echo ${{ env.MrD_UserName }} \
               echo ${{ variables.MrD_UserName }} 
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
