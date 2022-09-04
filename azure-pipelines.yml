@@ -23,7 +23,8 @@ stages:
               } 
           - script: |
               echo $(MrD_UserName) \
-              echo $(rihanTest) 
+              echo $(rihanTest)
+            continueOnError: true
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
             inputs:
