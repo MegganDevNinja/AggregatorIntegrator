@@ -11,7 +11,7 @@ stages:
         steps:
           - powershell: |
               Write-Host '$(abc)'
-              $settings = ConvertFrom-Json @"$(abc)"@;
+              $settings = ConvertFrom-Json -InputObject "$(abc)";
               $obj = ConvertFrom-Json $settings; 
               Write-Host "##vso[task.setvariable variable=RihanTest;]$obj";
               foreach($property in $obj.PsObject.Properties) 
