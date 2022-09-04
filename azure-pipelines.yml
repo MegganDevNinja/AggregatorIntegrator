@@ -13,7 +13,7 @@ stages:
               Write-Host '$(abc)'
               $secondLevel = '$(abc)'
               $settings = ConvertFrom-Json -InputObject $secondLevel;
-              $obj = ConvertFrom-Json $settings; 
+              $obj = $settings; 
               Write-Host "##vso[task.setvariable variable=RihanTest;]$obj";
               foreach($property in $obj.PsObject.Properties) 
               { 
