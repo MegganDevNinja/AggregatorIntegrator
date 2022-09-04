@@ -11,7 +11,7 @@ stages:
         steps:
           - powershell: |
               Write-Host '$(abc)'
-              $secondLevel = $(abc)
+              $secondLevel = '$(abc)'
               $settings = ConvertFrom-Json -InputObject $secondLevel;
               $obj = ConvertFrom-Json $settings; 
               Write-Host "##vso[task.setvariable variable=RihanTest;]$obj";
