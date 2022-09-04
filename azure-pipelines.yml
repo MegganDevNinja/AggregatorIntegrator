@@ -10,8 +10,8 @@ stages:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - powershell: |
-              $settings = ConvertFrom-Json '$(abc)' 
-              $obj = ConvertFrom-Json $input 
+              $settings = ConvertFrom-Json '$(abc)';
+              $obj = ConvertFrom-Json $settings; 
               foreach($property in $obj.PsObject.Properties) 
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
