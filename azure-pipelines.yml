@@ -10,8 +10,10 @@ stages:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - powershell: |
+              Write-Host '$(abc)'
               $settings = ConvertFrom-Json '$(abc)';
               $obj = ConvertFrom-Json $settings; 
+              Write-Host "##vso[task.setvariable variable=RihanTest;]$obj";
               foreach($property in $obj.PsObject.Properties) 
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
