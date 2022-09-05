@@ -14,7 +14,8 @@ stages:
               $secondLevel = '$(abc)'
               $settings = ConvertFrom-Json -InputObject $secondLevel;
               $obj = $settings; 
-              Write-Host "##vso[task.setvariable variable=RihanTest;]$obj";
+              $rihanTest = ConvertFrom-Json -InputObject '{"Greeting":"YourWelcome"}'
+              Write-Host "##vso[task.setvariable variable=rihanTest;]$rihanTest";
               foreach($property in $obj.PsObject.Properties) 
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
@@ -22,8 +23,8 @@ stages:
                   Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
               } 
           - script: |
-              echo $(MrD_UserName) \
               echo $(rihanTest)
+              echo $(rihanTest.Greeting)
             continueOnError: true
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
