@@ -15,21 +15,19 @@ jobs:
     variables:
       mySetting: ${{parameters.static_settings}}
     steps:
-      - script: "echo ${{ parameters.static_settings }}"
-      - script: "echo $(mySettings) "
+      - powershell: |
+          $settings = ConvertFrom-Json -InputObject '$(abc)';
+              foreach($property in $settings.PsObject.Properties) 
+              { 
+                  $formatedPropertyName = $property.Name.Replace('.','_'); 
+                  $propertyValue = $property.Value;
+                  Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
+              } 
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
       CurrentEnvironment: ${{ parameters.environment_name }}
       ServiceConnectionId: ${{parameters.service_connection_id}}
-      MrDApiUserName: ${{ parameters.static_settings['MrD.UserName'] }} 
-      MrDClientUrl: ${{ parameters.static_settings['SystemEndpoints.MrDClient'] }}  
-      UberEatsClientUrl: ${{ parameters.static_settings['SystemEndpoints.UberEatsClient'] }}  
-      UberEatsLoginUrl: ${{ parameters.static_settings['SystemEndpoints.UberEatsLogin'] }}
-      BoltClientUrl: ${{ parameters.static_settings['SystemEndpoints.BoltClient'] }} 
-      OHEICSClientUrl: ${{ parameters.static_settings['SystemEndpoints.OHEICSClient'] }}  
-      OHEICSContactEmail: ${{ parameters.static_settings['SystemEndpoints.OHEICSContactEmail'] }} 
-      ResourceGroup: ${{ parameters.static_settings['Resources.ResourceGroup'] }}
     strategy:
       runOnce:
         deploy:
@@ -48,19 +46,17 @@ jobs:
                 inlineScript: |
                   az deployment group create \
                     --name 'Release' \
-                    --resource-group '$(resourceGroup)' \
+                    --resource-group '$(Resources_ResourceGroup)' \
                     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                     --parameters '{ \
                         "EnvName": {"value": "$(CurrentEnvironment)"}, \
                         "ServiceConnectionObjectId": {"value": "$(ServiceConnectionId)"}, \
-                        "Bolt": {"value": {"Client": "$(BoltClientUrl)",	"Id": "$(BoltIntegratorId)",	"Secret": "$(BoltSecretKey)",	"ApiPassword": "$(Bolt)"}}, \
-                        "Uber": {"value": {"Client": "$(UberEatsClientUrl)",	"Login": "$(UberEatsLoginUrl)",	"Id": "$(UberClientId)", "Secret": "$(UberClientSecret)"}}, \
-                        "MrD": {"value": {"Client": "$(MrDClientUrl)",	"Username": "$(MrDApiUserName)",	"Password": "$(AggMrdPassword)", "ApiPassword": "$(MrD)"}}, \
-                        "OHEICS": {	"value": {"Client": "$(OHEICSClientUrl)",	"AccessKey": "$(OHEICSAccessKey)", "ApplicationId": "$(OHEICSApplicationId)", \
+                        "Uber": {"value": {"Client": "$(SystemEndpoints_UberEatsClient)",	"Login": "$(SystemEndpoints_UberEatsLogin)",	"Id": "$(UberClientId)", "Secret": "$(UberClientSecret)"}}, \
+                        "MrD": {"value": {"Client": "$(SystemEndpoints_MrDClient)",	"Username": "$(MrD_UserName)",	"Password": "$(AggMrdPassword)", "ApiPassword": "$(MrD)"}}, \
+                        "OHEICS": {	"value": {"Client": "$(SystemEndpoints_OHEICSClient)",	"AccessKey": "$(OHEICSAccessKey)", "ApplicationId": "$(OHEICSApplicationId)", \
                         "MrDApplicationId": "$(OHEICSMrDApplicationId)", "MrDAccessKey": "$(OHEICSMrDAccessKey)", \
                         "UberEatsApplicationId": "$(OHEICSUberApplicationId)", "UberEatsAccessKey": "$(OHEICSUberAccessKey)", \
-                        "BoltApplicationId": "$(OHEICSBoltApplicationId)", "BoltAccessKey": "$(OHEICSBoltAccessKey)", \
-                        "ContactEmail": "$(OHEICSContactEmail)"}}}'
+                        "ContactEmail": "$(SystemEndpoints_OHEICSContactEmail)"}}}'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
@@ -68,7 +64,7 @@ jobs:
                   scriptType: bash
                   scriptLocation: inlineScript
                   inlineScript: |  
-                    deploymentoutputs=$(az deployment group show --resource-group '$(resourceGroup)' --name 'Release' \
+                    deploymentoutputs=$(az deployment group show --resource-group '$(Resources_ResourceGroup)' --name 'Release' \
                     --query properties.outputs)
                     echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                       while IFS=$"\n" read -r c; do
