@@ -11,10 +11,6 @@ param OHEICS object = {
     ApplicationId: 'ToBeReplaced'
     AccessKey: 'toBeReplaced'
   }
-  Bolt: {
-    ApplicationId: 'ToBeReplaced'
-    AccessKey: 'toBeReplaced'
-  }
 }
 
 param Uber object = {
@@ -22,13 +18,6 @@ param Uber object = {
   Login:'https://TOBEREPLACED.com'
   Id:'ToBeReplaced'
   Secret:'ToBeReplaced'
-}
-
-param Bolt object = {
-  Client:'https://TOBEREPLACED.com'
-  Id:'ToBeReplaced'
-  Secret:'ToBeReplaced'
-  ApiPassword:'ToBeReplaced'
 }
 
 param MrD object = {
@@ -206,9 +195,6 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:UberEatsClient': Uber.Client
     'Settings:UberClientId': Uber.Id
     'Settings:UberClientSecret': Uber.Secret
-    'Settings:BoltClient': Bolt.Client
-    'Settings:BoltIntegratorId': Bolt.Id
-    'Settings:BoltSecretKey': Bolt.Secret
   }
 }
 
@@ -220,7 +206,6 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
     'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
     'Settings:ApiKey': ApiKey
     'Settings:UsernamePasswords:MrD' : MrD.ApiPassword
-    'Settings:UsernamePasswords:Bolt' : Bolt.ApiPassword
     'Settings:UberClientSecret': Uber.Secret
   }
 }
