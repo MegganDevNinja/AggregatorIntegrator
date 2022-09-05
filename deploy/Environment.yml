@@ -16,7 +16,7 @@ jobs:
       mySetting: ${{parameters.static_settings}}
     steps:
       - powershell: |
-          $settings = ConvertFrom-Json -InputObject '$(abc)';
+          $settings = ConvertFrom-Json -InputObject '$(mySetting)';
               foreach($property in $settings.PsObject.Properties) 
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
