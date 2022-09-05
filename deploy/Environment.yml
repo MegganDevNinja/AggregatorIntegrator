@@ -30,10 +30,20 @@ jobs:
     variables:
       CurrentEnvironment: ${{ parameters.environment_name }}
       ServiceConnectionId: ${{parameters.service_connection_id}}
+      mySetting: ${{parameters.static_settings}}
     strategy:
       runOnce:
         deploy:
           steps:
+            - powershell: |
+                  $settings = ConvertFrom-Json -InputObject '$(mySetting)';
+                  foreach($property in $settings.PsObject.Properties) 
+                      { 
+                          $formatedPropertyName = $property.Name.Replace('.','_'); 
+                          $propertyValue = $property.Value;
+                          Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
+                          Write-Host "##[warning]$propertyValue"
+                      }
             - task: AzureKeyVault@2
               inputs:
                 azureSubscription: '${{ parameters.service_connection }}'
