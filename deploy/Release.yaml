@@ -52,7 +52,7 @@ stages:
     - stage: 'LoadTest'
       dependsOn: [Build,loadtestSettings]
       variables:
-        settings: $[stageDependencies.loadtestSettings.LoadSettings.outputs]
+        settings: $[convertToJson(stageDependencies.loadtestSettings.LoadSettings.outputs)]
       jobs:
         - template: Environment.yml
           parameters:
@@ -67,7 +67,7 @@ stages:
             environment_name: 'dev'
             service_connection: 'sc-bk-dev'
             service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-            static_settings: $[stageDependencies.devSettings.LoadSettings.outputs]
+            static_settings: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
     - stage: Prod
       jobs:
         - template: Environment.yml
@@ -75,4 +75,4 @@ stages:
             environment_name: 'prod'
             service_connection: 'sc-bk-prod'
             service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-            static_settings: $[stageDependencies.prodSettings.LoadSettings.outputs]
+            static_settings: $[convertToJson(stageDependencies.prodSettings.LoadSettings.outputs)]
