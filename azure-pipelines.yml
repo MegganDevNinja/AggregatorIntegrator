@@ -1,5 +1,9 @@
 variables:
   debug: true
+trigger: 
+ branches:
+   exclude:
+     - main
 
 stages:
   - template: deploy/settings/dev.yaml
