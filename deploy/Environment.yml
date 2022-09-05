@@ -16,6 +16,7 @@ jobs:
       mySetting: ${{parameters.static_settings}}
     steps:
       - powershell: |
+          echo $(mySetting)
           $settings = ConvertFrom-Json -InputObject '$(mySetting)';
               foreach($property in $settings.PsObject.Properties) 
               { 
