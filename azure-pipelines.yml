@@ -10,20 +10,16 @@ stages:
           abc: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
         steps:
           - powershell: |
-              Write-Host '$(abc)'
               $secondLevel = '$(abc)'
               $settings = ConvertFrom-Json -InputObject $secondLevel;
-              $obj = $settings; 
-              $rihanTest = ConvertFrom-Json -InputObject '{"Greeting":"YourWelcome"}'
-              Write-Host "##vso[task.setvariable variable=rihanTest;]$rihanTest";
-              foreach($property in $obj.PsObject.Properties) 
+              foreach($property in $settings.PsObject.Properties) 
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
                   $propertyValue = $property.Value;
                   Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
               } 
           - script: |
-              echo $(rihanTest.Greeting)
+              echo $(SystemEndpoints_BoltClient)
             continueOnError: true
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
           - task: PowerShell@2
