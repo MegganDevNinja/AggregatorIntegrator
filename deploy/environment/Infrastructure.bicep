@@ -184,8 +184,6 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
     'Settings:OHEICSMrDApplicationId': OHEICS.MrDApplicationId
     'Settings:OHEICSUberAccessKey': OHEICS.UberEatsAccessKey
     'Settings:OHEICSUberApplicationId': OHEICS.UberEatsApplicationId
-    'Settings:OHEICSBoltAccessKey': OHEICS.BoltAccessKey
-    'Settings:OHEICSBoltApplicationId': OHEICS.BoltApplicationId
     'Settings:OHEICSClient' : OHEICS.Client
     'Settings:OHEICSContactEmail' : OHEICS.ContactEmail
     'Settings:MrDClient' : MrD.Client
