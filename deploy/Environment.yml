@@ -16,7 +16,7 @@ jobs:
       mySetting: ${{parameters.static_settings}}
     steps:
       - powershell: |
-          echo ${{parameters.static_settings}}
+          echo $(mySetting)
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
