@@ -16,14 +16,7 @@ jobs:
       mySetting: ${{parameters.static_settings}}
     steps:
       - powershell: |
-          echo $(mySetting)
-          $settings = ConvertFrom-Json -InputObject '$(mySetting)';
-              foreach($property in $settings.PsObject.Properties) 
-              { 
-                  $formatedPropertyName = $property.Name.Replace('.','_'); 
-                  $propertyValue = $property.Value;
-                  Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
-              } 
+          echo ${{parameters.static_settings}}
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
     variables:
