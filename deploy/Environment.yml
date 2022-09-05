@@ -22,6 +22,7 @@ jobs:
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
                   $propertyValue = $property.Value;
                   Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
+                  Write-Host "##[warning]$propertyValue"
               }
       - powershell: Get-ChildItem -Path Env:\ | Format-List
   - deployment: ${{ parameters.environment_name }}Deploy
