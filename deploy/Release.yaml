@@ -56,7 +56,7 @@ stages:
       jobs:
         - job: testing
           steps:
-            - script: echo '$settings'
+            - script: echo '$(settings)'
         - template: Environment.yml
           parameters:
             environment_name: 'dev'
