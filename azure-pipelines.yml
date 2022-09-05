@@ -23,7 +23,6 @@ stages:
                   Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
               } 
           - script: |
-              echo $(rihanTest)
               echo $(rihanTest.Greeting)
             continueOnError: true
          # - powershell: Write-Host "$env.SETTINGOBJECT.'MrD.UserName'"
