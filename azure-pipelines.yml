@@ -11,7 +11,7 @@ stages:
         steps:
           - powershell: |
               $secondLevel = '$(abc)'
-              $settings = ConvertFrom-Json -InputObject $secondLevel;
+              $settings = ConvertFrom-Json -InputObject '$(abc)';
               foreach($property in $settings.PsObject.Properties) 
               { 
                   $formatedPropertyName = $property.Name.Replace('.','_'); 
