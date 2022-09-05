@@ -54,6 +54,9 @@ stages:
       variables:
         settings: $[convertToJson(stageDependencies.loadtestSettings.LoadSettings.outputs)]
       jobs:
+        - job: testing
+          steps:
+            - script: echo '$settings'
         - template: Environment.yml
           parameters:
             environment_name: 'dev'
