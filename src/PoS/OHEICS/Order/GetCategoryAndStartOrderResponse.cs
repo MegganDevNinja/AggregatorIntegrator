@@ -14,7 +14,6 @@ namespace PoS.OHEICS.Order
 	public class Category
 	{
 		public string Title { get; set; }
-		public string ProductId { get; set; }
 		public string Categoryid { get; set; }
 		public Category[] Categories { get; set; }
 		public Product[] Products { get; set; }
@@ -23,6 +22,9 @@ namespace PoS.OHEICS.Order
 	public class Product
 	{
 		public string Title { get; set; }
+
+		public int Id { get; set; } 
+		public int DisplayOrder { get; set; }
 		public string ProductId { get; set; }
 		public bool IsVisible { get; set; }
 		public bool IsDefault { get; set; }
@@ -32,11 +34,19 @@ namespace PoS.OHEICS.Order
 		public RelatedProduct[] RelatedProducts { get; set; }
 		public KeyValuePair[] ProductKeyValuePairList { get; set; }
 		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
+
+		public bool IsMeal => RelatedProducts.Length == 3 &&
+		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
 	}
 
 	public class RelatedProduct : Product
 	{
 		public bool IsSaleable { get; set; }
+		public int Quantity { get; set; }
+		public bool IsMandatory { get; set; }
+
+		public bool IsDefault { get; set; }
+
 	}
 
 	public class KeyValuePair

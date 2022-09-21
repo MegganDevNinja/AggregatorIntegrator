@@ -262,7 +262,7 @@ namespace PoS
 
 			//File.WriteAllText($"c://temp//{Guid.NewGuid()}",body);
 
-			_logger.LogInformation($"Response");
+			_logger.LogInformation($"Response:{httpResponse.StatusCode}");
 			_logger.LogInformation($"{body}");
 
 			if (!httpResponse.IsSuccessStatusCode)
@@ -285,7 +285,7 @@ namespace PoS
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 			//File.WriteAllText($"c://temp//{Guid.NewGuid()}", body);
-			_logger.LogInformation($"Response");
+			_logger.LogInformation($"Response:{httpResponse.StatusCode}");
 			_logger.LogInformation($"{body}");
 
 			var settings = new JsonSerializerSettings

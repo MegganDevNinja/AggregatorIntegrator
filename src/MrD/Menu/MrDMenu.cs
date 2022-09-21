@@ -49,45 +49,39 @@ namespace MrD.Menu
 
 	public class Option
 	{
-		private Item i;
-		public Option()
-		{
-			i = new Item(this);
-		}
 		public string name { get; set; }
 		public List<Item> items { get; set; } = new();
-		public Business_Identity business_identity { get; set; }
 		public string label { get; set; }
 		public int minimum_select { get; set; }
 		public int orderindex { get; set; }
 		public int id { get; set; }
-		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
+		public string sku { get; set; }
 		public int maximum_select { get; set; }
-		public float? defaultPrice => items.Where(x => x._default == true).FirstOrDefault()?.fullPrice;
-	}
-
-	public class Business_Identity
-	{
-		public string external { get; set; }
 	}
 
 	public class Item
 	{
 		private Option o;
+
+		public Item()
+		{
+		}
+
 		public Item(Option op)
 		{
 			o = op;
 		}
 		public string name { get; set; }
 		public bool _default { get; set; }
-		public float fullPrice { get; set; }
-		public float price => o.defaultPrice.HasValue ? fullPrice - o.defaultPrice.Value : 0;
+
+		public float price { get; set; }
+
+		//=> o.defaultPrice.HasValue ? fullPrice - o.defaultPrice.Value : 0;
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int orderindex { get; set; }
-		public Business_Identity business_identity { get; set; }
 		public int id { get; set; }
-		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
+		public string sku { get; set; }
 	}
 
 	public class Availability
@@ -125,7 +119,6 @@ namespace MrD.Menu
 	{
 		public string name { get; set; }
 		public Item1[] items { get; set; }
-		public Business_Identity business_identity { get; set; }
 		public string label { get; set; }
 		public int minimum_select { get; set; }
 		public int orderindex { get; set; }
@@ -149,12 +142,11 @@ namespace MrD.Menu
 	{
 		public string name { get; set; }
 		public List<Item2> items { get; set; } = new();
-		public Business_Identity business_identity { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int orderindex { get; set; }
 		public int id { get; set; }
-		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
+		public string sku { get; set; }
 		public Option1[] options { get; set; } = Array.Empty<Option1>();
 	}
 
@@ -162,7 +154,6 @@ namespace MrD.Menu
 	{
 		public string name { get; set; }
 		public Media media { get; set; }
-		public Business_Identity business_identity { get; set; }
 		public int id { get; set; }
 		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
 		public bool visible { get; set; }
@@ -192,8 +183,7 @@ namespace MrD.Menu
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int id { get; set; }
-		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
-		public Business_Identity business_identity { get; set; }
+		public string sku { get; set; }
 		public List<Option1> options { get; set; } = new();
 	}
 
@@ -201,6 +191,6 @@ namespace MrD.Menu
 	{
 		public string name { get; set; }
 		public int id { get; set; }
-		public int sku { get { return id; } set { id = value; } }
+
 	}
 }
