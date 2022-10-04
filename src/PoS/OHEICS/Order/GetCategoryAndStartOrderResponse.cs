@@ -36,6 +36,7 @@ namespace PoS.OHEICS.Order
 		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
 
 		public bool IsMeal => RelatedProducts.Length == 3 &&
+							  RelatedProducts.Any(x => x.DisplayOrder == 0) &&
 		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
 	}
 

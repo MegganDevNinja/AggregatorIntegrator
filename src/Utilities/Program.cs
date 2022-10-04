@@ -39,24 +39,25 @@ var builder = new HostBuilder()
 				   services.AddTransient<OHEICSService>();
 				   services.AddTransient<UberEatsService>();
 				   services.AddTransient<MrDRSSPService>();
-				   services.AddTransient<MenuGenerator>();
+				   services.AddTransient<MrDMenuGenerator>();
 				   services.AddTransient<UberMenuGenerator>();
 				   services.AddTransient<BoltMenuGenerator>();
 				   services.AddTransient<TelemetryClient>();
 				   services.AddTransient<LookupDataGenerator>();
 				   services.AddTransient<SharepointImageUploader>();
+				   services.AddTransient<SymphonyMenuGenerator>();
+				   services.AddTransient<BlobStorageClient>();
+
 			   }).UseConsoleLifetime();
 
 var host = builder.Build();
 
-using (var serviceScope = host.Services.CreateScope())
+void PrintMenu()
 {
-	var services = serviceScope.ServiceProvider;
-
 	Console.WriteLine("Exit = escape");
 	Console.WriteLine("1 = Generate Store Lookup");
 	Console.WriteLine("2 = Generate Item Lookup");
-	Console.WriteLine("3 = Menu Generator");
+	Console.WriteLine("3 = Write Symphony Menu Items");
 	Console.WriteLine("4 = Copy Sharepoint images");
 	Console.WriteLine("5 = MrD Menu upload");
 	Console.WriteLine("6 = Create test order");
@@ -64,7 +65,13 @@ using (var serviceScope = host.Services.CreateScope())
 	Console.WriteLine("8 = Get negative items");
 	Console.WriteLine("9 = Bolt Menu upload");
 	Console.WriteLine("0 = Uber Menu upload");
-	Console.WriteLine("a = Export items without obj num");
+}
+
+using (var serviceScope = host.Services.CreateScope())
+{
+	var services = serviceScope.ServiceProvider;
+	
+	PrintMenu();
 
 	do
 	{
@@ -85,12 +92,10 @@ using (var serviceScope = host.Services.CreateScope())
 					}
 					break;
 				case ConsoleKey.D3:
-					{
-						var menuGenerator = services.GetRequiredService<MenuGenerator>();
-						// Uber 1547
-						// mr D 1526
-						await menuGenerator.WriteSymphonyMenuItems("1547").ConfigureAwait(false);
-					}
+				{
+					var symphonyMenuGenerator = services.GetRequiredService<SymphonyMenuGenerator>();
+					await symphonyMenuGenerator.WriteSymphonyMenuItems("1526").ConfigureAwait(false);
+				}
 					break;
 				case ConsoleKey.D4:
 					{
@@ -100,8 +105,8 @@ using (var serviceScope = host.Services.CreateScope())
 					break;
 				case ConsoleKey.D5:
 					{
-						var menuGenerator = services.GetRequiredService<MenuGenerator>();
-						await menuGenerator.GenerateMrDMenu("1526", false).ConfigureAwait(false);
+						var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
+						await menuGenerator.GenerateMrDMenu("1526", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 					}
 					break;
 				case ConsoleKey.D6:
@@ -138,14 +143,14 @@ using (var serviceScope = host.Services.CreateScope())
 					break;
 				case ConsoleKey.D7:
 					{
-						var menuGenerator = services.GetRequiredService<MenuGenerator>();
+						var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
 						await menuGenerator.WriteOHEICSMenu("1526").ConfigureAwait(false);
 					}
 					break;
 				case ConsoleKey.D8:
 					{
-						var menuGenerator = services.GetRequiredService<MenuGenerator>();
-						await menuGenerator.GetAllNegativePricedItems("1526").ConfigureAwait(false);
+						var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
+						//await menuGenerator.GetAllNegativePricedItems("1526").ConfigureAwait(false);
 					}
 					break;
 				case ConsoleKey.D9:
@@ -160,17 +165,12 @@ using (var serviceScope = host.Services.CreateScope())
 						await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 					}
 					break;
-				case ConsoleKey.A:
-					{
-						var menuGenerator = services.GetRequiredService<MenuGenerator>();
-						await menuGenerator.WriteMissingSymphonyItems("1526").ConfigureAwait(false);
-					}
-					break;
 				default:
 					Environment.Exit(0);
 					break;
 			}
 			Console.WriteLine("Done");
+			PrintMenu();
 		}
 	} while ((Console.ReadKey(true).Key != ConsoleKey.Escape));
 }

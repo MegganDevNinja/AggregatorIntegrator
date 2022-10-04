@@ -124,28 +124,21 @@ namespace Utilities
 			}
 		}
 
-		protected async Task<IEnumerable<IGrouping<string, Product>>> GetMenuForAggregatorWithHierarchy(string storeId)
+		protected async Task<IEnumerable<Product>> GetProducts(string storeId,List<string> rootCategories)
 		{
-			var mealCategories = new List<string>() { "2991", "3018" };
-			
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-			
-			var mealProducts = menu.Value.Categories.Where(c => mealCategories.Contains(c.Categoryid))
+
+			return menu.Value.Categories.Where(c => rootCategories.Contains(c.Categoryid))
 				.SelectMany(x => x.Categories)
 				.SelectMany(x => x.Products)
 				.Where(y => !y.Title.Contains("Template"))
-				.GroupBy(x =>
-				{
-					const string suffix = "Meal";
-					if(x.IsMeal && x.Title.Contains(suffix))
-					{
-						return x.Title.Remove(x.Title.IndexOf(suffix, StringComparison.Ordinal)).Trim();
-					}
+				.Where(y => !string.IsNullOrEmpty(y.ProductId));
+		}
 
-					return x.Title;
-				});
-
-			return mealProducts;
+		protected async Task<IEnumerable<IGrouping<string, Product>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
+		{
+			var products = await GetProducts(storeId,rootCategories);
+			return products.GroupBy(groupBy);
 		}
 
 		protected async Task<List<Product>> GetMenuForAggregator(string storeId)

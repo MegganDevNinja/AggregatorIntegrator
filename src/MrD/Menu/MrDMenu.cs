@@ -153,9 +153,9 @@ namespace MrD.Menu
 	public class Item2
 	{
 		public string name { get; set; }
-		public Media media { get; set; }
+		public string image_url { get; set; }
 		public int id { get; set; }
-		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
+		public string sku { get; set; }
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
@@ -164,15 +164,6 @@ namespace MrD.Menu
 		public string description { get; set; }
 		public Option1[] options { get; set; } = Array.Empty<Option1>();
 		public bool collect_only { get; set; }
-	}
-
-	public class Media
-	{
-		public string raw_image { get; set; }
-		public string filename { get; set; }
-		public string base_url { get; set; }
-		public string mime_type { get; set; }
-		public string provider { get; set; }
 	}
 
 	public class Variant
