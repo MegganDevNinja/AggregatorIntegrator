@@ -1,9 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MrD;
 using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
+using CSharpFunctionalExtensions;
 
 namespace Utilities
 {
@@ -22,14 +24,16 @@ namespace Utilities
 		private readonly ILogger<MrDMenuGenerator> _logger;
 		private readonly MrDRSSPService _mrdService;
 		private readonly BlobStorageClient _blobStorageClient;
+		private readonly OHEICSSettings _oheicsSettings;
 		private string _imageBaseUrl = String.Empty;
 		private readonly UniqueId _uniqueNumberGenerator = new ();
 
-		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger,OHEICSService service, MrDRSSPService mrdService, BlobStorageClient blobStorageClient) : base(service)
+		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger,OHEICSService service, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<OHEICSSettings> oheicsSettings) : base(service)
 		{
 			_logger = logger;
 			_mrdService = mrdService;
 			_blobStorageClient = blobStorageClient;
+			_oheicsSettings = oheicsSettings.Value;
 		}
 
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>  exclusions.Any(x => product.Title.Contains(x)) 
@@ -43,7 +47,7 @@ namespace Utilities
 
 			var drinks = await GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"));
 
-			var sides = await GetProducts(storeId, new() { "3010" }, GroupByExcluding("Large", "Medium", "Small"));
+			var sides = await GetProducts(storeId, new() { "2990" }, GroupByExcluding("Large", "Medium", "Small"));
 
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 
@@ -83,9 +87,11 @@ namespace Utilities
 			return (float)(minimumModifierPrice + minimumSandwichPrice);
 		}
 
-		private static Func<IEnumerable<Product>, IEnumerable<string>, string?> FindMatchingFileName =>
-			(products, fileNames) =>
-				fileNames.FirstOrDefault(x => products.Any(y => x.Contains(y.ProductId)));
+		private Func<IEnumerable<Product>, IEnumerable<string>, string?> FindMatchingFileName =>
+			(products, fileNames) => fileNames
+				.ToDictionary(x => x, y => y)
+				.Concat(_oheicsSettings.ImageSynonyms)
+				.FirstOrDefault(x => products.Any(y => x.Key.Contains(y.ProductId))).Value;
 
 		private Func<string?, string> CreateImageUrl =>
 			fileName => fileName is not null ? $"{_imageBaseUrl}/{fileName}" : String.Empty;
@@ -102,16 +108,7 @@ namespace Utilities
 
 			foreach (var variantMeal in meals)
 			{
-				var itemWithLongestDescription = variantMeal.OrderBy(x => x.Description.Length).Last();
-					
-				Item2 mealItem = new Item2()
-				{
-					id = _uniqueNumberGenerator.Next(),
-					name = variantMeal.Key,
-					description = itemWithLongestDescription.Description,
-					image_url = CreateImageUrl(FindMatchingFileName(variantMeal, fileNames)),
-					visible = variantMeal.All(x => x.IsVisible)
-				};
+				Item2 mealItem = CreateProduct(variantMeal, fileNames);
 
 				LogWarningIfTrue(string.IsNullOrEmpty(mealItem.image_url),variantMeal);
 
@@ -151,7 +148,7 @@ namespace Utilities
 							         && x.RelatedProducts.Length > 0
 							         && x.IsSaleable))
 						{
-							var option = AsOption(mealOptions);
+							var option = CreateOption(mealOptions);
 							variant.options.Add(new Option1()
 							{
 								id = option.id,
@@ -171,15 +168,7 @@ namespace Utilities
 
 			foreach (var drinkVariants in drinks)
 			{
-				var itemWithLongestDescription = drinkVariants.OrderBy(x => x.Description.Length).Last();
-				Item2 drink = new Item2()
-				{
-					id = _uniqueNumberGenerator.Next(),
-					name = drinkVariants.Key,
-					description = itemWithLongestDescription.Description,
-					image_url = CreateImageUrl(FindMatchingFileName(drinkVariants,fileNames)),
-					visible = drinkVariants.All(x => x.IsVisible)
-				};
+				Item2 drink = CreateProduct(drinkVariants, fileNames);
 
 				LogWarningIfTrue(string.IsNullOrEmpty(drink.image_url),drinkVariants);
 
@@ -200,20 +189,12 @@ namespace Utilities
 			mrdMenu.sections.Add(drinksSection);
 
 			Section sidesSection = new Section() { name = "Sides", sku = "Sides" };
-
-
+			
 			foreach (var sideGroup in sides)
 			{
-				var itemWithLongestDescription = sideGroup.OrderBy(x => x.Description.Length).Last();
+				Item2 sideItem = CreateProduct(sideGroup, fileNames);
 
-				Item2 sideItem = new Item2()
-				{
-					id = _uniqueNumberGenerator.Next(),
-					name = sideGroup.Key,
-					description = itemWithLongestDescription.Description,
-					image_url = CreateImageUrl(FindMatchingFileName(sideGroup, fileNames)),
-					visible = sideGroup.All(x => x.IsVisible)
-				};
+				LogWarningIfTrue(string.IsNullOrEmpty(sideItem.image_url),sideGroup);
 
 				foreach (var sideVariant in sideGroup)
 				{
@@ -234,11 +215,22 @@ namespace Utilities
 			return mrdMenu;
 		}
 
+		private Item2 CreateProduct(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
+			new ()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				sku = _uniqueNumberGenerator.Next().ToString(),
+				name = productGroup.Key,
+				description = productGroup.OrderBy(x => x.Description.Length).Last().Description,
+				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
+				visible = productGroup.All(x => x.IsVisible)
+			};
+
 		void LogWarningIfTrue(bool writeLog, IGrouping<string, Product> product) 
 		{
 			if (writeLog)
 			{
-				_logger.LogWarning($"No image found for: {product.Key}");
+				_logger.LogWarning($"Condition not met for: {product.Key}");
 				if (product.FirstOrDefault() is not null)
 				{
 					_logger.LogWarning($"		ProductId:{product.FirstOrDefault().ProductId}");
@@ -247,7 +239,7 @@ namespace Utilities
 			}
 		}
 
-		private Option AsOption(RelatedProduct product)
+		private Option CreateOption(RelatedProduct product)
 		{
 			Option optionCategory = new Option()
 			{

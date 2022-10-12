@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using System.Drawing.Text;
+using Common;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,48 +10,58 @@ using PoS;
 using UberEats;
 using Utilities;
 
-var configuration = new ConfigurationBuilder()
-			.SetBasePath(Directory.GetCurrentDirectory())
-			.AddJsonFile("appsettings.json", optional: false)
-			.AddEnvironmentVariables()
-			.Build();
+IConfiguration configuration;
 
-var builder = new HostBuilder()
-				.ConfigureLogging(logging => logging.AddConsole())
-			   .ConfigureServices((hostContext, services) =>
-			   {
-				   services.AddHttpClient(Constants.OHEICSClient, config =>
-				   {
-					   config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
-				   });
-				   services.AddHttpClient(Constants.MrDRSSPClient, config =>
-				   {
-					   config.BaseAddress = new Uri("https://rssp-api.qa.mrd.com");
-				   });
-				   services.AddHttpClient(Constants.UberEatsClient, config =>
-				   {
-					   config.BaseAddress = new Uri("https://api.uber.com");
-				   });
-				   services.AddHttpClient(Constants.UberEatsLogin, config =>
-				   {
-					   config.BaseAddress = new Uri("https://login.uber.com");
-				   });
-				   services.Configure<Settings>(configuration.GetSection("Settings"));
-				   services.AddTransient<OHEICSService>();
-				   services.AddTransient<UberEatsService>();
-				   services.AddTransient<MrDRSSPService>();
-				   services.AddTransient<MrDMenuGenerator>();
-				   services.AddTransient<UberMenuGenerator>();
-				   services.AddTransient<BoltMenuGenerator>();
-				   services.AddTransient<TelemetryClient>();
-				   services.AddTransient<LookupDataGenerator>();
-				   services.AddTransient<SharepointImageUploader>();
-				   services.AddTransient<SymphonyMenuGenerator>();
-				   services.AddTransient<BlobStorageClient>();
+void ConfigureServices(IServiceCollection services)
+{
+	configuration = new ConfigurationBuilder()
+		.SetBasePath(Directory.GetCurrentDirectory())
+		.AddJsonFile("appsettings.json", optional: false)
+		.AddEnvironmentVariables()
+		.Build();
 
-			   }).UseConsoleLifetime();
+	services.AddLogging(config =>
+	{
+		config.ClearProviders();
+		config.AddConsole();
+		config.SetMinimumLevel(LogLevel.Trace);
+		config.AddConfiguration(configuration.GetSection("Logging"));
+	});
 
-var host = builder.Build();
+
+	services.Configure<Settings>(configuration.GetSection("Settings"));
+	services.Configure<OHEICSSettings>(configuration.GetSection("OHEICSSettings"));
+	services.AddHttpClient(Constants.OHEICSClient, config =>
+	{
+		config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
+	});
+	services.AddHttpClient(Constants.MrDRSSPClient, config =>
+	{
+		config.BaseAddress = new Uri("https://rssp-api.qa.mrd.com");
+	});
+	services.AddHttpClient(Constants.UberEatsClient, config =>
+	{
+		config.BaseAddress = new Uri("https://api.uber.com");
+	});
+	services.AddHttpClient(Constants.UberEatsLogin, config =>
+	{
+		config.BaseAddress = new Uri("https://login.uber.com");
+	});
+
+	services.AddTransient<OHEICSService>();
+	services.AddTransient<UberEatsService>();
+	services.AddTransient<MrDRSSPService>();
+	services.AddTransient<MrDMenuGenerator>();
+	services.AddTransient<UberMenuGenerator>();
+	services.AddTransient<BoltMenuGenerator>();
+	services.AddTransient<TelemetryClient>();
+	services.AddTransient<LookupDataGenerator>();
+	services.AddTransient<SharepointImageUploader>();
+	services.AddTransient<SymphonyMenuGenerator>();
+	services.AddTransient<BlobStorageClient>();
+
+}
+
 
 void PrintMenu()
 {
@@ -67,52 +78,54 @@ void PrintMenu()
 	Console.WriteLine("0 = Uber Menu upload");
 }
 
-using (var serviceScope = host.Services.CreateScope())
-{
-	var services = serviceScope.ServiceProvider;
-	
-	PrintMenu();
+var serviceCollection = new ServiceCollection();
 
-	do
+ConfigureServices(serviceCollection);
+
+await using var services = serviceCollection.BuildServiceProvider();
+
+PrintMenu();
+
+do
+{
+	while (!Console.KeyAvailable)
 	{
-		while (!Console.KeyAvailable)
+		switch (Console.ReadKey().Key)
 		{
-			switch (Console.ReadKey().Key)
-			{
-				case ConsoleKey.D1:
-					{
-						var lookupService = services.GetRequiredService<LookupDataGenerator>();
-						await lookupService.RefreshLookupData().ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D2:
-					{
-						var lookupService = services.GetRequiredService<LookupDataGenerator>();
-						await lookupService.RefreshItemLookupData("1526").ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D3:
+			case ConsoleKey.D1:
+				{
+					var lookupService = services.GetRequiredService<LookupDataGenerator>();
+					await lookupService.RefreshLookupData().ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D2:
+				{
+					var lookupService = services.GetRequiredService<LookupDataGenerator>();
+					await lookupService.RefreshItemLookupData("1526").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D3:
 				{
 					var symphonyMenuGenerator = services.GetRequiredService<SymphonyMenuGenerator>();
 					await symphonyMenuGenerator.WriteSymphonyMenuItems("1526").ConfigureAwait(false);
 				}
-					break;
-				case ConsoleKey.D4:
-					{
-						var uploader = services.GetRequiredService<SharepointImageUploader>();
-						await uploader.GetMenuAndImagesAndSave("1526").ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D5:
-					{
-						var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-						await menuGenerator.GenerateMrDMenu("1526", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D6:
-					{
-						var oheicsService = services.GetRequiredService<OHEICSService>();
-						var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
+				break;
+			case ConsoleKey.D4:
+				{
+					var uploader = services.GetRequiredService<SharepointImageUploader>();
+					await uploader.GetMenuAndImagesAndSave("1526").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D5:
+				{
+					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
+					await menuGenerator.GenerateMrDMenu("1526", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D6:
+				{
+					var oheicsService = services.GetRequiredService<OHEICSService>();
+					var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
 							{
 								new AggregatorIntegrator.Contracts.Order.Item
 								(
@@ -128,49 +141,49 @@ using (var serviceScope = host.Services.CreateScope())
 									}
 								)
 							};
-						var result = await oheicsService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
-							"123a",
-							"1",
-							"1526",
-							new List<AggregatorIntegrator.Contracts.Order.Item>
-							{
+					var result = await oheicsService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+						"123a",
+						"1",
+						"1526",
+						new List<AggregatorIntegrator.Contracts.Order.Item>
+						{
 									new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
-							},
-							AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
-							AggregatorIntegrator.Contracts.OrderAggregator.MrD
-						)).ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D7:
-					{
-						var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-						await menuGenerator.WriteOHEICSMenu("1526").ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D8:
-					{
-						var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-						//await menuGenerator.GetAllNegativePricedItems("1526").ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D9:
-					{
-						var menuGenerator = services.GetRequiredService<BoltMenuGenerator>();
-						await menuGenerator.GenerateBoltMenu("1526", false).ConfigureAwait(false);
-					}
-					break;
-				case ConsoleKey.D0:
-					{
-						var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
-						await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
-					}
-					break;
-				default:
-					Environment.Exit(0);
-					break;
-			}
-			Console.WriteLine("Done");
-			PrintMenu();
+						},
+						AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
+						AggregatorIntegrator.Contracts.OrderAggregator.MrD
+					)).ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D7:
+				{
+					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
+					await menuGenerator.WriteOHEICSMenu("1526").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D8:
+				{
+					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
+					//await menuGenerator.GetAllNegativePricedItems("1526").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D9:
+				{
+					var menuGenerator = services.GetRequiredService<BoltMenuGenerator>();
+					await menuGenerator.GenerateBoltMenu("1526", false).ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D0:
+				{
+					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
+					await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
+				}
+				break;
+			default:
+				Environment.Exit(0);
+				break;
 		}
-	} while ((Console.ReadKey(true).Key != ConsoleKey.Escape));
-}
+		Console.WriteLine("Done");
+		PrintMenu();
+	}
+} while ((Console.ReadKey(true).Key != ConsoleKey.Escape));
+
