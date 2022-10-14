@@ -5,7 +5,6 @@ using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
-using CSharpFunctionalExtensions;
 
 namespace Utilities
 {
@@ -47,7 +46,7 @@ namespace Utilities
 
 			var drinks = await GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"));
 
-			var sides = await GetProducts(storeId, new() { "2990" }, GroupByExcluding("Large", "Medium", "Small"));
+			var sides = await GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"));
 
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 

@@ -39,7 +39,7 @@ namespace MrD
 
 		private async Task<Result<UploadMenuResponse>> Upload(MrDMenu menu) =>
 			await SendRequest<UploadMenuResponse>(CreateHttpRequest(
-				menu, HttpMethod.Post, "/menu/group/157"));
+				menu, HttpMethod.Post, "/menu/restaurant/86230"));
 
 		private async Task<Result<Token>> GetToken() =>
 			(await SendRequest<LoginResponse>(

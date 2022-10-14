@@ -1,9 +1,7 @@
-﻿using System.Drawing.Text;
-using Common;
+﻿using Common;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MrD;
 using PoS;

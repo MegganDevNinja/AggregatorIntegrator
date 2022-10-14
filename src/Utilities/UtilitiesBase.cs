@@ -128,11 +128,21 @@ namespace Utilities
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
 
-			return menu.Value.Categories.Where(c => rootCategories.Contains(c.Categoryid))
-				.SelectMany(x => x.Categories)
-				.SelectMany(x => x.Products)
-				.Where(y => !y.Title.Contains("Template"))
-				.Where(y => !string.IsNullOrEmpty(y.ProductId));
+			var categories = menu.Value.Categories.Where(c => rootCategories.Contains(c.Categoryid));
+
+			if (!categories.Any())
+			{
+				categories = menu.Value.Categories.SelectMany(x => x.Categories)
+					.Where(c => rootCategories.Contains(c.Categoryid));
+			}
+			else
+			{
+				categories = categories.SelectMany(x => x.Categories);
+			}
+
+			return categories.SelectMany(x => x.Products)
+							 .Where(y => !y.Title.Contains("Template"))
+							 .Where(y => !string.IsNullOrEmpty(y.ProductId));
 		}
 
 		protected async Task<IEnumerable<IGrouping<string, Product>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
