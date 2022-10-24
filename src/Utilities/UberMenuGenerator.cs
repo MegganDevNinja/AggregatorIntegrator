@@ -19,7 +19,7 @@ namespace Utilities
 		public async Task<UberEatsMenu> GenerateUberMenu(string storeId, bool uploadMenu,string imageBaseUrl)
 		{
 			_imageBaseUrl = imageBaseUrl;
-			var symphonyProducts = await GetMenuForAggregator("1526").ConfigureAwait(false);
+			var symphonyProducts = await GetMenuForAggregator("1547").ConfigureAwait(false);
 			var uberEatsMenu = GetUberMenu(symphonyProducts, true);
 			System.IO.File.WriteAllText("ubereatsmenu.txt", JsonConvert.SerializeObject(uberEatsMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 			if (uploadMenu)

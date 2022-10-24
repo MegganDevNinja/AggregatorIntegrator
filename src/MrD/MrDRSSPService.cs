@@ -27,7 +27,7 @@ namespace MrD
 			await GetToken()
 				.Finally(async _ => { 
 					var menuResponse = await Upload(menu);
-					return menuResponse.Value.menu_id;
+					return menuResponse.Map(x => x.menu_id);
 				});
 
 		public async Task<Result<MrDMenu>> GetMenu(string menuId) =>

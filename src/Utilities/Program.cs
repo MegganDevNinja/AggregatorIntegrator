@@ -99,25 +99,25 @@ do
 			case ConsoleKey.D2:
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshItemLookupData("1526").ConfigureAwait(false);
+					await lookupService.RefreshItemLookupData("1546").ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D3:
 				{
 					var symphonyMenuGenerator = services.GetRequiredService<SymphonyMenuGenerator>();
-					await symphonyMenuGenerator.WriteSymphonyMenuItems("1526").ConfigureAwait(false);
+					await symphonyMenuGenerator.WriteSymphonyMenuItems("1546").ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D4:
 				{
 					var uploader = services.GetRequiredService<SharepointImageUploader>();
-					await uploader.GetMenuAndImagesAndSave("1526").ConfigureAwait(false);
+					await uploader.GetMenuAndImagesAndSave("1546").ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D5:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.GenerateMrDMenu("1526", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
+					await menuGenerator.GenerateMrDMenu("1546", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D6:
@@ -155,7 +155,7 @@ do
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("1526").ConfigureAwait(false);
+					await menuGenerator.WriteOHEICSMenu("1546").ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D8:
@@ -167,7 +167,7 @@ do
 			case ConsoleKey.D9:
 				{
 					var menuGenerator = services.GetRequiredService<BoltMenuGenerator>();
-					await menuGenerator.GenerateBoltMenu("1526", false).ConfigureAwait(false);
+					await menuGenerator.GenerateBoltMenu("not available", false).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D0:

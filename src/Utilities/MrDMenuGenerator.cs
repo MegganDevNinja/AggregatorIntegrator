@@ -53,7 +53,12 @@ namespace Utilities
 			var mrdMenu = GetMrDMenu(meals, drinks, sides, availableFiles);
 			System.IO.File.WriteAllText("mrdmenu.json", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 			if (uploadMenu)
-				Console.WriteLine(await _mrdService.UploadMenu(mrdMenu).ConfigureAwait(false));
+			{
+				var menuResult = await _mrdService.UploadMenu(mrdMenu).ConfigureAwait(false);
+				var message = menuResult.IsSuccess ? menuResult.Value.ToString() : menuResult.Error;
+				Console.WriteLine(message);
+			}
+				
 			return mrdMenu;
 		}
 		

@@ -163,7 +163,7 @@ namespace PoS
 					Context = null!,
 					CurrentMenuId = 0,
 					StoreId = storeId,
-					OrderClass = 1,
+					OrderClass = 2,
 					FulfillmentTimeType = 1,
 					OrderTime = DateTime.UtcNow,
 					RemoveEmptyCategory = null!
@@ -185,7 +185,7 @@ namespace PoS
 				request = new GetCategoryAndStartOrderRequest.RequestBody
 				{
 					FulfillmentTimeType = 2,
-					OrderClass = 1,
+					OrderClass = 2,
 					OrderTime = DateTime.UtcNow,
 					StoreId = order.StoreId
 				}
