@@ -6,6 +6,7 @@ namespace Utilities
 	internal abstract class UtilitiesBase
 	{
 		protected readonly OHEICSService _service;
+		protected MenuRootCategory _menu;
 
 		public UtilitiesBase(OHEICSService service)
 		{
@@ -16,49 +17,31 @@ namespace Utilities
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
 
-		protected static List<(int id, string category)> Ranges()
+		protected async Task<IEnumerable<Product>> GetProducts(string storeId,List<string> rootCategories)
 		{
-			return new List<(int, string)>
+			_menu = _menu ?? (await _service.GetMenu(storeId).ConfigureAwait(false)).Value;
+			
+			var categories = _menu.Categories.Where(c => rootCategories.Contains(c.Categoryid));
+
+			if (!categories.Any())
 			{
-				//(1001000,"Whoppers"),
-				(1002000,"Burgers"),
-				//(1003000,"Salads (Not Used)"),
-				//(1004000,"Chicken & More"),
-				//(1005000,"Other Sandwiches (Not Used)"),
-				//(1006000,"King Jr Meals"),
-				//(1007000,"LTO AND PROMO"),
-				//(1008000,"Coupons"),
-				//(1009100,"Crew Meals"),
-				//(1009200,"Manager Meals"),
-				(1013000,"Sides"),
-				//(1014000,"Desserts"),
-				//(2101000,"Value Size Beverages (Not Used)"),
-				(2102000,"Small Size Beverages"),
-				(2103000,"Medium Size Beverages"),
-				(2104000,"Large Size Beverages"),
-				//(2106000,"Kids Size Beverages (Not Used)"),
-				//(2200000,"Hot Beverages"),
-				//(9000000,"Condiments"),
-				//(9251000,"Add’s"),
-				//(9252000,"No’s")
-			};
+				categories = _menu.Categories.SelectMany(x => x.Categories)
+					.Where(c => rootCategories.Contains(c.Categoryid));
+			}
+			else
+			{
+				categories = categories.SelectMany(x => x.Categories);
+			}
+
+			return categories.SelectMany(x => x.Products)
+							 .Where(y => !y.Title.Contains("Template"))
+							 .Where(y => !string.IsNullOrEmpty(y.ProductId));
 		}
 
-		protected List<Product> GetProductsOnly(Category category)
+		protected async Task<IEnumerable<IGrouping<string, Product>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
 		{
-			var prods = new List<Product>();
-			if (category.Categories.Any())
-			{
-				category.Categories.ToList().ForEach(x => prods.AddRange(GetProductsOnly(x)));
-			}
-
-			var products = category.Products.Where(x => x.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault() != null);
-			if (products.Any())
-			{
-				prods.AddRange(products);
-				return prods;
-			}
-			return prods;
+			var products = await GetProducts(storeId,rootCategories);
+			return products.GroupBy(groupBy);
 		}
 
 		protected void GetIds(MenuRootCategory menuRootCategory)
@@ -124,42 +107,6 @@ namespace Utilities
 			}
 		}
 
-		protected async Task<IEnumerable<Product>> GetProducts(string storeId,List<string> rootCategories)
-		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-
-			var categories = menu.Value.Categories.Where(c => rootCategories.Contains(c.Categoryid));
-
-			if (!categories.Any())
-			{
-				categories = menu.Value.Categories.SelectMany(x => x.Categories)
-					.Where(c => rootCategories.Contains(c.Categoryid));
-			}
-			else
-			{
-				categories = categories.SelectMany(x => x.Categories);
-			}
-
-			return categories.SelectMany(x => x.Products)
-							 .Where(y => !y.Title.Contains("Template"))
-							 .Where(y => !string.IsNullOrEmpty(y.ProductId));
-		}
-
-		protected async Task<IEnumerable<IGrouping<string, Product>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
-		{
-			var products = await GetProducts(storeId,rootCategories);
-			return products.GroupBy(groupBy);
-		}
-
-		protected async Task<List<Product>> GetMenuForAggregator(string storeId)
-		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
-			var categories = menu.Value.Categories.ToList();
-			var symphonyProducts = new List<Product>();
-			categories.ForEach(x => symphonyProducts.AddRange(GetProductsOnly(x))); // will need to filter the unused categories
-			return symphonyProducts;
-		}
-		
 	}
 	
 }

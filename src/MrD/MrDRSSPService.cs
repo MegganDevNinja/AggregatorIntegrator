@@ -67,7 +67,7 @@ namespace MrD
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
-				return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
+				return Result.Failure<TResponseType>($"{httpResponse.ReasonPhrase} - {body}");
 			}
 
 			var response = JsonConvert.DeserializeObject<TResponseType>(body);

@@ -5,6 +5,7 @@ using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
+using CSharpFunctionalExtensions;
 
 namespace Utilities
 {
@@ -42,15 +43,18 @@ namespace Utilities
 		public async Task<MrDMenu> GenerateMrDMenu(string storeId, bool uploadMenu, string imageBaseUrl)
 		{
 			_imageBaseUrl = imageBaseUrl;
-			var meals = await GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large","Meal Medium","Meal Small"));
 
-			var drinks = await GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"));
+			var meals = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large","Meal Medium","Meal Small"));
+			var drinks = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"));
+			var sides = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"));
 
-			var sides = await GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"));
+			var results = await Task.WhenAll(meals, drinks, sides);
+
+			var menuItems = results[0].Concat(results[1]).Concat(results[2]);
 
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 
-			var mrdMenu = GetMrDMenu(meals, drinks, sides, availableFiles);
+			var mrdMenu = GetMrDMenu(menuItems, availableFiles);
 			System.IO.File.WriteAllText("mrdmenu.json", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 			if (uploadMenu)
 			{
@@ -77,18 +81,15 @@ namespace Utilities
 		/// <returns></returns>
 		private float MinimumPrice(Product product)
 		{
-			if (!product.IsMeal)
-			{
-				return (float)product.Price;
-			}
-
-			var minimumModifierPrice = (float)product.RelatedProducts
+			var minimumModifierPrice = product.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
-									.Sum(y => y.RelatedProducts.First(x => x.IsDefault).Price);
+									.Where(y => y.RelatedProducts.Any())
+									.Sum (y => (y.RelatedProducts.Length > 1 ) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
+			
 			var minimumSandwichPrice =
 				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
 
-			return (float)(minimumModifierPrice + minimumSandwichPrice);
+			return (float)(minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice);
 		}
 
 		private Func<IEnumerable<Product>, IEnumerable<string>, string?> FindMatchingFileName =>
@@ -100,126 +101,83 @@ namespace Utilities
 		private Func<string?, string> CreateImageUrl =>
 			fileName => fileName is not null ? $"{_imageBaseUrl}/{fileName}" : String.Empty;
 
-		private MrDMenu GetMrDMenu(IEnumerable<IGrouping<string, Product>> meals, IEnumerable<IGrouping<string, Product>> drinks,IEnumerable<IGrouping<string,Product>> sides, List<string> fileNames)
+		Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
+		{
+			if (product.IsMeal)
+			{
+				var variant = new Variant()
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = product.Title,
+					sku = product.IsMeal ? $"{product.ProductId}-{product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts[0].ProductId}" : product.ProductId,
+					price = MinimumPrice(product),
+					visible = product.IsVisible
+				};
+
+				if (product.HasMainRelatedItem)
+				{
+					var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0]);
+					mainItemOptions.ForEach(option => AddOptionToMenu(option));
+					variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
+				}
+
+				if (product.OtherRelatedItems.Any())
+				{
+					var options = product.OtherRelatedItems.Select(x => CreateOption(x)).ToList();
+					variant.options.AddRange(options.Select(x => new OptionReference(x)));
+					options.ForEach(option => AddOptionToMenu(option));
+				}
+
+				return variant;
+			}
+
+			return new Variant()
+			{
+				name = product.Title,
+				price = (float)product.Price,
+				sku = product.ProductId,
+				visible = product.IsVisible
+			};
+		}
+
+		private Item CreateMeal(Func<IGrouping<string, Product>, Item> createParentItem, Action<Option>AddOptionToMenu,  IGrouping<string, Product> mealProducts)
+		{
+			Item meal = createParentItem(mealProducts);
+			
+			LogWarningIfTrue(string.IsNullOrEmpty(meal.image_url), mealProducts );
+
+			meal.variants.AddRange(mealProducts.Select(x => CreateVariant(x,AddOptionToMenu)));
+
+			return meal;
+		}
+
+		private MrDMenu GetMrDMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames)
 		{
 			var mrdMenu = new MrDMenu
 			{
-				name = "Our new menu",
-				menu_type = "Testing"
+				name = $"Burger King Menu",
+				menu_type = "Standard"
 			};
-			
-			var mealsSection = new Section() { name = "Meals", sku = "Meals"};
 
-			foreach (var variantMeal in meals)
+			foreach (var section in _oheicsSettings.SectionMappings)
 			{
-				Item2 mealItem = CreateProduct(variantMeal, fileNames);
+				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
-				LogWarningIfTrue(string.IsNullOrEmpty(mealItem.image_url),variantMeal);
+				menuSection.items.AddRange(section.Items.Join(products,
+															(item) => item,
+															(product) => product.Key,
+															(section, productGroup) => CreateMeal((p) => CreateItem(p, fileNames), (m) => mrdMenu.options.Add(m), productGroup)));
 
-				foreach(Product product in variantMeal.Where(x => !string.IsNullOrEmpty(x.ProductId)))
+				if (menuSection.items.Any())
 				{
-					var variant = new Variant()
-					{
-						id = _uniqueNumberGenerator.Next(),
-						name = product.Title,
-						sku = product.IsMeal ? $"{product.ProductId}-{product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts[0].ProductId}" : product.ProductId,
-						price = MinimumPrice(product),
-						visible = product.IsVisible
-					};
-
-					if (product.RelatedProducts.Any(x => x.DisplayOrder == 0))
-					{
-						var sandwichItem = product.RelatedProducts.First(x => x.DisplayOrder == 0);
-						if (sandwichItem.RelatedProducts.Length > 0)
-						{
-							var sandwichOptions = AsSandwichOption(sandwichItem.RelatedProducts[0]);
-							foreach (var sandwichOption in sandwichOptions)
-							{
-								variant.options.Add(new Option1()
-								{
-									id = sandwichOption.id,
-									name = sandwichOption.name
-								});
-
-								mrdMenu.options.Add(sandwichOption);
-							}
-						}
-					}
-
-					if (product.RelatedProducts.Length > 1)
-					{
-						foreach (var mealOptions in product.RelatedProducts.Where(x => x.DisplayOrder != 0 
-							         && x.RelatedProducts.Length > 0
-							         && x.IsSaleable))
-						{
-							var option = CreateOption(mealOptions);
-							variant.options.Add(new Option1()
-							{
-								id = option.id,
-								name = option.name
-							});
-							mrdMenu.options.Add(option);
-						}
-					}
-					mealItem.variants.Add(variant);
+					mrdMenu.sections.Add(menuSection);
 				}
-				mealsSection.items.Add(mealItem);
 			}
-
-			mrdMenu.sections.Add(mealsSection);
-
-			var drinksSection = new Section() { name = "Drinks", sku = "Drinks" };
-
-			foreach (var drinkVariants in drinks)
-			{
-				Item2 drink = CreateProduct(drinkVariants, fileNames);
-
-				LogWarningIfTrue(string.IsNullOrEmpty(drink.image_url),drinkVariants);
-
-				foreach (var drinkVariant in drinkVariants)
-				{
-					drink.variants.Add(new Variant()
-					{
-						name = drinkVariant.Title,
-						price = (float)drinkVariant.Price,
-						sku = drinkVariant.ProductId,
-						visible = drinkVariant.IsVisible
-					});		
-				}
-
-				drinksSection.items.Add(drink);
-			}
-
-			mrdMenu.sections.Add(drinksSection);
-
-			Section sidesSection = new Section() { name = "Sides", sku = "Sides" };
-			
-			foreach (var sideGroup in sides)
-			{
-				Item2 sideItem = CreateProduct(sideGroup, fileNames);
-
-				LogWarningIfTrue(string.IsNullOrEmpty(sideItem.image_url),sideGroup);
-
-				foreach (var sideVariant in sideGroup)
-				{
-					sideItem.variants.Add(new Variant()
-					{
-						name = sideVariant.Title,
-						price = (float)sideVariant.Price,
-						sku = sideVariant.ProductId,
-						visible = sideVariant.IsVisible
-					});
-				}
-
-				sidesSection.items.Add(sideItem);
-			}
-
-			mrdMenu.sections.Add(sidesSection);
 
 			return mrdMenu;
 		}
 
-		private Item2 CreateProduct(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
+		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
 			new ()
 			{
 				id = _uniqueNumberGenerator.Next(),
@@ -286,7 +244,7 @@ namespace Utilities
 			return optionCategory;
 		}
 
-		private List<Option> AsSandwichOption(RelatedProduct product)
+		private List<Option> MainItemOptions(RelatedProduct product)
 		{
 			List<Option> options = new List<Option>();
 

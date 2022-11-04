@@ -1,0 +1,317 @@
+{
+	"info": {
+		"_postman_id": "6a367075-ed9d-495b-8712-94b12e672bc1",
+		"name": "MrD Test Orders",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Check 2950367187",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"id\": \"{{$guid}}\",\r\n  \"type\": \"delivery\",\r\n  \"notes\": \"\",\r\n  \"store_id\": \"1526\",\r\n  \"items\": [\r\n    {\r\n      \"price\": 90,\r\n      \"quantity\": 1,\r\n      \"sku\": \"26552\",\r\n      \"modifiers\": [\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26508\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26696\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26753\"\r\n        }\r\n      ]\r\n    }\r\n  ],\r\n  \"total\": 138,\r\n  \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Check 2950479570",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"id\": \"{{$guid}}\",\r\n  \"type\": \"delivery\",\r\n  \"notes\": \"\",\r\n  \"store_id\": \"1526\",\r\n  \"items\": [\r\n    {\r\n      \"price\": 90,\r\n      \"quantity\": 1,\r\n      \"sku\": \"26552\",\r\n      \"modifiers\": [\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26508\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26696\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26753\"\r\n        }\r\n      ]\r\n    }\r\n  ],\r\n  \"total\": 138,\r\n  \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Check 2950367191",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"id\": \"{{$guid}}\",\r\n  \"type\": \"delivery\",\r\n  \"notes\": \"\",\r\n  \"store_id\": \"1526\",\r\n  \"items\": [\r\n    {\r\n      \"price\": 90,\r\n      \"quantity\": 1,\r\n      \"sku\": \"26552\",\r\n      \"modifiers\": [\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26508\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26696\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26753\"\r\n        }\r\n      ]\r\n    }\r\n  ],\r\n  \"total\": 138,\r\n  \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Check 2950479550",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"id\": \"{{$guid}}\",\r\n    \"type\": \"delivery\",\r\n    \"notes\": \"\",\r\n    \"store_id\": \"1526\",\r\n    \"items\": [\r\n        {\r\n            \"price\": 90,\r\n            \"quantity\": 1,\r\n            \"sku\": \"26543\",\r\n            \"modifiers\": [\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26504\"\r\n                },\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26696\"\r\n                },\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26752\"\r\n                }\r\n            ]\r\n        },\r\n        {\r\n            \"price\": 90,\r\n            \"quantity\": 1,\r\n            \"sku\": \"26584\",\r\n            \"modifiers\": [\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26520\"\r\n                },\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26696\"\r\n                },\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26752\"\r\n                }\r\n            ]\r\n        }\r\n    ],\r\n    \"total\": 138,\r\n    \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Check 2950479552",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"id\": \"{{$guid}}\",\r\n    \"type\": \"delivery\",\r\n    \"notes\": \"\",\r\n    \"store_id\": \"1526\",\r\n    \"items\": [\r\n        {\r\n            \"price\": 90,\r\n            \"quantity\": 1,\r\n            \"sku\": \"26552\",\r\n            \"modifiers\": [\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26508\"\r\n                },\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26696\"\r\n                },\r\n                {\r\n                    \"price\": 0,\r\n                    \"quantity\": 1,\r\n                    \"sku\": \"26753\"\r\n                }\r\n            ]\r\n        }\r\n    ],\r\n    \"total\": 138,\r\n    \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Quadruple Stacker",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"id\": \"{{$guid}}\",\r\n  \"type\": \"delivery\",\r\n  \"notes\": \"\",\r\n  \"store_id\": \"1526\",\r\n  \"items\": [\r\n    {\r\n      \"price\": 90,\r\n      \"quantity\": 1,\r\n      \"sku\": \"26542\",\r\n      \"modifiers\": [\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26503\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26697\"\r\n        },\r\n        {\r\n          \"price\": 0,\r\n          \"quantity\": 1,\r\n          \"sku\": \"26727\"\r\n        }\r\n      ]\r\n    }\r\n  ],\r\n  \"total\": 138,\r\n  \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Standard",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "qrbvAJYRx*T^}bc",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "MrD",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"id\": \"{{$guid}}\",\r\n  \"type\": \"delivery\",\r\n  \"notes\": \"\",\r\n  \"store_id\": \"1526\",\r\n  \"items\": [\r\n    {\r\n      \"price\": 90,\r\n      \"quantity\": 1,\r\n      \"sku\": \"26387\"\r\n    }\r\n  ],\r\n  \"total\": 138,\r\n  \"notification_endpoint\": \"https://rgjzj.mocklab.io/pos/notification/store/1526/order/3234871\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://dev.bkzadeliver.online/MrD",
+					"protocol": "https",
+					"host": [
+						"dev",
+						"bkzadeliver",
+						"online"
+					],
+					"path": [
+						"MrD"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

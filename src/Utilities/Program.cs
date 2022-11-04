@@ -49,13 +49,12 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<UberEatsService>();
 	services.AddTransient<MrDRSSPService>();
-	services.AddTransient<MrDMenuGenerator>();
+	services.AddSingleton<MrDMenuGenerator>();
 	services.AddTransient<UberMenuGenerator>();
 	services.AddTransient<BoltMenuGenerator>();
 	services.AddTransient<TelemetryClient>();
 	services.AddTransient<LookupDataGenerator>();
 	services.AddTransient<SharepointImageUploader>();
-	services.AddTransient<SymphonyMenuGenerator>();
 	services.AddTransient<BlobStorageClient>();
 
 }
@@ -66,7 +65,7 @@ void PrintMenu()
 	Console.WriteLine("Exit = escape");
 	Console.WriteLine("1 = Generate Store Lookup");
 	Console.WriteLine("2 = Generate Item Lookup");
-	Console.WriteLine("3 = Write Symphony Menu Items");
+	Console.WriteLine("3 = Not Used");
 	Console.WriteLine("4 = Copy Sharepoint images");
 	Console.WriteLine("5 = MrD Menu upload");
 	Console.WriteLine("6 = Create test order");
@@ -104,8 +103,7 @@ do
 				break;
 			case ConsoleKey.D3:
 				{
-					var symphonyMenuGenerator = services.GetRequiredService<SymphonyMenuGenerator>();
-					await symphonyMenuGenerator.WriteSymphonyMenuItems("1546").ConfigureAwait(false);
+					
 				}
 				break;
 			case ConsoleKey.D4:

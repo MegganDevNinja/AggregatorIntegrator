@@ -5,6 +5,12 @@ namespace Utilities
 	{
 		public Dictionary<string,string> ImageSynonyms { get; set; }
 
-		public Dictionary<string,List<string>> SectionMappings { get; set; }
+		public List<Section> SectionMappings { get; set; }
+
+		public class Section
+		{
+			public string Title { get; set; }
+			public List<string> Items { get; set; }
+		}
 	}
 }

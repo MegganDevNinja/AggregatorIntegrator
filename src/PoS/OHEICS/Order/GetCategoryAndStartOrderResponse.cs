@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
 
 namespace PoS.OHEICS.Order
 {
@@ -35,9 +37,21 @@ namespace PoS.OHEICS.Order
 		public KeyValuePair[] ProductKeyValuePairList { get; set; }
 		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
 
-		public bool IsMeal => RelatedProducts.Length == 3 &&
+		public bool IsMeal => RelatedProducts.Length >= 3 &&
 							  RelatedProducts.Any(x => x.DisplayOrder == 0) &&
 		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
+
+		Func<RelatedProduct, bool> mainRelatedItem => (x) => x.DisplayOrder == 0;
+
+		public bool HasMainRelatedItem => RelatedProducts.Any(mainRelatedItem) && RelatedProducts.First(mainRelatedItem).RelatedProducts.Length > 0;
+
+		public RelatedProduct MainRelatedItem => RelatedProducts.First(mainRelatedItem);
+
+		public IEnumerable<RelatedProduct> OtherRelatedItems => RelatedProducts.Where(x => x.DisplayOrder != 0
+														&& x.RelatedProducts.Length > 0
+														&& x.IsSaleable);
+
+
 	}
 
 	public class RelatedProduct : Product

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace MrD.Menu
 {
@@ -58,32 +57,6 @@ namespace MrD.Menu
 		public string sku { get; set; }
 		public int maximum_select { get; set; }
 	}
-
-	public class Item
-	{
-		private Option o;
-
-		public Item()
-		{
-		}
-
-		public Item(Option op)
-		{
-			o = op;
-		}
-		public string name { get; set; }
-		public bool _default { get; set; }
-
-		public float price { get; set; }
-
-		//=> o.defaultPrice.HasValue ? fullPrice - o.defaultPrice.Value : 0;
-		public Availability availability { get; set; } = new();
-		public bool visible { get; set; }
-		public int orderindex { get; set; }
-		public int id { get; set; }
-		public string sku { get; set; }
-	}
-
 	public class Availability
 	{
 		public string status { get; set; } = "visible";
@@ -118,7 +91,7 @@ namespace MrD.Menu
 	public class Addon
 	{
 		public string name { get; set; }
-		public Item1[] items { get; set; }
+		public AddonItem[] items { get; set; }
 		public string label { get; set; }
 		public int minimum_select { get; set; }
 		public int orderindex { get; set; }
@@ -128,7 +101,7 @@ namespace MrD.Menu
 		public int maximum_select { get; set; }
 	}
 
-	public class Item1
+	public class AddonItem
 	{
 		public int variant_id { get; set; }
 		public bool send_down_options { get; set; }
@@ -141,18 +114,20 @@ namespace MrD.Menu
 	public class Section
 	{
 		public string name { get; set; }
-		public List<Item2> items { get; set; } = new();
+		public List<Item> items { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int orderindex { get; set; }
 		public int id { get; set; }
 		public string sku { get; set; }
-		public Option1[] options { get; set; } = Array.Empty<Option1>();
+		public Option[] options { get; set; } = Array.Empty<Option>();
 	}
 
-	public class Item2
+	public class Item
 	{
 		public string name { get; set; }
+		public float price { get; set; }
+		public bool _default { get; set; }
 		public string image_url { get; set; }
 		public int id { get; set; }
 		public string sku { get; set; }
@@ -162,7 +137,7 @@ namespace MrD.Menu
 		public List<Variant> variants { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
-		public Option1[] options { get; set; } = Array.Empty<Option1>();
+		public Option[] options { get; set; } = Array.Empty<Option>();
 		public bool collect_only { get; set; }
 	}
 
@@ -175,13 +150,20 @@ namespace MrD.Menu
 		public bool visible { get; set; }
 		public int id { get; set; }
 		public string sku { get; set; }
-		public List<Option1> options { get; set; } = new();
+		public List<OptionReference> options { get; set; } = new();
 	}
 
-	public class Option1
+	public class OptionReference
 	{
+		public OptionReference(Option option)
+		{
+			name = option.name;
+			id = option.id;
+		}
 		public string name { get; set; }
 		public int id { get; set; }
+
+		public static implicit operator OptionReference(Option option) => new (option);
 
 	}
 }
