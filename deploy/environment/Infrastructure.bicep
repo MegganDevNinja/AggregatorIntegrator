@@ -53,6 +53,10 @@ var loadTestingSettings = {
 var webAppsLocation = {
   location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
 }
+var appConfigurationStoreSettings = {
+  name: 'appcs-${SystemName}-${EnvName}'
+  skuName: 'standard'
+}
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -170,6 +174,14 @@ resource apiWebSite 'Microsoft.Web/sites@2021-02-01' existing = {
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' existing = {
   name: storageSettings.name
+}
+
+resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' =  {
+  name: appConfigurationStoreSettings.name
+  location: defaultLocation
+  sku: {
+    name: appConfigurationStoreSettings.skuName
+  }
 }
 
 resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
