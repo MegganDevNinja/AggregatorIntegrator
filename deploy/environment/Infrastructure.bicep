@@ -57,6 +57,9 @@ var appConfigurationStoreSettings = {
   name: 'appcs-${SystemName}-${EnvName}'
   skuName: 'standard'
 }
+var functionAppSettings = {
+  name: 'fa-${SystemName}-${EnvName}'
+}
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -121,6 +124,33 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   sku: {
     name: 'B1'
     capacity: 1
+  }
+}
+
+resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
+  name: functionAppSettings.name
+  location: defaultLocation
+  kind: 'functionapp'
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities:{
+      '${managedIdentity.id}':{}
+    }
+  }
+  properties:{
+    serverFarmId: hostingPlan.id
+    siteConfig:{
+      appSettings:[
+        {
+          name:'APPLICATIONINSIGHTS_CONNECTION_STRING'
+          value: AppInsights.properties.ConnectionString
+        }
+        {
+          name: 'AppConfigurationConnectionString'
+          value: appConfigurationStore.listKeys().value[0].connectionString
+        }
+      ]
+   }
   }
 }
 
