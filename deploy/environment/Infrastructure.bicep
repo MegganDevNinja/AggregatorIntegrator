@@ -129,7 +129,7 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
 
 resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
   name: functionAppSettings.name
-  location: defaultLocation
+  location: webAppsLocation.location
   kind: 'functionapp'
   identity: {
     type: 'UserAssigned'
