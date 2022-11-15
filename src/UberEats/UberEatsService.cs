@@ -111,8 +111,8 @@ namespace UberEats
             {
                 scope = "eats.order eats.store eats.store.orders.cancel eats.store.orders.read eats.store.status.write",
                 grant_type = "client_credentials",
-                client_id = _settings.UberClientId,
-                client_secret = _settings.UberClientSecret
+                client_id = "_settings.UberClientId",
+                client_secret = "_settings.UberClientSecret"
             };
 
             var httpResponse = await _httpLoginClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, Urls.Auth)).ConfigureAwait(false);

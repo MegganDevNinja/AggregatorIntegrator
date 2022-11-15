@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
 using CSharpFunctionalExtensions;
+using Common;
 
 namespace Utilities
 {
@@ -24,48 +25,68 @@ namespace Utilities
 		private readonly ILogger<MrDMenuGenerator> _logger;
 		private readonly MrDRSSPService _mrdService;
 		private readonly BlobStorageClient _blobStorageClient;
-		private readonly OHEICSSettings _oheicsSettings;
+		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private string _imageBaseUrl = String.Empty;
-		private readonly UniqueId _uniqueNumberGenerator = new ();
+		private readonly UniqueId _uniqueNumberGenerator = new();
 
-		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger,OHEICSService service, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<OHEICSSettings> oheicsSettings) : base(service)
+		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger, OHEICSService service, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(service)
 		{
 			_logger = logger;
 			_mrdService = mrdService;
 			_blobStorageClient = blobStorageClient;
-			_oheicsSettings = oheicsSettings.Value;
+			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>  exclusions.Any(x => product.Title.Contains(x)) 
-				? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim() 
-				: product.Title;
-		
-		public async Task<MrDMenu> GenerateMrDMenu(string storeId, bool uploadMenu, string imageBaseUrl)
+		public async Task UpdateMrDMenus()
 		{
-			_imageBaseUrl = imageBaseUrl;
+			var menuTypeGenerations = _menuGenerationSettings.UploadSettings.MenuTypeToStoreMapping
+				.Select(
+					x => GenerateMrDMenu(x.StoreId, x.MenuType)
+					.Check(menu => UploadMenu(menu))
+					);
+			await Task.WhenAll(menuTypeGenerations);
+		}
+		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product => exclusions.Any(x => product.Title.Contains(x))
+		? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
+		: product.Title;
 
-			var meals = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large","Meal Medium","Meal Small"));
+		private async Task<Result> UploadMenu(MrDMenu menu)
+		{
+			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
+			if (!menuResult.IsSuccess)
+			{
+				_logger.LogError(menuResult.Error);
+			}
+			else
+			{
+				_logger.LogInformation($"MrD Menu uploaded id:{menuResult.Value}");
+			}
+			return menuResult;
+		}
+		private async Task<Result<MrDMenu>> GenerateMrDMenu(string storeId, string menuType)
+		{
+			var meals = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small"));
 			var drinks = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"));
 			var sides = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"));
 
 			var results = await Task.WhenAll(meals, drinks, sides);
 
-			var menuItems = results[0].Concat(results[1]).Concat(results[2]);
-
-			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
-
-			var mrdMenu = GetMrDMenu(menuItems, availableFiles);
-			System.IO.File.WriteAllText("mrdmenu.json", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
-			if (uploadMenu)
+			if (Result.Combine(results).IsFailure)
 			{
-				var menuResult = await _mrdService.UploadMenu(mrdMenu).ConfigureAwait(false);
-				var message = menuResult.IsSuccess ? menuResult.Value.ToString() : menuResult.Error;
-				Console.WriteLine(message);
+				return Result.Combine(results).ConvertFailure<MrDMenu>();
 			}
-				
-			return mrdMenu;
+
+			var menuItems = results[0].Value.Concat(results[1].Value).Concat(results[2].Value);
+								
+			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
+			
+			//var mrdMenu = GetMrDMenu(menuItems, availableFiles, menuType);
+			
+				//GetMrDMenu(menuItems, availableFiles, menuType);
+			//System.IO.File.WriteAllText("mrdmenu.json", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
+			return GetMrDMenu(menuItems, availableFiles, menuType);
 		}
-		
+
 		public async Task WriteOHEICSMenu(string storeId)
 		{
 			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
@@ -84,8 +105,8 @@ namespace Utilities
 			var minimumModifierPrice = product.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
 									.Where(y => y.RelatedProducts.Any())
-									.Sum (y => (y.RelatedProducts.Length > 1 ) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
-			
+									.Sum(y => (y.RelatedProducts.Length > 1) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
+
 			var minimumSandwichPrice =
 				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
 
@@ -95,7 +116,7 @@ namespace Utilities
 		private Func<IEnumerable<Product>, IEnumerable<string>, string?> FindMatchingFileName =>
 			(products, fileNames) => fileNames
 				.ToDictionary(x => x, y => y)
-				.Concat(_oheicsSettings.ImageSynonyms)
+				.Concat(_menuGenerationSettings.ImageSynonyms)
 				.FirstOrDefault(x => products.Any(y => x.Key.Contains(y.ProductId))).Value;
 
 		private Func<string?, string> CreateImageUrl =>
@@ -140,26 +161,26 @@ namespace Utilities
 			};
 		}
 
-		private Item CreateMeal(Func<IGrouping<string, Product>, Item> createParentItem, Action<Option>AddOptionToMenu,  IGrouping<string, Product> mealProducts)
+		private Item CreateMeal(Func<IGrouping<string, Product>, Item> createParentItem, Action<Option> AddOptionToMenu, IGrouping<string, Product> mealProducts)
 		{
 			Item meal = createParentItem(mealProducts);
-			
-			LogWarningIfTrue(string.IsNullOrEmpty(meal.image_url), mealProducts );
 
-			meal.variants.AddRange(mealProducts.Select(x => CreateVariant(x,AddOptionToMenu)));
+			LogWarningIfTrue(string.IsNullOrEmpty(meal.image_url), mealProducts);
+
+			meal.variants.AddRange(mealProducts.Select(x => CreateVariant(x, AddOptionToMenu)));
 
 			return meal;
 		}
 
-		private MrDMenu GetMrDMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames)
+		private MrDMenu GetMrDMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType)
 		{
 			var mrdMenu = new MrDMenu
 			{
-				name = $"Burger King Menu",
-				menu_type = "Standard"
+				name = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}",
+				menu_type = menuType
 			};
 
-			foreach (var section in _oheicsSettings.SectionMappings)
+			foreach (var section in _menuGenerationSettings.SectionMappings)
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
@@ -178,7 +199,7 @@ namespace Utilities
 		}
 
 		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
-			new ()
+			new()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				sku = _uniqueNumberGenerator.Next().ToString(),
@@ -188,7 +209,7 @@ namespace Utilities
 				visible = productGroup.All(x => x.IsVisible)
 			};
 
-		void LogWarningIfTrue(bool writeLog, IGrouping<string, Product> product) 
+		void LogWarningIfTrue(bool writeLog, IGrouping<string, Product> product)
 		{
 			if (writeLog)
 			{
@@ -240,7 +261,7 @@ namespace Utilities
 					_logger.LogError($"Product has negative price {option.ProductId}");
 				}
 			}
-			
+
 			return optionCategory;
 		}
 
@@ -261,7 +282,7 @@ namespace Utilities
 				};
 
 				var relatedProducts = (optionCategory.RelatedProducts.Any() &&
-				                                              optionCategory.RelatedProducts.First().RelatedProducts.Any())
+															  optionCategory.RelatedProducts.First().RelatedProducts.Any())
 					? optionCategory.RelatedProducts.SelectMany(x => x.RelatedProducts)
 					: optionCategory.RelatedProducts;
 
@@ -281,6 +302,6 @@ namespace Utilities
 
 			return options;
 		}
-		
+
 	}
 }

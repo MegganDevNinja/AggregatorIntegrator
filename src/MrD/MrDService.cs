@@ -59,8 +59,8 @@ namespace MrD
 					new LoginRequest()
 					{
 						grant_type = "password",
-						user = _settings.MrDUserName,
-						password = _settings.MrDPassword
+						user = _settings.MrDApiSettings.Id,
+						password = _settings.MrDApiSettings.Secret
 					}, HttpMethod.Post, Urls.Auth)))
 			.Bind(s => Result.Success(new Token(s.access_token, s.expires_in)))
 			.Check(token =>

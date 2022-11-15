@@ -26,8 +26,9 @@ namespace PoS
 		private readonly ILogger _logger;
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
-		private string _applicationId;
-		private string _accessKey;
+		private string _applicationId = String.Empty;
+		private string _accessKey = String.Empty;
+		private readonly string OheicsCultureCode = "en-ZA";
 
 		protected OHEICSService() { }
 
@@ -36,8 +37,6 @@ namespace PoS
 			_logger = logger;
 			_httpClient = httpClientFactory.CreateClient(Constants.OHEICSClient);
 			_settings = options.Value;
-			_applicationId = _settings.OHEICSApplicationId;
-			_accessKey = _settings.OHEICSAccessKey;
 		}
 
 		public async Task<Result<MenuRootCategory>> GetMenu(string storeId) =>
@@ -51,7 +50,6 @@ namespace PoS
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
-				//.Check(res => GetMenuAndStartOrder(res.session, res.posOrder))
 				.Check(res => GetCategoryAndStartOrder(res.posOrder, res.session))
 				.Check(res => GetBasketAddMultipleProducts(res.posOrder, res.session))
 				.Check(res => CalculateTotal(res.session))
@@ -70,7 +68,7 @@ namespace PoS
 				{
 					FirstName = "Guest",
 					ContactTelephonePrimary = "0123456789",
-					ContactEmailPrimary = _settings.OHEICSContactEmail,
+					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
 					LastName = "Order",
 					ChannelPaymentMethodId = 219,
 					OrderPayments = new PlaceOrderRequest.PaymentDto[]
@@ -98,7 +96,7 @@ namespace PoS
 					ContactTelephonePrimary = "0123456789",
 					LastName = "Order",
 					FirstName = "Guest",
-					ContactEmailPrimary = _settings.OHEICSContactEmail,
+					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
 					{
 						PostCodeOrZip = "8001"
@@ -108,7 +106,6 @@ namespace PoS
 
 			var calculateTotalResponseResult = await SendRequest(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
-			// use specific deserialization as calculate total response does not include a nested property for the data
 			var calculateTotalResponse = JsonConvert.DeserializeObject<CalculateTotalResponse>(calculateTotalResponseResult.Value);
 
 			if (calculateTotalResponse != null && !calculateTotalResponse.Body.IsSuccess)
@@ -227,7 +224,7 @@ namespace PoS
 			return await SendRequest<StoreNameSearchRequest, StoreNameSearchResponse, Storelist[]>(request, Endpoints.StoreNameSearch.UrlSuffix);
 		}
 
-		private async Task<Result<Session>> StartSession(AggregatorIntegrator.Contracts.OrderAggregator? aggregator = null)
+		private async Task<Result<Session>> StartSession(AggregatorIntegrator.Contracts.OrderAggregator? aggregator)
 		{
 			SetOHEICSAggregator(aggregator);
 			var endpointSettings = Endpoints.StartSession;
@@ -238,7 +235,7 @@ namespace PoS
 				Body = new StartSessionRequest.RequestBody
 				{
 					ApplicationId = _applicationId,
-					CultureCode = _settings.OHEICSCultureCode,
+					CultureCode = OheicsCultureCode,
 					TimeStampToken = timeStampToken,
 					Signature = CreateSignature(endpointSettings.ServiceName, endpointSettings.MethodName, timeStampToken)
 				}
@@ -318,7 +315,7 @@ namespace PoS
 			return new Session()
 			{
 				ApplicationId = _applicationId,
-				CultureCode = _settings.OHEICSCultureCode,
+				CultureCode = OheicsCultureCode,
 				SessionId = session.SessionId,
 				TimeStampToken = timeStamp,
 				Signature = CreateSignature(endpoint.ServiceName, endpoint.MethodName, timeStamp)
@@ -352,16 +349,16 @@ namespace PoS
 			switch (aggregator)
 			{
 				case AggregatorIntegrator.Contracts.OrderAggregator.Bolt:
-					_applicationId = _settings.OHEICSBoltApplicationId;
-					_accessKey = _settings.OHEICSBoltAccessKey;
+					_applicationId = _settings.OheicsSettings.BoltApplicationId;
+					_accessKey = _settings.OheicsSettings.BoltAccessKey;
 					break;
 				case AggregatorIntegrator.Contracts.OrderAggregator.MrD:
-					_applicationId = _settings.OHEICSMrDApplicationId;
-					_accessKey = _settings.OHEICSMrDAccessKey;
+					_applicationId = _settings.OheicsSettings.MrDApplicationId;
+					_accessKey = _settings.OheicsSettings.MrDAccessKey;
 					break;
 				case AggregatorIntegrator.Contracts.OrderAggregator.UberEats:
-					_applicationId = _settings.OHEICSUberApplicationId;
-					_accessKey = _settings.OHEICSUberAccessKey;
+					_applicationId = _settings.OheicsSettings.UberApplicationId;
+					_accessKey = _settings.OheicsSettings.UberAccessKey;
 					break;
 				default:
 					break;

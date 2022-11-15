@@ -1,6 +1,8 @@
-﻿using Common;
+﻿using Azure.Identity;
+using Common;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MrD;
@@ -10,12 +12,24 @@ using Utilities;
 
 IConfiguration configuration;
 
+IConfigurationRefresher _refresher = null;
+
 void ConfigureServices(IServiceCollection services)
 {
 	configuration = new ConfigurationBuilder()
 		.SetBasePath(Directory.GetCurrentDirectory())
 		.AddJsonFile("appsettings.json", optional: false)
 		.AddEnvironmentVariables()
+		.AddAzureAppConfiguration(options =>
+		{
+			options.Connect("Endpoint=https://appcs-aggint-dev.azconfig.io;Id=0pIA-lf-s0:bozPIhK07hf+JE7F9qtA;Secret=s3TpGeF4zLHU9iT94lTe0YssYb7hX1hxWSNGFvBfHww=")
+			.ConfigureRefresh(refresh =>
+			{
+				refresh.Register("SentinalVersion").SetCacheExpiration(TimeSpan.FromSeconds(60));
+			}).ConfigureKeyVault(kv => { kv.SetCredential(new DefaultAzureCredential()); });
+
+			_refresher = options.GetRefresher();
+		})
 		.Build();
 
 	services.AddLogging(config =>
@@ -28,14 +42,17 @@ void ConfigureServices(IServiceCollection services)
 
 
 	services.Configure<Settings>(configuration.GetSection("Settings"));
-	services.Configure<OHEICSSettings>(configuration.GetSection("OHEICSSettings"));
+	services.Configure<MenuGenerationSettings>(configuration.GetSection("MenuGenerationSettings"));
+
 	services.AddHttpClient(Constants.OHEICSClient, config =>
 	{
 		config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
 	});
 	services.AddHttpClient(Constants.MrDRSSPClient, config =>
 	{
-		config.BaseAddress = new Uri("https://rssp-api.qa.mrd.com");
+		var settings = new MenuGenerationSettings();
+		configuration.Bind(nameof(MenuGenerationSettings), settings);
+		config.BaseAddress = new Uri(settings.UploadSettings.Api.ApiEndpoint);
 	});
 	services.AddHttpClient(Constants.UberEatsClient, config =>
 	{
@@ -103,7 +120,7 @@ do
 				break;
 			case ConsoleKey.D3:
 				{
-					
+
 				}
 				break;
 			case ConsoleKey.D4:
@@ -115,7 +132,8 @@ do
 			case ConsoleKey.D5:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.GenerateMrDMenu("1546", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
+					await menuGenerator.UpdateMrDMenus();
+						//GenerateMrDMenu("2330", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D6:

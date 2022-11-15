@@ -1,4 +1,6 @@
-﻿using PoS;
+﻿using System.Collections.Generic;
+using CSharpFunctionalExtensions;
+using PoS;
 using PoS.OHEICS.Order;
 
 namespace Utilities
@@ -6,7 +8,7 @@ namespace Utilities
 	internal abstract class UtilitiesBase
 	{
 		protected readonly OHEICSService _service;
-		protected MenuRootCategory _menu;
+		protected (MenuRootCategory menuRoot, string  storeid) _cachedMenu;
 
 		public UtilitiesBase(OHEICSService service)
 		{
@@ -17,15 +19,23 @@ namespace Utilities
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
 
-		protected async Task<IEnumerable<Product>> GetProducts(string storeId,List<string> rootCategories)
+		protected async Task<Result<IEnumerable<Product>>> GetProducts(string storeId,List<string> rootCategories)
 		{
-			_menu = _menu ?? (await _service.GetMenu(storeId).ConfigureAwait(false)).Value;
-			
-			var categories = _menu.Categories.Where(c => rootCategories.Contains(c.Categoryid));
+			if (_cachedMenu.menuRoot is null || storeId != _cachedMenu.storeid)
+			{
+				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+				if (menu.IsFailure)
+				{
+					return menu.ConvertFailure<IEnumerable<Product>>();
+				}
+				_cachedMenu = new(menu.Value, storeId);
+			}
+
+			var categories = _cachedMenu.menuRoot.Categories.Where(c => rootCategories.Contains(c.Categoryid));
 
 			if (!categories.Any())
 			{
-				categories = _menu.Categories.SelectMany(x => x.Categories)
+				categories = _cachedMenu.menuRoot.Categories.SelectMany(x => x.Categories)
 					.Where(c => rootCategories.Contains(c.Categoryid));
 			}
 			else
@@ -33,15 +43,15 @@ namespace Utilities
 				categories = categories.SelectMany(x => x.Categories);
 			}
 
-			return categories.SelectMany(x => x.Products)
+			return Result.Success(categories.SelectMany(x => x.Products)
 							 .Where(y => !y.Title.Contains("Template"))
-							 .Where(y => !string.IsNullOrEmpty(y.ProductId));
+							 .Where(y => !string.IsNullOrEmpty(y.ProductId)));
 		}
 
-		protected async Task<IEnumerable<IGrouping<string, Product>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
+		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
 		{
 			var products = await GetProducts(storeId,rootCategories);
-			return products.GroupBy(groupBy);
+			return products.Map(x => x.GroupBy(groupBy));
 		}
 
 		protected void GetIds(MenuRootCategory menuRootCategory)

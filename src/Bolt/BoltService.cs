@@ -22,7 +22,7 @@ namespace Bolt
 		{
 			_settings = options.Value;
 			_httpClient = clientFactory.CreateClient(Constants.BoltClient);
-			_httpClient.DefaultRequestHeaders.Add("x-external-integrator-id", _settings.BoltIntegratorId);
+			_httpClient.DefaultRequestHeaders.Add("x-external-integrator-id", "boltid");
 			_logger = logger;
 		}
 
@@ -38,7 +38,7 @@ namespace Bolt
 
 		private Task<Result<object>> HashPayload(object request)
 		{
-			var secret = Encoding.ASCII.GetBytes(_settings.BoltSecretKey);
+			var secret = Encoding.ASCII.GetBytes("_settings.BoltSecretKey");
 			var body = JsonConvert.SerializeObject(request);
 			body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
 			using var hmac = new HMACSHA256(secret);

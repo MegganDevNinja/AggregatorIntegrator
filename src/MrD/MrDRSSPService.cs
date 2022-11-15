@@ -14,12 +14,12 @@ namespace MrD
 {
 	public class MrDRSSPService
 	{
-		private readonly Settings _settings;
+		private readonly MenuGenerationSettings _settings;
 		private readonly HttpClient _httpClient;
 
-		public MrDRSSPService(IOptions<Settings> options, IHttpClientFactory clientFactory)
+		public MrDRSSPService(IOptions<MenuGenerationSettings> menuSettings, IHttpClientFactory clientFactory)
 		{
-			_settings = options.Value;
+			_settings = menuSettings.Value;
 			_httpClient = clientFactory.CreateClient(Constants.MrDRSSPClient);
 		}
 
@@ -47,8 +47,8 @@ namespace MrD
 					new LoginRequest()
 					{
 						grant_type = "password",
-						user = _settings.MrDUserName,
-						password = _settings.MrDPassword
+						user = _settings.UploadSettings.Api.Id,
+						password = _settings.UploadSettings.Api.Secret
 					}, HttpMethod.Post, Urls.Token)))
 			.Bind(s => Result.Success(new Token(s.access_token, s.expires_in)))
 			.Check(token =>

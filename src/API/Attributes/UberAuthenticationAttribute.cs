@@ -77,7 +77,7 @@ namespace API.Attributes
 
 					var body = await reader.ReadToEndAsync().ConfigureAwait(false);
 					body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
-					var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberClientSecret);
+					var secretKeyBytes = Encoding.ASCII.GetBytes("_settings.UberClientSecret");
 					using var hmac = new HMACSHA256(secretKeyBytes);
 					var bodyHash = hmac.ComputeHash(Encoding.ASCII.GetBytes(body));
 					var signature = Convert.FromHexString(incomingBase64Signature);
