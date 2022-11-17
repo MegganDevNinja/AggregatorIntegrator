@@ -109,13 +109,13 @@ do
 			case ConsoleKey.D1:
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshLookupData().ConfigureAwait(false);
+					await lookupService.RefreshLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D2:
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshItemLookupData("1546").ConfigureAwait(false);
+					await lookupService.RefreshItemLookupData("2330",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D3:
@@ -126,7 +126,7 @@ do
 			case ConsoleKey.D4:
 				{
 					var uploader = services.GetRequiredService<SharepointImageUploader>();
-					await uploader.GetMenuAndImagesAndSave("1546").ConfigureAwait(false);
+					await uploader.GetMenuAndImagesAndSave("2330",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D5:
@@ -171,7 +171,7 @@ do
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("1546").ConfigureAwait(false);
+					await menuGenerator.WriteOHEICSMenu("1546",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D8:

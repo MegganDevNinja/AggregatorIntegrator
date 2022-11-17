@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+﻿using AggregatorIntegrator.Contracts;
 using CSharpFunctionalExtensions;
 using PoS;
 using PoS.OHEICS.Order;
@@ -19,11 +19,11 @@ namespace Utilities
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
 
-		protected async Task<Result<IEnumerable<Product>>> GetProducts(string storeId,List<string> rootCategories)
+		protected async Task<Result<IEnumerable<Product>>> GetProducts(string storeId,List<string> rootCategories, OrderAggregator orderAggregator)
 		{
 			if (_cachedMenu.menuRoot is null || storeId != _cachedMenu.storeid)
 			{
-				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+				var menu = await _service.GetMenu(storeId,orderAggregator).ConfigureAwait(false);
 				if (menu.IsFailure)
 				{
 					return menu.ConvertFailure<IEnumerable<Product>>();
@@ -48,9 +48,9 @@ namespace Utilities
 							 .Where(y => !string.IsNullOrEmpty(y.ProductId)));
 		}
 
-		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy)
+		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy, OrderAggregator orderAggregator)
 		{
-			var products = await GetProducts(storeId,rootCategories);
+			var products = await GetProducts(storeId,rootCategories,orderAggregator);
 			return products.Map(x => x.GroupBy(groupBy));
 		}
 

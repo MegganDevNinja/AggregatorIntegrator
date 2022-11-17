@@ -7,6 +7,7 @@ using PoS;
 using PoS.OHEICS.Order;
 using CSharpFunctionalExtensions;
 using Common;
+using AggregatorIntegrator.Contracts;
 
 namespace Utilities
 {
@@ -41,10 +42,16 @@ namespace Utilities
 		{
 			var menuTypeGenerations = _menuGenerationSettings.UploadSettings.MenuTypeToStoreMapping
 				.Select(
-					x => GenerateMrDMenu(x.StoreId, x.MenuType)
-					.Check(menu => UploadMenu(menu))
+					async x => await GenerateMrDMenu(x.StoreId, x.MenuType,OrderAggregator.MrD)
+					.Check(async menu => await UploadMenu(menu))
 					);
-			await Task.WhenAll(menuTypeGenerations);
+
+			foreach (var task in menuTypeGenerations)
+			{
+				await task.ConfigureAwait(false);
+			}
+
+			//await Task.WhenAll(menuTypeGenerations);
 		}
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product => exclusions.Any(x => product.Title.Contains(x))
 		? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
@@ -63,33 +70,34 @@ namespace Utilities
 			}
 			return menuResult;
 		}
-		private async Task<Result<MrDMenu>> GenerateMrDMenu(string storeId, string menuType)
+		private async Task<Result<MrDMenu>> GenerateMrDMenu(string storeId, string menuType, OrderAggregator orderAggregator)
 		{
-			var meals = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small"));
-			var drinks = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"));
-			var sides = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"));
+			var mealProducts = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small"), orderAggregator);
+			var drinkProducts = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
+			var sideProducts = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
 
-			var results = await Task.WhenAll(meals, drinks, sides);
+			var meals = await mealProducts;
+			var drinks = await drinkProducts;
+			var sides = await sideProducts;
 
-			if (Result.Combine(results).IsFailure)
+			Result[] completedRequest = { meals, drinks, sides };
+
+			if (Result.Combine(completedRequest).IsFailure)
 			{
-				return Result.Combine(results).ConvertFailure<MrDMenu>();
+				return Result.Combine(completedRequest).ConvertFailure<MrDMenu>();
 			}
 
-			var menuItems = results[0].Value.Concat(results[1].Value).Concat(results[2].Value);
+			var menuItems = meals.Value.Concat(drinks.Value.Concat(sides.Value));
 								
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 			
-			//var mrdMenu = GetMrDMenu(menuItems, availableFiles, menuType);
-			
-				//GetMrDMenu(menuItems, availableFiles, menuType);
 			//System.IO.File.WriteAllText("mrdmenu.json", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 			return GetMrDMenu(menuItems, availableFiles, menuType);
 		}
 
-		public async Task WriteOHEICSMenu(string storeId)
+		public async Task WriteOHEICSMenu(string storeId, OrderAggregator orderAggregator)
 		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var menu = await _service.GetMenu(storeId,orderAggregator).ConfigureAwait(false);
 
 			using var writer = System.IO.File.CreateText("oheicsmenu.json");
 			await writer.WriteAsync(JsonConvert.SerializeObject(menu.Value)).ConfigureAwait(false);

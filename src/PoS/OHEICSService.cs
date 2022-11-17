@@ -6,6 +6,7 @@ using System.Net.Mime;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,7 @@ using PoS.OHEICS.Payment;
 using PoS.OHEICS.Security;
 using PoS.OHEICS.Store;
 using static PoS.OHEICS.Store.StoreSearchRequest;
+using Order = PoS.OHEICS.Payment.Order;
 
 namespace PoS
 {
@@ -39,12 +41,12 @@ namespace PoS
 			_settings = options.Value;
 		}
 
-		public async Task<Result<MenuRootCategory>> GetMenu(string storeId) =>
-			await StartSession()
+		public async Task<Result<MenuRootCategory>> GetMenu(string storeId, OrderAggregator aggregator) =>
+			await StartSession(aggregator)
 					.Finally(res => GetMenuAndStartOrder(res.Value, storeId));
 
-		public async Task<Result<Storelist[]>> GetStores() =>
-			await StartSession()
+		public async Task<Result<Storelist[]>> GetStores(OrderAggregator aggregator) =>
+			await StartSession(aggregator)
 					.Finally(res => StoreNameSearch(res.Value));
 		
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>

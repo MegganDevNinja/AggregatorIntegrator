@@ -56,7 +56,7 @@ namespace AggregatorIntegrator.Tests.ServiceTests
 				var services = serviceScope.ServiceProvider;
 
 				var OHEICSService = services.GetRequiredService<OHEICSService>();
-				var stores = await OHEICSService.GetStores();
+				var stores = await OHEICSService.GetStores(Contracts.OrderAggregator.MrD);
 				Assert.NotEmpty(stores.Value);
 			}
 		}

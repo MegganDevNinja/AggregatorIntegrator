@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography.X509Certificates;
+using AggregatorIntegrator.Contracts;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Azure.Storage.Blobs;
@@ -25,11 +26,11 @@ namespace Utilities
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
 		}
 
-		public async Task GetMenuAndImagesAndSave(string storeId)
+		public async Task GetMenuAndImagesAndSave(string storeId, OrderAggregator orderAggregator)
 		{
 			try
 			{
-				var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+				var menu = await _service.GetMenu(storeId,orderAggregator).ConfigureAwait(false);
 
 				GetIds(menu.Value);
 

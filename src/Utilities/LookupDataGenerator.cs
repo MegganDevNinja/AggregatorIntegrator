@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using AggregatorIntegrator.Contracts;
 using Azure.Storage.Blobs;
 using Common;
 using Microsoft.Extensions.Options;
@@ -19,10 +20,10 @@ namespace Utilities
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "lookup");
 		}
 
-		public async Task RefreshLookupData()
+		public async Task RefreshLookupData(OrderAggregator orderAggregator)
 		{
 			var stringBuilder = new StringBuilder();
-			var stores = await GetStoreLookupData().ConfigureAwait(false);
+			var stores = await GetStoreLookupData(orderAggregator).ConfigureAwait(false);
 			stringBuilder.AppendJoin(Environment.NewLine, stores.Select(x => $"{x.storeId},{x.storeName}"));
 
 			await blobServiceClient.CreateIfNotExistsAsync().ConfigureAwait(false);
@@ -30,9 +31,9 @@ namespace Utilities
 			await blobServiceClient.UploadBlobAsync(StoresFileName, new BinaryData(stringBuilder.ToString())).ConfigureAwait(false);
 		}
 
-		public async Task RefreshItemLookupData(string storeId)
+		public async Task RefreshItemLookupData(string storeId, OrderAggregator orderAggregator)
 		{
-			var menu = await _service.GetMenu(storeId).ConfigureAwait(false);
+			var menu = await _service.GetMenu(storeId,orderAggregator).ConfigureAwait(false);
 			GetIds(menu.Value);
 			menuItems = menuItems.OrderBy(x => x.Item1).ToList();
 
@@ -43,9 +44,9 @@ namespace Utilities
 			await blobServiceClient.UploadBlobAsync(ItemsFileName, new BinaryData(stringBuilder.ToString())).ConfigureAwait(false);
 		}
 
-		private async Task<IEnumerable<(string storeName,int storeId)>> GetStoreLookupData()
+		private async Task<IEnumerable<(string storeName,int storeId)>> GetStoreLookupData(OrderAggregator orderAggregator)
 		{
-			var results = await _service.GetStores();
+			var results = await _service.GetStores(orderAggregator);
 			return results.Value.Select(x => (x.StoreName, x.StoreId));
 		}
 	}
