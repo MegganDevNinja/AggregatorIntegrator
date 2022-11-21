@@ -5,7 +5,7 @@ using PoS.OHEICS.Order;
 
 namespace Utilities
 {
-	internal abstract class UtilitiesBase
+	public abstract class UtilitiesBase
 	{
 		protected readonly OHEICSService _service;
 		protected (MenuRootCategory menuRoot, string  storeid) _cachedMenu;

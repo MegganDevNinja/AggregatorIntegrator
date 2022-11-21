@@ -1,11 +1,21 @@
 {
     "version": "2.0",
-    "logging": {
-        "applicationInsights": {
-            "samplingSettings": {
-                "isEnabled": true,
-                "excludedTypes": "Request"
-            }
-        }
-    }
+	"logging": {
+		"console": {
+			"LogLevel": {
+				"Default": "Information"
+			}
+		},
+		"applicationInsights": {
+			"LogLevel": {
+				"PoS.OHEICSService": "Error",
+				"System.Net.Http": "Information",
+				"Utilities.MrDMenuGenerator": "Information"
+			},
+			"samplingSettings": {
+				"isEnabled": false,
+				"excludedTypes": "Request"
+			}
+		}
+	}
 }

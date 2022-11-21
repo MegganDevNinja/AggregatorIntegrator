@@ -4,6 +4,6 @@
     {
         UberEats,
         MrD,
-        Bolt
+		Bolt
     }
 }

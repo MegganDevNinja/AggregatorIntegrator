@@ -47,8 +47,9 @@ namespace PoS
 
 		public async Task<Result<Storelist[]>> GetStores(OrderAggregator aggregator) =>
 			await StartSession(aggregator)
-					.Finally(res => StoreNameSearch(res.Value));
-		
+					.OnFailure(r => _logger.LogError($"{r} for {aggregator}"))
+					.Bind(r => StoreNameSearch(r));
+
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
@@ -222,11 +223,10 @@ namespace PoS
 				session = CreateNextSession(session, Endpoints.StoreNameSearch),
 				request = new StoreNameSearchRequest.Request()
 			};
-
 			return await SendRequest<StoreNameSearchRequest, StoreNameSearchResponse, Storelist[]>(request, Endpoints.StoreNameSearch.UrlSuffix);
 		}
 
-		private async Task<Result<Session>> StartSession(AggregatorIntegrator.Contracts.OrderAggregator? aggregator)
+		private async Task<Result<Session>> StartSession(OrderAggregator? aggregator)
 		{
 			SetOHEICSAggregator(aggregator);
 			var endpointSettings = Endpoints.StartSession;

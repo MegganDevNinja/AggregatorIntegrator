@@ -50,8 +50,6 @@ namespace Utilities
 			{
 				await task.ConfigureAwait(false);
 			}
-
-			//await Task.WhenAll(menuTypeGenerations);
 		}
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product => exclusions.Any(x => product.Title.Contains(x))
 		? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()

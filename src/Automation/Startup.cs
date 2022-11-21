@@ -1,9 +1,12 @@
 ﻿using System;
 using Automation;
+using Azure.Identity;
 using Common;
 using Microsoft.Azure.Functions.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PoS;
+using Utilities;
 
 [assembly: FunctionsStartup(typeof(Startup))]
 namespace Automation
@@ -13,17 +16,40 @@ namespace Automation
 		public override void ConfigureAppConfiguration(IFunctionsConfigurationBuilder builder)
 		{
 			string appConfiguration = Environment.GetEnvironmentVariable("AppConfigurationConnectionString");
-			builder.ConfigurationBuilder.AddAzureAppConfiguration(appConfiguration);
+			builder.ConfigurationBuilder.AddAzureAppConfiguration(config =>
+			{
+				config.Connect(appConfiguration);
+				config.ConfigureKeyVault(kv => { kv.SetCredential(new DefaultAzureCredential()); });
+			});
 		}
 		public override void Configure(IFunctionsHostBuilder builder)
 		{
+			builder.Services.AddTransient<OHEICSService>();
+			builder.Services.AddTransient<LookupDataGenerator>();
+
 			builder.Services.AddOptions<MenuGenerationSettings>().Configure<IConfiguration>((options, configuration) =>
 			{
 				configuration.GetSection(nameof(MenuGenerationSettings)).Bind(options);
 			});
+			builder.Services.AddOptions<Settings>().Configure<IConfiguration>((options, configuration) =>
+			{
+				configuration.GetSection(nameof(Settings)).Bind(options);
+			});
 
 			builder.Services.AddAzureAppConfiguration();
 			builder.Services.AddApplicationInsightsTelemetry();
+
+			builder.Services.AddHttpClient(Constants.OHEICSClient, config =>
+			{
+				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
+			});
+
+			builder.Services.AddHttpClient(Constants.MrDRSSPClient, config =>
+			{
+				var settings = new MenuGenerationSettings();
+				builder.GetContext().Configuration.Bind(nameof(MenuGenerationSettings), settings);
+				config.BaseAddress = new Uri(settings.UploadSettings.Api.ApiEndpoint);
+			});
 		}
 	}
 }

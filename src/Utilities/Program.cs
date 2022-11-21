@@ -109,13 +109,16 @@ do
 			case ConsoleKey.D1:
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
+					await lookupService.RefreshLookupData().ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D2:
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshItemLookupData("2330",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
+					// MrMenuSettings - Standard - 2330
+
+					await lookupService.RefreshItemLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD, "2330").ConfigureAwait(false);
+					//await lookupService.RefreshItemLookupData("2331", AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D3:
