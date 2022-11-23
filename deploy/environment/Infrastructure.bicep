@@ -139,6 +139,7 @@ module createWorkflowHostWebSite 'WebSite.bicep' = {
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
     }
+    managedIdentityId:managedIdentity.id
   }
 }
 
