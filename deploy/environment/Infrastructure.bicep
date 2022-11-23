@@ -131,7 +131,7 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
 
 resource apiSite 'Microsoft.Web/sites@2021-02-01' = {
   name: apiSiteSettings.name
-  location: defaultLocation
+  location: webAppsLocation.location
   identity:{
     type:'SystemAssigned, UserAssigned'
     userAssignedIdentities:{
@@ -196,7 +196,7 @@ resource apiSiteConfig 'Microsoft.Web/sites/config@2022-03-01' = {
 
 resource workflowHostSite 'Microsoft.Web/sites@2021-02-01' = {
   name: WorkflowHostSiteSettings.name
-  location: defaultLocation
+  location: webAppsLocation.location
   identity:{
     type:'SystemAssigned, UserAssigned'
     userAssignedIdentities:{
