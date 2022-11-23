@@ -128,32 +128,134 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
   }
 }
 
-module createWorkflowHostWebSite 'WebSite.bicep' = {
-  name: 'managmentWebSite'
-  params: {
-    serverFarmId: hostingPlan.id
-    defaultLocation: webAppsLocation.location
-    siteName: WorkflowHostSiteSettings.name
-    siteSecurity:{
-      externalFacing: false
-      accessibleVnetId: managementSubnet.id
-      vnetName: managementSubnet.name
+
+resource apiSite 'Microsoft.Web/sites@2021-02-01' = {
+  name: apiSiteSettings.name
+  location: defaultLocation
+  identity:{
+    type:'SystemAssigned, UserAssigned'
+    userAssignedIdentities:{
+      '${managedIdentity.id}':{}
     }
-    managedIdentityId:managedIdentity.id
+  }
+  properties:{
+    serverFarmId: hostingPlan.id
+    clientAffinityEnabled:false
+    httpsOnly:true
+    siteConfig:{
+      alwaysOn:true
+      ftpsState:'Disabled'
+      http20Enabled:true
+      use32BitWorkerProcess:false
+      netFrameworkVersion: 'v5.0'
+      healthCheckPath: '/health'
+      numberOfWorkers: 1
+      ipSecurityRestrictions: [
+        {
+          ipAddress: 'Any'
+          action: 'Deny'
+          priority: 2147483647
+          name: 'Deny al'
+          description: 'Deny all access'
+        }
+        {
+          ipAddress: 'ApplicationInsightsAvailability'
+          action: 'Allow'
+          tag: 'ServiceTag'
+          priority: 301
+          name: 'ApplicationInsightsAvailability'
+        }
+        {
+          ipAddress: 'AzureMonitor'
+          action: 'Allow'
+          tag: 'ServiceTag'
+          priority: 302
+          name: 'Monitor'
+          description: 'EnableMonitoring'
+        }
+        {
+          action: 'Allow'
+          tag: 'Default'
+          priority: 303
+          name: externalSubnet.name
+          vnetSubnetResourceId:externalSubnet.id
+        }
+      ]
+    }
   }
 }
 
-module createApiWebSite 'WebSite.bicep' = {
-  name: 'apiWebSite'
-  params: {
-    serverFarmId: hostingPlan.id
-    siteName: apiSiteSettings.name
-    defaultLocation: webAppsLocation.location
-    siteSecurity:{
-      externalFacing: true
-      accessibleVnetId: externalSubnet.id
-      vnetName: externalSubnet.name
+resource apiSiteConfig 'Microsoft.Web/sites/config@2022-03-01' = {
+  name: 'appsettings'
+  parent: apiSite
+  properties:{
+    APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
+    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
+  }
+}
+
+resource workflowHostSite 'Microsoft.Web/sites@2021-02-01' = {
+  name: WorkflowHostSiteSettings.name
+  location: defaultLocation
+  identity:{
+    type:'SystemAssigned, UserAssigned'
+    userAssignedIdentities:{
+      '${managedIdentity.id}':{}
     }
+  }
+  properties:{
+    serverFarmId: hostingPlan.id
+    clientAffinityEnabled:false
+    httpsOnly:true
+    siteConfig:{
+      alwaysOn:true
+      ftpsState:'Disabled'
+      http20Enabled:true
+      use32BitWorkerProcess:false
+      netFrameworkVersion: 'v5.0'
+      healthCheckPath: '/health'
+      numberOfWorkers: 1
+      ipSecurityRestrictions: [
+        {
+          ipAddress: 'Any'
+          action: 'Deny'
+          priority: 2147483647
+          name: 'Deny al'
+          description: 'Deny all access'
+        }
+        {
+          ipAddress: 'ApplicationInsightsAvailability'
+          action: 'Allow'
+          tag: 'ServiceTag'
+          priority: 301
+          name: 'ApplicationInsightsAvailability'
+        }
+        {
+          ipAddress: 'AzureMonitor'
+          action: 'Allow'
+          tag: 'ServiceTag'
+          priority: 302
+          name: 'Monitor'
+          description: 'EnableMonitoring'
+        }
+        {
+          action: 'Allow'
+          tag: 'Default'
+          priority: 303
+          name: managementSubnet.name
+          vnetSubnetResourceId:managementSubnet.id
+        }
+      ]
+    }
+  }
+}
+
+resource workflowHostSiteConfig 'Microsoft.Web/sites/config@2022-03-01' = {
+  name: 'appsettings'
+  parent: workflowHostSite
+  properties:{
+    APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
+    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
   }
 }
 
@@ -162,19 +264,11 @@ module applicationGateway 'ApplicationGateway.bicep' = {
   params: {
     envName: EnvName
     systemName: SystemName
-    apiHostName: apiWebSite.properties.defaultHostName
+    apiHostName: apiSite.properties.defaultHostName
     location: webAppsLocation.location
     identityId:managedIdentity.id
     keyvaultUri:keyvault.properties.vaultUri
   }
-}
-
-resource workflowHostWebSite 'Microsoft.Web/sites@2021-02-01'  existing = {
-  name: WorkflowHostSiteSettings.name
-}
-
-resource apiWebSite 'Microsoft.Web/sites@2021-02-01' existing = {
-  name: apiSiteSettings.name
 }
 
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' =  {
@@ -182,24 +276,6 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
   location: defaultLocation
   sku: {
     name: appConfigurationStoreSettings.skuName
-  }
-}
-
-resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
-  name: 'appsettings'
-  parent: workflowHostWebSite
-  properties:{
-    APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
-    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
-  }
-}
-
-resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
-  name: 'appsettings'
-  parent: apiWebSite
-  properties:{
-    APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
-    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
   }
 }
 
@@ -338,8 +414,8 @@ module workbooks 'Workbooks.bicep' = {
   }
 }
 
-output apiName string = apiWebSite.name
-output workflowHostName string = workflowHostWebSite.name
+output apiName string = apiSite.name
+output workflowHostName string = workflowHostSite.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
 output id string = managedIdentity.id
