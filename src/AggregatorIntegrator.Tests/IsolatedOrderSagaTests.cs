@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
-using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using Moq;
 using MrD;
@@ -48,7 +47,7 @@ namespace AggregatorIntegrator.Tests
 
 			await handler.Handle(new DeclineOrder { OrderId = "1234" }, context).ConfigureAwait(false);
 
-			Assert.IsType<OrderDeclined>(context.PublishedMessages[0].Message);
+			Assert.IsType<MrD.Contracts.Events.MrDOrderDeclined>(context.PublishedMessages[0].Message);
 		}
 
 		[Fact]
@@ -61,7 +60,7 @@ namespace AggregatorIntegrator.Tests
 
 			await handler.Handle(new DeclineOrder { OrderId = "1234" }, context).ConfigureAwait(false);
 
-			Assert.IsType<OrderDeclinedFailed>(context.PublishedMessages[0].Message);
+			Assert.IsType<MrD.Contracts.Events.MrDOrderDeclinedFailed>(context.PublishedMessages[0].Message);
 		}
 	}
 }
