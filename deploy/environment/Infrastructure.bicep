@@ -14,7 +14,7 @@ var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
 var keyvaultSettings = {
- name: 'kv-${SystemName}-${EnvName}' 
+  name: 'kv-${SystemName}-${EnvName}'
 }
 var loadTestingSettings = {
   name: 'lt-${SystemName}-${EnvName}'
@@ -48,7 +48,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
           serviceEndpoints: [
             {
               service: 'Microsoft.Web'
-              locations:[
+              locations: [
                 '*'
               ]
             }
@@ -62,7 +62,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
           serviceEndpoints: [
             {
               service: 'Microsoft.Web'
-              locations:[
+              locations: [
                 '*'
               ]
             }
@@ -83,9 +83,9 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
   name: 'externalSubnet'
 }
 
-resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' ={
+resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' = {
   name: 'mi-${SystemName}-${EnvName}'
-  location:defaultLocation 
+  location: defaultLocation
 }
 
 resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
@@ -97,22 +97,22 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   }
 }
 
-resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
+resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   name: functionAppSettings.name
   location: webAppsLocation.location
   kind: 'functionapp'
   identity: {
     type: 'UserAssigned'
-    userAssignedIdentities:{
-      '${managedIdentity.id}':{}
+    userAssignedIdentities: {
+      '${managedIdentity.id}': {}
     }
   }
-  properties:{
+  properties: {
     serverFarmId: hostingPlan.id
-    siteConfig:{
-      appSettings:[
+    siteConfig: {
+      appSettings: [
         {
-          name:'APPLICATIONINSIGHTS_CONNECTION_STRING'
+          name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
           value: AppInsights.properties.ConnectionString
         }
         {
@@ -120,30 +120,29 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
           value: appConfigurationStore.listKeys().value[0].connectionString
         }
         {
-          name:'FUNCTIONS_EXTENSION_VERSION'
-          value:'~3'
+          name: 'FUNCTIONS_EXTENSION_VERSION'
+          value: '~3'
         }
       ]
-   }
+    }
   }
 }
-
 
 resource apiSite 'Microsoft.Web/sites@2021-02-01' = {
   name: apiSiteSettings.name
   location: webAppsLocation.location
-  identity:{
-    type:'SystemAssigned'
+  identity: {
+    type: 'SystemAssigned'
   }
-  properties:{
+  properties: {
     serverFarmId: hostingPlan.id
-    clientAffinityEnabled:false
-    httpsOnly:false
-    siteConfig:{
-      alwaysOn:true
-      ftpsState:'Disabled'
-      http20Enabled:true
-      use32BitWorkerProcess:false
+    clientAffinityEnabled: false
+    httpsOnly: false
+    siteConfig: {
+      alwaysOn: true
+      ftpsState: 'Disabled'
+      http20Enabled: true
+      use32BitWorkerProcess: false
       netFrameworkVersion: 'v5.0'
       healthCheckPath: '/health'
       numberOfWorkers: 1
@@ -175,7 +174,7 @@ resource apiSite 'Microsoft.Web/sites@2021-02-01' = {
           tag: 'Default'
           priority: 303
           name: externalSubnet.name
-          vnetSubnetResourceId:externalSubnet.id
+          vnetSubnetResourceId: externalSubnet.id
         }
       ]
     }
@@ -185,27 +184,27 @@ resource apiSite 'Microsoft.Web/sites@2021-02-01' = {
 resource apiSiteConfig 'Microsoft.Web/sites/config@2022-03-01' = {
   name: 'appsettings'
   parent: apiSite
-  properties:{
+  properties: {
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
-    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
+    AppConfigurationConnectionString: appConfigurationStore.listKeys().value[0].connectionString
   }
 }
 
 resource workflowHostSite 'Microsoft.Web/sites@2021-02-01' = {
   name: WorkflowHostSiteSettings.name
   location: webAppsLocation.location
-  identity:{
-    type:'SystemAssigned'
+  identity: {
+    type: 'SystemAssigned'
   }
-  properties:{
+  properties: {
     serverFarmId: hostingPlan.id
-    clientAffinityEnabled:false
-    httpsOnly:true
-    siteConfig:{
-      alwaysOn:true
-      ftpsState:'Disabled'
-      http20Enabled:true
-      use32BitWorkerProcess:false
+    clientAffinityEnabled: false
+    httpsOnly: true
+    siteConfig: {
+      alwaysOn: true
+      ftpsState: 'Disabled'
+      http20Enabled: true
+      use32BitWorkerProcess: false
       netFrameworkVersion: 'v5.0'
       healthCheckPath: '/health'
       numberOfWorkers: 1
@@ -237,7 +236,7 @@ resource workflowHostSite 'Microsoft.Web/sites@2021-02-01' = {
           tag: 'Default'
           priority: 303
           name: managementSubnet.name
-          vnetSubnetResourceId:managementSubnet.id
+          vnetSubnetResourceId: managementSubnet.id
         }
       ]
     }
@@ -247,9 +246,9 @@ resource workflowHostSite 'Microsoft.Web/sites@2021-02-01' = {
 resource workflowHostSiteConfig 'Microsoft.Web/sites/config@2022-03-01' = {
   name: 'appsettings'
   parent: workflowHostSite
-  properties:{
+  properties: {
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
-    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
+    AppConfigurationConnectionString: appConfigurationStore.listKeys().value[0].connectionString
   }
 }
 
@@ -260,12 +259,12 @@ module applicationGateway 'ApplicationGateway.bicep' = {
     systemName: SystemName
     apiHostName: apiSite.properties.defaultHostName
     location: webAppsLocation.location
-    identityId:managedIdentity.id
-    keyvaultUri:keyvault.properties.vaultUri
+    identityId: managedIdentity.id
+    keyvaultUri: keyvault.properties.vaultUri
   }
 }
 
-resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' =  {
+resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
   name: appConfigurationStoreSettings.name
   location: defaultLocation
   sku: {
@@ -292,30 +291,50 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
     }
     tenantId: subscription().tenantId
     accessPolicies: [
-        {
-          objectId: managedIdentity.properties.principalId
-          tenantId: subscription().tenantId
-          permissions: {
-            certificates:[
-              'get'
-              'list'
-            ]
-            secrets:[
-              'get'
-              'list'
-            ]
-          }
+      {
+        objectId: managedIdentity.properties.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          certificates: [
+            'get'
+            'list'
+          ]
+          secrets: [
+            'get'
+            'list'
+          ]
         }
-        {
-          objectId: ServiceConnectionObjectId
-          tenantId: subscription().tenantId
-          permissions: {
-            secrets:[
-              'get'
-              'list'
-            ]
-          }
+      }
+      {
+        objectId: apiSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
         }
+      }
+      {
+        objectId: workflowHostSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: ServiceConnectionObjectId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
     ]
   }
 }
@@ -323,12 +342,12 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
 resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-06-01' = {
   name: 'la-${SystemName}-${EnvName}'
   location: defaultLocation
-  properties:{
+  properties: {
     retentionInDays: 30
     sku: {
       name: 'PerGB2018'
     }
-    workspaceCapping:{
+    workspaceCapping: {
       dailyQuotaGb: 2
     }
   }
@@ -337,7 +356,7 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
 resource criticalActionGroup 'Microsoft.Insights/actionGroups@2022-04-01' = {
   name: 'ag-critical-alerts'
   location: 'global'
-  properties:{
+  properties: {
     enabled: true
     groupShortName: 'Critical'
     emailReceivers: [
@@ -349,10 +368,10 @@ resource criticalActionGroup 'Microsoft.Insights/actionGroups@2022-04-01' = {
   }
 }
 
-resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-01'= {
+resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-01' = {
   name: 'LoggingCapReached'
   location: defaultLocation
-  properties:{
+  properties: {
     actions: {
       actionGroups: [
         criticalActionGroup.id
@@ -372,7 +391,7 @@ resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-
           resourceIdColumn: '_ResourceId'
           operator: 'GreaterThan'
           threshold: 0
-          failingPeriods:{
+          failingPeriods: {
             numberOfEvaluationPeriods: 1
             minFailingPeriodsToAlert: 1
           }
@@ -380,10 +399,10 @@ resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-
       ]
     }
   }
-    
+
 }
 
-resource AppInsights 'Microsoft.Insights/components@2020-02-02' ={
+resource AppInsights 'Microsoft.Insights/components@2020-02-02' = {
   name: 'ai-${SystemName}-${EnvName}'
   location: defaultLocation
   kind: 'web'
@@ -403,11 +422,10 @@ module workbooks 'Workbooks.bicep' = {
   name: 'workbooks'
   params: {
     workspaceId: logAnalyticalWorkspace.id
-    location:defaultLocation
+    location: defaultLocation
     storageAccountName: storageSettings.name
   }
 }
-
 
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
