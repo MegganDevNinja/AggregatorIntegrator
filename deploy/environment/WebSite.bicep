@@ -11,7 +11,7 @@ param defaultLocation string = resourceGroup().location
 resource webSite 'Microsoft.Web/sites@2021-02-01' = {
   name: siteName
   location: defaultLocation
-  identity: {
+  identity:{
     type: 'UserAssigned'
     userAssignedIdentities:{
       '${managedIdentityId}':{}
