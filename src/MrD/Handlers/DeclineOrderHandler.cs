@@ -1,7 +1,7 @@
 ﻿using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using MrD.Contracts.Commands;
+using MrD.Contracts.Events;
 using NServiceBus;
 
 namespace MrD.Handlers
@@ -19,8 +19,8 @@ namespace MrD.Handlers
 		{
 			await _mrDService.OrderFailed(message.OrderId)
 				.Match(
-					() => context.Publish(new OrderDeclined() { OrderId = message.OrderId }),
-					s => context.Publish(new OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId})
+					() => context.Publish(new MrDOrderDeclined() { OrderId = message.OrderId }),
+					s => context.Publish(new MrDOrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId})
 				).ConfigureAwait(false);
 		}
 	}

@@ -37,24 +37,24 @@ namespace WorkflowHost
             services.AddControllers();
             services.AddHttpClient(Constants.MrDClient, config =>
             {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.MrDClient)}"]);
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.MrDApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
             });
             services.AddHttpClient(Constants.OHEICSClient, config =>
             {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.OHEICSClient)}"]);
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.OheicsSettings)}:{nameof(Settings.OheicsSettings.ApiEndpoint)}"]);
             });
             services.AddHttpClient(Constants.UberEatsClient, config =>
             {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.UberEatsClient)}"]);
-            });
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsApiSettings)}:{nameof(Settings.UberEatsApiSettings.ApiEndpoint)}"]);
+			});
             services.AddHttpClient(Constants.UberEatsLogin, config =>
             {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.UberEatsLogin)}"]);
-            });
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsLoginSettings)}:{nameof(Settings.UberEatsLoginSettings.ApiEndpoint)}"]);
+			});
             services.AddHttpClient(Constants.BoltClient, config =>
             {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Constants.BoltClient)}"]);
-            });
+                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.BoltApiSettings)}:{nameof(Settings.BoltApiSettings.ApiEndpoint)}"]);
+			});
             services.AddTransient<OHEICSService>();
             services.AddTransient<MrDService>();
             services.AddScoped<UberEatsService>();

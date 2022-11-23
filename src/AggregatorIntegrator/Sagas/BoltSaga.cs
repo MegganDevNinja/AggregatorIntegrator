@@ -1,5 +1,4 @@
 ﻿using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts.Events;
 using Bolt.Contracts.Commands;
 using Bolt.Contracts.Events;
 using NServiceBus;
@@ -14,7 +13,6 @@ namespace AggregatorIntegrator.Sagas
 								IHandleMessages<BoltOrderRejected>,
 								
 								IHandleMessages<BoltOrderAccepted>,
-								IHandleMessages<OrderConfirmedFailed>,
 								IHandleMessages<BoltOrderDeclined>
 	{
         protected override void ConfigureHowToFindSaga(SagaPropertyMapper<BoltData> mapper)
@@ -23,7 +21,6 @@ namespace AggregatorIntegrator.Sagas
 		        .ToMessage<BoltPlaceOrder>(m => m.OrderId)
 		        .ToMessage<BoltOrderRejected>(m => m.OrderId)
 		        .ToMessage<BoltOrderAccepted>(m => m.OrderId)
-				.ToMessage<OrderConfirmedFailed>(m => m.OrderId)
 				.ToMessage<BoltOrderDeclined>(m => m.OrderId);
         }
 
@@ -37,12 +34,6 @@ namespace AggregatorIntegrator.Sagas
         {
 	        throw new System.NotImplementedException();
         }
-
-		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
-		{
-			MarkAsComplete();
-			return Task.CompletedTask;
-		}
 
 		public Task Handle(BoltOrderAccepted message, IMessageHandlerContext context)
         {

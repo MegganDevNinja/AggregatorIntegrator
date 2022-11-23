@@ -1,6 +1,6 @@
 ﻿using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts.Events;
 using MrD.Contracts.Commands;
+using MrD.Contracts.Events;
 using NServiceBus;
 
 namespace AggregatorIntegrator.Sagas
@@ -11,11 +11,11 @@ namespace AggregatorIntegrator.Sagas
 								IHandleMessages<MrDConfirmOrder>,
 								IHandleMessages<MrDDeclineOrder>,
 
-								IHandleMessages<OrderConfirmed>,
-								IHandleMessages<OrderConfirmedFailed>,
+								IHandleMessages<MrDOrderConfirmed>,
+								IHandleMessages<MrDOrderConfirmedFailed>,
 
-								IHandleMessages<OrderDeclined>,
-								IHandleMessages<OrderDeclinedFailed>
+								IHandleMessages<MrDOrderDeclined>,
+								IHandleMessages<MrDOrderDeclinedFailed>
 	{
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<MrDData> mapper)
 		{
@@ -23,39 +23,40 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<MrDPlaceOrder>(message => message.OrderId)
 				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
 				.ToMessage<MrDDeclineOrder>(message => message.OrderId)
-				.ToMessage<OrderConfirmed>(message => message.OrderId)
-				.ToMessage<OrderDeclined>(message => message.OrderId)
-				.ToMessage<OrderDeclinedFailed>(message => message.OrderId)
-				.ToMessage<OrderConfirmedFailed>(message => message.OrderId);
+				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
+				.ToMessage<MrDOrderConfirmedFailed>(message => message.OrderId)
+				.ToMessage<MrDOrderDeclined>(message => message.OrderId)
+				.ToMessage<MrDOrderDeclinedFailed>(message => message.OrderId);
 		}
 
 		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
-			return context.Publish(new OrderPlaced() { OrderId = message.OrderId });
+			return context.Publish(new Contracts.Events.OrderPlaced() { OrderId = message.OrderId });
 		}
 
-		public Task Handle(OrderConfirmed message, IMessageHandlerContext context)
+		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return Task.CompletedTask;
+			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId });
+			
 		}
 
-		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
+		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return Task.CompletedTask;
+			return context.Publish(new Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 
-		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
+		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return Task.CompletedTask;
+			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId });
 		}
 
-		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
+		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return Task.CompletedTask;
+			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)

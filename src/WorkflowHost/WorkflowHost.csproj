@@ -6,16 +6,17 @@
 	<language>latest</language>
   </PropertyGroup>
 	<ItemGroup>
-    <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" Version="5.0.0" />
-    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.20.0" />
+		<PackageReference Include="Azure.Identity" Version="1.8.0" />
+    <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" Version="6.1.1" />
+    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.21.0" />
     <PackageReference Include="Microsoft.Azure.AppConfiguration.AspNetCore" Version="5.1.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.ApplicationInsights" Version="2.20.0" />
-    <PackageReference Include="NServiceBus.Extensions.Hosting" Version="1.1.0" />
-    <PackageReference Include="NServiceBus.Metrics.ServiceControl" Version="3.0.6" />
-    <PackageReference Include="NServiceBus.Newtonsoft.Json" Version="2.3.0" />
-    <PackageReference Include="NServiceBus.Persistence.AzureTable" Version="3.1.0" />
-    <PackageReference Include="NServiceBus.SagaAudit" Version="3.0.1" />
-    <PackageReference Include="NServiceBus.Transport.AzureStorageQueues" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Logging.ApplicationInsights" Version="2.21.0" />
+    <PackageReference Include="NServiceBus.Extensions.Hosting" Version="2.0.0" />
+    <PackageReference Include="NServiceBus.Metrics.ServiceControl" Version="4.0.0" />
+    <PackageReference Include="NServiceBus.Newtonsoft.Json" Version="3.0.0" />
+    <PackageReference Include="NServiceBus.Persistence.AzureTable" Version="4.0.0" />
+    <PackageReference Include="NServiceBus.SagaAudit" Version="4.0.0" />
+    <PackageReference Include="NServiceBus.Transport.AzureStorageQueues" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>

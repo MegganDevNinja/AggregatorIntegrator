@@ -12,6 +12,8 @@ using Bolt.Contracts.Commands;
 using MrD.Contracts.Commands;
 using PoS.Contracts.Commands;
 using UberEats.Contracts.Commands;
+using Microsoft.Extensions.Configuration;
+using Azure.Identity;
 
 namespace WorkflowHost
 {
@@ -30,11 +32,10 @@ namespace WorkflowHost
                     var account = CloudStorageAccount.Parse(connectionString);
 
                     var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
-                    var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>();
+                    var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new CloudTableClient(account.TableStorageUri, account.Credentials));
                     var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
-					endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
-                    endpointConfiguration.DisableFeature<TimeoutManager>();
+					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 
                     var recoverability = endpointConfiguration.Recoverability();
 
@@ -46,10 +47,6 @@ namespace WorkflowHost
                     {
 	                    settings.NumberOfRetries(1);
                     });
-
-                    transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
-                    transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
-                    transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
 
                     transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
@@ -81,7 +78,32 @@ namespace WorkflowHost
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
-                    webBuilder.UseStartup<Startup>();
+					webBuilder.ConfigureAppConfiguration(config => {
+						IConfiguration settings = config.Build();
+
+						config.AddAzureAppConfiguration(options => {
+							options.Connect(settings["AppConfigurationConnectionString"])
+							.ConfigureRefresh(refreshOptions => {
+								refreshOptions.Register("SentinalVersion", refreshAll: true);
+							}).ConfigureKeyVault(kv => {
+
+								kv.SetCredential(new DefaultAzureCredential(new DefaultAzureCredentialOptions
+								{
+									ExcludeAzureCliCredential = false,
+									ExcludeManagedIdentityCredential = false,
+
+									ExcludeEnvironmentCredential = true,
+									ExcludeVisualStudioCredential = true,
+									ExcludeAzurePowerShellCredential = true,
+									ExcludeInteractiveBrowserCredential = true,
+									ExcludeVisualStudioCodeCredential = true
+								}));
+							});
+						});
+
+					});
+
+					webBuilder.UseStartup<Startup>();
                 });
     }
 }

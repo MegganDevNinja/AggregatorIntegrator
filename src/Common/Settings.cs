@@ -15,5 +15,11 @@ namespace Common
 
 		public ApiClientSettings MrDApiSettings { get; set; } = default!;
 
-    }
+		public ApiClientSettings UberEatsApiSettings { get; set; } = default!;
+
+		public ApiClientSettings UberEatsLoginSettings { get; set; } = default!;
+
+		public ApiClientSettings BoltApiSettings { get; set; } = default!;
+
+	}
 }

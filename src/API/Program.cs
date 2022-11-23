@@ -34,21 +34,23 @@ namespace API
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.SenderEndpointName);
 					endpointConfiguration.SendOnly();
 
-					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>();
+					var transport = new AzureStorageQueueTransport(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new CloudTableClient(account.TableStorageUri, account.Credentials));
+					transport.DelayedDelivery.DelayedDeliveryPoisonQueue = "PoisonQueue";
+					endpointConfiguration.UseTransport(transport);
+
+					var routing = endpointConfiguration.UseTransport(transport);
+					
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
-					endpointConfiguration.UseSerialization<NewtonsoftSerializer>();
-					endpointConfiguration.DisableFeature<TimeoutManager>();
+					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 					endpointConfiguration.SendOnly();
 
-					transport.UseQueueServiceClient(new QueueServiceClient(connectionString));
-					transport.UseCloudTableClient(new CloudTableClient(account.TableStorageUri, account.Credentials));
-					transport.UseBlobServiceClient(new BlobServiceClient(connectionString));
+					
 
-					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(UberEatsPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
+					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					routing.RouteToEndpoint(typeof(UberEatsPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					routing.RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(nameof(CloudTable));
@@ -65,6 +67,31 @@ namespace API
 				})
 				.ConfigureWebHostDefaults(webBuilder =>
 				{
+					webBuilder.ConfigureAppConfiguration(config => {
+						IConfiguration settings = config.Build();
+
+						config.AddAzureAppConfiguration(options => {
+							options.Connect(settings["AppConfigurationConnectionString"])
+							.ConfigureRefresh(refreshOptions => {
+								refreshOptions.Register("SentinalVersion", refreshAll: true);
+							}).ConfigureKeyVault(kv => {
+							
+								kv.SetCredential(new DefaultAzureCredential(new DefaultAzureCredentialOptions
+								{
+									ExcludeAzureCliCredential = false,
+									ExcludeManagedIdentityCredential = false,
+
+									ExcludeEnvironmentCredential = true,
+									ExcludeVisualStudioCredential = true,
+									ExcludeAzurePowerShellCredential = true,
+									ExcludeInteractiveBrowserCredential = true,
+									ExcludeVisualStudioCodeCredential = true
+								})); 
+							});
+					});
+					
+					});
+						
 					webBuilder.UseStartup<Startup>();
 				});
 	}
