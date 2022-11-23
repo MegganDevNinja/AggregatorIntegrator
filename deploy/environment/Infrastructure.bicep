@@ -414,6 +414,16 @@ module workbooks 'Workbooks.bicep' = {
   }
 }
 
+resource roleAssignmentWebApi 'Microsoft.Authorization/roleAssignments@2022-04-01'={
+  scope: resourceGroup()
+  name: guid(resourceGroup().id,apiSite.id)
+  properties:{
+    roleDefinitionId:'516239f1-63e1-4d78-a4de-a74fb236a071'
+    principalId:apiSite.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
