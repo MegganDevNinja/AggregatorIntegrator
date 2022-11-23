@@ -14,7 +14,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
   identity:{
     type: 'UserAssigned'
     userAssignedIdentities:{
-      '${managedIdentityId}':{}
+      '${managedIdentityId}': {}
     }
   }
   properties:{
