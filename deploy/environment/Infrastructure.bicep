@@ -1,35 +1,5 @@
-param OHEICS object = {
-  Client: 'https://TOBEREPLACED.com'
-  AccessKey: 'toBeReplaced'
-  ApplicationId: 'ToBeReplaced'
-  ContactEmail: 'To@BeRepla.ced'
-  MrD: {
-    ApplicationId: 'ToBeReplaced'
-    AccessKey: 'toBeReplaced'
-  }
-  UberEats: {
-    ApplicationId: 'ToBeReplaced'
-    AccessKey: 'toBeReplaced'
-  }
-}
-
-param Uber object = {
-  Client:'https://TOBEREPLACED.com'
-  Login:'https://TOBEREPLACED.com'
-  Id:'ToBeReplaced'
-  Secret:'ToBeReplaced'
-}
-
-param MrD object = {
-  Client: 'https://TOBEREPLACED/pos/'
-  Username:'ToBeReplaced'
-  Password:'ToBeReplaced'
-  ApiPassword:'ToBeReplaced'
-}
-
 param ServiceConnectionObjectId string = 'NotProvided'
 
-param ApiKey string = 'TOBEREPLACED'
 param defaultLocation string = resourceGroup().location
 param EnvName string = 'dev'
 var SystemName = 'aggint'
@@ -149,6 +119,10 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' =  {
           name: 'AppConfigurationConnectionString'
           value: appConfigurationStore.listKeys().value[0].connectionString
         }
+        {
+          name:'FUNCTIONS_EXTENSION_VERSION'
+          value:'~3'
+        }
       ]
    }
   }
@@ -219,22 +193,7 @@ resource workflowHostWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01
   parent: workflowHostWebSite
   properties:{
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
-    'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
-    'Settings:OHEICSAccessKey': OHEICS.AccessKey
-    'Settings:OHEICSApplicationId': OHEICS.ApplicationId
-    'Settings:OHEICSMrDAccessKey': OHEICS.MrDAccessKey
-    'Settings:OHEICSMrDApplicationId': OHEICS.MrDApplicationId
-    'Settings:OHEICSUberAccessKey': OHEICS.UberEatsAccessKey
-    'Settings:OHEICSUberApplicationId': OHEICS.UberEatsApplicationId
-    'Settings:OHEICSClient' : OHEICS.Client
-    'Settings:OHEICSContactEmail' : OHEICS.ContactEmail
-    'Settings:MrDClient' : MrD.Client
-    'Settings:MrDPassword': MrD.Password
-    'Settings:MrDUserName': MrD.Username
-    'Settings:UberEatsLogin': Uber.Login
-    'Settings:UberEatsClient': Uber.Client
-    'Settings:UberClientId': Uber.Id
-    'Settings:UberClientSecret': Uber.Secret
+    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
   }
 }
 
@@ -243,10 +202,7 @@ resource apiWebSiteConfiguration 'Microsoft.Web/sites/config@2021-02-01' = {
   parent: apiWebSite
   properties:{
     APPLICATIONINSIGHTS_CONNECTION_STRING: AppInsights.properties.ConnectionString
-    'Settings:StorageConnectionString': 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
-    'Settings:ApiKey': ApiKey
-    'Settings:UsernamePasswords:MrD' : MrD.ApiPassword
-    'Settings:UberClientSecret': Uber.Secret
+    AppConfigurationConnectionString:appConfigurationStore.listKeys().value[0].connectionString
   }
 }
 

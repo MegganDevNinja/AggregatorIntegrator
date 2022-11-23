@@ -48,13 +48,7 @@ jobs:
                     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                     --parameters '{ \
                         "EnvName": {"value": "$(CurrentEnvironment)"}, \
-                        "ServiceConnectionObjectId": {"value": "$(ServiceConnectionId)"}, \
-                        "Uber": {"value": {"Client": "$(SystemEndpoints_UberEatsClient)",	"Login": "$(SystemEndpoints_UberEatsLogin)",	"Id": "$(UberClientId)", "Secret": "$(UberClientSecret)"}}, \
-                        "MrD": {"value": {"Client": "$(SystemEndpoints_MrDClient)",	"Username": "$(MrD_UserName)",	"Password": "$(AggMrdPassword)", "ApiPassword": "$(MrD)"}}, \
-                        "OHEICS": {	"value": {"Client": "$(SystemEndpoints_OHEICSClient)",	"AccessKey": "$(OHEICSAccessKey)", "ApplicationId": "$(OHEICSApplicationId)", \
-                        "MrDApplicationId": "$(OHEICSMrDApplicationId)", "MrDAccessKey": "$(OHEICSMrDAccessKey)", \
-                        "UberEatsApplicationId": "$(OHEICSUberApplicationId)", "UberEatsAccessKey": "$(OHEICSUberAccessKey)", \
-                        "ContactEmail": "$(SystemEndpoints_OHEICSContactEmail)"}}}'
+                        "ServiceConnectionObjectId": {"value": "$(ServiceConnectionId)"}'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:

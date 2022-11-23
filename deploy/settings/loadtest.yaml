@@ -5,14 +5,6 @@ stages:
         - job: LoadSettings
           steps:
             - script: |
-                echo "##vso[task.setvariable variable=MrDClient;isOutput=true]https://v81lr.mocklab.io/pos/"
-                echo "##vso[task.setvariable variable=UberEatsClient;isOutput=true]https://api.uber.com/"
-                echo "##vso[task.setvariable variable=UberEatsLogin;isOutput=true]https://login.uber.com/"
-                echo "##vso[task.setvariable variable=BoltClient;isOutput=true]https://node.bolt.eu/"
-                echo "##vso[task.setvariable variable=OHEICSClient;isOutput=true]https://bksa-oheics-sws.oracleindustry.com"
-                echo "##vso[task.setvariable variable=OHEICSContactEmail;isOutput=true]rihan@haefelesoftware.com"
-              name: SystemEndpoints
-            - script: |
                 echo "##vso[task.setvariable variable=ResourceGroup;isOutput=true]aggint-dev"
                 echo "##vso[task.setvariable variable=LoadTestResource;isOutput=true]lt-aggint-dev"
               name: Resources
