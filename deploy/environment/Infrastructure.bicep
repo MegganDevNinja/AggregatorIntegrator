@@ -176,10 +176,6 @@ resource apiWebSite 'Microsoft.Web/sites@2021-02-01' existing = {
   name: apiSiteSettings.name
 }
 
-resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' existing = {
-  name: storageSettings.name
-}
-
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' =  {
   name: appConfigurationStoreSettings.name
   location: defaultLocation
@@ -235,6 +231,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
             ]
             secrets:[
               'get'
+              'list'
             ]
           }
         }
