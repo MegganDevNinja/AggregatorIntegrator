@@ -133,10 +133,7 @@ resource apiSite 'Microsoft.Web/sites@2021-02-01' = {
   name: apiSiteSettings.name
   location: webAppsLocation.location
   identity:{
-    type:'SystemAssigned, UserAssigned'
-    userAssignedIdentities:{
-      '${managedIdentity.id}':{}
-    }
+    type:'SystemAssigned'
   }
   properties:{
     serverFarmId: hostingPlan.id
@@ -198,10 +195,7 @@ resource workflowHostSite 'Microsoft.Web/sites@2021-02-01' = {
   name: WorkflowHostSiteSettings.name
   location: webAppsLocation.location
   identity:{
-    type:'SystemAssigned, UserAssigned'
-    userAssignedIdentities:{
-      '${managedIdentity.id}':{}
-    }
+    type:'SystemAssigned'
   }
   properties:{
     serverFarmId: hostingPlan.id
@@ -414,25 +408,6 @@ module workbooks 'Workbooks.bicep' = {
   }
 }
 
-resource roleAssignmentWebApi 'Microsoft.Authorization/roleAssignments@2022-04-01'={
-  scope: appConfigurationStore
-  name: guid(resourceGroup().id,apiSite.id)
-  properties:{
-    roleDefinitionId:'516239f1-63e1-4d78-a4de-a74fb236a071'
-    principalId:apiSite.identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource roleAssignmentWorkflowHost 'Microsoft.Authorization/roleAssignments@2022-04-01'={
-  scope: appConfigurationStore
-  name: guid(resourceGroup().id,workflowHostSite.id)
-  properties:{
-    roleDefinitionId:'516239f1-63e1-4d78-a4de-a74fb236a071'
-    principalId:workflowHostSite.identity.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
 
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
