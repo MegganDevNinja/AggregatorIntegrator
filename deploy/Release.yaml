@@ -26,12 +26,20 @@ stages:
                 publishWebProjects: false
                 projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
+            - task: DotNetCoreCLI@2
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/Automation/Automation.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Automation/'
             - publish: $(Build.SourcesDirectory)/deploy/environment/
               artifact: environment
             - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/
               artifact: workflowhost
             - publish: $(Build.ArtifactStagingDirectory)/Api/
               artifact: api
+            - publish: $(Build.ArtifactStagingDirectory)/Automation/
+              artifact: Automation
             - publish: $(Build.SourcesDirectory)/test/loadtest
               artifact: loadtest
     - stage: Test

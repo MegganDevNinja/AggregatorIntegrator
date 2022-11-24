@@ -41,7 +41,9 @@ namespace Automation
 
 			builder.Services.AddHttpClient(Constants.OHEICSClient, config =>
 			{
-				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
+				var settings = new Settings();
+				builder.GetContext().Configuration.Bind(nameof(Settings), settings);
+				config.BaseAddress = new Uri(settings.OheicsSettings.ApiEndpoint);
 			});
 
 			builder.Services.AddHttpClient(Constants.MrDRSSPClient, config =>
