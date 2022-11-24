@@ -97,7 +97,7 @@ namespace MrD
 			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings),
 				Encoding.UTF8, MediaTypeNames.Application.Json);
 			httpRequest.Content = content;
-			_logger.LogTrace(content.ToString());
+			_logger.LogTrace($"{url}{content.ToString()}");
 			return httpRequest;
 		}
 	}

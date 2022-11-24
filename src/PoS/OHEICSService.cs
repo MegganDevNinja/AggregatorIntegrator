@@ -114,7 +114,7 @@ namespace PoS
 			if (calculateTotalResponse != null && !calculateTotalResponse.Body.IsSuccess)
 			{
 				var error = string.IsNullOrEmpty(calculateTotalResponse.Body.ErrorMessage) ? 
-					string.IsNullOrEmpty(calculateTotalResponse.Body.POSResponse) ? "Unspecified error"
+					string.IsNullOrEmpty(calculateTotalResponse.Body.POSResponse) ? "Calculate Total Response body is empty"
 					: calculateTotalResponse.Body.POSResponse 
 					: calculateTotalResponse.Body.ErrorMessage;
 				return Result.Failure<Total>(error);
@@ -251,7 +251,7 @@ namespace PoS
 		private async Task<Result<string>> SendRequest(object request, string endpoint)
 		{
 			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
-			_logger.LogTrace($"{ JsonConvert.SerializeObject(request)}");
+			_logger.LogTrace($" {endpoint} : { JsonConvert.SerializeObject(request)}");
 
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
@@ -259,8 +259,8 @@ namespace PoS
 
 			//File.WriteAllText($"c://temp//{Guid.NewGuid()}",body);
 
-			_logger.LogInformation($"Response:{httpResponse.StatusCode}");
-			_logger.LogInformation($"{body}");
+			_logger.LogInformation($"Response {endpoint} : {httpResponse.StatusCode}");
+			_logger.LogInformation($"Response {endpoint} : {body}");
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
