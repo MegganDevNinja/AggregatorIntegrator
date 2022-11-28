@@ -122,8 +122,9 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   }
   properties: {
     serverFarmId: hostingPlan.id
-    
     siteConfig: {
+      alwaysOn: true
+      netFrameworkVersion: 'v6.0'
       appSettings: [
         {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
@@ -136,6 +137,10 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
         {
           name: 'FUNCTIONS_EXTENSION_VERSION'
           value: '~4'
+        }
+        {
+          name:'FUNCTIONS_WORKER_RUNTIME'
+          value:'dotnet'
         }
         {
           name: 'AzureWebJobsStorage'
