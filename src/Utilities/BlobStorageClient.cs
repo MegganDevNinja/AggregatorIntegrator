@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Utilities
 {
-	internal class BlobStorageClient
+	public class BlobStorageClient
 	{
 		private readonly BlobContainerClient blobServiceClient;
 

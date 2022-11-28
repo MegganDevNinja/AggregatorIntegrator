@@ -21,7 +21,7 @@ namespace Utilities
 		}
 	}
 
-	internal class MrDMenuGenerator : UtilitiesBase
+	public class MrDMenuGenerator : UtilitiesBase
 	{
 		private readonly ILogger<MrDMenuGenerator> _logger;
 		private readonly MrDRSSPService _mrdService;
