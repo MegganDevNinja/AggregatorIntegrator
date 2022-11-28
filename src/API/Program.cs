@@ -4,8 +4,10 @@ using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using Common;
+using Microsoft.Azure;
+using Azure.Data.Tables;
+using Azure.Data.AppConfiguration;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Azure.Cosmos.Table;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -29,12 +31,11 @@ namespace API
 				{
 					var connectionString = context.Configuration
 						.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
-					var account = CloudStorageAccount.Parse(connectionString);
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.SenderEndpointName);
 					endpointConfiguration.SendOnly();
 
-					var transport = new AzureStorageQueueTransport(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new CloudTableClient(account.TableStorageUri, account.Credentials));
+					var transport = new AzureStorageQueueTransport(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.DelayedDelivery.DelayedDeliveryPoisonQueue = "PoisonQueue";
 					endpointConfiguration.UseTransport(transport);
 
@@ -53,7 +54,7 @@ namespace API
 					routing.RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
-					persistence.DefaultTable(nameof(CloudTable));
+					persistence.DefaultTable(nameof(Constants.OrdersTableName));
 
 					return endpointConfiguration;
 				})
@@ -80,7 +81,7 @@ namespace API
 								{
 									ExcludeAzureCliCredential = false,
 									ExcludeManagedIdentityCredential = false,
-
+									
 									ExcludeEnvironmentCredential = true,
 									ExcludeVisualStudioCredential = true,
 									ExcludeAzurePowerShellCredential = true,

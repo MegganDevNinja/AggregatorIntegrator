@@ -2,7 +2,7 @@
 using Azure.Storage.Queues;
 using Common;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Azure.Cosmos.Table;
+using Azure.Data.AppConfiguration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
@@ -14,6 +14,7 @@ using PoS.Contracts.Commands;
 using UberEats.Contracts.Commands;
 using Microsoft.Extensions.Configuration;
 using Azure.Identity;
+using Azure.Data.Tables;
 
 namespace WorkflowHost
 {
@@ -29,10 +30,10 @@ namespace WorkflowHost
                 .UseNServiceBus(context =>
                 {
                     var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
-                    var account = CloudStorageAccount.Parse(connectionString);
+                    
 
                     var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
-                    var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new CloudTableClient(account.TableStorageUri, account.Credentials));
+                    var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
                     var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
@@ -55,7 +56,7 @@ namespace WorkflowHost
 					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
-                    persistence.DefaultTable(nameof(CloudTable));
+                    persistence.DefaultTable(nameof(Constants.OrdersTableName));
 
                     endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
                     endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);

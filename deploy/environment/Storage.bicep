@@ -22,7 +22,7 @@ resource storageAccountTableNServiceBus 'Microsoft.Storage/storageAccounts/table
 }
 
 resource cloudTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' = {
-  name: 'CloudTable'
+  name: 'Orders'
   parent: storageAccountTables
 }
 
