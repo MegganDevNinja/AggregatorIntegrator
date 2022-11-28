@@ -97,6 +97,19 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   }
 }
 
+module storage 'Storage.bicep' = {
+  name: 'StorageModule'
+  params: {
+    storageName: storageSettings.name
+    systemName: SystemName
+    defaultLocation: webAppsLocation.location
+  }
+}
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2021-06-01' existing = {
+  name: storageSettings.name
+}
+
 resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   name: functionAppSettings.name
   location: webAppsLocation.location
@@ -109,6 +122,7 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   }
   properties: {
     serverFarmId: hostingPlan.id
+    
     siteConfig: {
       appSettings: [
         {
@@ -121,7 +135,11 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
         }
         {
           name: 'FUNCTIONS_EXTENSION_VERSION'
-          value: '~3'
+          value: '~4'
+        }
+        {
+          name: 'AzureWebJobsStorage'
+          value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
         }
       ]
     }
@@ -272,14 +290,7 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
   }
 }
 
-module storage 'Storage.bicep' = {
-  name: 'StorageModule'
-  params: {
-    storageName: storageSettings.name
-    systemName: SystemName
-    defaultLocation: webAppsLocation.location
-  }
-}
+
 
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
   name: keyvaultSettings.name

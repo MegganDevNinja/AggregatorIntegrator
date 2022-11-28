@@ -30,7 +30,7 @@ namespace PoS
 		private readonly Settings _settings;
 		private string _applicationId = String.Empty;
 		private string _accessKey = String.Empty;
-		private readonly string OheicsCultureCode = "en-ZA";
+		private readonly string OheicsCultureCode = "en-US";
 
 		protected OHEICSService() { }
 
@@ -47,7 +47,7 @@ namespace PoS
 
 		public async Task<Result<Storelist[]>> GetStores(OrderAggregator aggregator) =>
 			await StartSession(aggregator)
-					.OnFailure(r => _logger.LogError($"{r} for {aggregator}"))
+					.TapError(r => _logger.LogError($"{r} for {aggregator}"))
 					.Bind(r => StoreNameSearch(r));
 
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
@@ -57,7 +57,7 @@ namespace PoS
 				.Check(res => GetBasketAddMultipleProducts(res.posOrder, res.session))
 				.Check(res => CalculateTotal(res.session))
 				.Check(res => PlaceOrder(res.session))
-				.OnFailure(result => _logger.LogError(result))
+				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
 
 		private async Task<Result<Order>> PlaceOrder(Session session)
@@ -73,9 +73,10 @@ namespace PoS
 					ContactTelephonePrimary = "0123456789",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
 					LastName = "Order",
-					ChannelPaymentMethodId = 219,
+					ChannelPaymentMethodId = 300,
 					OrderPayments = new PlaceOrderRequest.PaymentDto[]
 					{
+						
 						new PlaceOrderRequest.PaymentDto
 						{
 						}
@@ -100,9 +101,20 @@ namespace PoS
 					LastName = "Order",
 					FirstName = "Guest",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
+					CalculateTaxFromPOS = true,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
 					{
-						PostCodeOrZip = "8001"
+						StreetName = "N/A",
+						TownCity = "N/A",
+						PostCodeOrZip = "8001",
+						AddressType = 5
+					},
+					BillingAddress = new PlaceOrderRequest.Billingaddress
+					{
+						StreetName = "N/A",
+						TownCity = "N/A",
+						PostCodeOrZip = "8001",
+						AddressType = 5
 					}
 				}
 			};
@@ -251,7 +263,7 @@ namespace PoS
 		private async Task<Result<string>> SendRequest(object request, string endpoint)
 		{
 			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
-			_logger.LogTrace($" {endpoint} : { JsonConvert.SerializeObject(request)}");
+			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
 
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
@@ -259,8 +271,8 @@ namespace PoS
 
 			//File.WriteAllText($"c://temp//{Guid.NewGuid()}",body);
 
-			_logger.LogInformation($"Response {endpoint} : {httpResponse.StatusCode}");
-			_logger.LogInformation($"Response {endpoint} : {body}");
+			_logger.LogTrace($"Response:{httpResponse.StatusCode}");
+			_logger.LogTrace($"Response from:{endpoint} = {body}");
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
@@ -275,14 +287,15 @@ namespace PoS
 			where T : class
 			where U : ResponseBase<V>
 		{
-			_logger.LogInformation($"Object to be sent over the wire to {endpoint}");
-			_logger.LogInformation($"{ JsonConvert.SerializeObject(request)}");
+			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
+			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
 
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-			_logger.LogInformation($"Response:{httpResponse.StatusCode}");
-			_logger.LogInformation($"{body}");
+
+			_logger.LogTrace($"Response:{httpResponse.StatusCode}");
+			_logger.LogTrace($"Response from:{endpoint} = {body}");
 
 			var settings = new JsonSerializerSettings
 			{
