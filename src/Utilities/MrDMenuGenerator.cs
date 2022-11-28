@@ -27,7 +27,6 @@ namespace Utilities
 		private readonly MrDRSSPService _mrdService;
 		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
-		private string _imageBaseUrl = String.Empty;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
 		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger, OHEICSService service, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(service)
@@ -40,7 +39,7 @@ namespace Utilities
 
 		public async Task UpdateMrDMenus()
 		{
-			var menuTypeGenerations = _menuGenerationSettings.UploadSettings.MenuTypeToStoreMapping
+			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuTypeToStoreMapping
 				.Select(
 					async x => await GenerateMrDMenu(x.StoreId, x.MenuType,OrderAggregator.MrD)
 					.Check(async menu => await UploadMenu(menu))
@@ -126,7 +125,7 @@ namespace Utilities
 				.FirstOrDefault(x => products.Any(y => x.Key.Contains(y.ProductId))).Value;
 
 		private Func<string?, string> CreateImageUrl =>
-			fileName => fileName is not null ? $"{_imageBaseUrl}/{fileName}" : String.Empty;
+			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
 		Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{

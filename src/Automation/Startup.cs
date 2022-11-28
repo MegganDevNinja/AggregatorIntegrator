@@ -50,7 +50,7 @@ namespace Automation
 			{
 				var settings = new MenuGenerationSettings();
 				builder.GetContext().Configuration.Bind(nameof(MenuGenerationSettings), settings);
-				config.BaseAddress = new Uri(settings.UploadSettings.Api.ApiEndpoint);
+				config.BaseAddress = new Uri(settings.MrD.Api.ApiEndpoint);
 			});
 		}
 	}

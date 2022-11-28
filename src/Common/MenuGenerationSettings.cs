@@ -4,6 +4,8 @@ namespace Common
 {
 	public class MenuGenerationSettings
 	{
+		public string BaseImageUrl { get; set; }
+
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
 		public List<Section> SectionMappings { get; set; }
@@ -14,7 +16,7 @@ namespace Common
 			public List<string> Items { get; set; }
 		}
 
-		public UploadSettings UploadSettings { get; set; }
+		public UploadSettings MrD { get; set; }
 	}
 
 }

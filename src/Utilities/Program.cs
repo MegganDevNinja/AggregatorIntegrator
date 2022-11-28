@@ -52,7 +52,7 @@ void ConfigureServices(IServiceCollection services)
 	{
 		var settings = new MenuGenerationSettings();
 		configuration.Bind(nameof(MenuGenerationSettings), settings);
-		config.BaseAddress = new Uri(settings.UploadSettings.Api.ApiEndpoint);
+		config.BaseAddress = new Uri(settings.MrD.Api.ApiEndpoint);
 	});
 	services.AddHttpClient(Constants.UberEatsClient, config =>
 	{

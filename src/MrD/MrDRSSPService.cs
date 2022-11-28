@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Common;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD.Auth;
 using MrD.Menu;
@@ -16,11 +17,13 @@ namespace MrD
 	{
 		private readonly MenuGenerationSettings _settings;
 		private readonly HttpClient _httpClient;
+		private readonly ILogger<MrDRSSPService> _logger;
 
-		public MrDRSSPService(IOptions<MenuGenerationSettings> menuSettings, IHttpClientFactory clientFactory)
+		public MrDRSSPService(ILogger<MrDRSSPService> logger ,IOptions<MenuGenerationSettings> menuSettings, IHttpClientFactory clientFactory)
 		{
 			_settings = menuSettings.Value;
 			_httpClient = clientFactory.CreateClient(Constants.MrDRSSPClient);
+			_logger = logger;
 		}
 
 		public async Task<Result<int>> UploadMenu(MrDMenu menu) =>
@@ -39,7 +42,7 @@ namespace MrD
 
 		private async Task<Result<UploadMenuResponse>> Upload(MrDMenu menu) =>
 			await SendRequest<UploadMenuResponse>(CreateHttpRequest(
-				menu, HttpMethod.Post, "/menu/restaurant/86230"));
+				menu, HttpMethod.Post, $"/menu/group/{_settings.MrD.PropertyBag["GroupId"]}"));
 
 		private async Task<Result<Token>> GetToken() =>
 			(await SendRequest<LoginResponse>(
@@ -47,8 +50,8 @@ namespace MrD
 					new LoginRequest()
 					{
 						grant_type = "password",
-						user = _settings.UploadSettings.Api.Id,
-						password = _settings.UploadSettings.Api.Secret
+						user = _settings.MrD.Api.Id,
+						password = _settings.MrD.Api.Secret
 					}, HttpMethod.Post, Urls.Token)))
 			.Bind(s => Result.Success(new Token(s.access_token, s.expires_in)))
 			.Check(token =>
@@ -65,6 +68,9 @@ namespace MrD
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
+			_logger.LogTrace($"Response:{httpResponse.StatusCode}");
+			_logger.LogTrace($"Response from:{request.RequestUri} = {body}");
+
 			if (!httpResponse.IsSuccessStatusCode)
 			{
 				return Result.Failure<TResponseType>($"{httpResponse.ReasonPhrase} - {body}");
@@ -77,6 +83,9 @@ namespace MrD
 
 		private HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
 		{
+			_logger.LogTrace($"Object to be sent over the wire to {url}");
+			_logger.LogTrace($"Sent to:{url} : {JsonConvert.SerializeObject(request)}");
+
 			var httpRequest = new HttpRequestMessage(method, url);
 			var microsoftDateFormatSettings = new JsonSerializerSettings
 			{
