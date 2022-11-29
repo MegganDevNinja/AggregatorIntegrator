@@ -30,6 +30,7 @@ stages:
               inputs:
                 command: publish
                 publishWebProjects: false
+                configuration: '--configuration Release'
                 projects: '$(Build.SourcesDirectory)/src/Automation/Automation.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Automation/'
             - publish: $(Build.SourcesDirectory)/deploy/environment/
