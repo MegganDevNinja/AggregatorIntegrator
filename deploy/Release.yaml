@@ -10,6 +10,8 @@ stages:
     - template: settings/dev.yaml
     - template: settings/prod.yaml
     - stage: Build
+      pool:
+        vmImage: 'windows-latest'
       dependsOn: []
       jobs:
         - job: Building
