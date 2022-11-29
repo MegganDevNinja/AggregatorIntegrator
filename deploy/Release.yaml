@@ -1,6 +1,6 @@
 name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
 variables:
-  System.Debug: false
+  System.Debug: true
 trigger: 
  branches:
    exclude:
@@ -20,8 +20,8 @@ stages:
               inputs:
                 command: publish
                 publishWebProjects: false
-                projects: '$(Build.SourcesDirectory)\src\API\API.csproj'
-                arguments: '--output $(Build.ArtifactStagingDirectory)\Api\'
+                projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
@@ -32,9 +32,9 @@ stages:
               inputs:
                 command: publish
                 publishWebProjects: false
-                configuration: '--configuration Release'
                 projects: '$(Build.SourcesDirectory)/src/Automation/Automation.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Automation/'
+                zipAfterPublish: false
             - publish: $(Build.SourcesDirectory)/deploy/environment/
               artifact: environment
             - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/
