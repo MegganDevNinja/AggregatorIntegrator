@@ -115,10 +115,7 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   location: webAppsLocation.location
   kind: 'functionapp'
   identity: {
-    type: 'UserAssigned'
-    userAssignedIdentities: {
-      '${managedIdentity.id}': {}
-    }
+    type: 'SystemAssigned'
   }
   properties: {
     serverFarmId: hostingPlan.id
@@ -333,6 +330,16 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       }
       {
         objectId: workflowHostSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: automationFunctionApps.identity.principalId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
