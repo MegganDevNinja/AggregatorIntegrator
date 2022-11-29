@@ -1,6 +1,6 @@
 name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
 variables:
-  System.Debug: true
+  System.Debug: false
 trigger: 
  branches:
    exclude:
