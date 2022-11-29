@@ -10,6 +10,8 @@ stages:
     - template: settings/dev.yaml
     - template: settings/prod.yaml
     - stage: Build
+      pool:
+        vmImage: 'windows-latest'
       dependsOn: []
       jobs:
         - job: Building
@@ -18,8 +20,8 @@ stages:
               inputs:
                 command: publish
                 publishWebProjects: false
-                projects: '/$(Build.SourcesDirectory)/src/API/API.csproj'
-                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
+                projects: '$(Build.SourcesDirectory)\src\API\API.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)\Api\'
             - task: DotNetCoreCLI@2
               inputs:
                 command: publish
