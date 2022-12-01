@@ -5,6 +5,7 @@ using Common;
 using Microsoft.Azure.Functions.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MrD;
 using PoS;
 using Utilities;
 
@@ -26,6 +27,9 @@ namespace Automation
 		{
 			builder.Services.AddTransient<OHEICSService>();
 			builder.Services.AddTransient<LookupDataGenerator>();
+			builder.Services.AddTransient<MrDMenuGenerator>();
+			builder.Services.AddTransient<MrDRSSPService>();
+			builder.Services.AddTransient<BlobStorageClient>();
 
 			builder.Services.AddOptions<MenuGenerationSettings>().Configure<IConfiguration>((options, configuration) =>
 			{
