@@ -447,6 +447,10 @@ module workbooks 'Workbooks.bicep' = {
     workspaceId: logAnalyticalWorkspace.id
     location: defaultLocation
     storageAccountName: storageSettings.name
+    automation:{
+      key: automationFunctionApps.listKeys().functionKeys.default
+      url: 'https://${automationFunctionApps.properties.defaultHostName}/api/'
+    }
   }
 }
 

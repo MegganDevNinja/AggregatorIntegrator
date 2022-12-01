@@ -4,6 +4,12 @@ param workspaceId string
 param storageAccountName string
 param baseTime string = utcNow('u')
 
+param automation object = {
+  key: ''
+  url: ''
+}
+
+
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-09-01' existing = {
    name: storageAccountName
 }
@@ -132,7 +138,24 @@ var workbookOrdersByAggregator = {
         }
         'name': 'Trending Items'
       }
-  ]
+      {
+        type: 11
+        content: {
+          version: 'LinkItem/1.0'
+          style:'bullets'
+          links:[
+            {
+              id: 'd1cff80e-c3d4-4bb0-8503-8427f88c5a15'
+              cellValue: '${automation.url}/GenerateMenus?code=${automation.key}'
+              linkTarget: 'Url'
+              preText:''
+              style:'link'
+            }
+          ]
+        }
+        name:'Manual Processes'
+      }
+    ]
     'isLocked': false
     'fallbackResourceIds': [
       workspaceId
