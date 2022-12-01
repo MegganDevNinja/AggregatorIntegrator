@@ -448,7 +448,7 @@ module workbooks 'Workbooks.bicep' = {
     location: defaultLocation
     storageAccountName: storageSettings.name
     automation:{
-      key: automationFunctionApps.listKeys().functionKeys.default
+      key: 'automationFunctionApps.listKeys().functionKeys.default'
       url: 'https://${automationFunctionApps.properties.defaultHostName}/api/'
     }
   }
@@ -459,3 +459,4 @@ output workflowHostName string = workflowHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
+output functionApp = automationFunctionApps.listKeys()
