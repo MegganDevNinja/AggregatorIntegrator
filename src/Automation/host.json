@@ -1,15 +1,15 @@
-{
-    "version": "2.0",
+{  
+	"version": "2.0",
 	"logging": {
-		"console": {
+		"Console": {
 			"LogLevel": {
-				"Default": "Information"
+				"Default": "Error",
+				"Utilities.MrDMenuGenerator": "Information"
 			}
 		},
-		"applicationInsights": {
+		"ApplicationInsights": {
 			"LogLevel": {
-				"PoS.OHEICSService": "Error",
-				"System.Net.Http": "Information",
+				"Default": "Error",
 				"Utilities.MrDMenuGenerator": "Information"
 			},
 			"samplingSettings": {

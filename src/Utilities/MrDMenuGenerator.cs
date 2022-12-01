@@ -88,7 +88,6 @@ namespace Utilities
 								
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 			
-			//System.IO.File.WriteAllText("mrdmenu.json", JsonConvert.SerializeObject(mrdMenu, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }));
 			return GetMrDMenu(menuItems, availableFiles, menuType);
 		}
 
