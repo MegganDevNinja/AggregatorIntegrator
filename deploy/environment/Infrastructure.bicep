@@ -459,4 +459,4 @@ output workflowHostName string = workflowHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
-output functionApp = automationFunctionApps.listKeys()
+output functionApp string = automationFunctionApps.listKeys()
