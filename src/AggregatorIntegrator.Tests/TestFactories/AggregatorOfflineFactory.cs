@@ -16,11 +16,20 @@ namespace AggregatorIntegrator.Tests.TestFactories
 				.UseNServiceBus(ctxt =>
 				{
 					var endpoint = new EndpointConfiguration("AggregatorOfflineFactory");
-					endpoint.ConfigureTestEndpoint(transport =>
-					{
-						transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "AggregatorOfflineFactory");
-						transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "AggregatorOfflineFactory");
-					});
+					//endpoint.ConfigureTestEndpoint();
+					endpoint.UseTransport<LearningTransport>();
+
+					//transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "AggregatorOfflineFactory");
+					//transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "AggregatorOfflineFactory");
+
+					
+					//endpoint.ConfigureTestEndpoint(transport =>
+					//{
+					//	tr
+					//	var routing = transport.Routing;
+					//	routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, "AggregatorOfflineFactory");
+					//	routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, "AggregatorOfflineFactory");
+					//});
 					endpoint.UsePersistence<LearningPersistence>();
 
 					return endpoint;

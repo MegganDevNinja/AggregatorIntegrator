@@ -292,8 +292,6 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
   }
 }
 
-
-
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
   name: keyvaultSettings.name
   location: defaultLocation
@@ -449,7 +447,7 @@ module workbooks 'Workbooks.bicep' = {
     storageAccountName: storageSettings.name
     automation:{
       key: 'automationFunctionApps.listKeys().functionKeys.default'
-      url: 'https://${automationFunctionApps.properties.defaultHostName}/api/'
+      url: 'https://automationFunctionApps.properties.defaultHostName/api/'
     }
   }
 }
@@ -459,4 +457,4 @@ output workflowHostName string = workflowHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
-output functionApp string = automationFunctionApps.listKeys()
+//output functionApp object = automationFunctionApps.listKeys()
