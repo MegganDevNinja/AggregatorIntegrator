@@ -457,4 +457,5 @@ output workflowHostName string = workflowHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
+output hostname string = automationFunctionApps.properties.defaultHostName
 //output functionApp object = automationFunctionApps.listKeys()
