@@ -10,6 +10,13 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
   name: 'wafPolicies'
   location: location
   properties: {
+    policySettings:{
+      mode:'Prevention'
+      state:'Enabled'
+      fileUploadLimitInMb:0
+      maxRequestBodySizeInKb:100
+      requestBodyCheck:true
+    }
     customRules: [
       {
         name: 'allowMrD'
