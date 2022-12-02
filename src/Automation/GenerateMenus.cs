@@ -27,7 +27,7 @@ namespace Automation
 
         [FunctionName("GenerateMenus")]
         public async Task<IActionResult> Run(
-            [HttpTrigger(AuthorizationLevel.System, "get", Route = null)] HttpRequest req,
+            [HttpTrigger(AuthorizationLevel.Function, "get", Route = null)] HttpRequest req,
             ILogger log)
         {
 
