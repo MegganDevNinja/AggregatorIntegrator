@@ -30,11 +30,6 @@ jobs:
                           Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
                           Write-Host "##[warning]$propertyValue"
                       }
-            - task: AzureKeyVault@2
-              inputs:
-                azureSubscription: ${{ parameters.service_connection }}
-                KeyVaultName: 'kv-aggint-${{ variables.CurrentEnvironment }}'
-                SecretsFilter: '*'
             - task: AzureCLI@2
               name: CreateUpdateEnvironment
               inputs:
