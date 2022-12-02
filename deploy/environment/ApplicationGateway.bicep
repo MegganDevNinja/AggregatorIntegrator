@@ -34,6 +34,29 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
           }
         ]
       }
+      {
+        name: 'BlockAllOthers'
+        priority: 50
+        ruleType: 'MatchRule'
+        action: 'Block'
+        matchConditions: [
+          {
+            matchVariables: [
+              {
+                variableName: 'RequestUri'
+              }
+            ]
+            operator: 'Contains'
+            negationConditon: false
+            matchValues: [
+              '/'
+            ]
+            transforms: [
+              'Lowercase'
+            ]
+          }
+        ]
+      }
     ]
     managedRules: {
       managedRuleSets: [
@@ -89,7 +112,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       tier:  'WAF_v2'
       capacity: 1
     }
-    
+    enableHttp2:true
     frontendIPConfigurations:[
       {
         name:'fe-ip-${envName}'
@@ -223,8 +246,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
 }
 
-
-
 resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   name: 'agw-${systemName}-${envName}'
   scope: applicationGateway
@@ -235,7 +256,7 @@ resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@202
         category: 'ApplicationGatewayAccessLog'
         enabled: true
         retentionPolicy:{
-          days: 90
+          days: 30
           enabled:true
         }
       }
@@ -243,7 +264,7 @@ resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@202
         category: 'ApplicationGatewayPerformanceLog'
         enabled: true
         retentionPolicy:{
-          days: 90
+          days: 30
           enabled:true
         }
       }
@@ -251,7 +272,7 @@ resource diagnosticApplicationGateway 'Microsoft.Insights/diagnosticSettings@202
         category: 'ApplicationGatewayFirewallLog'
         enabled: true
         retentionPolicy:{
-          days: 90
+          days: 30
           enabled:true
         }
       }
