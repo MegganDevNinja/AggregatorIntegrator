@@ -5,6 +5,9 @@ parameters:
   - name: service_connection
     displayName: The azure service connection to use
     type: string
+  - name: service_connection_id
+    displayName: The azure service connection id
+    type: string
   - name: static_settings
     type: string
 jobs:
@@ -29,7 +32,7 @@ jobs:
                       }
             - task: AzureKeyVault@2
               inputs:
-                azureSubscription: '${{ parameters.service_connection }}'
+                azureSubscription: ${{ parameters.service_connection }}
                 KeyVaultName: 'kv-aggint-${{ variables.CurrentEnvironment }}'
                 SecretsFilter: '*'
             - task: AzureCLI@2
