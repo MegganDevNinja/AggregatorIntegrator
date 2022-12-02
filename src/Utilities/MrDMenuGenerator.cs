@@ -63,7 +63,7 @@ namespace Utilities
 			}
 			else
 			{
-				_logger.LogInformation($"MrD Menu uploaded id:{menuResult.Value}");
+				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} uploaded");
 			}
 			return menuResult;
 		}

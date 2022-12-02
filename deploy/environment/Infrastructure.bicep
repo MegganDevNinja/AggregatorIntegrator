@@ -1,4 +1,4 @@
-param ServiceConnectionObjectId string = 'NotProvided'
+param ServiceConnectionObjectId string = 'Not Set'
 
 param defaultLocation string = resourceGroup().location
 param EnvName string = 'dev'
@@ -119,8 +119,11 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   }
   properties: {
     serverFarmId: hostingPlan.id
+    httpsOnly: true
     siteConfig: {
+      minTlsVersion: '1.2'
       alwaysOn: true
+      ftpsState: 'Disabled'
       netFrameworkVersion: 'v6.0'
       appSettings: [
         {
@@ -446,8 +449,8 @@ module workbooks 'Workbooks.bicep' = {
     location: defaultLocation
     storageAccountName: storageSettings.name
     automation:{
-      key: 'automationFunctionApps.listKeys().functionKeys.default'
-      url: 'https://automationFunctionApps.properties.defaultHostName/api/'
+      key: listKeys('${automationFunctionApps.id}/host/default',automationFunctionApps.apiVersion).functionKeys.default
+      url: 'https://${automationFunctionApps.properties.defaultHostName}/api/'
     }
   }
 }
@@ -458,5 +461,3 @@ output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
 output hostname string = automationFunctionApps.properties.defaultHostName
-//output functionApp object = automationFunctionApps.listKeys()
-output test2 string = listKeys(automationFunctionApps.id,automationFunctionApps.apiVersion)

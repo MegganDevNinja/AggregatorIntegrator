@@ -4,10 +4,14 @@ param workspaceId string
 param storageAccountName string
 param baseTime string = utcNow('u')
 
-param automation object = {
-  key: ''
-  url: ''
-}
+@secure()
+@metadata(
+  {
+    key: 'key for accessing function'
+    url: 'full url to function including api and trailing forward slash'
+  }
+)
+param automation object 
 
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-09-01' existing = {
@@ -123,25 +127,43 @@ var workbookOrdersByAggregator = {
         'name': 'Busiest Stores'
       }
       {
-        'type': 3
-        'content': {
-          'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| | extend data = parse_json(tostring(Properties.Data)).Items\r\n| | extend OrderData = parse_json([\'data\'])\r\n| mv-expand OrderData \r\n| summarize count() by tostring(OrderData.Sku) \r\n| join itemNames on $left.OrderData_Sku == $right.SkuId\r\n| project Item = iif(isempty(name), SkuId, name), Count=count_'
-          'size': 0
-          'title': 'Trending Items'
-          'noDataMessage': 'No items for time peroid'
-          'timeContext': {
-            'durationMs': 86400000
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| | extend data = parse_json(tostring(Properties.Data)).Items\r\n| | extend OrderData = parse_json([\'data\'])\r\n| mv-expand OrderData \r\n| summarize count() by tostring(OrderData.Sku) \r\n| join itemNames on $left.OrderData_Sku == $right.SkuId\r\n| project Item = iif(isempty(name), SkuId, name), Count=count_'
+          size: 0
+          title: 'Trending Items'
+          noDataMessage: 'No items for time peroid'
+          timeContext: {
+            durationMs: 86400000
           }
-          'queryType': 0
-          'resourceType': 'microsoft.operationalinsights/workspaces'
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
         }
-        'name': 'Trending Items'
+        name: 'Trending Items'
+      }
+      {
+        type: 11
+        content:{
+          version: 'LinkItem/1.0'
+          style:'bullets'
+          links:[
+            {
+            id:''
+            cellValue:'${automation.url}?code=${automation.key}'
+            linkTarget:'Url'
+            linkLabel:'Update Menus'
+            preText:''
+            style:'link'
+            }
+          ]
+        }
+        name: 'Manual processes'
       }
      
     ]
-    'isLocked': false
-    'fallbackResourceIds': [
+    isLocked: false
+    fallbackResourceIds: [
       workspaceId
     ]
 }
