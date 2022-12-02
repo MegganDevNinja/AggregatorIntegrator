@@ -79,20 +79,20 @@ var workbookOrdersByAggregator = {
       'name': 'Success and Failure over time'
     }
     {
-        'type': 3
-        'content': {
-          'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project Store = iff(isempty(storeId1), storeId, name), [\'Failed Orders\'] = FailedOrders, [\'Reason\'] = state'
-          'size': 0
-          'title': 'Order Failure by Store'
-          'noDataMessage': 'No failed orders for time peroid'
-          'timeContext': {
-            'durationMs': 86400000
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project Store = iff(isempty(storeId1), storeId, name), [\'Failed Orders\'] = FailedOrders, [\'Reason\'] = state'
+          size: 0
+          title: 'Order Failure by Store'
+          noDataMessage: 'No failed orders for time peroid'
+          timeContext: {
+            durationMs: 86400000
           }
-          'queryType': 0
-          'resourceType': 'microsoft.operationalinsights/workspaces'
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
         }
-        'name': 'Order Failure by Store'
+        name: 'Order Failure by Store'
       }
       {
         'type': 3
@@ -160,7 +160,38 @@ var workbookOrdersByAggregator = {
         }
         name: 'Manual processes'
       }
-     
+      {
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'AppTraces\r\n| where OperationName == ${'"'}GenerateMenus${'"'}\r\n| where Message !contains ${'"'}Menu type${'"'}\r\n| project TimeGenerated, Message'
+          size: 0
+          title: 'Menu generations logs'
+          noDataMessage: 'No messages for time period'
+          timeContext: {
+            durationMs: 86400000
+          }
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
+        }
+        name: 'Menu Generation Logs'
+      }
+      {
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'AppTraces\r\n| where OperationName == ${'"'}GenerateMenus${'"'}\r\n| where Message contains ${'"'}Menu type${'"'}\r\n| project TimeGenerated, Message'
+          size: 0
+          title: 'Menu Generated Ids'
+          noDataMessage: 'No menus generated'
+          timeContext: {
+            durationMs: 86400000
+          }
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
+        }
+        name: 'Menu Generated Ids'
+      }
     ]
     isLocked: false
     fallbackResourceIds: [
