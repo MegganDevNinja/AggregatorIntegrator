@@ -150,7 +150,7 @@ var workbookOrdersByAggregator = {
           links:[
             {
             id:''
-            cellValue:'${automation.url}?code=${automation.key}'
+            cellValue:'${automation.url}GenerateMenus?code=${automation.key}'
             linkTarget:'Url'
             linkLabel:'Update Menus'
             preText:''
