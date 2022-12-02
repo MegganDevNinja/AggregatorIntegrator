@@ -13,7 +13,7 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
     policySettings:{
       mode:'Prevention'
       state:'Enabled'
-      fileUploadLimitInMb:0
+      fileUploadLimitInMb:1
       maxRequestBodySizeInKb:100
       requestBodyCheck:true
     }

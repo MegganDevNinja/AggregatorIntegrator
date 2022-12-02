@@ -1,5 +1,3 @@
-param ServiceConnectionObjectId string = 'Not Set'
-
 param defaultLocation string = resourceGroup().location
 param EnvName string = 'dev'
 var SystemName = 'aggint'
@@ -349,16 +347,6 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
           ]
         }
       }
-      {
-        objectId: ServiceConnectionObjectId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
     ]
   }
 }
@@ -461,3 +449,4 @@ output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
 output hostname string = automationFunctionApps.properties.defaultHostName
+output rihantest string = automationFunctionApps.identity.principalId

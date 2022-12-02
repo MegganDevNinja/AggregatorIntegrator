@@ -47,8 +47,7 @@ jobs:
                     --resource-group '$(Resources_ResourceGroup)' \
                     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                     --parameters '{ \
-                        "EnvName": {"value": "$(CurrentEnvironment)"}, \
-                        "ServiceConnectionObjectId": {"value": "$(ServiceConnectionId)"} }'
+                        "EnvName": {"value": "$(CurrentEnvironment)"} }'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
