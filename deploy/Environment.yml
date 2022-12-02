@@ -5,9 +5,6 @@ parameters:
   - name: service_connection
     displayName: The azure service connection to use
     type: string
-  - name: service_connection_id
-    displayName: The azure service connection id
-    type: string
   - name: static_settings
     type: string
 jobs:
