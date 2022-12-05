@@ -5,12 +5,12 @@ using PoS.OHEICS.Order;
 
 namespace Utilities
 {
-	public abstract class UtilitiesBase
+	public abstract class MenuBase
 	{
 		protected readonly OHEICSService _service;
-		protected (MenuRootCategory menuRoot, string  storeid) _cachedMenu;
+		protected (MenuRootCategory menuRoot, string storeid) _cachedMenu;
 
-		public UtilitiesBase(OHEICSService service)
+		public MenuBase(OHEICSService service)
 		{
 			_service = service;
 		}
@@ -18,12 +18,36 @@ namespace Utilities
 		protected List<string> ids = new();
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
+		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product => 
+								exclusions.Any(x => product.Title.Contains(x))
+								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
+								: product.Title;
 
-		protected async Task<Result<IEnumerable<Product>>> GetProducts(string storeId,List<string> rootCategories, OrderAggregator orderAggregator)
+		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator)
+		{
+			var mealProducts = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small"), orderAggregator);
+			var drinkProducts = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
+			var sideProducts = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
+
+			var meals = await mealProducts;
+			var drinks = await drinkProducts;
+			var sides = await sideProducts;
+
+			Result[] completedRequest = { meals, drinks, sides };
+
+			if (Result.Combine(completedRequest).IsFailure)
+			{
+				return Result.Combine(completedRequest).ConvertFailure<IEnumerable<IGrouping<string, Product>>>();
+			}
+
+			return Result.Success(meals.Value.Concat(drinks.Value.Concat(sides.Value)));
+		}
+
+		private async Task<Result<IEnumerable<Product>>> GetProducts(string storeId, List<string> rootCategories, OrderAggregator orderAggregator)
 		{
 			if (_cachedMenu.menuRoot is null || storeId != _cachedMenu.storeid)
 			{
-				var menu = await _service.GetMenu(storeId,orderAggregator).ConfigureAwait(false);
+				var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
 				if (menu.IsFailure)
 				{
 					return menu.ConvertFailure<IEnumerable<Product>>();
@@ -48,9 +72,9 @@ namespace Utilities
 							 .Where(y => !string.IsNullOrEmpty(y.ProductId)));
 		}
 
-		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product,string>groupBy, OrderAggregator orderAggregator)
+		private async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product, string> groupBy, OrderAggregator orderAggregator)
 		{
-			var products = await GetProducts(storeId,rootCategories,orderAggregator);
+			var products = await GetProducts(storeId, rootCategories, orderAggregator);
 			return products.Map(x => x.GroupBy(groupBy));
 		}
 
@@ -62,7 +86,7 @@ namespace Utilities
 			}
 		}
 
-		protected void GetCategories(Category category)
+		private void GetCategories(Category category)
 		{
 			foreach (var cat in category.Categories)
 			{
@@ -77,7 +101,7 @@ namespace Utilities
 			}
 		}
 
-		protected void GetProduct(Product product)
+		private void GetProduct(Product product)
 		{
 			ids.Add(product.ProductId);
 			if (!menuItems.Contains((product.ProductId, product.Title)))
@@ -88,7 +112,7 @@ namespace Utilities
 			}
 		}
 
-		protected void GetRelatedProducts(Product product)
+		private void GetRelatedProducts(Product product)
 		{
 			ids.Add(product.ProductId);
 			if (!menuItems.Contains((product.ProductId, product.Title)))
@@ -118,5 +142,5 @@ namespace Utilities
 		}
 
 	}
-	
+
 }

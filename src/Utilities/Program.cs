@@ -73,6 +73,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<LookupDataGenerator>();
 	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<BlobStorageClient>();
+	services.AddTransient<MenuExporter>();
 
 }
 
@@ -81,7 +82,7 @@ void PrintMenu()
 {
 	Console.WriteLine("Exit = escape");
 	Console.WriteLine("1 = Generate Store Lookup");
-	Console.WriteLine("2 = Generate Item Lookup");
+	Console.WriteLine("2 = Export Menu");
 	Console.WriteLine("3 = Not Used");
 	Console.WriteLine("4 = Copy Sharepoint images");
 	Console.WriteLine("5 = MrD Menu upload");
@@ -114,11 +115,10 @@ do
 				break;
 			case ConsoleKey.D2:
 				{
-					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					// MrMenuSettings - Standard - 2330
+					var menuExporter = services.GetRequiredService<MenuExporter>();
 
-					await lookupService.RefreshItemLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD, "2330").ConfigureAwait(false);
-					//await lookupService.RefreshItemLookupData("2331", AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
+					await menuExporter.ExportMenuToStorage("2330", AggregatorIntegrator.Contracts.OrderAggregator.MrD);
+					
 				}
 				break;
 			case ConsoleKey.D3:

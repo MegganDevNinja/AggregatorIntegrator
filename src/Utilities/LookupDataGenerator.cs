@@ -8,7 +8,7 @@ using PoS;
 
 namespace Utilities
 {
-	public class LookupDataGenerator : UtilitiesBase
+	public class LookupDataGenerator : MenuBase
 	{
 		private const string StoresFileName = "stores.csv";
 		private const string ItemsFileName = "items.csv";

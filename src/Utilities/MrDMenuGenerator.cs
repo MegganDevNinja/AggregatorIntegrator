@@ -21,7 +21,7 @@ namespace Utilities
 		}
 	}
 
-	public class MrDMenuGenerator : UtilitiesBase
+	public class MrDMenuGenerator : MenuBase
 	{
 		private readonly ILogger<MrDMenuGenerator> _logger;
 		private readonly MrDRSSPService _mrdService;
@@ -50,9 +50,7 @@ namespace Utilities
 				await task.ConfigureAwait(false);
 			}
 		}
-		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product => exclusions.Any(x => product.Title.Contains(x))
-		? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
-		: product.Title;
+
 
 		private async Task<Result> UploadMenu(MrDMenu menu)
 		{
@@ -69,26 +67,12 @@ namespace Utilities
 		}
 		private async Task<Result<MrDMenu>> GenerateMrDMenu(string storeId, string menuType, OrderAggregator orderAggregator)
 		{
-			var mealProducts = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small"), orderAggregator);
-			var drinkProducts = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
-			var sideProducts = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
 
-			var meals = await mealProducts;
-			var drinks = await drinkProducts;
-			var sides = await sideProducts;
+			var menuItems = await MenuItems(storeId, orderAggregator);
 
-			Result[] completedRequest = { meals, drinks, sides };
-
-			if (Result.Combine(completedRequest).IsFailure)
-			{
-				return Result.Combine(completedRequest).ConvertFailure<MrDMenu>();
-			}
-
-			var menuItems = meals.Value.Concat(drinks.Value.Concat(sides.Value));
-								
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 			
-			return GetMrDMenu(menuItems, availableFiles, menuType);
+			return GetMrDMenu(menuItems.Value, availableFiles, menuType);
 		}
 
 		public async Task WriteOHEICSMenu(string storeId, OrderAggregator orderAggregator)
@@ -220,8 +204,8 @@ namespace Utilities
 				_logger.LogWarning($"Condition not met for: {product.Key}");
 				if (product.FirstOrDefault() is not null)
 				{
-					_logger.LogWarning($"		ProductId:{product.FirstOrDefault().ProductId}");
-					_logger.LogWarning($"		ObjectNumber:{product.FirstOrDefault().ObjectNumber}");
+					_logger.LogWarning($"		ProductId:{product.FirstOrDefault()?.ProductId}");
+					_logger.LogWarning($"		ObjectNumber:{product.FirstOrDefault()?.ObjectNumber}");
 				}
 			}
 		}

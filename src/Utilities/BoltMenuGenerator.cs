@@ -6,7 +6,7 @@ using PoS.OHEICS.Order;
 
 namespace Utilities
 {
-	internal class BoltMenuGenerator : UtilitiesBase
+	internal class BoltMenuGenerator : MenuBase
 	{
 		private readonly OHEICSService service;
 		BoltService _boltService;

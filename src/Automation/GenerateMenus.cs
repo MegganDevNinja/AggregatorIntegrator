@@ -4,8 +4,6 @@ using Microsoft.Azure.WebJobs;
 using Microsoft.Azure.WebJobs.Extensions.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Common;
-using Microsoft.Extensions.Options;
 using Utilities;
 
 namespace Automation
@@ -14,15 +12,12 @@ namespace Automation
     {
 		private readonly ILogger<GenerateMenus> _logger;
 		private readonly MrDMenuGenerator _mrDMenuGenerator;
-		private readonly IOptions<MenuGenerationSettings> _menuGenerationSettings;
 
 		public GenerateMenus(ILogger<GenerateMenus> logger,
-								 MrDMenuGenerator mrDMenuGenerator,
-								 IOptions<MenuGenerationSettings> menuGenerationSettings)
+								 MrDMenuGenerator mrDMenuGenerator)
 		{
 			_logger = logger;
 			_mrDMenuGenerator = mrDMenuGenerator;
-			_menuGenerationSettings = menuGenerationSettings;
 		}
 
         [FunctionName("GenerateMenus")]

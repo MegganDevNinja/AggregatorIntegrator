@@ -6,7 +6,7 @@ using UberEats.Menu;
 
 namespace Utilities
 {
-	internal class UberMenuGenerator : UtilitiesBase
+	internal class UberMenuGenerator : MenuBase
 	{
 		private readonly UberEatsService _uberService;
 		private string _imageBaseUrl;
