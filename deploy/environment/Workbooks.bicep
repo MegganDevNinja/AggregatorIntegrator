@@ -13,6 +13,8 @@ param baseTime string = utcNow('u')
 )
 param automation object 
 
+param workbookOperationsId string = '6ec91979-1bf5-4c5c-b766-541a4cd1fb64'
+param workbookMenusId string = '65b3ecfa-7668-41b9-8034-614824d06cd9'
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-09-01' existing = {
    name: storageAccountName
@@ -27,56 +29,56 @@ var sasConfig = {
 
 var sasToken = storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken
 
-var workbookOrdersByAggregator = {
-  'version': 'Notebook/1.0'
-  'items': [
+var workbookContentOperations = {
+  version: 'Notebook/1.0'
+  items: [
     {
-      'type': 3
-      'content': {
-        'version': 'KqlItem/1.0'
-        'query': 'let orderDetails = AppEvents \n| where Name contains \'Order tracking\'\n| extend orderId = tostring(Properties[\'Id\'])\n| extend data = Properties[\'Data\']\n| extend items = todynamic(tostring(data.Items))\n| extend item = todynamic(tostring(items[0]))\n| extend sku = tostring(item.Sku)\n| where sku <> \'\' ;\n AppEvents\n| where Name contains \'Order tracking\'\n| extend state = tostring(Properties[\'State\'])\n| extend orderId = tostring(Properties[\'Id\'])\n| extend Aggregator = tostring(Properties[\'Aggregator\'])\n| extend isSuccess = iff([\'state\'] == \'Complete\', true, false)\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\n| join kind=leftouter(orderDetails)\non $left.orderId == $right.orderId\n| summarize arg_max(TimeGenerated, isSuccess) by orderId, Aggregator \n| summarize Total = countif(isSuccess == true or isSuccess == false),\n            Success = countif(isSuccess == true),\n            Failed = countif(isSuccess == false) by Aggregator'
-        'size': 1
-        'title': 'Order by Aggregator'
-        'noDataMessage': 'No Data for time peroid'
-        'timeContext': {
-          'durationMs': 86400000
+      type: 3
+      content: {
+        version: 'KqlItem/1.0'
+        query: 'let orderDetails = AppEvents \n| where Name contains \'Order tracking\'\n| extend orderId = tostring(Properties[\'Id\'])\n| extend data = Properties[\'Data\']\n| extend items = todynamic(tostring(data.Items))\n| extend item = todynamic(tostring(items[0]))\n| extend sku = tostring(item.Sku)\n| where sku <> \'\' ;\n AppEvents\n| where Name contains \'Order tracking\'\n| extend state = tostring(Properties[\'State\'])\n| extend orderId = tostring(Properties[\'Id\'])\n| extend Aggregator = tostring(Properties[\'Aggregator\'])\n| extend isSuccess = iff([\'state\'] == \'Complete\', true, false)\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\n| join kind=leftouter(orderDetails)\non $left.orderId == $right.orderId\n| summarize arg_max(TimeGenerated, isSuccess) by orderId, Aggregator \n| summarize Total = countif(isSuccess == true or isSuccess == false),\n            Success = countif(isSuccess == true),\n            Failed = countif(isSuccess == false) by Aggregator'
+        size: 1
+        title: 'Order by Aggregator'
+        noDataMessage: 'No Data for time peroid'
+        timeContext: {
+          durationMs: 86400000
         }
-        'queryType': 0
-        'resourceType': 'microsoft.operationalinsights/workspaces'
+        queryType: 0
+        resourceType: 'microsoft.operationalinsights/workspaces'
       }
-      'name': 'Orders by Aggregator'
+      name: 'Orders by Aggregator'
     }
     {
-      'type': 3
-      'content': {
-        'version': 'KqlItem/1.0'
-        'query': 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', \'Success\', \'Failure\')\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize count() by success\r\n| render piechart'
-        'size': 0
-        'title': 'Success and Failure Overview'
-        'noDataMessage': 'No Orders for time peroid'
-        'timeContext': {
-          'durationMs': 86400000
+      type: 3
+      content: {
+        version: 'KqlItem/1.0'
+        query: 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', \'Success\', \'Failure\')\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize count() by success\r\n| render piechart'
+        size: 0
+        title: 'Success and Failure Overview'
+        noDataMessage: 'No Orders for time peroid'
+        timeContext: {
+          durationMs: 86400000
         }
-        'queryType': 0
-        'resourceType': 'microsoft.operationalinsights/workspaces'
+        queryType: 0
+        resourceType: 'microsoft.operationalinsights/workspaces'
       }
-      'name': 'Success and Failure Overview'
+      name: 'Success and Failure Overview'
     }
     {
-      'type': 3
-      'content': {
-        'version': 'KqlItem/1.0'
-        'query': 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', 1, 0)\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize Success = countif(success == 1), \r\n            Failed = countif(success == 0) by bin(TimeGenerated, 5m)\r\n| render timechart  '
-        'size': 0
-        'title': 'Success and Failure over time'
-        'noDataMessage': 'No Orders for time peroid'
-        'timeContext': {
-          'durationMs': 86400000
+      type: 3
+      content: {
+        version: 'KqlItem/1.0'
+        query: 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', 1, 0)\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize Success = countif(success == 1), \r\n            Failed = countif(success == 0) by bin(TimeGenerated, 5m)\r\n| render timechart  '
+        size: 0
+        title: 'Success and Failure over time'
+        noDataMessage: 'No Orders for time peroid'
+        timeContext: {
+          durationMs: 86400000
         }
-        'queryType': 0
-        'resourceType': 'microsoft.operationalinsights/workspaces'
+        queryType: 0
+        resourceType: 'microsoft.operationalinsights/workspaces'
       }
-      'name': 'Success and Failure over time'
+      name: 'Success and Failure over time'
     }
     {
         type: 3
@@ -95,36 +97,36 @@ var workbookOrdersByAggregator = {
         name: 'Order Failure by Store'
       }
       {
-        'type': 3
-        'content': {
-          'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId\r\n| where isSuccess == false\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']'
-          'size': 0
-          'title': 'Failed order Details'
-          'noDataMessage': 'No failed orders for time peroid'
-          'timeContext': {
-            'durationMs': 86400000
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId\r\n| where isSuccess == false\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']'
+          size: 0
+          title: 'Failed order Details'
+          noDataMessage: 'No failed orders for time peroid'
+          timeContext: {
+            durationMs: 86400000
           }
-          'queryType': 0
-          'resourceType': 'microsoft.operationalinsights/workspaces'
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
         }
-        'name': 'Failed order Details'
+        name: 'Failed order Details'
       }
       {
-        'type': 3
-        'content': {
-          'version': 'KqlItem/1.0'
-          'query': 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Store\'] = name, Orders'
-          'size': 0
-          'title': 'Busiest Stores'
-          'noDataMessage': 'No orders for time peroid'
-          'timeContext': {
-            'durationMs': 86400000
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Store\'] = name, Orders'
+          size: 0
+          title: 'Busiest Stores'
+          noDataMessage: 'No orders for time peroid'
+          timeContext: {
+            durationMs: 86400000
           }
-          'queryType': 0
-          'resourceType': 'microsoft.operationalinsights/workspaces'
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
         }
-        'name': 'Busiest Stores'
+        name: 'Busiest Stores'
       }
       {
         type: 3
@@ -142,6 +144,16 @@ var workbookOrdersByAggregator = {
         }
         name: 'Trending Items'
       }
+    ]
+    isLocked: false
+    fallbackResourceIds: [
+      workspaceId
+    ]
+}
+
+var workbookContentMenus ={
+  version: 'Notebook/1.0'
+  items: [
       {
         type: 11
         content:{
@@ -199,13 +211,26 @@ var workbookOrdersByAggregator = {
     ]
 }
 
-resource workbook 'Microsoft.Insights/workbooks@2021-08-01' = {
-  name: '6ec91979-1bf5-4c5c-b766-541a4cd1fb64'
+resource workbookOperations 'Microsoft.Insights/workbooks@2021-08-01' = {
+  name: workbookOperationsId
+  location: location
+  kind: 'shared'
+  
+  properties:{
+    displayName:'Operational Dashboard Queries'
+    serializedData: string(workbookContentOperations)
+    sourceId: workspaceId
+    category: 'workbook'
+  }
+}
+
+resource workbookMenus 'Microsoft.Insights/workbooks@2021-08-01' = {
+  name: workbookMenusId
   location: location
   kind: 'shared'
   properties:{
-    displayName:'Operational Dashboard'
-    serializedData: string(workbookOrdersByAggregator)
+    displayName:'Menu operations'
+    serializedData: string(workbookContentMenus)
     sourceId: workspaceId
     category: 'workbook'
   }
