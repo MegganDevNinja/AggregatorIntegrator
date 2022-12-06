@@ -26,12 +26,14 @@ namespace Automation
             [HttpTrigger(AuthorizationLevel.Function, "get", "post", Route = null)] HttpRequest req,
             ILogger log)
         {
-            log.LogInformation("C# HTTP trigger function processed a request.");
+			_logger.LogInformation("Export menu started");
 
             string storeId = req.Query["StoreId"];
 			string aggregator = req.Query["AggregatorId"];
 
 			await _menuExporter.ExportMenuToStorage(storeId, (OrderAggregator)Enum.Parse(typeof(OrderAggregator),aggregator));
+
+			_logger.LogInformation("Export menu completed");
 
 			return new OkResult();
 		}

@@ -35,17 +35,18 @@ namespace PoS.OHEICS.Order
 		public string MarketingDescription { get; set; }
 		public RelatedProduct[] RelatedProducts { get; set; }
 		public KeyValuePair[] ProductKeyValuePairList { get; set; }
-		public int ObjectNumber => Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value);
+		public int ObjectNumber => ProductKeyValuePairList is not null && ProductKeyValuePairList.Any(x => x.key == "MenuItemNum") ? Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value) : 0;
 
-		public bool IsMeal => RelatedProducts.Length >= 3 &&
+		public bool IsMeal => RelatedProducts is not null &&
+							  RelatedProducts.Length >= 3 &&
 							  RelatedProducts.Any(x => x.DisplayOrder == 0) &&
 		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
 
 		Func<RelatedProduct, bool> mainRelatedItem => (x) => x.DisplayOrder == 0;
 
-		public bool HasMainRelatedItem => RelatedProducts.Any(mainRelatedItem) && RelatedProducts.First(mainRelatedItem).RelatedProducts.Length > 0;
+		public bool HasMainRelatedItem => RelatedProducts is not null && RelatedProducts.Any(mainRelatedItem) && RelatedProducts.First(mainRelatedItem).RelatedProducts.Length > 0;
 
-		public RelatedProduct MainRelatedItem => RelatedProducts.First(mainRelatedItem);
+		public RelatedProduct MainRelatedItem => RelatedProducts is not null && RelatedProducts.Any() ? RelatedProducts.First(mainRelatedItem) : new RelatedProduct();
 
 		public IEnumerable<RelatedProduct> OtherRelatedItems => RelatedProducts.Where(x => x.DisplayOrder != 0
 														&& x.RelatedProducts.Length > 0

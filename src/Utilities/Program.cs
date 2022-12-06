@@ -81,7 +81,7 @@ void ConfigureServices(IServiceCollection services)
 void PrintMenu()
 {
 	Console.WriteLine("Exit = escape");
-	Console.WriteLine("1 = Generate Store Lookup");
+	Console.WriteLine("1 = Refresh lookup data");
 	Console.WriteLine("2 = Export Menu");
 	Console.WriteLine("3 = Not Used");
 	Console.WriteLine("4 = Copy Sharepoint images");
@@ -111,6 +111,7 @@ do
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
 					await lookupService.RefreshLookupData().ConfigureAwait(false);
+					await lookupService.RefreshItemLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD, "2330");
 				}
 				break;
 			case ConsoleKey.D2:

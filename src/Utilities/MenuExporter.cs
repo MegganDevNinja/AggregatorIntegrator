@@ -1,12 +1,13 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using AggregatorIntegrator.Contracts;
 using Azure.Storage.Blobs;
 using Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PnP.Framework.Modernization.Cache;
 using PoS;
 using PoS.OHEICS.Order;
+using Product = PoS.OHEICS.Order.Product;
 
 namespace Utilities
 {
@@ -14,42 +15,45 @@ namespace Utilities
 	{
 		private readonly ILogger<MenuExporter> _logger;
 		private readonly BlobContainerClient _blobServiceClient;
-
+		private const int maxColumns = 18;
 
 		public MenuExporter(ILogger<MenuExporter> logger, OHEICSService service, IOptions<Settings> options) : base(service)
 		{
 			_logger = logger;
-			_blobServiceClient = new BlobContainerClient(options.Value.StorageConnectionString, "ExportMenus");
+			_blobServiceClient = new BlobContainerClient(options.Value.StorageConnectionString, "exportmenus");
 		}
 
-		public async Task ExportMenuToStorage(string storeId, OrderAggregator orderAggregator) 
+		public async Task ExportMenuToStorage(string storeId, OrderAggregator orderAggregator)
 		{
 			_logger.LogTrace($"Start Menu Export with storeId{storeId} and orderAggreator:{orderAggregator}");
 
 			var menuItems = await MenuItems(storeId, orderAggregator);
 
 			var sb = new StringBuilder();
-			sb.AppendLine($"Product name," +
-					$"PID," +
-					$"SKU," +
-					$"Title," +
-					$"Description," +
-					$"MarketingDescription," +
-					$"DisplayOrder," +
-					$"IsDefault," +
-					$"IsMeal," +
-					$"IsVisible," +
-					$"Price," +
-					$"Price," +
-					$"Key Values");
+			sb.AppendLine($"Converted Menu name," +
+				$"{string.Join(',', Enumerable.Range(1, 7).Select(x => "\"\""))} " +
+				$"\"PID\"," +
+				$"\"SKU\"," +
+				$"\"Title\"," +
+				$"\"Price\"," +
+				$"\"Description \"," +
+				$"\"MarketingDescription\"," +
+				$"\"DisplayOrder \"," +
+				$"\"IsDefault \"," +
+				$"\"IsSalebale \"," +
+				$"\"IsVisible\"");
 
-			foreach(var group in menuItems.Value)
+			foreach (var group in menuItems.Value)
 			{
+				sb.AppendLine($"{group.Key},{string.Join(',', Enumerable.Range(2, maxColumns).Select(x => "\"\""))}");
 				WriteGroup(sb, group);
 			}
-			var blobClient = _blobServiceClient.GetBlobClient($"Menu_{DateTime.Now.ToShortDateString}{DateTime.Now.ToShortTimeString()}.csv");
 
-			await blobClient.UploadAsync(new BinaryData(sb.ToByteArray()));
+			await _blobServiceClient.CreateIfNotExistsAsync().ConfigureAwait(false);
+
+			var blobClient = _blobServiceClient.GetBlobClient($"{DateTime.Now.ToString("dd_MM_yyyy_HH_mm",CultureInfo.InvariantCulture)}.csv");
+
+			await blobClient.UploadAsync(BinaryData.FromBytes(Encoding.GetEncoding("ISO-8859-1").GetBytes(sb.ToString())));
 
 			_logger.LogTrace($"Completed Export with storeId{storeId} and orderAggreator:{orderAggregator}");
 		}
@@ -58,35 +62,81 @@ namespace Utilities
 		{
 			foreach (var item in items)
 			{
-				stringBuilder.AppendLine(
-					$"{((IGrouping<string, Product>)item).Key}," +
-					$"{item.ProductId}," +
-					$"{item.ObjectNumber}," +
-					$"{item.Title}," +
-					$"{item.Description}," +
-					$"{item.MarketingDescription}," +
-					$"{item.DisplayOrder}," +
-					$"{item.IsDefault}," +
-					$"{item.IsMeal}," +
-					$"{item.IsVisible}," +
-					$"{item.Price}," +
-					$"{item.Price}," +
-					$"{ConvertKeyValues(item.ProductKeyValuePairList)}"
-					);
+				stringBuilder.AppendLine($",\"{item.Title}\",{string.Join(',', Enumerable.Range(1, 5).Select(x => "\"\""))},{GetAttributeValues(item)}");
+				if (item.RelatedProducts is not null && item.RelatedProducts.Any()) 
+				{
+					foreach (var relatedProduct in item.RelatedProducts)
+					{
+						WriteRelatedProducts(stringBuilder, relatedProduct, 1);
+					}
+				}
+			};
+		}
+
+		private static void WriteRelatedProducts(StringBuilder stringBuilder, RelatedProduct relatedProduct, int level)
+		{
+			string postFix = string.Empty;
+
+			if (level < 6)
+			{
+				postFix = $"{string.Join(',', Enumerable.Range(1, 6 - level).Select(x => "\"\""))}";
+			}
+			stringBuilder.AppendLine($"{ string.Join(',', Enumerable.Range(1, level).Select(x => "\"\""))}" +
+				$",\"{relatedProduct.Title}\"," +
+				$"{postFix}" +
+				$",{GetAttributeValues(relatedProduct)}");
+
+			if (relatedProduct.RelatedProducts is not null && relatedProduct.RelatedProducts.Any())
+			{
+				var currentLevel = level+1;
+				foreach (var relatedproduct in relatedProduct.RelatedProducts)
+				{ 
+					WriteRelatedProducts(stringBuilder, relatedproduct, currentLevel);
+				}
 			}
 		}
 
+		private static string GetAttributeValues(RelatedProduct product)
+		{
+			return $"\"{product.ProductId}\"," +
+				$"\"{product.ObjectNumber}\"," +
+				$"\"{product.Title}\"," +
+				$"\"{product.Price}\"," +
+				$"\"{product.Description.Trim()} \"," +
+				$"\"{product.MarketingDescription} \"," +
+				$"\"{product.DisplayOrder} \"," +
+				$"\"{product.IsDefault} \"," +
+				$"\"{product.IsSaleable} \"," +
+				$"\"{product.IsVisible}\"," +
+				$"{ConvertKeyValues(product.ProductKeyValuePairList)}";
+		}
+
+		private static string GetAttributeValues(Product product)
+		{
+			return $"\"{product.ProductId}\"," +
+				$"\"{product.ObjectNumber}\"," +
+				$"\"{product.Title}\"," +
+				$"\"{product.Price}\"," +
+				$"\"{product.Description.Trim()} \"," +
+				$"\"{product.MarketingDescription} \"," +
+				$"\"{product.DisplayOrder} \"," +
+				$"\"{product.IsDefault} \"," +
+				$"\"\"," +
+				$"\"{product.IsVisible}\"," +
+				$"{ConvertKeyValues(product.ProductKeyValuePairList)}";
+		}
+
 		private static string ConvertKeyValues(PoS.OHEICS.Order.KeyValuePair[] keyValuePair)
-		{ 
-			if(keyValuePair == null )
+		{
+			if (keyValuePair == null)
 			{
 				return string.Empty;
 			}
 			List<string> keyvalues = new List<string>();
 
-			foreach(var pair in keyValuePair)
+			foreach (var pair in keyValuePair)
 			{
-				keyvalues.Add($"{pair.key}:{pair.value}");
+				keyvalues.Add($"\"{pair.key}:{pair.value}\"");
 			}
 
 			return string.Join(',', keyvalues);
