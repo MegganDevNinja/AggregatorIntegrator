@@ -54,7 +54,7 @@ namespace API
 					routing.RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
-					persistence.DefaultTable(nameof(Constants.OrdersTableName));
+					persistence.DefaultTable(Constants.OrdersTableName);
 
 					return endpointConfiguration;
 				})

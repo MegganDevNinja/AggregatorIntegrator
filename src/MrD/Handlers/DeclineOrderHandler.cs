@@ -19,7 +19,7 @@ namespace MrD.Handlers
 		{
 			await _mrDService.OrderFailed(message.OrderId)
 				.Match(
-					() => context.Publish(new MrDOrderDeclined() { OrderId = message.OrderId }),
+					() => context.Publish(new MrDOrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId }),
 					s => context.Publish(new MrDOrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId})
 				).ConfigureAwait(false);
 		}

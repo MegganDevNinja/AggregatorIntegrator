@@ -56,7 +56,7 @@ namespace WorkflowHost
 					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
-                    persistence.DefaultTable(nameof(Constants.OrdersTableName));
+                    persistence.DefaultTable(Constants.OrdersTableName);
 
                     endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
                     endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
