@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
 
 namespace PoS.OHEICS.Order
@@ -24,7 +25,7 @@ namespace PoS.OHEICS.Order
 	public class Product
 	{
 		public string Title { get; set; }
-
+		public Category ParentCategory { get; private set; }
 		public int Id { get; set; } 
 		public int DisplayOrder { get; set; }
 		public string ProductId { get; set; }
@@ -33,7 +34,19 @@ namespace PoS.OHEICS.Order
 		public double Price { get; set; }
 		public string Description { get; set; }
 		public string MarketingDescription { get; set; }
-		public RelatedProduct[] RelatedProducts { get; set; }
+		
+		private RelatedProduct[] _relatedProducts = new RelatedProduct[0];
+		public RelatedProduct[] RelatedProducts 
+		{
+			get 
+			{
+				return _relatedProducts.Select(x => (RelatedProduct)x.With(ParentCategory)).ToArray();
+			}
+			set 
+			{
+				_relatedProducts = value;
+			}
+		}
 		public KeyValuePair[] ProductKeyValuePairList { get; set; }
 		public int ObjectNumber => ProductKeyValuePairList is not null && ProductKeyValuePairList.Any(x => x.key == "MenuItemNum") ? Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value) : 0;
 
@@ -52,7 +65,13 @@ namespace PoS.OHEICS.Order
 														&& x.RelatedProducts.Length > 0
 														&& x.IsSaleable);
 
-
+		public Product With(Category category)
+		{
+			var appendedProduct = (Product)this.MemberwiseClone();
+			appendedProduct.ParentCategory = category;
+			
+			return appendedProduct;
+		}
 	}
 
 	public class RelatedProduct : Product

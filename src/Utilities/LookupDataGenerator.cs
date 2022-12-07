@@ -3,6 +3,7 @@ using AggregatorIntegrator.Contracts;
 using Azure.Storage.Blobs;
 using Common;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PoS;
 
@@ -15,7 +16,7 @@ namespace Utilities
 		private readonly Settings _settings;
 		private readonly BlobContainerClient blobServiceClient;
 
-		public LookupDataGenerator(OHEICSService service, IOptions<Settings> options) : base(service)
+		public LookupDataGenerator(ILogger<LookupDataGenerator> logger,OHEICSService service, IOptions<Settings> options) : base(logger, service)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "lookup");

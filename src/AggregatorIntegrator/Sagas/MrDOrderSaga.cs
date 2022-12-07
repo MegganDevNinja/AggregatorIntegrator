@@ -50,7 +50,7 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId });
+			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId});
 		}
 
 		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)

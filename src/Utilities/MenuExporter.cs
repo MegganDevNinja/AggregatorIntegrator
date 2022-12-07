@@ -17,7 +17,7 @@ namespace Utilities
 		private readonly BlobContainerClient _blobServiceClient;
 		private const int maxColumns = 18;
 
-		public MenuExporter(ILogger<MenuExporter> logger, OHEICSService service, IOptions<Settings> options) : base(service)
+		public MenuExporter(ILogger<MenuExporter> logger, OHEICSService service, IOptions<Settings> options) : base(logger, service)
 		{
 			_logger = logger;
 			_blobServiceClient = new BlobContainerClient(options.Value.StorageConnectionString, "exportmenus");
@@ -34,6 +34,7 @@ namespace Utilities
 				$"{string.Join(',', Enumerable.Range(1, 7).Select(x => "\"\""))} " +
 				$"\"PID\"," +
 				$"\"SKU\"," +
+				$"\"CategoryId\"," +
 				$"\"Title\"," +
 				$"\"Price\"," +
 				$"\"Description \"," +
@@ -100,6 +101,7 @@ namespace Utilities
 		{
 			return $"\"{product.ProductId}\"," +
 				$"\"{product.ObjectNumber}\"," +
+				$"\"{product.ParentCategory.Categoryid}\"," +
 				$"\"{product.Title}\"," +
 				$"\"{product.Price}\"," +
 				$"\"{product.Description.Trim()} \"," +
@@ -115,6 +117,7 @@ namespace Utilities
 		{
 			return $"\"{product.ProductId}\"," +
 				$"\"{product.ObjectNumber}\"," +
+				$"\"{product.ParentCategory.Categoryid}\"," +
 				$"\"{product.Title}\"," +
 				$"\"{product.Price}\"," +
 				$"\"{product.Description.Trim()} \"," +

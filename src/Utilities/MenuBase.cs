@@ -1,5 +1,9 @@
-﻿using AggregatorIntegrator.Contracts;
+﻿using System.Collections.Concurrent;
+using System.Linq;
+using AggregatorIntegrator.Contracts;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Identity.Client;
 using PoS;
 using PoS.OHEICS.Order;
 
@@ -7,18 +11,22 @@ namespace Utilities
 {
 	public abstract class MenuBase
 	{
-		protected readonly OHEICSService _service;
-		protected (MenuRootCategory menuRoot, string storeid) _cachedMenu;
+		private static SemaphoreSlim menuSempahore = new SemaphoreSlim(1,1);
 
-		public MenuBase(OHEICSService service)
+		private readonly ILogger<MenuBase> _logger;
+		protected readonly OHEICSService _service;
+		private static readonly ConcurrentDictionary<string, MenuRootCategory> _cachedMenu = new ConcurrentDictionary<string, MenuRootCategory>();
+
+		public MenuBase(ILogger<MenuBase> logger, OHEICSService service)
 		{
+			_logger = logger;
 			_service = service;
 		}
 
 		protected List<string> ids = new();
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
-		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product => 
+		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
 								exclusions.Any(x => product.Title.Contains(x))
 								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
 								: product.Title;
@@ -45,31 +53,53 @@ namespace Utilities
 
 		private async Task<Result<IEnumerable<Product>>> GetProducts(string storeId, List<string> rootCategories, OrderAggregator orderAggregator)
 		{
-			if (_cachedMenu.menuRoot is null || storeId != _cachedMenu.storeid)
+			try
 			{
-				var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
-				if (menu.IsFailure)
+				if(!_cachedMenu.ContainsKey(storeId))
 				{
-					return menu.ConvertFailure<IEnumerable<Product>>();
+					await menuSempahore.WaitAsync();
 				}
-				_cachedMenu = new(menu.Value, storeId);
+
+				if (!_cachedMenu.ContainsKey(storeId))
+				{
+					
+					var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
+					if (menu.IsFailure)
+					{
+						return menu.ConvertFailure<IEnumerable<Product>>();
+					}
+
+					_cachedMenu.AddOrUpdate(storeId, menu.Value, (storeId, menu) =>
+					{
+						var errorMessage = $"Operational error, menu exists {storeId}";
+						_logger.LogError(errorMessage);
+						throw new InvalidOperationException(errorMessage);
+					});
+				};
+
+				var categories = _cachedMenu[storeId].Categories.Where(c => rootCategories.Contains(c.Categoryid));
+
+				if (!categories.Any())
+				{
+					categories = _cachedMenu[storeId].Categories.SelectMany(x => x.Categories)
+						.Where(c => rootCategories.Contains(c.Categoryid));
+				}
+				else
+				{
+					categories = categories.SelectMany(x => x.Categories);
+				}
+
+				return Result.Success(categories.SelectMany(x => x.Products, (category, product) => product.With(category))
+								 .Where(y => !y.Title.Contains("Template"))
+								 .Where(y => !string.IsNullOrEmpty(y.ProductId)));
 			}
-
-			var categories = _cachedMenu.menuRoot.Categories.Where(c => rootCategories.Contains(c.Categoryid));
-
-			if (!categories.Any())
+			finally
 			{
-				categories = _cachedMenu.menuRoot.Categories.SelectMany(x => x.Categories)
-					.Where(c => rootCategories.Contains(c.Categoryid));
+				if (menuSempahore.CurrentCount == 0)
+				{
+					menuSempahore.Release();
+				}
 			}
-			else
-			{
-				categories = categories.SelectMany(x => x.Categories);
-			}
-
-			return Result.Success(categories.SelectMany(x => x.Products)
-							 .Where(y => !y.Title.Contains("Template"))
-							 .Where(y => !string.IsNullOrEmpty(y.ProductId)));
 		}
 
 		private async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product, string> groupBy, OrderAggregator orderAggregator)

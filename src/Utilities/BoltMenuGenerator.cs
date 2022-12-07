@@ -1,5 +1,6 @@
 ﻿using Bolt;
 using Bolt.Menu;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
@@ -11,7 +12,7 @@ namespace Utilities
 		private readonly OHEICSService service;
 		BoltService _boltService;
 
-		public BoltMenuGenerator(OHEICSService service, BoltService boltService) : base(service)
+		public BoltMenuGenerator(ILogger<BoltMenuGenerator> logger, OHEICSService service, BoltService boltService) : base(logger, service)
 		{
 			this.service = service;
 			_boltService = boltService;

@@ -4,6 +4,7 @@ using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Azure.Storage.Blobs;
 using Common;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.SharePoint.Client;
 using PnP.Framework;
@@ -20,7 +21,7 @@ namespace Utilities
 		private readonly string clientId = "0496ee0a-81fb-4f22-8513-54b4974dd1fb";
 		private readonly string siteurl = "https://whoppersa.sharepoint.com/sites/MarketingTracker";
 
-		public SharepointImageUploader(OHEICSService service, IOptions<Settings> options) : base(service)
+		public SharepointImageUploader(ILogger<SharepointImageUploader> logger, OHEICSService service, IOptions<Settings> options) : base(logger, service)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");

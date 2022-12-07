@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
 using UberEats;
@@ -11,7 +12,7 @@ namespace Utilities
 		private readonly UberEatsService _uberService;
 		private string _imageBaseUrl;
 
-		public UberMenuGenerator(OHEICSService service, UberEatsService uberService) : base(service)
+		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberEatsService uberService) : base(logger,service)
 		{
 			_uberService = uberService;
 		}
