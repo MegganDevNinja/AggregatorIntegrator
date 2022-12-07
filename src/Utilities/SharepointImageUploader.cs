@@ -13,7 +13,7 @@ using PoS.OHEICS.Order;
 
 namespace Utilities
 {
-	internal class SharepointImageUploader : MenuBase
+	public class SharepointImageUploader : MenuBase
 	{
 		private readonly Settings _settings;
 		private readonly BlobContainerClient blobServiceClient;

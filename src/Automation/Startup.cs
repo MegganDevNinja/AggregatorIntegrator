@@ -31,6 +31,7 @@ namespace Automation
 			builder.Services.AddTransient<MrDRSSPService>();
 			builder.Services.AddTransient<BlobStorageClient>();
 			builder.Services.AddTransient<MenuExporter>();
+			builder.Services.AddTransient<SharepointImageUploader>();
 
 			builder.Services.AddOptions<MenuGenerationSettings>().Configure<IConfiguration>((options, configuration) =>
 			{
