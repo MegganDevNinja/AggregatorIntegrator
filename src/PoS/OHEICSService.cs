@@ -32,8 +32,6 @@ namespace PoS
 		private string _accessKey = String.Empty;
 		private readonly string OheicsCultureCode = "en-US";
 
-		protected OHEICSService() { }
-
 		public OHEICSService(ILogger<OHEICSService> logger, IOptions<Settings> options, IHttpClientFactory httpClientFactory)
 		{
 			_logger = logger;
@@ -262,16 +260,14 @@ namespace PoS
 
 		private async Task<Result<string>> SendRequest(object request, string endpoint)
 		{
-			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
+			_logger.LogDebug($"Object to be sent over the wire to {endpoint}");
 			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
 
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			//File.WriteAllText($"c://temp//{Guid.NewGuid()}",body);
-
-			_logger.LogTrace($"Response:{httpResponse.StatusCode}");
+			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
 			_logger.LogTrace($"Response from:{endpoint} = {body}");
 
 			if (!httpResponse.IsSuccessStatusCode)
@@ -287,14 +283,14 @@ namespace PoS
 			where T : class
 			where U : ResponseBase<V>
 		{
-			_logger.LogTrace($"Object to be sent over the wire to {endpoint}");
+			_logger.LogDebug($"Object to be sent over the wire to {endpoint}");
 			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
 
 			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			_logger.LogTrace($"Response:{httpResponse.StatusCode}");
+			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
 			_logger.LogTrace($"Response from:{endpoint} = {body}");
 
 			var settings = new JsonSerializerSettings

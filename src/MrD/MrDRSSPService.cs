@@ -68,7 +68,7 @@ namespace MrD
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			_logger.LogTrace($"Response:{httpResponse.StatusCode}");
+			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
 			_logger.LogTrace($"Response from:{request.RequestUri} = {body}");
 
 			if (!httpResponse.IsSuccessStatusCode)
@@ -83,14 +83,11 @@ namespace MrD
 
 		private HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
 		{
-			_logger.LogTrace($"Object to be sent over the wire to {url}");
+			_logger.LogDebug($"Object to be sent over the wire to {url}");
 			_logger.LogTrace($"Sent to:{url} : {JsonConvert.SerializeObject(request)}");
 
 			var httpRequest = new HttpRequestMessage(method, url);
-			var microsoftDateFormatSettings = new JsonSerializerSettings
-			{
-				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
-			};
+
 			var content = new StringContent(JsonConvert.SerializeObject(request, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore }),
 				Encoding.UTF8, MediaTypeNames.Application.Json);
 			httpRequest.Content = content;

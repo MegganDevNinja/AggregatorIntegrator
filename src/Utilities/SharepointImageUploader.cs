@@ -20,11 +20,13 @@ namespace Utilities
 
 		private readonly string clientId = "0496ee0a-81fb-4f22-8513-54b4974dd1fb";
 		private readonly string siteurl = "https://whoppersa.sharepoint.com/sites/MarketingTracker";
+		private readonly ILogger<SharepointImageUploader> _logger;
 
 		public SharepointImageUploader(ILogger<SharepointImageUploader> logger, OHEICSService service, IOptions<Settings> options) : base(logger, service)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
+			_logger = logger;
 		}
 
 		public async Task GetMenuAndImagesAndSave(string storeId, OrderAggregator orderAggregator)
@@ -35,17 +37,18 @@ namespace Utilities
 
 				GetIds(menu.Value);
 
-				await GetImages();
+				await CopyImagesToStorage();
 
-				await SaveToDisk(menu.Value);
+				_logger.LogInformation("Completed synch of sharepoint images");
 			}
 			catch (Exception ex)
 			{
-				Console.WriteLine(ex.Message);
+				_logger.LogError(ex.Message);
+				throw;
 			}
 		}
 
-		private async Task GetImages()
+		private async Task CopyImagesToStorage()
 		{
 			var auth = new AuthenticationManager(clientId, GetCertificate(), $"whoppersa.onmicrosoft.com");
 
@@ -68,7 +71,7 @@ namespace Utilities
 				await ctx.ExecuteQueryRetryAsync().ConfigureAwait(false);
 
 				var files = folder.FindFiles($"*");
-
+				_logger.LogInformation($"Found {files.Count()} image files");
 				foreach (var file in files)
 				{
 					var y = ids.FirstOrDefault(x => file.Name.Contains(x));
@@ -82,7 +85,7 @@ namespace Utilities
 						}
 						catch (Exception ex)
 						{
-							Console.WriteLine(ex.Message);
+							_logger.LogError(ex.Message);
 							return;
 						}
 
@@ -93,19 +96,9 @@ namespace Utilities
 							await blobClient.UploadAsync(crstream.Value, true).ConfigureAwait(false);
 							imageIds.Add(y);
 						}
-						Console.WriteLine("Uploading to Blob storage as blob:\n\t {0}\n", blobClient.Uri);
+						_logger.LogTrace("Uploading to Blob storage as blob:\n\t {0}\n", blobClient.Uri);
 					}
 				}
-			}
-		}
-
-		private async Task SaveToDisk(MenuRootCategory menuRootCategory)
-		{
-			using var writer = System.IO.File.CreateText("menu.csv");
-			foreach (var item in menuRootCategory.Categories)
-			{
-				await WriteCategories(item, writer, 0);
-				writer.WriteLine();
 			}
 		}
 
