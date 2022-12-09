@@ -165,23 +165,23 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'apigw-be-probe'
         properties:{
-          protocol: 'Http'
+          protocol: 'Https'
+          port: 443
           host: apiHostName
           path: '/health'
-          pickHostNameFromBackendHttpSettings: false
+          pickHostNameFromBackendHttpSettings: true
           timeout: 300
           interval: 300
           unhealthyThreshold: 3
         }
       }
     ]
-    
     backendHttpSettingsCollection: [
       {
-        name: 'http_internal'
+        name: 'https_internal'
         properties:{
-          port: 80
-          protocol:'Http'
+          port: 443
+          protocol:'Https'
           cookieBasedAffinity: 'Disabled'
           pickHostNameFromBackendAddress: true
           probe: {
