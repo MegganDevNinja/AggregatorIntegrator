@@ -227,7 +227,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
             id:'${applicationGatewayId}/backendAddressPools/bp-api-${envName}'
           }
           backendHttpSettings:{
-            id:'${applicationGatewayId}/backendHttpSettingsCollection/http_internal'
+            id:'${applicationGatewayId}/backendHttpSettingsCollection/https_internal'
           }
         }
       }
