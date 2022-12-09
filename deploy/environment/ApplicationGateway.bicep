@@ -167,7 +167,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         properties:{
           protocol: 'Https'
           port: 443
-          host: apiHostName
           path: '/health'
           pickHostNameFromBackendHttpSettings: true
           timeout: 300
