@@ -1,0 +1,58 @@
+name: $(date:yyyyMMdd)$(rev:.r)
+pool:
+  name: Azure Pipelines
+variables:
+  - group: certbot-variables
+  - name: serviceConnection
+    value: "efab129c-2a62-45fc-a235-a4c14a79860e"
+schedules:
+- cron: "0 0 1 */2 *"
+  displayName: string
+  branches:
+    include: 
+    - main
+  always: true
+stages:
+- stage: createCertStage
+  displayName: 'Create Certificate and Upload to KV'
+  jobs:
+  - job: createCertShellJob
+    displayName: 'Shell: Install Certbot, Create Certificate and Upload to KV'
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - task: qetza.replacetokens.replacetokens-task.replacetokens@4
+      displayName: 'Replace tokens'
+      inputs:
+        rootDirectory: autocert
+        targetFiles: '*'
+        tokenPattern: rm
+        enableTelemetry: false
+      enabled: false    
+    - task: AzureCLI@2
+      displayName: 'Azure CLI autocert/renew-cert.sh'
+      inputs:
+        azureSubscription: $(serviceConnection)
+        scriptType: bash
+        scriptPath: 'autocert/renew-cert.sh'
+      enabled: false
+  - job: createCertPSJob
+    displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
+    pool:
+      vmImage: windows-2019
+    steps:
+    - task: qetza.replacetokens.replacetokens-task.replacetokens@4
+      displayName: 'Replace tokens'
+      inputs:
+        rootDirectory: azure
+        targetFiles: '*'
+        tokenPattern: rm
+        enableTelemetry: false
+      enabled: true
+    - task: AzurePowerShell@5
+      displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
+      inputs:
+        azureSubscription: $(serviceConnection)
+        ScriptPath: 'autocert/az-renew-cert.ps1'
+        azurePowerShellVersion: LatestVersion
+      enabled: true
