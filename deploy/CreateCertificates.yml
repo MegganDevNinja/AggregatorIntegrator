@@ -2,7 +2,6 @@ name: $(date:yyyyMMdd)$(rev:.r)
 pool:
   name: Azure Pipelines
 variables:
-  - group: certbot-variables
   - name: serviceConnection
     value: "efab129c-2a62-45fc-a235-a4c14a79860e"
 schedules:
