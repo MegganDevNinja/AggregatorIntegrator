@@ -3,7 +3,7 @@ pool:
   name: Azure Pipelines
 variables:
   - name: serviceConnection
-    value: "efab129c-2a62-45fc-a235-a4c14a79860e"
+    value: "sc-bk-dev"
 schedules:
 - cron: "0 0 1 */2 *"
   displayName: string
