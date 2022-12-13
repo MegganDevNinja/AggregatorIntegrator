@@ -1,0 +1,3 @@
+AppTraces
+| extend traceCategory = Properties['CategoryName']
+| where traceCategory contains "PoS"

@@ -14,7 +14,11 @@
         {
             public object Context { get; set; } = default!;
 			public bool IsDiscountProcessingRequired { get; set; }
-            public object PaymentDetails { get; set; } = default!;
+			public bool IsSurchargeProcessingRequired { get; set; }
+
+			public bool IsTaxProcessingRequired { get; set; }
+
+			public object PaymentDetails { get; set; } = default!;
 			public bool AllowContainerToBasket { get; set; }
             public object ContainerStateANPDTO { get; set; } = default!;
 			public Containerstatedto ContainerStateDTO { get; set; } = default!;

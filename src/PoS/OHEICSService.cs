@@ -12,6 +12,7 @@ using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using NServiceBus;
 using PoS.Extensions;
 using PoS.OHEICS;
 using PoS.OHEICS.Order;
@@ -51,9 +52,15 @@ namespace PoS
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
 				.Map(session => (session, posOrder: order.AsPoSOrder()))
-				.Check(res => GetCategoryAndStartOrder(res.posOrder, res.session))
-				.Check(res => GetBasketAddMultipleProducts(res.posOrder, res.session))
-				.Check(res => CalculateTotal(res.session))
+			.Check(res => ResetSessionOrderDetails(res.session))
+			.Check(res => GetCategoryAndStartOrder(res.posOrder, res.session))
+				//.Check(res => GetMenuAndStartOrder(res.session, order.StoreId))
+				.Check(res => GetBasket(res.session))
+				.Check(res => GetBasketAddProducts(res.posOrder, res.session))
+				.Check(res => GetBasket(res.session))
+				.Check(res => GetPaymentOptions(res.session))
+				//.Check(res => GetBasketAddMultipleProducts(res.posOrder, res.session))
+				//.Check(res => CalculateTotal(res.session))
 				.Check(res => PlaceOrder(res.session))
 				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
@@ -72,11 +79,35 @@ namespace PoS
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
 					LastName = "Order",
 					ChannelPaymentMethodId = 300,
+					CalculateTaxFromPOS = true,
+					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
+					{
+						AddressType = 5,
+						PostCodeOrZip = "8001",
+						StreetName = "n/a",
+						TownCity = "n/a"
+
+					},
+					OrderGeneralNotes = "",
+					OrderName = "",
 					OrderPayments = new PlaceOrderRequest.PaymentDto[]
 					{
-						
+
 						new PlaceOrderRequest.PaymentDto
 						{
+							Amount = 33.90M,
+							PaymentMethodType = 1
+						}
+					},
+					Title = 1,
+					ReasonCode = "Future Order Custom",
+					PlaceOrderAttributes = new PlaceOrderRequest.PlaceOrderAttribute[] 
+					{
+						new PlaceOrderRequest.PlaceOrderAttribute
+						{
+							Key = "ASAP", 
+							KeyValueId = -1, 
+							Value = true
 						}
 					}
 				}
@@ -84,6 +115,22 @@ namespace PoS
 			var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse, Order>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 			return placeOrderResponse;
+		}
+
+		private async Task<Result> ResetSessionOrderDetails(Session session)
+		{
+			var endpointSettings = Endpoints.ResetSessionOrderDetails;
+			var request = new ResetSessionOrderDetailsRequest()
+			{
+				session = CreateNextSession(session, endpointSettings),
+				request = new ResetSessionOrderDetailsRequest.RequestBody()
+				{
+					Context = null
+				}
+			};
+
+			return await SendRequest<ResetSessionOrderDetailsRequest, ResetSessionOrderDetailsResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
+
 		}
 
 		private async Task<Result<Total>> CalculateTotal(Session session)
@@ -123,9 +170,9 @@ namespace PoS
 
 			if (calculateTotalResponse != null && !calculateTotalResponse.Body.IsSuccess)
 			{
-				var error = string.IsNullOrEmpty(calculateTotalResponse.Body.ErrorMessage) ? 
+				var error = string.IsNullOrEmpty(calculateTotalResponse.Body.ErrorMessage) ?
 					string.IsNullOrEmpty(calculateTotalResponse.Body.POSResponse) ? "Calculate Total Response body is empty"
-					: calculateTotalResponse.Body.POSResponse 
+					: calculateTotalResponse.Body.POSResponse
 					: calculateTotalResponse.Body.ErrorMessage;
 				return Result.Failure<Total>(error);
 			}
@@ -134,6 +181,59 @@ namespace PoS
 			{
 				Price = calculateTotalResponse != null ? (decimal)calculateTotalResponse.Body.TotalPrice : Decimal.Zero
 			};
+		}
+
+		private async Task<Result<PaymentOptions>> GetPaymentOptions(Session session)
+		{
+			var endpointSetting = Endpoints.GetPaymentOptions;
+			var request = new GetPaymentOptionsRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new GetPaymentOptionsRequest.Request
+				{
+					Context = null!
+				}
+			};
+
+			return await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentOptions>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+
+		}
+		private async Task<Result<Basket>> GetBasket(Session session)
+		{
+			var endpointSetting = Endpoints.GetBasket;
+			var request = new GetBasketRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new GetBasketRequest.RequestBody
+				{
+					Context = null!,
+					IsDiscountProcessingRequired = false,
+					PaymentDetails = null!
+				}
+			};
+
+			return await SendRequest<GetBasketRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+		}
+
+		private async Task<Result<Basket>> GetBasketAddProducts(Contracts.Order order, Session session)
+		{
+			var endpointSetting = Endpoints.GetBasketAddProduct;
+			var request = new GetBasketAddProductRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new GetBasketAddProductRequest.RequestBody
+				{
+					ContainerStateDTO = new GetBasketAddProductRequest.Containerstatedto
+					{
+						ProductId = 26704,
+						Quantity = 1
+					},
+					ProductTypeId = 26704,
+					Quantity = 1
+				}
+			};
+
+			return await SendRequest<GetBasketAddProductRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 		}
 
 		private async Task<Result<Basket>> GetBasketAddMultipleProducts(Contracts.Order order, Session session)
@@ -146,6 +246,8 @@ namespace PoS
 				{
 					BasketProductCollection = order.Items.Select(item => new GetBasketAddMultipleProductsRequest.Product()
 					{
+						IsDiscountProcessingRequired = false,
+
 						ProductTypeId = item.ProductId,
 						ContainerStateDTO = new GetBasketAddMultipleProductsRequest.Containerstatedto
 						{
@@ -157,7 +259,7 @@ namespace PoS
 					}).ToArray()
 				}
 			};
-			var res =  await SendRequest<GetBasketAddMultipleProductsRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			var res = await SendRequest<GetBasketAddMultipleProductsRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 			return res;
 		}
 
@@ -181,7 +283,7 @@ namespace PoS
 			};
 
 			var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
-			
+
 			return getMenuResponse;
 		}
 
@@ -194,7 +296,7 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new GetCategoryAndStartOrderRequest.RequestBody
 				{
-					FulfillmentTimeType = 2,
+					FulfillmentTimeType = 1,
 					OrderClass = 2,
 					OrderTime = DateTime.UtcNow,
 					StoreId = order.StoreId
@@ -238,6 +340,7 @@ namespace PoS
 
 		private async Task<Result<Session>> StartSession(OrderAggregator? aggregator)
 		{
+			_logger.LogDebug($"Start Session{System.Threading.Thread.CurrentThread.ManagedThreadId}");
 			SetOHEICSAggregator(aggregator);
 			var endpointSettings = Endpoints.StartSession;
 			var timeStampToken = GetDateTimeToken;
@@ -268,7 +371,11 @@ namespace PoS
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-			_logger.LogTrace($"Response from:{endpoint} = {body}");
+			if (body.Length < 4000)
+			{
+				_logger.LogTrace($"Response from:{endpoint} = {body}");
+			}
+
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
@@ -279,9 +386,9 @@ namespace PoS
 			return Result.Success(body);
 		}
 
-		private async Task<Result<V>> SendRequest<T, U, V>(T request, string endpoint)
-			where T : class
-			where U : ResponseBase<V>
+		private async Task<Result<ResponseBodyType>> SendRequest<RequestType, ResponseType, ResponseBodyType>(RequestType request, string endpoint)
+			where RequestType : class
+			where ResponseType : ResponseBase<ResponseBodyType>
 		{
 			_logger.LogDebug($"Object to be sent over the wire to {endpoint}");
 			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
@@ -291,30 +398,33 @@ namespace PoS
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-			_logger.LogTrace($"Response from:{endpoint} = {body}");
+			if (body.Length < 4000)
+			{
+				_logger.LogTrace($"Response from:{endpoint} = {body}");
+			}
 
 			var settings = new JsonSerializerSettings
 			{
-				ContractResolver = new GenericContractResolver<V>()
+				ContractResolver = new GenericContractResolver<ResponseBodyType>()
 			};
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
 				if (string.IsNullOrEmpty(body) && httpResponse.StatusCode == HttpStatusCode.InternalServerError)
 				{
-					return Result.Failure<V>(httpResponse.ReasonPhrase);
+					return Result.Failure<ResponseBodyType>(httpResponse.ReasonPhrase);
 				}
 
 				_logger.LogTrace(body);
 				var error = JsonConvert.DeserializeObject<Error>(body, settings);
-				return Result.Failure<V>(error?.Message);
+				return Result.Failure<ResponseBodyType>(error?.Message);
 			}
 
-			var response = JsonConvert.DeserializeObject<U>(body, settings);
+			var response = JsonConvert.DeserializeObject<ResponseType>(body, settings);
 
 			if (response is not null && !response.Body.IsSuccess)
 			{
-				return Result.Failure<V>(!string.IsNullOrEmpty(response.Body.ErrorMessage) ? response.Body.ErrorMessage : response.Body.PoSResponse);
+				return Result.Failure<ResponseBodyType>(!string.IsNullOrEmpty(response.Body.ErrorMessage) ? response.Body.ErrorMessage : "No error message");
 			}
 
 			return Result.Success(response.Body.Data);

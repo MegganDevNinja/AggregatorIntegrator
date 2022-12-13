@@ -7,6 +7,11 @@
 			MethodName = "StartSession",
 			ServiceName = "SecurityService"
 		};
+		internal static Endpoint ResetSessionOrderDetails = new()
+		{
+			MethodName = "ResetSessionOrderDetails",
+			ServiceName = "OrderService",
+		};
 		internal static Endpoint GetMenuAndStartOrder = new()
 		{
 			MethodName = "GetMenuAndStartOrder",
@@ -17,6 +22,12 @@
 			MethodName = "GetCategoryandStartOrder",
 			ServiceName = "OrderService"
 		};
+		internal static Endpoint GetBasket = new()
+		{
+			MethodName = "GetBasket",
+			ServiceName = "OrderService"
+
+		};
 		internal static Endpoint GetBasketAddProduct = new()
 		{
 			MethodName = "GetBasketAddProduct",
@@ -26,6 +37,11 @@
 		{
 			MethodName = "GetBasketAddMultipleProducts",
 			ServiceName = "OrderService"
+		};
+		internal static Endpoint GetPaymentOptions = new()
+		{ 
+			MethodName = "GetPaymentOptions",
+			ServiceName = "PaymentService"
 		};
 		internal static Endpoint CalculateTotal = new()
 		{

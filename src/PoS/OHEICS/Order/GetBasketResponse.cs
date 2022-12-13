@@ -8,7 +8,7 @@ namespace PoS.OHEICS.Order
 		private ResponseBody basketBody = default!;
 
 		[JsonProperty("D")]
-		public ResponseBody BaksetBody
+		public ResponseBody BasketBody
 		{
 			get { return basketBody; }
 			set

@@ -33,20 +33,21 @@ namespace WorkflowHost
                     
 
                     var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
+					endpointConfiguration.LimitMessageProcessingConcurrencyTo(1);
                     var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
                     var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
-
+				
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 
                     var recoverability = endpointConfiguration.Recoverability();
 
                     recoverability.Immediate(settings =>
                     {
-						settings.NumberOfRetries(1);
+						settings.NumberOfRetries(0);
                     });
                     recoverability.Delayed(settings =>
                     {
-	                    settings.NumberOfRetries(1);
+	                    settings.NumberOfRetries(0);
                     });
 
                     transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);

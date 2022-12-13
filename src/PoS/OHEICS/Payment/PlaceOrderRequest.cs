@@ -24,14 +24,13 @@
 			public bool MarketingOptIn { get; set; }
             public object NumberOfGuests { get; set; } = default!;
 			public string OrderGeneralNotes { get; set; } = default!;
-			public string OrderNickName { get; set; } = default!;
+			public string OrderName { get; set; } = default!;
 			public object OrderOptions { get; set; } = default!;
 			public bool OrderStatusTrackerEnabled { get; set; }
             public object OrderStatusTrackerUrl { get; set; } = default!;
-			public object PlaceOrderAttributes { get; set; } = default!;
+			public PlaceOrderAttribute[] PlaceOrderAttributes { get; set; } = default!;
 			public object ReasonCode { get; set; } = default!;
 			public object ReasonCodeId { get; set; } = default!;
-			public bool SavePaymentCard { get; set; }
             public object ShopperIPAddress { get; set; } = default!;
 			public object SiteRootUrl { get; set; } = default!;
 			public object StoreAddressLocalisationConfiguration { get; set; } = default!;
@@ -112,6 +111,13 @@
 			public object Territory { get; set; } = default!;
 			public string TownCity { get; set; } = default!;
 			public object TradezoneId { get; set; } = default!;
+		}
+
+		internal class PlaceOrderAttribute 
+		{ 
+			public string Key { get; set; }
+			public bool Value { get; set; }
+			public int KeyValueId { get; set; }
 		}
 
         internal class PaymentDto
