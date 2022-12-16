@@ -10,6 +10,9 @@
 $resourceGroup = 'aggint-infra'
 
 # Create the TXT record in the Azure DNS Zone
-New-AzDnsRecordSet -Name $env:TXT_NAME -RecordType TXT -ZoneName $env:CERTBOT_DOMAIN -ResourceGroupName $resourceGroup -Ttl 3600 -DnsRecords (New-AzDnsRecordConfig -Value $env:CERTBOT_VALIDATION)
+#$env:TXT_NAME
+#$env:CERTBOT_DOMAIN
+
+New-AzDnsRecordSet -Name _acme-challenge  -RecordType TXT -ZoneName bkzadeliver.online -ResourceGroupName $resourceGroup -Ttl 3600 -DnsRecords (New-AzDnsRecordConfig -Value $env:CERTBOT_VALIDATION)
 
 Start-Sleep -Seconds 120
