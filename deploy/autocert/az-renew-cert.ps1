@@ -8,7 +8,7 @@
 # - Jack Wen
 
 # Change these variables based on your domain info
-$domain             = "dev.bkzadeliver.online"
+$domain             = "bkzadeliver.online"
 $certFileName       = "devbkzadeliveronline"
 $email              = "rihan@haefelesoftware.com"
 $keyVaultName       = "kv-aggint-dev"
