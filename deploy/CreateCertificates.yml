@@ -12,7 +12,7 @@ schedules:
     include:
       - main
 stages:
-- stage: createCertStage
+- stage: createCertStageDev
   displayName: 'Create Certificate and Upload to KV'
   jobs:
   - job: createCertPSJob
@@ -26,4 +26,23 @@ stages:
         azureSubscription: $(serviceConnection)
         ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
         azurePowerShellVersion: LatestVersion
+        ScriptArguments: >
+          -environment 'dev'
+      enabled: true
+- stage: createCertStageProd
+  displayName: 'Create Certificate and Upload to KV'
+  jobs:
+  - job: createCertPSJob
+    displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
+    pool:
+      vmImage: windows-2019
+    steps:
+    - task: AzurePowerShell@5
+      displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
+      inputs:
+        azureSubscription: $(serviceConnection)
+        ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
+        azurePowerShellVersion: LatestVersion
+        ScriptArguments: >
+          -environment 'prod'
       enabled: true
