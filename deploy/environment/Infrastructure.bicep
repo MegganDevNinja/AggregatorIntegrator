@@ -28,6 +28,7 @@ var appConfigurationStoreSettings = {
 var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
 }
+var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -262,6 +263,19 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
           secrets: [
             'get'
             'list'
+          ]
+        }
+      }
+      {
+        objectId: devopsServicePrincipalId
+        tenantId: subscription().tenantId
+        permissions: {
+          certificates: [
+            'get'
+            'list'
+            'update'
+            'create'
+            'import'
           ]
         }
       }
