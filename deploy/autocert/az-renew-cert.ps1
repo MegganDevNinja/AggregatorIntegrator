@@ -1,3 +1,4 @@
+param ($environment)
 #
 # az-create-cert.ps1
 #
@@ -8,10 +9,10 @@
 # - Jack Wen
 
 # Change these variables based on your domain info
-$domain             = "dev.bkzadeliver.online"
-$certFileName       = "devbkzadeliveronline"
+$domain             = "${environment}.bkzadeliver.online"
+$certFileName       = "${environment}bkzadeliveronline"
 $email              = "rihan@haefelesoftware.com"
-$keyVaultName       = "kv-aggint-dev"
+$keyVaultName       = "kv-aggint-${environment}"
 $authHookPath       = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\az-auth.ps1"
 $cleanupHookPath    = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\cleanup.ps1"
 $env:AZ_DNS_RG_NAME = "aggint-infra"
