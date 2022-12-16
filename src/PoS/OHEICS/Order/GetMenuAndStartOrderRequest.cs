@@ -9,7 +9,7 @@ namespace PoS.OHEICS.Order
 
 		public class RequestBody
         {
-            public object Context { get; set; } = default!;
+			public object Context { get; set; } = null;
 			public int CurrentMenuId { get; set; }
             public int FulfillmentTimeType { get; set; }
             public int OrderClass { get; set; }

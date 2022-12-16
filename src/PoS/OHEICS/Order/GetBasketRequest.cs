@@ -7,7 +7,7 @@
 
 		public class RequestBody
 		{
-			public object Context { get; set; } = default!;
+			public object Context { get; set; } = null;
 			public bool IsDiscountProcessingRequired { get; set; }
 			public object PaymentDetails { get; set; } = default!;
 		}

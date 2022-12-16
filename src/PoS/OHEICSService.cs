@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using Azure.Core.Extensions;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -15,6 +16,7 @@ using Newtonsoft.Json;
 using NServiceBus;
 using PoS.Extensions;
 using PoS.OHEICS;
+using PoS.OHEICS.Configuration;
 using PoS.OHEICS.Order;
 using PoS.OHEICS.Payment;
 using PoS.OHEICS.Security;
@@ -48,24 +50,30 @@ namespace PoS
 			await StartSession(aggregator)
 					.TapError(r => _logger.LogError($"{r} for {aggregator}"))
 					.Bind(r => StoreNameSearch(r));
-
+		
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
-				.Map(session => (session, posOrder: order.AsPoSOrder()))
-			.Check(res => ResetSessionOrderDetails(res.session))
-			.Check(res => GetCategoryAndStartOrder(res.posOrder, res.session))
-				//.Check(res => GetMenuAndStartOrder(res.session, order.StoreId))
-				.Check(res => GetBasket(res.session))
-				.Check(res => GetBasketAddProducts(res.posOrder, res.session))
-				.Check(res => GetBasket(res.session))
-				.Check(res => GetPaymentOptions(res.session))
-				//.Check(res => GetBasketAddMultipleProducts(res.posOrder, res.session))
-				//.Check(res => CalculateTotal(res.session))
-				.Check(res => PlaceOrder(res.session))
+				.Check(session => StoreSearch(session))
+				//.Check(res => GetStoreOrderOptions(res.session))
+				.Check(session => ResetSessionOrderDetails(session))
+				//.Map(session => (session, posOrder: order.AsPoSOrder()))
+				.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
+				//.Check(res => GetBasket(res.session))
+				.Check(session => GetStoreOrderOptions(session))
+				//.Check(res => GetProductsByCategory(res.session))
+				//.Check(res => GetProductByProductId(res.session))
+				//.Check(res => GetProductUpSellsByProductId(res.session))
+				//.Check(res => GetBasket(res.session))
+				//.Check(res => GetPaymentOptions(res.session))
+				//.Check(res => (res, GetBasketAddMultipleProducts(res.posOrder, res.session)))
+				//.Check(session => GetBasket(session))
+				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
+				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(),session)))
+				.Check(res => PlaceOrder(res.session, res.basket.Value))
 				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
 
-		private async Task<Result<Order>> PlaceOrder(Session session)
+		private async Task<Result<Order>> PlaceOrder(Session session, Basket basket)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
 
@@ -74,18 +82,21 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
-					FirstName = "Guest",
-					ContactTelephonePrimary = "0123456789",
+					FirstName = "ApiFirstName",
+					ContactTelephonePrimary = "01111",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
-					LastName = "Order",
+					LastName = "ApiLastName",
 					ChannelPaymentMethodId = 300,
 					CalculateTaxFromPOS = true,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
 					{
+						AddressId = 0,
 						AddressType = 5,
 						PostCodeOrZip = "8001",
-						StreetName = "n/a",
-						TownCity = "n/a"
+						StreetName = "street name",
+						TownCity = "Cape Town",
+						Latitude = 0,
+						Longitude = 0,
 
 					},
 					OrderGeneralNotes = "",
@@ -95,18 +106,18 @@ namespace PoS
 
 						new PlaceOrderRequest.PaymentDto
 						{
-							Amount = 33.90M,
+							Amount = Convert.ToDecimal(basket.BasketTotal),
 							PaymentMethodType = 1
 						}
 					},
 					Title = 1,
 					ReasonCode = "Future Order Custom",
-					PlaceOrderAttributes = new PlaceOrderRequest.PlaceOrderAttribute[] 
+					PlaceOrderAttributes = new PlaceOrderRequest.PlaceOrderAttribute[]
 					{
 						new PlaceOrderRequest.PlaceOrderAttribute
 						{
-							Key = "ASAP", 
-							KeyValueId = -1, 
+							Key = "ASAP",
+							KeyValueId = -1,
 							Value = true
 						}
 					}
@@ -115,6 +126,108 @@ namespace PoS
 			var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse, Order>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 			return placeOrderResponse;
+		}
+
+		private async Task<Result> GetProductsByCategory(Session session)
+		{
+			var endpointSettings = Endpoints.GetProductsByCategory;
+			var request = new GetProductsByCategoryRequest
+			{
+				session = CreateNextSession(session, endpointSettings),
+				request = new GetProductsByCategoryRequest.RequestBody
+				{
+					Context = null,
+					CategoryId = 3001
+				}
+			};
+
+			return await SendRequest<GetProductsByCategoryRequest, GetProductsByCategoryResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
+
+		}
+
+		private async Task<Result> GetStoreOrderOptions(Session session)
+		{
+			var endpointSettings = Endpoints.GetStoreOrderOptions;
+			var request = new GetStoreOrderOptionsRequest
+			{
+				session = CreateNextSession(session, endpointSettings),
+				request = new GetStoreOrderOptionsRequest.RequestBody
+				{
+					Context = null,
+					OrderClass = 2,
+					OrderTime = DateTime.UtcNow,
+					SkipStoreSelection = false,
+					StoreId = 2330,
+					UseStoreAddressLocalisationConfiguration = false,
+					UseStoreLocalTime = true
+				}
+			};
+
+			return await SendRequest<GetStoreOrderOptionsRequest, GetStoreOrderOptionsResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
+
+		}
+
+		private async Task<Result> GetClientOrderTypes(Session session)
+		{
+			var endpointSettings = Endpoints.GetClientOrderTypes;
+			var request = new GetClientOrderTypesRequest
+			{
+				session = CreateNextSession(session, endpointSettings),
+			};
+
+			return await SendRequest<GetClientOrderTypesRequest, GetClientOrderTypesResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
+		}
+
+		private async Task<Result> GetLocalisationConfiguration(Session session, int addressCategory, int orderClass)
+		{
+			var endpointSettings = Endpoints.GetLocalisationConfiguration;
+			var request = new GetLocalisationConfigurationsRequest
+			{
+				session = CreateNextSession(session, endpointSettings),
+				request = new GetLocalisationConfigurationsRequest.RequestBody
+				{
+					Context = null,
+					AddressCategory = addressCategory,
+					OrderClass = orderClass
+				}
+			};
+
+			return await SendRequest<GetLocalisationConfigurationsRequest, GetLocalisationConfigurationsResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
+
+		}
+
+
+		private async Task<Result> GetProductByProductId(Session session)
+		{
+			var endpointSettings = Endpoints.GetProductByProductId;
+			var request = new GetProductByProductIdRequest
+			{
+				session = CreateNextSession(session, endpointSettings),
+				request = new GetProductByProductIdRequest.RequestBody
+				{
+					Context = null,
+					ProductId = 26704
+				}
+			};
+
+			return await SendRequest<GetProductByProductIdRequest, GetProductByProductIdResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
+		}
+
+		private async Task<Result> GetProductUpSellsByProductId(Session session)
+		{
+			var endpointSettings = Endpoints.GetProductUpSellsByProductId;
+			var request = new GetProductUpSellsByProductIdRequest
+			{
+				session = CreateNextSession(session, endpointSettings),
+				request = new GetProductUpSellsByProductIdRequest.RequestBody
+				{
+					Context = null,
+					ProductId = 26704,
+					StoreId = 2330
+				}
+			};
+
+			return await SendRequest<GetProductUpSellsByProductIdRequest, GetProductUpSellsByProductIdResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
 		}
 
 		private async Task<Result> ResetSessionOrderDetails(Session session)
@@ -215,7 +328,7 @@ namespace PoS
 			return await SendRequest<GetBasketRequest, GetBasketResponse, Basket>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 		}
 
-		private async Task<Result<Basket>> GetBasketAddProducts(Contracts.Order order, Session session)
+		private async Task<Result<Basket>> GetBasketAddProduct(Contracts.Order order, Session session)
 		{
 			var endpointSetting = Endpoints.GetBasketAddProduct;
 			var request = new GetBasketAddProductRequest
@@ -226,9 +339,11 @@ namespace PoS
 					ContainerStateDTO = new GetBasketAddProductRequest.Containerstatedto
 					{
 						ProductId = 26704,
-						Quantity = 1
+						Quantity = 1,
+						ProductModifiers = new GetBasketAddProductRequest.Containerstatedto[] { }
 					},
 					ProductTypeId = 26704,
+					ProductType = 1,
 					Quantity = 1
 				}
 			};
@@ -296,10 +411,12 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new GetCategoryAndStartOrderRequest.RequestBody
 				{
+					CurrentMenuId = 0,
 					FulfillmentTimeType = 1,
 					OrderClass = 2,
 					OrderTime = DateTime.UtcNow,
-					StoreId = order.StoreId
+					StoreId = int.Parse(order.StoreId),
+					RemoveEmptyCategory = null
 				}
 			};
 			var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
@@ -314,13 +431,14 @@ namespace PoS
 				session = CreateNextSession(session, Endpoints.StoreSearch),
 				request = new StoreSearchRequest.Request
 				{
-					ClientOrderType = 128,
+					ClientOrderType = 129,
 					OrderTime = DateTime.UtcNow,
 					Address = new Address
 					{
-						Longitude = 1,
-						Latitude = 1,
-						AddressType = 3
+						Longitude = 0,
+						Latitude = 0,
+						AddressType = 5,
+						PostCodeOrZip = "8001"
 					}
 				}
 			};
@@ -340,7 +458,6 @@ namespace PoS
 
 		private async Task<Result<Session>> StartSession(OrderAggregator? aggregator)
 		{
-			_logger.LogDebug($"Start Session{System.Threading.Thread.CurrentThread.ManagedThreadId}");
 			SetOHEICSAggregator(aggregator);
 			var endpointSettings = Endpoints.StartSession;
 			var timeStampToken = GetDateTimeToken;
@@ -398,9 +515,15 @@ namespace PoS
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-			if (body.Length < 4000)
+			
+			switch (body.Length)
 			{
-				_logger.LogTrace($"Response from:{endpoint} = {body}");
+				case >= 4000:
+					_logger.LogTrace($"Response from:{endpoint} = {body.Substring(0, 4000)}");
+					break;
+				default:
+					_logger.LogTrace($"Response from:{endpoint} = {body}");
+					break;
 			}
 
 			var settings = new JsonSerializerSettings
@@ -448,11 +571,14 @@ namespace PoS
 		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
 		{
 			var httpRequest = new HttpRequestMessage(method, url);
+			
 			var microsoftDateFormatSettings = new JsonSerializerSettings
 			{
 				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
 			};
+			
 			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings), Encoding.UTF8, MediaTypeNames.Application.Json);
+			
 			httpRequest.Content = content;
 			return httpRequest;
 		}
@@ -465,19 +591,19 @@ namespace PoS
 			return Convert.ToHexString(hashArray);
 		}
 
-		private void SetOHEICSAggregator(AggregatorIntegrator.Contracts.OrderAggregator? aggregator)
+		private void SetOHEICSAggregator(OrderAggregator? aggregator)
 		{
 			switch (aggregator)
 			{
-				case AggregatorIntegrator.Contracts.OrderAggregator.Bolt:
+				case OrderAggregator.Bolt:
 					_applicationId = _settings.OheicsSettings.BoltApplicationId;
 					_accessKey = _settings.OheicsSettings.BoltAccessKey;
 					break;
-				case AggregatorIntegrator.Contracts.OrderAggregator.MrD:
+				case OrderAggregator.MrD:
 					_applicationId = _settings.OheicsSettings.MrDApplicationId;
 					_accessKey = _settings.OheicsSettings.MrDAccessKey;
 					break;
-				case AggregatorIntegrator.Contracts.OrderAggregator.UberEats:
+				case OrderAggregator.UberEats:
 					_applicationId = _settings.OheicsSettings.UberApplicationId;
 					_accessKey = _settings.OheicsSettings.UberAccessKey;
 					break;

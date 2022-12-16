@@ -12,9 +12,39 @@
 			MethodName = "ResetSessionOrderDetails",
 			ServiceName = "OrderService",
 		};
+		internal static Endpoint GetClientOrderTypes = new()
+		{
+			MethodName = "GetClientOrderTypes",
+			ServiceName = "StoreService"
+		};
 		internal static Endpoint GetMenuAndStartOrder = new()
 		{
 			MethodName = "GetMenuAndStartOrder",
+			ServiceName = "OrderService"
+		};
+		internal static Endpoint GetLocalisationConfiguration = new()
+		{
+			MethodName = "GetLocalisationConfigurations",
+			ServiceName = "ConfigurationService"
+		};
+		internal static Endpoint GetStoreOrderOptions = new()
+		{
+			MethodName = "GetStoreOrderOptions",
+			ServiceName = "StoreService"
+		};
+		internal static Endpoint GetProductsByCategory = new()
+		{
+			MethodName = "GetProductsByCategory",
+			ServiceName = "OrderService"
+		};
+		internal static Endpoint GetProductUpSellsByProductId = new() 
+		{
+			MethodName = "GetProductUpSellsByProductId",
+			ServiceName = "OrderService"
+		};
+		internal static Endpoint GetProductByProductId = new()
+		{
+			MethodName = "GetProductByProductId",
 			ServiceName = "OrderService"
 		};
 		internal static Endpoint GetCategoryAndStartOrder = new()

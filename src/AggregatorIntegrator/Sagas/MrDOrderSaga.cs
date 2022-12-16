@@ -24,6 +24,7 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
 				.ToMessage<MrDDeclineOrder>(message => message.OrderId)
 				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
+				.ToMessage<MrDOrderConfirmed>(message => message.OrderId)
 				.ToMessage<MrDOrderConfirmedFailed>(message => message.OrderId)
 				.ToMessage<MrDOrderDeclined>(message => message.OrderId)
 				.ToMessage<MrDOrderDeclinedFailed>(message => message.OrderId);

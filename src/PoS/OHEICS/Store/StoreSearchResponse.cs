@@ -33,31 +33,31 @@ namespace PoS.OHEICS.Store
 	public class Storelist
 	{
 		public string __type { get; set; }
-		public int CateringDelayHoursOnOrderOption { get; set; }
-		public int CateringOrderCancelHourLimit { get; set; }
-		public int CateringOrderConfirmationHourLimit { get; set; }
-		public Currency Currency { get; set; }
-		public DateTime DatePosLastTest { get; set; }
-		public int DistanceInKmsFromSearchOrigin { get; set; }
-		public int DistanceInMilesFromSearchOrigin { get; set; }
-		public string Email { get; set; }
-		public bool IsCollectionStore { get; set; }
-		public bool IsFavoriteStore { get; set; }
-		public bool IsLastPosTestSucessful { get; set; }
-		public bool IsPrimary { get; set; }
-		public int MaxFutureOrderDays { get; set; }
-		public Openinghour[] OpeningHours { get; set; }
-		public int Priority { get; set; }
-		public int SpecialInstructionsMaxLength { get; set; }
-		public Storeaddress StoreAddress { get; set; }
-		public object[] StoreAttributeList { get; set; }
-		public int StoreId { get; set; }
-		public object[] StoreKeyValuePairList { get; set; }
-		public string StoreMessage { get; set; }
-		public string StoreName { get; set; }
-		public bool SupportsDeliveryToSearchAddress { get; set; }
-		public string TelephoneNumber { get; set; }
-		public object TimeZoneInfo { get; set; }
+		//public int? CateringDelayHoursOnOrderOption { get; set; }
+		//public int? CateringOrderCancelHourLimit { get; set; }
+		//public int? CateringOrderConfirmationHourLimit { get; set; }
+		//public Currency Currency { get; set; }
+		//public DateTime DatePosLastTest { get; set; }
+		//public int DistanceInKmsFromSearchOrigin { get; set; }
+		//public int DistanceInMilesFromSearchOrigin { get; set; }
+		//public string Email { get; set; }
+		//public bool IsCollectionStore { get; set; }
+		//public bool IsFavoriteStore { get; set; }
+		//public bool IsLastPosTestSucessful { get; set; }
+		//public bool IsPrimary { get; set; }
+		//public int MaxFutureOrderDays { get; set; }
+		//public Openinghour[] OpeningHours { get; set; }
+		//public int Priority { get; set; }
+		//public int SpecialInstructionsMaxLength { get; set; }
+		//public Storeaddress StoreAddress { get; set; }
+		//public object[] StoreAttributeList { get; set; }
+		  public int StoreId { get; set; }
+		//public object[] StoreKeyValuePairList { get; set; }
+		//public string StoreMessage { get; set; }
+		  public string StoreName { get; set; }
+		//public bool SupportsDeliveryToSearchAddress { get; set; }
+		//public string TelephoneNumber { get; set; }
+		//public object TimeZoneInfo { get; set; }
 	}
 
 	public class Currency
