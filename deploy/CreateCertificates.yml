@@ -5,12 +5,12 @@ variables:
   - name: serviceConnection
     value: "sc-bk-dev"
 schedules:
-- cron: "0 0 1 */2 *"
+- cron: "0 0 12 17 *"
   displayName: string
-  branches:
-    include: 
-    - main
   always: true
+  branches:
+    include:
+      - main
 stages:
 - stage: createCertStage
   displayName: 'Create Certificate and Upload to KV'
