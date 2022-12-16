@@ -5,7 +5,7 @@ variables:
   - name: serviceConnection
     value: "sc-bk-dev"
 schedules:
-- cron: "0 0 12 17 *"
+- cron: "0 0 12 17 * ?"
   displayName: string
   always: true
   branches:
