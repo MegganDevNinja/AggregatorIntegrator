@@ -175,7 +175,7 @@ do
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("1546",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
+					await menuGenerator.WriteOHEICSMenu("2330",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D8:

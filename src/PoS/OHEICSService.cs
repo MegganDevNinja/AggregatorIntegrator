@@ -7,13 +7,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
-using Azure.Core.Extensions;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
-using NServiceBus;
 using PoS.Extensions;
 using PoS.OHEICS;
 using PoS.OHEICS.Configuration;
@@ -515,7 +513,7 @@ namespace PoS
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-			
+
 			switch (body.Length)
 			{
 				case >= 4000:

@@ -33,22 +33,20 @@ namespace Utilities
 
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator)
 		{
-			var mealProducts = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small"), orderAggregator);
+			var mealProducts = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small", "Large", "Medium", "Small"), orderAggregator);
 			var drinkProducts = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
-			var sideProducts = GetProducts(storeId, new() { "3007" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
 
 			var meals = await mealProducts;
 			var drinks = await drinkProducts;
-			var sides = await sideProducts;
 
-			Result[] completedRequest = { meals, drinks, sides };
+			Result[] completedRequest = { meals, drinks};
 
 			if (Result.Combine(completedRequest).IsFailure)
 			{
 				return Result.Combine(completedRequest).ConvertFailure<IEnumerable<IGrouping<string, Product>>>();
 			}
 
-			return Result.Success(meals.Value.Concat(drinks.Value.Concat(sides.Value)));
+			return Result.Success(meals.Value.Concat(drinks.Value));
 		}
 
 		private async Task<Result<IEnumerable<Product>>> GetProducts(string storeId, List<string> rootCategories, OrderAggregator orderAggregator)
