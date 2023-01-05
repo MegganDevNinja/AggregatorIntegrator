@@ -18,7 +18,7 @@ namespace Persistence
 
         public Repository(IOptions<Settings> options)
         {
-            _tableClient = new TableClient(options.Value.StorageConnectionString, "CloudTable");
+            _tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
         }
 
         public async Task<Result<Order>> Add(Order order)

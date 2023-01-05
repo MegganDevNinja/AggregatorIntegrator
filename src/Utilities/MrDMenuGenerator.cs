@@ -225,8 +225,8 @@ namespace Utilities
 
 			var relatedProducts =
 				(product.RelatedProducts.Any() && product.RelatedProducts.First().RelatedProducts.Any())
-					? product.RelatedProducts.SelectMany(x => x.RelatedProducts)
-					: product.RelatedProducts;
+					? product.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
+					: product.RelatedProducts.Where(x => x.IsSaleable);
 
 			var defaultProductPrice = relatedProducts.Any(x => x.IsDefault)
 				? relatedProducts.First(x => x.IsDefault).Price

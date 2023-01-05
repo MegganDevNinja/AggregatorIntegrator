@@ -9,6 +9,7 @@
 	    }
 
 		public const string OrdersTableName = "Orders";
+		public const string NServiceBusOrdersTable = "NOrders";
 	    
         public const string MetricsQueueName = "aggint-monitoring";
         public const string ErrorQueueName = "aggint-error";

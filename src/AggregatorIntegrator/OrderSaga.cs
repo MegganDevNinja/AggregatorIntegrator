@@ -114,10 +114,14 @@ namespace AggregatorIntegrator
 			return Task.CompletedTask;
 		}
 
-		public Task Handle(OrderCompleted message, IMessageHandlerContext context)
+		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
+			await context.Send(new OrderCompleted
+			{
+				OrderId = message.OrderId
+			});
+
 			MarkAsComplete();
-			return Task.CompletedTask;
 		}
 
 		public async Task Timeout(OrderPlaceTimeout state, IMessageHandlerContext context)

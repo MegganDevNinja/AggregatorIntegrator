@@ -51,7 +51,7 @@ namespace WorkflowHost
                     });
                     recoverability.Delayed(settings =>
                     {
-	                    settings.NumberOfRetries(0);
+	                    settings.NumberOfRetries(1);
                     });
 
                     transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
@@ -61,7 +61,7 @@ namespace WorkflowHost
 					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
-                    persistence.DefaultTable(Constants.OrdersTableName);
+                    persistence.DefaultTable(Constants.NServiceBusOrdersTable);
 
                     endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
                     endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
