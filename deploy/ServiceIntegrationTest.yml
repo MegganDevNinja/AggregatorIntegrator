@@ -16,11 +16,6 @@ stages:
             env: 
               SourceFolder: $(Build.SourcesDirectory)
           - task: AzureCLI@2
-            inputs:
-              azureSubscription: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-              scriptType: ps
-              inlineScript: echo
-          - task: AzureCLI@2
             name: ManualTest
             inputs:
               azureSubscription: sc-bk-dev
