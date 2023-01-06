@@ -11,6 +11,7 @@ schedules:
   branches:
     include:
       - main
+trigger: none
 stages:
 - stage: createCertStageDev
   displayName: 'Create Certificate and Upload to KV'
