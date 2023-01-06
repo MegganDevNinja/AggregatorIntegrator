@@ -270,6 +270,10 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
         objectId: devopsServicePrincipalId
         tenantId: subscription().tenantId
         permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
           certificates: [
             'get'
             'list'
