@@ -1,10 +1,11 @@
 name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
 variables:
-  System.Debug: true
+  System.Debug: false
 trigger: 
  branches:
-   exclude:
+   include:
      - main
+
 stages:
     - template: settings/loadtest.yaml
     - template: settings/dev.yaml
