@@ -112,41 +112,36 @@ namespace Utilities
 
 		Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{
-			if (product.IsMeal)
+			var variant = new Variant()
 			{
-				var variant = new Variant()
-				{
-					id = _uniqueNumberGenerator.Next(),
-					name = product.Title,
-					sku = product.IsMeal ? $"{product.ProductId}-{product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts[0].ProductId}" : product.ProductId,
-					price = MinimumPrice(product),
-					visible = product.IsVisible
-				};
-
-				if (product.HasMainRelatedItem)
-				{
-					var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0]);
-					mainItemOptions.ForEach(option => AddOptionToMenu(option));
-					variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
-				}
-
-				if (product.OtherRelatedItems.Any())
-				{
-					var options = product.OtherRelatedItems.Select(x => CreateOption(x)).ToList();
-					variant.options.AddRange(options.Select(x => new OptionReference(x)));
-					options.ForEach(option => AddOptionToMenu(option));
-				}
-
-				return variant;
-			}
-
-			return new Variant()
-			{
+				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
 				price = (float)product.Price,
 				sku = product.ProductId,
 				visible = product.IsVisible
 			};
+
+			if (product.IsMeal)
+			{
+				variant.sku = product.IsMeal ? $"{product.ProductId}-{product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts[0].ProductId}" : product.ProductId;
+				variant.price = MinimumPrice(product);
+			}
+
+			if (product.HasMainRelatedItem)
+			{
+				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0]);
+				mainItemOptions.ForEach(option => AddOptionToMenu(option));
+				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
+			}
+
+			if (product.OtherRelatedItems.Any())
+			{
+				var options = product.OtherRelatedItems.Select(x => CreateOption(x)).ToList();
+				variant.options.AddRange(options.Select(x => new OptionReference(x)));
+				options.ForEach(option => AddOptionToMenu(option));
+			}
+
+				return variant;
 		}
 
 		private Item CreateMeal(Func<IGrouping<string, Product>, Item> createParentItem, Action<Option> AddOptionToMenu, IGrouping<string, Product> mealProducts)
