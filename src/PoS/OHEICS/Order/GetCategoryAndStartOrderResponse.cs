@@ -51,7 +51,7 @@ namespace PoS.OHEICS.Order
 		public int ObjectNumber => ProductKeyValuePairList is not null && ProductKeyValuePairList.Any(x => x.key == "MenuItemNum") ? Convert.ToInt32(ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value) : 0;
 
 		public bool IsMeal => RelatedProducts is not null &&
-							  RelatedProducts.Length >= 3 &&
+							  RelatedProducts.Length >= 2 &&
 							  RelatedProducts.Any(x => x.DisplayOrder == 0) &&
 		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
 
