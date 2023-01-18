@@ -6,12 +6,14 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Identity.Client;
 using PoS;
 using PoS.OHEICS.Order;
+using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
+using Product = PoS.OHEICS.Order.Product;
 
 namespace Utilities
 {
 	public abstract class MenuBase
 	{
-		private static SemaphoreSlim menuSempahore = new SemaphoreSlim(1,1);
+		private static SemaphoreSlim menuSempahore = new SemaphoreSlim(1, 1);
 
 		private readonly ILogger<MenuBase> _logger;
 		protected readonly OHEICSService _service;
@@ -31,15 +33,15 @@ namespace Utilities
 								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
 								: product.Title;
 
-		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator)
+		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
 		{
-			var mealProducts = GetProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small", "Large", "Medium", "Small"), orderAggregator);
-			var drinkProducts = GetProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), orderAggregator);
+			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small", "Large", "Medium", "Small"), exludePredicate, orderAggregator);
+			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), exludePredicate, orderAggregator);
 
 			var meals = await mealProducts;
 			var drinks = await drinkProducts;
 
-			Result[] completedRequest = { meals, drinks};
+			Result[] completedRequest = { meals, drinks };
 
 			if (Result.Combine(completedRequest).IsFailure)
 			{
@@ -53,14 +55,14 @@ namespace Utilities
 		{
 			try
 			{
-				if(!_cachedMenu.ContainsKey(storeId))
+				if (!_cachedMenu.ContainsKey(storeId))
 				{
 					await menuSempahore.WaitAsync();
 				}
 
 				if (!_cachedMenu.ContainsKey(storeId))
 				{
-					
+
 					var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
 					if (menu.IsFailure)
 					{
@@ -99,76 +101,92 @@ namespace Utilities
 				}
 			}
 		}
-
-		private async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetProducts(string storeId, List<string> rootCategories, Func<Product, string> groupBy, OrderAggregator orderAggregator)
+		static Product StripRelatedProducts(Product product, Func<RelatedProduct, bool> exludePredicate)
 		{
-			var products = await GetProducts(storeId, rootCategories, orderAggregator);
-			return products.Map(x => x.GroupBy(groupBy));
-		}
+			var relatedProducts = product.RelatedProducts.Where(exludePredicate).ToList();
 
-		protected void GetIds(MenuRootCategory menuRootCategory)
-		{
-			foreach (var item in menuRootCategory.Categories)
+			for (int i = 0; i < relatedProducts.Count(); ++i)
 			{
-				GetCategories(item);
+				relatedProducts[i] = (RelatedProduct)StripRelatedProducts(relatedProducts[i], exludePredicate);
 			}
+			
+			product.RelatedProducts = relatedProducts.ToArray();
+
+			return product;
 		}
 
-		private void GetCategories(Category category)
-		{
-			foreach (var cat in category.Categories)
+		private async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetAllowedGroupedProducts(string storeId, List<string> rootCategories, Func<Product, string> groupBy, Func<Product, bool> exludePredicate, OrderAggregator orderAggregator)
 			{
-				GetCategories(cat);
-				foreach (var prod in cat.Products)
+				var products = await GetProducts(storeId, rootCategories, orderAggregator);
+
+				var stripped = products.Value.Select(x => x = StripRelatedProducts(x, exludePredicate));
+
+				return Result.Success(stripped.GroupBy(groupBy));
+			}
+
+			protected void GetIds(MenuRootCategory menuRootCategory)
+			{
+				foreach (var item in menuRootCategory.Categories)
 				{
-					if (prod.IsVisible)
+					GetCategories(item);
+				}
+			}
+
+			private void GetCategories(Category category)
+			{
+				foreach (var cat in category.Categories)
+				{
+					GetCategories(cat);
+					foreach (var prod in cat.Products)
 					{
-						GetProduct(prod);
+						if (prod.IsVisible)
+						{
+							GetProduct(prod);
+						}
 					}
 				}
 			}
-		}
 
-		private void GetProduct(Product product)
-		{
-			ids.Add(product.ProductId);
-			if (!menuItems.Contains((product.ProductId, product.Title)))
-				menuItems.Add((product.ProductId, product.Title));
-			foreach (var rel in product.RelatedProducts)
+			private void GetProduct(Product product)
 			{
-				GetRelatedProducts(rel);
+				ids.Add(product.ProductId);
+				if (!menuItems.Contains((product.ProductId, product.Title)))
+					menuItems.Add((product.ProductId, product.Title));
+				foreach (var rel in product.RelatedProducts)
+				{
+					GetRelatedProducts(rel);
+				}
 			}
-		}
 
-		private void GetRelatedProducts(Product product)
-		{
-			ids.Add(product.ProductId);
-			if (!menuItems.Contains((product.ProductId, product.Title)))
-				menuItems.Add((product.ProductId, product.Title));
-
-			foreach (var related in product.RelatedProducts)
+			private void GetRelatedProducts(Product product)
 			{
-				GetRelatedProducts(related);
-			}
-		}
+				ids.Add(product.ProductId);
+				if (!menuItems.Contains((product.ProductId, product.Title)))
+					menuItems.Add((product.ProductId, product.Title));
 
-		protected async Task WriteRelatedProducts(Product product, StreamWriter writer, int indent, string currentIds)
-		{
-			indent++;
-			for (int i = 0; i < indent; i++)
-			{
-				writer.Write("\t");
+				foreach (var related in product.RelatedProducts)
+				{
+					GetRelatedProducts(related);
+				}
 			}
-			var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
-			currentIds = $"{product.ProductId}";
-			await writer.WriteLineAsync($"Modifier: {product.Title} - {objNum} - {currentIds} - {product.Price}").ConfigureAwait(false);
 
-			foreach (var related in product.RelatedProducts)
+			protected async Task WriteRelatedProducts(Product product, StreamWriter writer, int indent, string currentIds)
 			{
-				await WriteRelatedProducts(related, writer, indent, currentIds);
+				indent++;
+				for (int i = 0; i < indent; i++)
+				{
+					writer.Write("\t");
+				}
+				var objNum = product.ProductKeyValuePairList.Where(x => x.key == "MenuItemNum" || x.key == "MenuObjectNumber").FirstOrDefault()?.value;
+				currentIds = $"{product.ProductId}";
+				await writer.WriteLineAsync($"Modifier: {product.Title} - {objNum} - {currentIds} - {product.Price}").ConfigureAwait(false);
+
+				foreach (var related in product.RelatedProducts)
+				{
+					await WriteRelatedProducts(related, writer, indent, currentIds);
+				}
 			}
+
 		}
 
 	}
-
-}

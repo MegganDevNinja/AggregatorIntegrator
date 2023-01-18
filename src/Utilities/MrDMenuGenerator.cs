@@ -8,6 +8,7 @@ using PoS.OHEICS.Order;
 using CSharpFunctionalExtensions;
 using Common;
 using AggregatorIntegrator.Contracts;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Utilities
 {
@@ -39,9 +40,9 @@ namespace Utilities
 
 		public async Task UpdateMrDMenus()
 		{
-			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuTypeToStoreMapping
+			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
 				.Select(
-					async x => await GenerateMrDMenu(x.StoreId, x.MenuType,OrderAggregator.MrD)
+					async menuType => await GenerateMrDMenu(menuType, OrderAggregator.MrD)
 					.Check(async menu => await UploadMenu(menu))
 					);
 
@@ -65,19 +66,27 @@ namespace Utilities
 			}
 			return menuResult;
 		}
-		private async Task<Result<MrDMenu>> GenerateMrDMenu(string storeId, string menuType, OrderAggregator orderAggregator)
-		{
 
-			var menuItems = await MenuItems(storeId, orderAggregator);
+		private async Task<Result<MrDMenu>> GenerateMrDMenu(MenuDetail menuDetail, OrderAggregator orderAggregator)
+		{
+			var menuItems = await MenuItems(menuDetail.StoreId,
+											orderAggregator,
+											(p) => { 
+												if(menuDetail.Exlusions.Any())
+												{
+													return !menuDetail.Exlusions.Any(x => p.Title.Contains(x, StringComparison.InvariantCultureIgnoreCase));
+												}
+												 return true;
+											});
 
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
-			
-			return GetMrDMenu(menuItems.Value, availableFiles, menuType);
+
+			return GetMrDMenu(menuItems.Value, availableFiles,menuDetail.MenuType);
 		}
 
 		public async Task WriteOHEICSMenu(string storeId, OrderAggregator orderAggregator)
 		{
-			var menu = await _service.GetMenu(storeId,orderAggregator).ConfigureAwait(false);
+			var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
 
 			using var writer = System.IO.File.CreateText("oheicsmenu.json");
 			await writer.WriteAsync(JsonConvert.SerializeObject(menu.Value)).ConfigureAwait(false);
@@ -141,7 +150,7 @@ namespace Utilities
 				options.ForEach(option => AddOptionToMenu(option));
 			}
 
-				return variant;
+			return variant;
 		}
 
 		private Item CreateMeal(Func<IGrouping<string, Product>, Item> createParentItem, Action<Option> AddOptionToMenu, IGrouping<string, Product> mealProducts)

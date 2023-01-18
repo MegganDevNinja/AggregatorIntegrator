@@ -32,7 +32,7 @@ namespace Automation
             ILogger log)
         {
 
-				_menuGenerationSettings.MrD.MenuTypeToStoreMapping.ForEach(async x => {
+				_menuGenerationSettings.MrD.MenuDetail.ForEach(async x => {
 					await _sharepointImageUploader.GetMenuAndImagesAndSave(x.StoreId, OrderAggregator.MrD);
 				});
 

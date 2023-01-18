@@ -118,7 +118,7 @@ do
 				{
 					var menuExporter = services.GetRequiredService<MenuExporter>();
 
-					await menuExporter.ExportMenuToStorage("2330", AggregatorIntegrator.Contracts.OrderAggregator.MrD);
+					await menuExporter.ExportMenuToStorage("2330", AggregatorIntegrator.Contracts.OrderAggregator.MrD,p => true);
 					
 				}
 				break;

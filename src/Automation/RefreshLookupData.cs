@@ -31,7 +31,7 @@ namespace Automation
 
 			await _lookupDataGenerator.RefreshLookupData();
 
-			await _lookupDataGenerator.RefreshItemLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD, _menuGenerationSettings.MrD.MenuTypeToStoreMapping.Select(x => x.StoreId).ToArray());
+			await _lookupDataGenerator.RefreshItemLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD, _menuGenerationSettings.MrD.MenuDetail.Select(x => x.StoreId).ToArray());
 
 			_logger.LogInformation($"Completed {nameof(RefreshLookupData)}");
 		}
