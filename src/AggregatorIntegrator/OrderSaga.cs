@@ -116,7 +116,7 @@ namespace AggregatorIntegrator
 
 		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
-			await context.Send(new OrderCompleted
+			await context.Publish(new OrderCompleted
 			{
 				OrderId = message.OrderId
 			});
