@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
 	<Nullable>enable</Nullable>
+	<UserSecretsId>ccf945dd-f6d8-4186-b9e0-9b796f65490a</UserSecretsId>
   </PropertyGroup>
 	
   <ItemGroup>

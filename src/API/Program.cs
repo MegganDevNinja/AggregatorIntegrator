@@ -13,7 +13,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Monitoring.Contracts;
 using NServiceBus;
-using NServiceBus.Features;
 using UberEats.Contracts.Commands;
 
 namespace API
@@ -33,21 +32,31 @@ namespace API
 						.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.SenderEndpointName);
-					endpointConfiguration.SendOnly();
 
 					var transport = new AzureStorageQueueTransport(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.DelayedDelivery.DelayedDeliveryPoisonQueue = "PoisonQueue";
 					endpointConfiguration.UseTransport(transport);
 
+					var recoverability = endpointConfiguration.Recoverability();
+
+					recoverability.Immediate(settings =>
+					{
+						settings.NumberOfRetries(0);
+					});
+					recoverability.Delayed(settings =>
+					{
+						settings.NumberOfRetries(0);
+					});
+
 					var routing = endpointConfiguration.UseTransport(transport);
-					
+
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 					endpointConfiguration.SendOnly();
 
-					
+
 
 					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					routing.RouteToEndpoint(typeof(UberEatsPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
@@ -68,31 +77,37 @@ namespace API
 				})
 				.ConfigureWebHostDefaults(webBuilder =>
 				{
-					webBuilder.ConfigureAppConfiguration(config => {
+					webBuilder.ConfigureAppConfiguration(config =>
+					{
 						IConfiguration settings = config.Build();
 
-						config.AddAzureAppConfiguration(options => {
-							options.Connect(settings["AppConfigurationConnectionString"])
-							.ConfigureRefresh(refreshOptions => {
-								refreshOptions.Register("SentinalVersion", refreshAll: true);
-							}).ConfigureKeyVault(kv => {
-							
-								kv.SetCredential(new DefaultAzureCredential(new DefaultAzureCredentialOptions
+						if (settings["AppConfigurationConnectionString"] is not null)
+						{
+							config.AddAzureAppConfiguration(options =>
+							{
+								options.Connect(settings["AppConfigurationConnectionString"])
+								.ConfigureRefresh(refreshOptions =>
 								{
-									ExcludeAzureCliCredential = false,
-									ExcludeManagedIdentityCredential = false,
-									
-									ExcludeEnvironmentCredential = true,
-									ExcludeVisualStudioCredential = true,
-									ExcludeAzurePowerShellCredential = true,
-									ExcludeInteractiveBrowserCredential = true,
-									ExcludeVisualStudioCodeCredential = true
-								})); 
+									refreshOptions.Register("SentinalVersion", refreshAll: true);
+								}).ConfigureKeyVault(kv =>
+								{
+
+									kv.SetCredential(new DefaultAzureCredential(new DefaultAzureCredentialOptions
+									{
+										ExcludeAzureCliCredential = false,
+										ExcludeManagedIdentityCredential = false,
+
+										ExcludeEnvironmentCredential = true,
+										ExcludeVisualStudioCredential = true,
+										ExcludeAzurePowerShellCredential = true,
+										ExcludeInteractiveBrowserCredential = true,
+										ExcludeVisualStudioCodeCredential = true
+									}));
+								});
 							});
+						}
 					});
-					
-					});
-						
+
 					webBuilder.UseStartup<Startup>();
 				});
 	}
