@@ -67,7 +67,8 @@ namespace WorkflowHost
         {
             if (env.IsDevelopment())
             {
-                app.UseDeveloperExceptionPage();
+				configuration.DisableTelemetry = true;
+				app.UseDeveloperExceptionPage();
             }
 
             var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
