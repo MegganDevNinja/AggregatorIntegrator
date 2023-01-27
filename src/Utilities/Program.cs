@@ -1,4 +1,5 @@
-﻿using Azure.Identity;
+﻿using AggregatorIntegrator.Contracts;
+using Azure.Identity;
 using Common;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
@@ -111,14 +112,14 @@ do
 				{
 					var lookupService = services.GetRequiredService<LookupDataGenerator>();
 					await lookupService.RefreshLookupData().ConfigureAwait(false);
-					await lookupService.RefreshItemLookupData(AggregatorIntegrator.Contracts.OrderAggregator.MrD, "2330");
+					await lookupService.RefreshItemLookupData(OrderAggregator.MrD, "2330");
 				}
 				break;
 			case ConsoleKey.D2:
 				{
 					var menuExporter = services.GetRequiredService<MenuExporter>();
 
-					await menuExporter.ExportMenuToStorage("2330", AggregatorIntegrator.Contracts.OrderAggregator.MrD,p => true);
+					await menuExporter.ExportMenuToStorage("2330", OrderAggregator.MrD,p => true);
 					
 				}
 				break;
@@ -130,7 +131,7 @@ do
 			case ConsoleKey.D4:
 				{
 					var uploader = services.GetRequiredService<SharepointImageUploader>();
-					await uploader.GetMenuAndImagesAndSave("2330",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
+					await uploader.GetMenuAndImagesAndSave("2330", OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D5:
@@ -143,39 +144,39 @@ do
 			case ConsoleKey.D6:
 				{
 					var oheicsService = services.GetRequiredService<OHEICSService>();
-					var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>()
+					var modifiers = new List<Order.Item>()
 							{
-								new AggregatorIntegrator.Contracts.Order.Item
+								new Order.Item
 								(
 									"27486",
 									10,
 									1,
-									new List<AggregatorIntegrator.Contracts.Order.Item>
+									new List<Order.Item>
 									{
-										new AggregatorIntegrator.Contracts.Order.Item("27409",0,1, new List<AggregatorIntegrator.Contracts.Order.Item>
+										new Order.Item("27409",0,1, new List<Order.Item>
 										{
-											new AggregatorIntegrator.Contracts.Order.Item("27217", 0, 1, null)
+											new Order.Item("27217", 0, 1, null)
 										})
 									}
 								)
 							};
-					var result = await oheicsService.CreateOrder(AggregatorIntegrator.Contracts.Order.CreateOrder(
+					var result = await oheicsService.CreateOrder(Order.CreateOrder(
 						"123a",
 						"1",
 						"1526",
-						new List<AggregatorIntegrator.Contracts.Order.Item>
+						new List<Order.Item>
 						{
-									new AggregatorIntegrator.Contracts.Order.Item("26862", 0, 1, modifiers)
+									new Order.Item("26862", 0, 1, modifiers)
 						},
-						AggregatorIntegrator.Contracts.OrderStatus.SentToPoS,
-						AggregatorIntegrator.Contracts.OrderAggregator.MrD
+						OrderStatus.SentToPoS,
+						OrderAggregator.MrD
 					)).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("2330",AggregatorIntegrator.Contracts.OrderAggregator.MrD).ConfigureAwait(false);
+					await menuGenerator.WriteOHEICSMenu("2330", OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D8:
@@ -193,7 +194,7 @@ do
 			case ConsoleKey.D0:
 				{
 					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
-					await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
+					await menuGenerator.CreateUberEatsMenu("2331", configuration["BaseImageUrl"]).ConfigureAwait(false);
 				}
 				break;
 			default:
