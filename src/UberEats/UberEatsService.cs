@@ -52,11 +52,11 @@ namespace UberEats
 					.OnFailure(result => _logger.LogError(result))
 					.Finally(result => result);
 
-		public async Task<Result> UploadMenu(UberEatsMenu menu, string storeId) =>
+		public async Task<Result> UploadMenu(UberEatsMenu menu, string uberStoreId) =>
 			await GetAccessToken()
 					.Bind(async () =>
 					{
-						var r = await SendRequest<string>(menu, $"v2/eats/stores/{storeId}/menus", HttpMethod.Put);
+						var r = await SendRequest<string>(menu, $"v2/eats/stores/{uberStoreId}/menus", HttpMethod.Put);
 						return r;
 					})
 					.OnFailure(result => _logger.LogError(result))
@@ -111,8 +111,8 @@ namespace UberEats
             {
                 scope = "eats.order eats.store eats.store.orders.cancel eats.store.orders.read eats.store.status.write",
                 grant_type = "client_credentials",
-                client_id = "_settings.UberClientId",
-                client_secret = "_settings.UberClientSecret"
+                client_id = _settings.UberEatsApiSettings.Id,
+                client_secret = _settings.UberEatsApiSettings.Secret,
             };
 
             var httpResponse = await _httpLoginClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, Urls.Auth)).ConfigureAwait(false);
