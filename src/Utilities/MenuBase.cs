@@ -31,7 +31,7 @@ namespace Utilities
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
 								exclusions.Any(x => product.Title.Contains(x))
 								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
-								: product.Title;
+								: product.Title.Trim();
 
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
 		{
