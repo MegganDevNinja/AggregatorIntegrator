@@ -193,7 +193,7 @@ do
 			case ConsoleKey.D0:
 				{
 					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
-					await menuGenerator.GenerateUberMenu("70e02b77-a8a0-4827-8c2f-2bc4eb964680", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
+					await menuGenerator.CreateUberEatsMenu("2331", configuration["BaseImageUrl"]).ConfigureAwait(false);
 				}
 				break;
 			default:

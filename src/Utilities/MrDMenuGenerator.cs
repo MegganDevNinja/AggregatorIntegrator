@@ -20,6 +20,9 @@ namespace Utilities
 		{
 			return lastNumber++;
 		}
+
+		//To do(Rihan)
+		public static implicit operator string(UniqueId input) => input.Next().ToString();
 	}
 
 	public class MrDMenuGenerator : MenuBase
@@ -168,7 +171,7 @@ namespace Utilities
 		{
 			var mrdMenu = new MrDMenu
 			{
-				name = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}",
+				name = MenuName,
 				menu_type = menuType
 			};
 

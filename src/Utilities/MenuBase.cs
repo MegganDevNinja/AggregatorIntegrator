@@ -28,6 +28,9 @@ namespace Utilities
 		protected List<string> ids = new();
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
+		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
+
+
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
 								exclusions.Any(x => product.Title.Contains(x))
 								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
