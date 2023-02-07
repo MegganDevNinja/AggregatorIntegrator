@@ -1,6 +1,7 @@
 ﻿#nullable disable
 
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace UberEats.Menu
 {
@@ -31,19 +32,20 @@ namespace UberEats.Menu
 		public string image_url { get; set; }
 	}
 
+
 	public class Description
 	{
-		public Dictionary<string, string> translations { get; set; }
+		public Dictionary<string, string> translations { get; set; } = new();
 	}
 
 	public class Translations
 	{
-		public Dictionary<string,string> en_us { get; set; }
+		public Dictionary<string,string> en_us { get; set; } = new();
 	}
 
 	public class Title
 	{
-		public Dictionary<string, string> translations { get; set; }
+		public Dictionary<string, string> translations { get; set; } = new();
 	}
 
 	public class Quantity_Info

@@ -8,22 +8,9 @@ using PoS.OHEICS.Order;
 using CSharpFunctionalExtensions;
 using Common;
 using AggregatorIntegrator.Contracts;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Utilities
 {
-	internal class UniqueId
-	{
-		private int lastNumber = 100000;
-
-		public int Next()
-		{
-			return lastNumber++;
-		}
-
-		//To do(Rihan)
-		public static implicit operator string(UniqueId input) => input.Next().ToString();
-	}
 
 	public class MrDMenuGenerator : MenuBase
 	{
@@ -126,7 +113,7 @@ namespace Utilities
 		{
 			var variant = new Variant()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = _uniqueNumberGenerator.Next,
 				name = product.Title,
 				price = (float)product.Price,
 				sku = product.ProductId,
@@ -177,7 +164,7 @@ namespace Utilities
 
 			foreach (var section in _menuGenerationSettings.SectionMappings)
 			{
-				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
+				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next };
 
 				menuSection.items.AddRange(section.Items.Join(products,
 															(item) => item,
@@ -196,8 +183,8 @@ namespace Utilities
 		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
 			new()
 			{
-				id = _uniqueNumberGenerator.Next(),
-				sku = _uniqueNumberGenerator.Next().ToString(),
+				id = _uniqueNumberGenerator.Next,
+				sku = _uniqueNumberGenerator.Next,
 				name = productGroup.Key,
 				description = productGroup.OrderBy(x => x.Description.Length).Last().Description,
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
@@ -221,7 +208,7 @@ namespace Utilities
 		{
 			Option optionCategory = new Option()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = _uniqueNumberGenerator.Next,
 				name = product.Title,
 				label = product.MarketingDescription,
 				minimum_select = product.IsMandatory ? 1 : 0,
@@ -243,7 +230,7 @@ namespace Utilities
 			{
 				optionCategory.items.Add(new Item()
 				{
-					id = _uniqueNumberGenerator.Next(),
+					id = _uniqueNumberGenerator.Next,
 					orderindex = option.DisplayOrder,
 					name = option.Title,
 					sku = option.ProductId,
@@ -268,7 +255,7 @@ namespace Utilities
 			{
 				Option category = new Option()
 				{
-					id = _uniqueNumberGenerator.Next(),
+					id = _uniqueNumberGenerator.Next,
 					name = optionCategory.Title,
 					maximum_select = optionCategory.Quantity,
 					minimum_select = optionCategory.IsMandatory ? 1 : 0,
@@ -285,7 +272,7 @@ namespace Utilities
 				{
 					category.items.Add(new Item()
 					{
-						id = _uniqueNumberGenerator.Next(),
+						id = _uniqueNumberGenerator.Next,
 						name = option.Title,
 						sku = option.ProductId,
 						_default = option.IsDefault,
