@@ -92,7 +92,7 @@ namespace Utilities
 			var minimumModifierPrice = product.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
 									.Where(y => y.RelatedProducts.Any())
-									.Sum(y => (y.RelatedProducts.Length > 1) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
+									.Sum(y => (y.RelatedProducts.Length > 0) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
 
 			var minimumSandwichPrice =
 				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
@@ -109,11 +109,11 @@ namespace Utilities
 		private Func<string?, string> CreateImageUrl =>
 			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
-		Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
+		MrD.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{
-			var variant = new Variant()
+			var variant = new MrD.Menu.Variant()
 			{
-				id = _uniqueNumberGenerator.Next,
+				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
 				price = (float)product.Price,
 				sku = product.ProductId,
@@ -164,7 +164,7 @@ namespace Utilities
 
 			foreach (var section in _menuGenerationSettings.SectionMappings)
 			{
-				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next };
+				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
 				menuSection.items.AddRange(section.Items.Join(products,
 															(item) => item,
@@ -183,8 +183,8 @@ namespace Utilities
 		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
 			new()
 			{
-				id = _uniqueNumberGenerator.Next,
-				sku = _uniqueNumberGenerator.Next,
+				id = _uniqueNumberGenerator.Next(),
+				sku = _uniqueNumberGenerator.Next().ToString(),
 				name = productGroup.Key,
 				description = productGroup.OrderBy(x => x.Description.Length).Last().Description,
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
@@ -208,7 +208,7 @@ namespace Utilities
 		{
 			Option optionCategory = new Option()
 			{
-				id = _uniqueNumberGenerator.Next,
+				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
 				label = product.MarketingDescription,
 				minimum_select = product.IsMandatory ? 1 : 0,
@@ -230,7 +230,7 @@ namespace Utilities
 			{
 				optionCategory.items.Add(new Item()
 				{
-					id = _uniqueNumberGenerator.Next,
+					id = _uniqueNumberGenerator.Next(),
 					orderindex = option.DisplayOrder,
 					name = option.Title,
 					sku = option.ProductId,
@@ -255,7 +255,7 @@ namespace Utilities
 			{
 				Option category = new Option()
 				{
-					id = _uniqueNumberGenerator.Next,
+					id = _uniqueNumberGenerator.Next(),
 					name = optionCategory.Title,
 					maximum_select = optionCategory.Quantity,
 					minimum_select = optionCategory.IsMandatory ? 1 : 0,
@@ -272,7 +272,7 @@ namespace Utilities
 				{
 					category.items.Add(new Item()
 					{
-						id = _uniqueNumberGenerator.Next,
+						id = _uniqueNumberGenerator.Next(),
 						name = option.Title,
 						sku = option.ProductId,
 						_default = option.IsDefault,

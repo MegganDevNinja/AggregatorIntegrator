@@ -40,7 +40,7 @@ namespace Utilities
 		}
 
 		public async Task<UberEatsMenu> GenerateUberEatsMenu(string storeId, string imageBaseUrl, OrderAggregator orderAggregator)
-		{	
+		{
 			var menuItems = await MenuItems(storeId,
 											orderAggregator,
 											(p) =>
@@ -57,11 +57,11 @@ namespace Utilities
 			MODIFIER_GROUP
 		}
 
-		private Item CreateMainMenuItem(IGrouping<string,Product> productGroup, IEnumerable<string> fileNames)
-		{ 
+		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
+		{
 			return new Item
 			{
-				id = _uniqueNumberGenerator.Next,
+				id = _uniqueNumberGenerator.Next().ToString(),
 				title = new Title().CreateTitle(productGroup.Key),
 				description = new Description().CreateDescription(productGroup.OrderBy(x => x.Description.Length).Last().Description),
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames))
@@ -70,54 +70,63 @@ namespace Utilities
 
 		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId)
 		{
-			
+
 			var uberMenu = new UberEatsMenu();
 
 			var menu = new UberEats.Menu.Menu
 			{
 				title = new Title { translations = new Dictionary<string, string> { { "en_us", MenuName } } },
 				id = "burgerKingMenu",
-				service_availability = await GetStoreAvailibility(storeId),
+				service_availability = await GetStoreAvailibility(storeId)
 			};
-
+			
 			uberMenu.menus.Add(menu);
+			var categories = new List<UberEats.Menu.Category>();
 
 			foreach (var section in _menuGenerationSettings.SectionMappings)
 			{
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config
-				var mainMenuItems = products.Join(  //from
+				var sourceItems = products.Join(  //from
 											section.Items,
 											//key for the left side of the join
 											(productGroup) => productGroup.Key,
 											//key for right side of the join
-											(productName) => productName, 
+											(productName) => productName,
 											// what we want to return is only the list if <IGrouping>
 											(productGroup, productName) => productGroup);
-				
+
 
 				var entities = new List<UberEats.Menu.Entity>();
 
-				foreach (var mainMenuItem in mainMenuItems)
+				foreach (var sourceItem in sourceItems)
 				{
-					var uberMainMenuItem = CreateMainMenuItem(mainMenuItem,availableImageFiles);
+					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
-					AddMainMenuItemVariations(mainMenuItem);
-					uberMenu.items.Add(uberMainMenuItem);
-					entities.Add(uberMainMenuItem.AsEntity());
+					var variants = CreateVariants(sourceItem);
+					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+					uberMenu.modifier_groups.Add(modifierGroup);
+
+					uberMenu.items.Add(mainItem);
+					uberMenu.items.AddRange(variants.Select(x=>x.Item));
+					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+					entities.Add(mainItem.AsEntity());
 				}
-
-				uberMenu.categories.Add(new UberEats.Menu.Category
+				categories.Add(new UberEats.Menu.Category
 				{
-					id = _uniqueNumberGenerator.Next,
+					id = _uniqueNumberGenerator.Next().ToString(),
 					title = new Title().CreateTitle(section.Title),
 					entities = entities
 				});
 
+				#region MyRegion
 
 				//foreach (var sectionMainMealItem in mealsBySection.Where(x => x.Key == "Whopper\u00AE"))
 				//{
-					
+
 				//	uberMenu.items.Add(mainSectionItem);
 
 				//	var variantModifierGroup = new Modifier_Groups
@@ -140,7 +149,7 @@ namespace Utilities
 				//	//Large, Medium, Alacarte
 				//	foreach (var variant in sectionMainMealItem)
 				//	{
-						
+
 				//		var variantItem = new UberEats.Menu.Item
 				//		{
 				//			id = variant.ProductId,
@@ -273,26 +282,93 @@ namespace Utilities
 				//		title = new Title { translations = new Dictionary<string, string>() { { "en-ZA", section.Title } } },
 				//		entities = entities
 				//	});
-				//}
+				//} 
+				#endregion
 			}
+			menu.category_ids.AddRange(categories.Select(x => x.id));
+			uberMenu.categories.AddRange(categories);
 
 			return uberMenu;
 		}
 
-		private Item CreateMenuItem(IGrouping<string, Product> productGroup)
-		{ 
-			// This is where you can create the logic for a normal item
-			// keep in mind this code will also be used to create milk shakes as well as Large whoppe
-			// you will need a if in here to check if it is a meal
+		private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
+		{
+			id = _uniqueNumberGenerator.Next().ToString(),
+			title = new Title().CreateTitle("Select"),
+			quantity_info = new Quantity_Info1()
+			{
+				quantity = new Quantity1()
+				{
+					min_permitted = 1,
+					max_permitted = 1,
+				}
+			},
+			modifier_options = variants.AsModifierOptions().ToList(),
+		};
+		//private createItem
+		private Variant CreateVariant(Product product)
+		{
+			var items = new List<Item>();
+			var modGroups = new List<Modifier_Groups>();
+
+			var item = new Item()
+			{
+				id = _uniqueNumberGenerator.Next().ToString(),
+				title = new Title().CreateTitle(product.Title)
+			};
+
+			if (product.IsMeal)
+			{
+				item.price_info = new Price_Info()
+				{
+					price = MinimumPrice(product)
+				};
+			}
+
+			var list = product.ParentCategory.Categoryid == "2973" ? product.RelatedProducts : product.MainRelatedItem.RelatedProducts.FirstOrDefault().RelatedProducts;
+
+			foreach (var modgroup in list)
+			{
+				modgroups.add(modgroup);
+
+				//add the items to the group
+				foreach (var item in modgroup.RelatedProducts)
+				{ 
+					//add the item to your list
+					//update the item id to the modgroup 
+				}
+			}
+
+			if (product.HasMainRelatedItem)
+			{
+				var stuff = product.MainRelatedItem.RelatedProducts.FirstOrDefault().RelatedProducts;
+				//stuff contains your modifier groups, and items
+				//var variantModifierGroup
+
+				// creating groups and items, possibly recursive
+			}
+
+			if (product.OtherRelatedItems.Any())
+			{
+
+			}
+
+			return new Variant()
+			{
+				Item = item
+
+			};
+
 		}
 
-		private void AddMainMenuItemVariations(IGrouping<string, Product> mainMenuItem)
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem)
 		{
-			// Add in all the things in here that is to do with creating a item variatons
-			// call the CreateMenuItem from here, this code should do all the plumbing for a item like the groups and the amounts, but make
-			// the item be created in a seperate method
-			// you might need to pass in the menu object in here
-			throw new NotImplementedException();
+			var variants = new List<Variant>();
+			foreach (var variation in mainMenuItem)
+			{
+				variants.Add(CreateVariant(variation));
+			}
+			return variants;
 		}
 
 		private Func<string?, string> CreateImageUrl =>
@@ -319,10 +395,10 @@ namespace Utilities
 		private UberEats.Menu.Item CreateItem(IGrouping<string, Product> products, IEnumerable<string> fileNames) =>
 			new()
 			{
-				
-				
+
+
 				//image_url = fileNames.FirstOrDefault(),
-				
+
 				//id = products.OrderBy(x => x.ProductId).Select(x => x.ProductId).FirstOrDefault(),
 				//title = new Title { translations = new Dictionary<string, string>() { { products.OrderBy(x => x.Title).Select(x => x.Title).FirstOrDefault(), ""} } },
 				//description = new Description { translations = new Dictionary<string, string>() { { "Desc", "King Whopper" } } } ,
@@ -349,7 +425,7 @@ namespace Utilities
 
 			var storesAvailability = await _service.GetStoresAvailability(OrderAggregator.UberEats);
 
-			if(storesAvailability.IsFailure)
+			if (storesAvailability.IsFailure)
 				return new List<Service_Availability>();
 
 			var store = storesAvailability.Value.Where(x => x.StoreId.ToString() == storeId);
@@ -454,7 +530,34 @@ namespace Utilities
 			//		price_info = new Price_Info { price = (int)(related.Price * 100) },
 			//		image_url = $"{_imageBaseUrl}/{related.ProductId}.jpg"
 			//	});
+
+		
 		}
 
+
+		/// <summary>
+		/// To calculate the minimum, I need the price of the protein, as well as the price of the default modifier
+		/// </summary>
+		/// <param name="product"></param>
+		/// <returns></returns>
+		private int MinimumPrice(Product product)
+		{
+			var minimumModifierPrice = product.RelatedProducts
+									.Where(x => x.DisplayOrder != 0)
+									.Where(y => y.RelatedProducts.Any())
+									.Sum(y => (y.RelatedProducts.Length > 1) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
+
+			var minimumSandwichPrice =
+				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
+
+			return (int)(minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice);
+		}
+	}
+
+	public class Variant 
+	{
+		public Item Item { get; set; }
+		public List<Modifier_Groups> ModifierGroups => new();
+		public List<Item> ModifierItems => new();
 	}
 }
