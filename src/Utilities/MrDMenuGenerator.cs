@@ -102,7 +102,7 @@ namespace Utilities
 			var minimumModifierPrice = product.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
 									.Where(y => y.RelatedProducts.Any())
-									.Sum(y => (y.RelatedProducts.Length > 1) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
+									.Sum(y => (y.RelatedProducts.Length > 0) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
 
 			var minimumSandwichPrice =
 				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
