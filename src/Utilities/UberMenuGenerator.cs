@@ -323,7 +323,11 @@ namespace Utilities
 				variantModifierItems.Add(new Item
 				{
 					id = id,
-					title = new Title().CreateTitle(items.Title)
+					title = new Title().CreateTitle(items.Title),
+					price_info= new Price_Info()
+					{
+						price = (int)items.Price*100
+					}
 				});
 			}
 
@@ -339,21 +343,17 @@ namespace Utilities
 			var item = new Item()
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
-				title = new Title().CreateTitle(product.Title)
-			};
-
-			if (product.IsMeal)
-			{
-				item.price_info = new Price_Info()
+				title = new Title().CreateTitle(product.Title),
+				price_info= new Price_Info()
 				{
-					price = MinimumPrice(product)
-				};
-			}
+					price= product.IsMeal ? MinimumPrice(product) * 100 : (int)product.Price * 100
+				}
+			};
 			
 			foreach(var relatedProduct in product.RelatedProducts)
 			{
 				var relatedProductsGroups = relatedProduct.HasMainRelatedItem ? relatedProduct.MainRelatedItem.RelatedProducts : relatedProduct.RelatedProducts;
-				var relatedProductsItems = relatedProduct.HasMainRelatedItem ? relatedProduct.MainRelatedItem.RelatedProducts.FirstOrDefault().RelatedProducts : relatedProduct.RelatedProducts;
+				var relatedProductsItems = relatedProduct.HasMainRelatedItem ? relatedProduct.MainRelatedItem.RelatedProducts.FirstOrDefault()?.RelatedProducts : relatedProduct.RelatedProducts;
 
 				if(relatedProduct.HasMainRelatedItem)
 				{
@@ -363,7 +363,7 @@ namespace Utilities
 						variantModifierItems = VariantModifierItems(relatedProductsItems, productGroup);
 						variantModifierItemsTotal.AddRange(variantModifierItems);
 						//Large Sides, large drinks
-						variantModifierGroups = CreateVariantModifierGroups(variantModifierGroups, relatedProduct, variantModifierItems, productGroup);
+						variantModifierGroups = CreateVariantModifierGroups(variantModifierGroups, productGroup, variantModifierItems);
 					}
 				}
 				else
@@ -372,8 +372,7 @@ namespace Utilities
 					variantModifierItems = VariantModifierItems(relatedProductsItems, null);
 					variantModifierItemsTotal.AddRange(variantModifierItems);
 					//Large Sides, large drinks
-					variantModifierGroups = CreateVariantModifierGroups(variantModifierGroups, relatedProduct, variantModifierItems, null);
-
+					variantModifierGroups = CreateVariantModifierGroups(variantModifierGroups, relatedProduct, variantModifierItems);
 				}
 			}
 
@@ -398,20 +397,18 @@ namespace Utilities
 			return variants;
 		}
 
-		private List<Modifier_Groups> CreateVariantModifierGroups(List<Modifier_Groups> variantModifierGroups, RelatedProduct? relatedProduct, List<Item> variantModifierItems, RelatedProduct? productGroup)
+		private List<Modifier_Groups> CreateVariantModifierGroups(List<Modifier_Groups> variantModifierGroups, RelatedProduct relatedProduct, List<Item> variantModifierItems)
 		{
-			var title = productGroup == null ? relatedProduct.Title : productGroup.Title;
-
 			variantModifierGroups.Add(new Modifier_Groups
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
-				title = new Title { translations = new Dictionary<string, string>() { { "Title", title } } },
+				title = new Title { translations = new Dictionary<string, string>() { { "Title", relatedProduct.Title } } },
 				quantity_info = new Quantity_Info1()
 				{
 					quantity = new Quantity1()
 					{
-						min_permitted = 1,
-						max_permitted = 1
+						min_permitted = relatedProduct.IsMandatory ? 1 : 0,
+						max_permitted = relatedProduct.Quantity == 0 ? relatedProduct.RelatedProducts.Count() : relatedProduct.Quantity,
 					}
 				},
 				modifier_options = variantModifierItems.AsModifierOptions().ToList()
@@ -594,7 +591,9 @@ namespace Utilities
 			var minimumModifierPrice = product.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
 									.Where(y => y.RelatedProducts.Any())
-									.Sum(y => (y.RelatedProducts.Length > 1) ? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price : y.RelatedProducts.FirstOrDefault()?.Price);
+									.Sum( y => (y.RelatedProducts.Any(x => x.IsDefault) )
+									? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price 
+									: y.RelatedProducts.FirstOrDefault()?.Price);
 
 			var minimumSandwichPrice =
 				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
