@@ -319,16 +319,33 @@ namespace Utilities
 			var products = productGroup == null ? relatedProducts : productGroup.RelatedProducts;
 			foreach (var items in products)
 			{
-				var id = _uniqueNumberGenerator.Next().ToString();
-				variantModifierItems.Add(new Item
+				if (productGroup?.Title == "All Burger Build Extra" || productGroup?.Title == "Burger Build Extra")
 				{
-					id = id,
-					title = new Title().CreateTitle(items.Title),
-					price_info= new Price_Info()
+					foreach (var item in items.RelatedProducts)
 					{
-						price = (int)items.Price*100
+						variantModifierItems.Add(new Item
+						{
+							id = _uniqueNumberGenerator.Next().ToString(),
+							title = new Title().CreateTitle(item.Title),
+							price_info = new Price_Info()
+							{
+								price = (int)items.Price * 100
+							}
+						});
 					}
-				});
+				}
+				else
+				{
+					variantModifierItems.Add(new Item
+					{
+						id = _uniqueNumberGenerator.Next().ToString(),
+						title = new Title().CreateTitle(items.Title),
+						price_info = new Price_Info()
+						{
+							price = (int)items.Price * 100
+						}
+					});
+				}
 			}
 
 			return variantModifierItems;
