@@ -101,20 +101,27 @@ namespace Utilities
 
 				foreach (var sourceItem in sourceItems)
 				{
+					//i.e. Whopper
 					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
+					//Large, medium, A la carte
 					var variants = CreateVariants(sourceItem);
+
+					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
+					
 					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
 					uberMenu.modifier_groups.Add(modifierGroup);
+					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
 
 					uberMenu.items.Add(mainItem);
 					uberMenu.items.AddRange(variants.Select(x=>x.Item));
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
 					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 					entities.Add(mainItem.AsEntity());
 				}
+
+				
 				categories.Add(new UberEats.Menu.Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
@@ -305,11 +312,29 @@ namespace Utilities
 			},
 			modifier_options = variants.AsModifierOptions().ToList(),
 		};
-		//private createItem
+
+		private List<Item> VariantModifierItems(RelatedProduct[] relatedProducts, RelatedProduct? productGroup)
+		{
+			var variantModifierItems = new List<Item>();
+			var products = productGroup == null ? relatedProducts : productGroup.RelatedProducts;
+			foreach (var items in products)
+			{
+				var id = _uniqueNumberGenerator.Next().ToString();
+				variantModifierItems.Add(new Item
+				{
+					id = id,
+					title = new Title().CreateTitle(items.Title)
+				});
+			}
+
+			return variantModifierItems;
+		}
+
 		private Variant CreateVariant(Product product)
 		{
-			var items = new List<Item>();
-			var modGroups = new List<Modifier_Groups>();
+			var variantModifierGroups = new List<Modifier_Groups>();
+			var variantModifierItems = new List<Item>();
+			var variantModifierItemsTotal = new List<Item>();
 
 			var item = new Item()
 			{
@@ -324,39 +349,41 @@ namespace Utilities
 					price = MinimumPrice(product)
 				};
 			}
-
-			var list = product.ParentCategory.Categoryid == "2973" ? product.RelatedProducts : product.MainRelatedItem.RelatedProducts.FirstOrDefault().RelatedProducts;
-
-			foreach (var modgroup in list)
+			
+			foreach(var relatedProduct in product.RelatedProducts)
 			{
-				modgroups.add(modgroup);
+				var relatedProductsGroups = relatedProduct.HasMainRelatedItem ? relatedProduct.MainRelatedItem.RelatedProducts : relatedProduct.RelatedProducts;
+				var relatedProductsItems = relatedProduct.HasMainRelatedItem ? relatedProduct.MainRelatedItem.RelatedProducts.FirstOrDefault().RelatedProducts : relatedProduct.RelatedProducts;
 
-				//add the items to the group
-				foreach (var item in modgroup.RelatedProducts)
-				{ 
-					//add the item to your list
-					//update the item id to the modgroup 
+				if(relatedProduct.HasMainRelatedItem)
+				{
+					foreach(var productGroup in relatedProductsGroups)
+					{
+						//Large chips, Large Pepsi
+						variantModifierItems = VariantModifierItems(relatedProductsItems, productGroup);
+						variantModifierItemsTotal.AddRange(variantModifierItems);
+						//Large Sides, large drinks
+						variantModifierGroups = CreateVariantModifierGroups(variantModifierGroups, relatedProduct, variantModifierItems, productGroup);
+					}
+				}
+				else
+				{
+					//Large chips, Large Pepsi
+					variantModifierItems = VariantModifierItems(relatedProductsItems, null);
+					variantModifierItemsTotal.AddRange(variantModifierItems);
+					//Large Sides, large drinks
+					variantModifierGroups = CreateVariantModifierGroups(variantModifierGroups, relatedProduct, variantModifierItems, null);
+
 				}
 			}
 
-			if (product.HasMainRelatedItem)
-			{
-				var stuff = product.MainRelatedItem.RelatedProducts.FirstOrDefault().RelatedProducts;
-				//stuff contains your modifier groups, and items
-				//var variantModifierGroup
-
-				// creating groups and items, possibly recursive
-			}
-
-			if (product.OtherRelatedItems.Any())
-			{
-
-			}
+			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
 
 			return new Variant()
 			{
-				Item = item
-
+				Item = item,
+				ModifierGroups = variantModifierGroups,
+				ModifierItems = variantModifierItemsTotal
 			};
 
 		}
@@ -369,6 +396,28 @@ namespace Utilities
 				variants.Add(CreateVariant(variation));
 			}
 			return variants;
+		}
+
+		private List<Modifier_Groups> CreateVariantModifierGroups(List<Modifier_Groups> variantModifierGroups, RelatedProduct? relatedProduct, List<Item> variantModifierItems, RelatedProduct? productGroup)
+		{
+			var title = productGroup == null ? relatedProduct.Title : productGroup.Title;
+
+			variantModifierGroups.Add(new Modifier_Groups
+			{
+				id = _uniqueNumberGenerator.Next().ToString(),
+				title = new Title { translations = new Dictionary<string, string>() { { "Title", title } } },
+				quantity_info = new Quantity_Info1()
+				{
+					quantity = new Quantity1()
+					{
+						min_permitted = 1,
+						max_permitted = 1
+					}
+				},
+				modifier_options = variantModifierItems.AsModifierOptions().ToList()
+			});
+
+			return variantModifierGroups;
 		}
 
 		private Func<string?, string> CreateImageUrl =>
@@ -557,7 +606,7 @@ namespace Utilities
 	public class Variant 
 	{
 		public Item Item { get; set; }
-		public List<Modifier_Groups> ModifierGroups => new();
-		public List<Item> ModifierItems => new();
+		public List<Modifier_Groups> ModifierGroups { get; set; } = new();
+		public List<Item> ModifierItems { get; set; } = new();
 	}
 }
