@@ -42,6 +42,29 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
         ]
       }
       {
+        name: 'allowUber'
+        priority: 11
+        ruleType: 'MatchRule'
+        action: 'Allow'
+        matchConditions: [
+          {
+            matchVariables: [
+              {
+                variableName: 'RequestUri'
+              }
+            ]
+            operator: 'Contains'
+            negationConditon: false
+            matchValues: [
+              'ubereats'
+            ]
+            transforms: [
+              'Lowercase'
+            ]
+          }
+        ]
+      }
+      {
         name: 'BlockAllOthers'
         priority: 50
         ruleType: 'MatchRule'
