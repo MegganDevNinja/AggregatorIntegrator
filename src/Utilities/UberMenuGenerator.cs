@@ -70,7 +70,8 @@ namespace Utilities
 										.Select(x => MinimumPrice(x))
 										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
 										.Min() * 100
-				}
+				},
+				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
 			};
 		}
 
@@ -334,6 +335,12 @@ namespace Utilities
 				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
 				:variantGroup.RelatedProducts;
 
+			var defaultProductPrice = items.Any(x => x.IsDefault)
+				? items.First(x => x.IsDefault).Price
+				: items.Count() == 1 && !items.Any(x => x.IsDefault)
+				? items.FirstOrDefault().Price
+				: 0;
+
 			foreach (var item in items)
 			{
 					variantModifierItems.Add(new Item
@@ -342,8 +349,9 @@ namespace Utilities
 						title = new Title().CreateTitle(item.Title),
 						price_info = new Price_Info()
 						{
-							price = (int)item.Price * 100
-						}
+							price = (int)(item.Price - defaultProductPrice) * 100
+						},
+						external_data = item.ProductId
 					});
 			}
 			return variantModifierItems;
@@ -361,7 +369,8 @@ namespace Utilities
 				price_info= new Price_Info()
 				{
 					price= product.IsMeal ? MinimumPrice(product) * 100 : (int)product.Price * 100
-				}
+				},
+				external_data = product.ProductId
 			};
 			
 			foreach(var relatedProduct in product.RelatedProducts)

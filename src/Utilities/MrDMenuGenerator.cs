@@ -224,6 +224,8 @@ namespace Utilities
 
 			var defaultProductPrice = relatedProducts.Any(x => x.IsDefault)
 				? relatedProducts.First(x => x.IsDefault).Price
+				: relatedProducts.Count() == 1 && !relatedProducts.Any(x => x.IsDefault)
+				? relatedProducts.FirstOrDefault().Price
 				: 0;
 
 			foreach (var option in relatedProducts)
