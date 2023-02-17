@@ -46,8 +46,7 @@ namespace Utilities
 				"20 Piece",
 				"Large", 
 				"Medium", 
-				"Small",
-				"Meal"
+				"Small"
 			};
 			string[] drinkExlusions = new string[] {
 				"Large", 
@@ -61,7 +60,8 @@ namespace Utilities
 				"Peach",
 				"Rasp & Apple",
 				"Fruit Punch",
-				"Apple"
+				"Apple",
+				"Berry"
 			};
 
 
