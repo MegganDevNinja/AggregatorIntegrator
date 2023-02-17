@@ -1,6 +1,10 @@
 ﻿#nullable disable
 
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace UberEats.Menu
 {
@@ -31,19 +35,22 @@ namespace UberEats.Menu
 		public string image_url { get; set; }
 	}
 
+
 	public class Description
 	{
-		public Dictionary<string, string> translations { get; set; }
+		public Dictionary<string, string> translations { get; set; } = new();
 	}
 
 	public class Translations
 	{
-		public Dictionary<string,string> en_us { get; set; }
+		public Dictionary<string,string> en_us { get; set; } = new();
 	}
-
+	[DebuggerDisplay("{FirstItem}")]
 	public class Title
 	{
-		public Dictionary<string, string> translations { get; set; }
+		private string FirstItem => translations.FirstOrDefault().Value;
+
+		public Dictionary<string, string> translations { get; set; } = new();
 	}
 
 	public class Quantity_Info

@@ -46,7 +46,7 @@ namespace PoS.OHEICS.Store
 		//public bool IsLastPosTestSucessful { get; set; }
 		//public bool IsPrimary { get; set; }
 		//public int MaxFutureOrderDays { get; set; }
-		//public Openinghour[] OpeningHours { get; set; }
+		public Openinghour[] OpeningHours { get; set; }
 		//public int Priority { get; set; }
 		//public int SpecialInstructionsMaxLength { get; set; }
 		//public Storeaddress StoreAddress { get; set; }

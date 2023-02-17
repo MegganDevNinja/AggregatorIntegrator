@@ -3,6 +3,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -48,7 +49,12 @@ namespace PoS
 			await StartSession(aggregator)
 					.TapError(r => _logger.LogError($"{r} for {aggregator}"))
 					.Bind(r => StoreNameSearch(r));
-		
+
+		public async Task<Result<Storelist[]>> GetStoresAvailability(OrderAggregator orderAggregator) =>
+			await StartSession(orderAggregator)
+			.TapError(result => _logger.LogError(result))
+			.Finally(result => StoreSearch(result.Value));
+
 		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
 				.Check(session => StoreSearch(session))
@@ -66,11 +72,11 @@ namespace PoS
 				//.Check(res => (res, GetBasketAddMultipleProducts(res.posOrder, res.session)))
 				//.Check(session => GetBasket(session))
 				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
-				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(),session)))
+				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session)))
 				.Check(res => PlaceOrder(res.session, res.basket.Value))
 				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
-
+		
 		private async Task<Result<Order>> PlaceOrder(Session session, Basket basket)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
@@ -397,6 +403,7 @@ namespace PoS
 
 			var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
+
 			return getMenuResponse;
 		}
 
@@ -440,8 +447,7 @@ namespace PoS
 					}
 				}
 			};
-
-			return await SendRequest<StoreSearchRequest, StoreSearchResponse, Storelist[]>(request, Endpoints.StoreSearch.UrlSuffix);
+			return await SendRequest<StoreSearchRequest, StoreSearchResponse, Storelist[]>(request, Endpoints.StoreSearch.UrlSuffix).ConfigureAwait(false);
 		}
 
 		private async Task<Result<Storelist[]>> StoreNameSearch(Session session)

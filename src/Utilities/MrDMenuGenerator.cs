@@ -11,15 +11,6 @@ using AggregatorIntegrator.Contracts;
 
 namespace Utilities
 {
-	internal class UniqueId
-	{
-		private int lastNumber = 100000;
-
-		public int Next()
-		{
-			return lastNumber++;
-		}
-	}
 
 	public class MrDMenuGenerator : MenuBase
 	{
@@ -118,9 +109,9 @@ namespace Utilities
 		private Func<string?, string> CreateImageUrl =>
 			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
-		Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
+		MrD.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{
-			var variant = new Variant()
+			var variant = new MrD.Menu.Variant()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
@@ -167,7 +158,7 @@ namespace Utilities
 		{
 			var mrdMenu = new MrDMenu
 			{
-				name = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}",
+				name = MenuName,
 				menu_type = menuType
 			};
 
@@ -233,6 +224,8 @@ namespace Utilities
 
 			var defaultProductPrice = relatedProducts.Any(x => x.IsDefault)
 				? relatedProducts.First(x => x.IsDefault).Price
+				: relatedProducts.Count() == 1 && !relatedProducts.Any(x => x.IsDefault)
+				? relatedProducts.FirstOrDefault().Price
 				: 0;
 
 			foreach (var option in relatedProducts)

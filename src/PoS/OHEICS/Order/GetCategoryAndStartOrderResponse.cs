@@ -55,9 +55,9 @@ namespace PoS.OHEICS.Order
 
 		Func<RelatedProduct, bool> mainRelatedItem => (x) => x.DisplayOrder == 0;
 
-		public bool HasMainRelatedItem => RelatedProducts is not null && RelatedProducts.Any(mainRelatedItem) && RelatedProducts.First(mainRelatedItem).RelatedProducts.Length > 0;
+		public bool HasMainRelatedItem => RelatedProducts is not null && RelatedProducts.Any(mainRelatedItem) && RelatedProducts.FirstOrDefault(mainRelatedItem).RelatedProducts.Length > 0;
 
-		public RelatedProduct MainRelatedItem => RelatedProducts is not null && RelatedProducts.Any() ? RelatedProducts.First(mainRelatedItem) : new RelatedProduct();
+		public RelatedProduct MainRelatedItem => RelatedProducts is not null && RelatedProducts.Any() ? RelatedProducts.FirstOrDefault(mainRelatedItem) : new RelatedProduct();
 
 		public IEnumerable<RelatedProduct> OtherRelatedItems => RelatedProducts.Where(x => x.DisplayOrder != 0
 														&& x.RelatedProducts.Length > 0

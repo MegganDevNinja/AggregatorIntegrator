@@ -17,6 +17,8 @@ namespace Common
 		}
 
 		public UploadSettings MrD { get; set; }
+		public UploadSettings UberEats { get; set; }
+
 	}
 
 }
