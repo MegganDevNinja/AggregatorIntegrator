@@ -1,14 +1,10 @@
 ﻿using System.Collections.Concurrent;
-using System.Linq;
 using AggregatorIntegrator.Contracts;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
-using Microsoft.Identity.Client;
 using PoS;
 using PoS.OHEICS.Order;
-using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
 using Product = PoS.OHEICS.Order.Product;
-
 namespace Utilities
 {
 	public abstract class MenuBase
@@ -29,14 +25,45 @@ namespace Utilities
 		protected List<(string Id, string Name)> menuItems = new();
 		protected List<string> imageIds = new();
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
-								exclusions.Any(x => product.Title.Contains(x))
-								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
-								: product.Title.Trim();
-
+			exclusions.Aggregate(product.Title, (title, exclusion) => 
+			title.Replace(exclusion,string.Empty)).Trim();
+			
+		
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
 		{
-			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, GroupByExcluding("Meal Large", "Meal Medium", "Meal Small", "Large", "Medium", "Small"), exludePredicate, orderAggregator);
-			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, GroupByExcluding("Large", "Medium", "Small"), exludePredicate, orderAggregator);
+			string[] mealExlusions = new string[] { 
+				"Meal Large", 
+				"Meal Medium", 
+				"Meal Small",
+				"4 Piece",
+				"6 Piece",
+				"8 Piece",
+				"9 Piece",
+				"12 Piece",
+				"20 Piece",
+				"Large", 
+				"Medium", 
+				"Small",
+				"Meal"
+			};
+			string[] drinkExlusions = new string[] {
+				"Large", 
+				"Medium", 
+				"Small",
+				" - Pomegranate",
+				" - Seville",
+				" Orange",
+				" - Cranberry",
+				"Lemon",
+				"Peach",
+				"Rasp & Apple",
+				"Fruit Punch",
+				"Apple"
+			};
+
+
+			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, GroupByExcluding(mealExlusions), exludePredicate, orderAggregator);
+			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, GroupByExcluding(drinkExlusions), exludePredicate, orderAggregator);
 
 			var meals = await mealProducts;
 			var drinks = await drinkProducts;

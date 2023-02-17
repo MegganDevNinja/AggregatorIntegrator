@@ -8,7 +8,6 @@ using PoS.OHEICS.Order;
 using CSharpFunctionalExtensions;
 using Common;
 using AggregatorIntegrator.Contracts;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Utilities
 {
