@@ -38,22 +38,24 @@ namespace Utilities
 				"Meal Large", 
 				"Meal Medium", 
 				"Meal Small",
+				"2 Piece",
+				"3 Piece",
 				"4 Piece",
 				"6 Piece",
 				"8 Piece",
 				"9 Piece",
 				"12 Piece",
 				"20 Piece",
-				"Large", 
-				"Medium", 
-				"Small"
+				" Large",
+				" Medium",
+				" Small"
 			};
 			string[] drinkExlusions = new string[] {
 				"Large", 
 				"Medium", 
 				"Small",
 				" - Pomegranate",
-				" - Seville",
+				" - Seville Orange",
 				" Orange",
 				" - Cranberry",
 				"Lemon",
@@ -63,7 +65,6 @@ namespace Utilities
 				"Apple",
 				"Berry"
 			};
-
 
 			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, GroupByExcluding(mealExlusions), exludePredicate, orderAggregator);
 			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, GroupByExcluding(drinkExlusions), exludePredicate, orderAggregator);

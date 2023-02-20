@@ -135,7 +135,7 @@ namespace Utilities
 
 			if (product.OtherRelatedItems.Any())
 			{
-				var options = product.OtherRelatedItems.Select(x => CreateOption(x)).ToList();
+				var options = product.OtherRelatedItems.OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x)).ToList();
 				variant.options.AddRange(options.Select(x => new OptionReference(x)));
 				options.ForEach(option => AddOptionToMenu(option));
 			}
@@ -149,7 +149,7 @@ namespace Utilities
 
 			LogWarningIfTrue(string.IsNullOrEmpty(meal.image_url), mealProducts);
 
-			meal.variants.AddRange(mealProducts.Select(x => CreateVariant(x, AddOptionToMenu)));
+			meal.variants.AddRange(mealProducts.OrderBy(x=>x.DisplayOrder).Select(x => CreateVariant(x, AddOptionToMenu)));
 
 			return meal;
 		}
@@ -228,7 +228,7 @@ namespace Utilities
 				? relatedProducts.FirstOrDefault().Price
 				: 0;
 
-			foreach (var option in relatedProducts)
+			foreach (var option in relatedProducts.OrderBy(x => x.DisplayOrder))
 			{
 				optionCategory.items.Add(new Item()
 				{
@@ -270,7 +270,7 @@ namespace Utilities
 					? optionCategory.RelatedProducts.SelectMany(x => x.RelatedProducts)
 					: optionCategory.RelatedProducts;
 
-				foreach (var option in relatedProducts.Where(x => x.IsSaleable))
+				foreach (var option in relatedProducts.Where(x => x.IsSaleable).OrderBy(x => x.DisplayOrder))
 				{
 					category.items.Add(new Item()
 					{
