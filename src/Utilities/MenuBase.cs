@@ -26,26 +26,24 @@ namespace Utilities
 		protected List<string> imageIds = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 
-
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
 			exclusions.Aggregate(product.Title, (title, exclusion) => 
 			title.Replace(exclusion,string.Empty)).Trim();
-			
-		
+
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
 		{
 			string[] mealExlusions = new string[] { 
 				"Meal Large", 
 				"Meal Medium", 
 				"Meal Small",
+				"12 Piece",
+				"20 Piece",
 				"2 Piece",
 				"3 Piece",
 				"4 Piece",
 				"6 Piece",
 				"8 Piece",
 				"9 Piece",
-				"12 Piece",
-				"20 Piece",
 				" Large",
 				" Medium",
 				" Small"
