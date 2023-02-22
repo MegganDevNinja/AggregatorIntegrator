@@ -58,6 +58,10 @@ namespace Utilities
 
 		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames, string sectionTitle)
 		{
+			var alLaCartePrice = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() * 100 : 0;
+			var test = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() : 0;
+
+
 			return new Item
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
@@ -70,14 +74,20 @@ namespace Utilities
 					//					.Select(x => MinimumPrice(x, true))
 					//					.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
 					//					.Min() * 100
+					//price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
+					//					.Select(x => MinimumPrice(x, productGroup.Count() == 1))
+					//					.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
+					//					.Min() * 100
+					//					: sectionTitle == "Sides" ? 0
+					//					: Convert.ToInt32(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price).Min()) * 100
+
+					//price = productGroup.Select(x => MinimumPrice(x)).Min() * 100
 					price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
 										.Select(x => MinimumPrice(x, productGroup.Count() == 1))
 										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
-										.Min() * 100
+										.Min()
 										: sectionTitle == "Sides" ? 0
-										: Convert.ToInt32(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price).Min()) * 100
-										
-					//price = productGroup.Select(x => MinimumPrice(x)).Min() * 100
+										: (int)alLaCartePrice
 				},
 				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
 			};
@@ -105,7 +115,7 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
 
-			foreach (var section in _menuGenerationSettings.SectionMappings)
+			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Title != "Family Meals"))
 			{
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config
@@ -118,27 +128,10 @@ namespace Utilities
 											// what we want to return is only the list if <IGrouping>
 											(productGroup, productName) => productGroup);
 
-				//if (section.Title == "Sides")
-				//{ 
-				//	foreach(var item in sourceItems)
-				//	{
-				//		var test = item.Where(x => new List<string> { "9 Piece", "4 Piece", "12 Piece" }.Any(x.Title.Contains)).GroupBy(x => x.Title).ToList();
-				//	}
-				//}
-
 				var entities = new List<UberEats.Menu.Entity>();
 
 				foreach (var sourceItem in sourceItems)
 				{
-					var test = sourceItem.GroupBy(x => new 
-					{ 
-						FourPiece = x.Title.Contains("4 Piece"), 
-						SixPiece = x.Title.Contains("6 Piece"), 
-						NinePiece = x.Title.Contains("9 Piece"),
-						TwelvePiece = x.Title.Contains("12 Piece"),
-						TwentyPiece = x.Title.Contains("20 Piece")
-					});
-
 					//i.e. Whopper
 					var mainItem = CreateMainItem(sourceItem, availableImageFiles, section.Title);
 
@@ -364,7 +357,7 @@ namespace Utilities
 				: items.Count() == 1 && !items.Any(x => x.IsDefault)
 				? items.FirstOrDefault().Price
 				: 0;
-
+		
 			foreach (var item in items)
 			{
 					variantModifierItems.Add(new Item
@@ -389,8 +382,10 @@ namespace Utilities
 			{
 				"Medium", "Large"
 			};
-			var minItem = mainMenuItem.Select(x => x.Price).Min();
-
+			
+			var noVariantsPrice = (product.Price - mainMenuItem.Select(x => x.Price).Min()) * 100;
+			var sidesPrice = product.Price * 100;
+			
 			var item = new Item()
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
@@ -398,11 +393,10 @@ namespace Utilities
 				price_info = new Price_Info()
 				{
 					//price = product.IsMeal ? MinimumPrice(product) * 100 : (int)product.Price * 100
-					price = product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides" ? true : false) * 100
-					: !product.RelatedProducts.Any() ? ((int)product.Price - (int)mainMenuItem.Select(x => x.Price).Min()) * 100
-					: sectionTitle == "Sides" && !product.IsMeal ? (int)product.Price * 100
+					price = product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides" ? true : false)
+					: !product.RelatedProducts.Any() ? (int)noVariantsPrice
+					: sectionTitle == "Sides" && !product.IsMeal ? (int)sidesPrice
 					: 0
-
 				},
 				external_data = product.ProductId
 			};
@@ -652,9 +646,10 @@ namespace Utilities
 			var minimumSandwichPrice =
 				product?.RelatedProducts.FirstOrDefault(x => x.DisplayOrder == 0)?.RelatedProducts.FirstOrDefault()?.Price;
 
-			return isOneProduct || isSideMeal ? (int)(minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice) : (int)minimumModifierPrice.GetValueOrDefault(0);
-			//return (int)(minimumModifierPrice.GetValueOrDefault(0));
-			
+			var minMealPrice = (minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice) * 100;
+			var minModifierPrice = minimumModifierPrice.GetValueOrDefault(0) * 100;
+
+			return isOneProduct || isSideMeal ? (int)minMealPrice : (int)minModifierPrice;
 		}
 	}
 
