@@ -56,7 +56,7 @@ namespace Utilities
 			MODIFIER_GROUP
 		}
 
-		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
+		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames, string sectionTitle)
 		{
 			return new Item
 			{
@@ -66,10 +66,18 @@ namespace Utilities
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
 				price_info = new Price_Info()
 				{
-					price = productGroup.Where(x=> x.IsMeal)
-										.Select(x => MinimumPrice(x))
+					//price = productGroup.Where(x => x.IsMeal)
+					//					.Select(x => MinimumPrice(x, true))
+					//					.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
+					//					.Min() * 100
+					price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
+										.Select(x => MinimumPrice(x, productGroup.Count() == 1))
 										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
 										.Min() * 100
+										: sectionTitle == "Sides" ? 0
+										: Convert.ToInt32(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price).Min()) * 100
+										
+					//price = productGroup.Select(x => MinimumPrice(x)).Min() * 100
 				},
 				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
 			};
@@ -110,16 +118,32 @@ namespace Utilities
 											// what we want to return is only the list if <IGrouping>
 											(productGroup, productName) => productGroup);
 
+				//if (section.Title == "Sides")
+				//{ 
+				//	foreach(var item in sourceItems)
+				//	{
+				//		var test = item.Where(x => new List<string> { "9 Piece", "4 Piece", "12 Piece" }.Any(x.Title.Contains)).GroupBy(x => x.Title).ToList();
+				//	}
+				//}
 
 				var entities = new List<UberEats.Menu.Entity>();
 
 				foreach (var sourceItem in sourceItems)
 				{
+					var test = sourceItem.GroupBy(x => new 
+					{ 
+						FourPiece = x.Title.Contains("4 Piece"), 
+						SixPiece = x.Title.Contains("6 Piece"), 
+						NinePiece = x.Title.Contains("9 Piece"),
+						TwelvePiece = x.Title.Contains("12 Piece"),
+						TwentyPiece = x.Title.Contains("20 Piece")
+					});
+
 					//i.e. Whopper
-					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
+					var mainItem = CreateMainItem(sourceItem, availableImageFiles, section.Title);
 
 					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem);
+					var variants = CreateVariants(sourceItem, section.Title);
 
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
@@ -357,27 +381,37 @@ namespace Utilities
 			return variantModifierItems;
 		}
 
-		private Variant CreateVariant(Product product)
+		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, string sectionTitle)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
+			var variants = new List<string>
+			{
+				"Medium", "Large"
+			};
+			var minItem = mainMenuItem.Select(x => x.Price).Min();
 
 			var item = new Item()
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
 				title = new Title().CreateTitle(product.Title),
-				price_info= new Price_Info()
+				price_info = new Price_Info()
 				{
-					price= product.IsMeal ? MinimumPrice(product) * 100 : (int)product.Price * 100
+					//price = product.IsMeal ? MinimumPrice(product) * 100 : (int)product.Price * 100
+					price = product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides" ? true : false) * 100
+					: !product.RelatedProducts.Any() ? ((int)product.Price - (int)mainMenuItem.Select(x => x.Price).Min()) * 100
+					: sectionTitle == "Sides" && !product.IsMeal ? (int)product.Price * 100
+					: 0
+
 				},
 				external_data = product.ProductId
 			};
 			
-			foreach(var relatedProduct in product.RelatedProducts)
+			foreach(var relatedProduct in product.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 			{
 				if(relatedProduct.HasMainRelatedItem)
 				{
-					foreach(var productGroup in relatedProduct.MainRelatedItem.RelatedProducts)
+					foreach(var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 					{
 						//Large chips, Large Pepsi
 						var items = VariantModifierItems(productGroup);
@@ -408,13 +442,14 @@ namespace Utilities
 
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem)
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, string sectionTitle)
 		{
 			var variants = new List<Variant>();
 			foreach (var variation in mainMenuItem)
 			{
-				variants.Add(CreateVariant(variation));
+				variants.Add(CreateVariant(variation, mainMenuItem, sectionTitle));
 			}
+			
 			return variants;
 		}
 
@@ -605,19 +640,21 @@ namespace Utilities
 		/// </summary>
 		/// <param name="product"></param>
 		/// <returns></returns>
-		private int MinimumPrice(Product product)
+		private int MinimumPrice(Product product, bool isOneProduct, bool isSideMeal = false)
 		{
-			var minimumModifierPrice = product.RelatedProducts
+			var minimumModifierPrice = product?.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
 									.Where(y => y.RelatedProducts.Any())
-									.Sum( y => y.RelatedProducts.Any(x => x.IsDefault) 
+									.Sum(y => y.RelatedProducts.Any(x => x.IsDefault) 
 									? y.RelatedProducts.FirstOrDefault(x => x.IsDefault)?.Price 
 									: y.RelatedProducts.FirstOrDefault()?.Price);
 
 			var minimumSandwichPrice =
-				product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.First().Price;
+				product?.RelatedProducts.FirstOrDefault(x => x.DisplayOrder == 0)?.RelatedProducts.FirstOrDefault()?.Price;
 
-			return (int)(minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice);
+			return isOneProduct || isSideMeal ? (int)(minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice) : (int)minimumModifierPrice.GetValueOrDefault(0);
+			//return (int)(minimumModifierPrice.GetValueOrDefault(0));
+			
 		}
 	}
 
