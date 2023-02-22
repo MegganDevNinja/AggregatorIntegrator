@@ -36,17 +36,17 @@ namespace Utilities
 				"Meal Large", 
 				"Meal Medium", 
 				"Meal Small",
-				"12 Piece",
-				"20 Piece",
-				"2 Piece",
-				"3 Piece",
-				"4 Piece",
-				"6 Piece",
-				"8 Piece",
-				"9 Piece",
-				" Large",
-				" Medium",
-				" Small"
+				"12 Piece ",
+				"20 Piece ",
+				"2 Piece ",
+				"3 Piece ",
+				"4 Piece ",
+				"6 Piece ",
+				"8 Piece ",
+				"9 Piece ",
+				"Large",
+				"Medium",
+				"Small"
 			};
 			string[] drinkExlusions = new string[] {
 				"Large", 
