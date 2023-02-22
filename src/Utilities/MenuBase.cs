@@ -44,9 +44,9 @@ namespace Utilities
 				"6 Piece",
 				"8 Piece",
 				"9 Piece",
-				" Large",
-				" Medium",
-				" Small"
+				"Large",
+				"Medium",
+				"Small"
 			};
 			string[] drinkExlusions = new string[] {
 				"Large", 
