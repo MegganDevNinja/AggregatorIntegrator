@@ -115,7 +115,7 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
 
-			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Title != "Family Meals"))
+			foreach (var section in _menuGenerationSettings.SectionMappings)
 			{
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config
