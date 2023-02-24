@@ -69,10 +69,10 @@ namespace Utilities
 				price_info = new Price_Info()
 				{
 					price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
-										.Select(x => MinimumPrice(x, productGroup.Count() == 1))
+										.Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
 										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
 										.Min()
-										: sectionTitle == "Sides" ? 0
+										: sectionTitle == "Sides" && productGroup.Any(x => x.IsMeal) ? 0
 										: (int)alLaCartePrice
 				},
 				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
@@ -122,7 +122,7 @@ namespace Utilities
 					var mainItem = CreateMainItem(sourceItem, availableImageFiles, section.Title);
 					 
 					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem, section.Title);
+					var variants = CreateVariants(sourceItem, section.Title, mainItem);
 
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
@@ -330,6 +330,51 @@ namespace Utilities
 			modifier_options = variants.AsModifierOptions().ToList(),
 		};
 
+		private List<Item> DrinksVariantModifierItems(RelatedProduct variantGroup, List<Modifier_Groups> variantModifierGroups, List<Item> modifierItems)
+		{
+			var variantModifierItems = new List<Item>();
+			var drinksModifierItems = new List<Item>();
+
+			var items = variantGroup.RelatedProducts;
+
+			var defaultProductPrice = items.Any(x => x.IsDefault)
+				? items.First(x => x.IsDefault).Price
+				: items.Count() == 1 && !items.Any(x => x.IsDefault)
+				? items.FirstOrDefault().Price
+				: 0;
+
+			foreach (var item in items.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
+			{
+				variantModifierItems.Add(new Item
+				{
+					id = _uniqueNumberGenerator.Next().ToString(),
+					title = new Title().CreateTitle(item.Title),
+					price_info = new Price_Info()
+					{
+						price = (int)(item.Price - defaultProductPrice) * 100
+					},
+					external_data = item.ProductId
+				});
+			}
+
+			if (items.Select(x => x.RelatedProducts).Any())
+			{
+				//Ice Options
+				drinksModifierItems.Add(new Item
+				{
+					id = _uniqueNumberGenerator.Next().ToString(),
+					title = new Title().CreateTitle(items.FirstOrDefault().RelatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault().Title),
+					external_data = items.FirstOrDefault().RelatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId
+				});
+			}
+
+			modifierItems.AddRange(drinksModifierItems);
+
+			variantModifierGroups.Add(CreateVariantModifierGroup(items.FirstOrDefault().RelatedProducts.FirstOrDefault(), drinksModifierItems));
+
+			return variantModifierItems;
+		}
+
 		private List<Item> VariantModifierItems(RelatedProduct variantGroup)
 		{
 			var variantModifierItems = new List<Item>();
@@ -360,7 +405,7 @@ namespace Utilities
 			return variantModifierItems;
 		}
 
-		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, string sectionTitle)
+		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, string sectionTitle, Item mainItem)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
@@ -378,10 +423,11 @@ namespace Utilities
 				title = new Title().CreateTitle(product.Title),
 				price_info = new Price_Info()
 				{
-					//price = product.IsMeal ? MinimumPrice(product) * 100 : (int)product.Price * 100
-					price = product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides" ? true : false)
+					price = product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides")
 					: !product.RelatedProducts.Any() ? (int)noVariantsPrice
 					: sectionTitle == "Sides" && !product.IsMeal ? (int)sidesPrice
+					: sectionTitle == "Sides" && product.Title.Contains("Small") ? GetPriceForChickenKing(product.RelatedProducts, mainItem)
+					: sectionTitle == "Beverages" && product.RelatedProducts.Any() ? (int)noVariantsPrice
 					: 0
 				},
 				external_data = product.ProductId
@@ -391,13 +437,25 @@ namespace Utilities
 			{
 				if(relatedProduct.HasMainRelatedItem)
 				{
-					foreach(var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-					{
-						//Large chips, Large Pepsi
-						var items = VariantModifierItems(productGroup);
+					if (relatedProduct.Title.Contains("Drinks"))
+					{	
+						//Large Pepsi
+						var items = DrinksVariantModifierItems(relatedProduct, variantModifierGroups, variantModifierItems);
 						variantModifierItems.AddRange(items);
-						//Large Sides, large drinks
-						variantModifierGroups.Add(CreateVariantModifierGroup(productGroup, items));
+						//large drinks
+						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items));
+						
+					}
+					else
+					{
+						foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
+						{
+							//Large chips
+							var items = VariantModifierItems(productGroup);
+							variantModifierItems.AddRange(items);
+							//Large Sides
+							variantModifierGroups.Add(CreateVariantModifierGroup(productGroup, items));
+						}
 					}
 				}
 
@@ -422,15 +480,28 @@ namespace Utilities
 
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, string sectionTitle)
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, string sectionTitle, Item mainItem)
 		{
 			var variants = new List<Variant>();
 			foreach (var variation in mainMenuItem)
 			{
-				variants.Add(CreateVariant(variation, mainMenuItem, sectionTitle));
+				variants.Add(CreateVariant(variation, mainMenuItem, sectionTitle, mainItem));
 			}
 			
 			return variants;
+		}
+
+		private int GetPriceForChickenKing(RelatedProduct[] relatedProducts, Item mainMenuItem)
+		{
+			var mealPriceList = new List<double>();
+			foreach(var product in relatedProducts)
+			{
+				mealPriceList.Add(product.RelatedProducts.FirstOrDefault().Price);
+			}
+
+			var mealPrice = (mealPriceList.Sum() * 100) - mainMenuItem.price_info.price;
+			
+			return (int)mealPrice;
 		}
 
 		private Modifier_Groups CreateVariantModifierGroup(RelatedProduct relatedProduct, List<Item> variantModifierItems)
