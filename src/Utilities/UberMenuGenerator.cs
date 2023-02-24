@@ -59,8 +59,6 @@ namespace Utilities
 		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames, string sectionTitle)
 		{
 			var alLaCartePrice = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() * 100 : 0;
-			var test = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() : 0;
-
 
 			return new Item
 			{
@@ -70,21 +68,9 @@ namespace Utilities
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
 				price_info = new Price_Info()
 				{
-					//price = productGroup.Where(x => x.IsMeal)
-					//					.Select(x => MinimumPrice(x, true))
-					//					.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
-					//					.Min() * 100
-					//price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
-					//					.Select(x => MinimumPrice(x, productGroup.Count() == 1))
-					//					.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
-					//					.Min() * 100
-					//					: sectionTitle == "Sides" ? 0
-					//					: Convert.ToInt32(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price).Min()) * 100
-
-					//price = productGroup.Select(x => MinimumPrice(x)).Min() * 100
 					price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
 										.Select(x => MinimumPrice(x, productGroup.Count() == 1))
-										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => (int)x.Price))
+										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
 										.Min()
 										: sectionTitle == "Sides" ? 0
 										: (int)alLaCartePrice
@@ -134,7 +120,7 @@ namespace Utilities
 				{
 					//i.e. Whopper
 					var mainItem = CreateMainItem(sourceItem, availableImageFiles, section.Title);
-
+					 
 					//Large, medium, A la carte
 					var variants = CreateVariants(sourceItem, section.Title);
 
@@ -650,6 +636,12 @@ namespace Utilities
 			var minModifierPrice = minimumModifierPrice.GetValueOrDefault(0) * 100;
 
 			return isOneProduct || isSideMeal ? (int)minMealPrice : (int)minModifierPrice;
+		}
+
+		private int GetPriceForOneProduct(double price)
+		{
+			var productPrice = price * 100;
+			return (int)productPrice;
 		}
 	}
 
