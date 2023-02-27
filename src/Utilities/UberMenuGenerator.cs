@@ -68,11 +68,11 @@ namespace Utilities
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
 				price_info = new Price_Info()
 				{
-					price = productGroup.Count() == 1 || productGroup.Count() == 2 ? productGroup.Where(x => x.IsMeal)
+					price = productGroup.Count() == 1 || productGroup.Count() == 2 || productGroup.Key == "Fries" || productGroup.Key == "V-Crispers" ? productGroup.Where(x => x.IsMeal)
 										.Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
 										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
 										.Min()
-										: sectionTitle == "Sides" && productGroup.Any(x => x.IsMeal) ? 0
+										: sectionTitle == "Sides" ? 0
 										: productGroup.Key == "Vegan Nuggets" ? 0
 										: (int)alLaCartePrice
 				},
@@ -146,169 +146,6 @@ namespace Utilities
 					title = new Title().CreateTitle(section.Title),
 					entities = entities
 				});
-
-				#region MyRegion
-
-				//foreach (var sectionMainMealItem in mealsBySection.Where(x => x.Key == "Whopper\u00AE"))
-				//{
-
-				//	uberMenu.items.Add(mainSectionItem);
-
-				//	var variantModifierGroup = new Modifier_Groups
-				//	{
-				//		id = _uniqueNumberGenerator.Next,
-				//		title = new Title { translations = new Dictionary<string, string>() { { "en-ZA", "Choose a Meal Type" } } },
-				//		quantity_info = new Quantity_Info1()
-				//		{
-				//			quantity = new Quantity1()
-				//			{
-				//				min_permitted = 1,
-				//				max_permitted = 1
-				//			}
-				//		}
-				//	};
-
-				//	uberMenu.modifier_groups.Add(variantModifierGroup);
-				//	mainSectionItem.modifier_group_ids.ids.Add(variantModifierGroup.id);
-
-				//	//Large, Medium, Alacarte
-				//	foreach (var variant in sectionMainMealItem)
-				//	{
-
-				//		var variantItem = new UberEats.Menu.Item
-				//		{
-				//			id = variant.ProductId,
-				//			title = new Title { translations = new Dictionary<string, string>() { { "en-ZA", variant.Title } } },
-				//			price_info = new Price_Info { price = Convert.ToInt32(variant?.MainRelatedItem?.MainRelatedItem?.Price) }
-				//		};
-
-				//		//choose a meal type
-				//		variantModifierGroup.modifier_options.Add(new Modifier_Options { id = variant.ProductId, type = EEntityType.ITEM.ToString() });
-
-
-
-				//		//add modifiers for meal types i.e standard large drinks
-				//		foreach (var modifierGroup in variant.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-				//		{
-				//			IEnumerable<RelatedProduct> modifierGroupItems = new List<RelatedProduct>();
-
-				//			if (modifierGroup.Title == "Whopper")
-				//			{
-				//				foreach (var modifier in modifierGroup.RelatedProducts.FirstOrDefault().RelatedProducts)
-				//				{
-				//					modifierGroupItems = modifier.RelatedProducts;
-				//					modifierGroup.Title = modifierGroupItems.FirstOrDefault().Title.Contains("Ketchup") ? "Whopper Build No" : "All Burger Build Extra";
-
-				//					var modifierItemWhopperIds = new List<string>();
-
-				//					//Pepsi Large, Fries etc
-				//					foreach (var item in modifierGroupItems)
-				//					{
-				//						var id = _uniqueNumberGenerator.Next;
-
-				//						uberMenu.items.Add(new UberEats.Menu.Item
-				//						{
-				//							id = id,
-				//							title = CreateTitle(item.Title)
-				//						});
-
-				//						modifierItemWhopperIds.Add(id);
-				//					}
-
-				//					var modifierItemsWhopperGroup = new Modifier_Groups
-				//					{
-				//						id = _uniqueNumberGenerator.Next,
-				//						title = new Title { translations = new Dictionary<string, string>() { { "en-ZA", modifierGroup.Title } } },
-				//						quantity_info = new Quantity_Info1()
-				//						{
-				//							quantity = new Quantity1()
-				//							{
-				//								min_permitted = modifierGroup.IsMandatory ? 1 : 0,
-				//								max_permitted = modifierGroup.Quantity
-				//							}
-				//						}
-				//					};
-
-				//					foreach (var modifierId in modifierItemWhopperIds)
-				//					{
-				//						modifierItemsWhopperGroup.modifier_options.Add(new Modifier_Options
-				//						{
-				//							id = modifierId,
-				//							type = EEntityType.ITEM.ToString()
-				//						});
-				//					}
-				//					uberMenu.modifier_groups.Add(modifierItemsWhopperGroup);
-				//					variantItem.modifier_group_ids.ids.Add(modifierItemsWhopperGroup.id);
-
-				//				}
-				//			}
-				//			else
-				//			{
-				//				modifierGroupItems = (modifierGroup.RelatedProducts.Any() && modifierGroup.RelatedProducts.First().RelatedProducts.Any()) ?
-				//				modifierGroup.RelatedProducts.SelectMany(x => x.RelatedProducts) : modifierGroup.RelatedProducts;
-
-
-				//				var modifierItemIds = new List<string>();
-
-				//				//Pepsi Large, Fries etc
-				//				foreach (var item in modifierGroupItems)
-				//				{
-				//					var id = _uniqueNumberGenerator.Next;
-
-				//					uberMenu.items.Add(new UberEats.Menu.Item
-				//					{
-				//						id = id,
-				//						title = CreateTitle(item.Title)
-				//					});
-
-				//					modifierItemIds.Add(id);
-				//				}
-
-				//				var modifierItemsGroup = new Modifier_Groups
-				//				{
-				//					id = _uniqueNumberGenerator.Next,
-				//					title = new Title { translations = new Dictionary<string, string>() { { "en-ZA", modifierGroup.Title } } },
-				//					quantity_info = new Quantity_Info1()
-				//					{
-				//						quantity = new Quantity1()
-				//						{
-				//							min_permitted = modifierGroup.IsMandatory ? 1 : 0,
-				//							max_permitted = modifierGroup.Quantity
-				//						}
-				//					}
-				//				};
-
-				//				foreach (var modifierId in modifierItemIds)
-				//				{
-				//					modifierItemsGroup.modifier_options.Add(new Modifier_Options
-				//					{
-				//						id = modifierId,
-				//						type = EEntityType.ITEM.ToString()
-				//					});
-				//				}
-
-				//				uberMenu.modifier_groups.Add(modifierItemsGroup);
-				//				variantItem.modifier_group_ids.ids.Add(modifierItemsGroup.id);
-				//			}
-				//		}
-
-				//		uberMenu.items.Add(variantItem);
-				//	}
-
-				//	entities.Add(new UberEats.Menu.Entity
-				//	{
-				//		id = mainSectionItem.id,
-				//		type = EEntityType.ITEM.ToString()
-				//	});
-
-				//	uberMenu.categories.Add(new UberEats.Menu.Category
-				//	{
-				//		id = _uniqueNumberGenerator.Next,
-				//		title = new Title { translations = new Dictionary<string, string>() { { "en-ZA", section.Title } } },
-				//		entities = entities
-				//	});
-				//} 
-				#endregion
 			}
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
