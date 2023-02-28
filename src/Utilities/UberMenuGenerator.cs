@@ -68,16 +68,61 @@ namespace Utilities
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
 				price_info = new Price_Info()
 				{
-					price = productGroup.Count() == 1 || productGroup.Count() == 2 || productGroup.Key == "Fries" || productGroup.Key == "V-Crispers" ? productGroup.Where(x => x.IsMeal)
-										.Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
-										.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
-										.Min()
-										: sectionTitle == "Sides" ? 0
-										: productGroup.Key == "Vegan Nuggets" ? 0
-										: (int)alLaCartePrice
+					price = GetPriceForMainItem(productGroup, sectionTitle)
 				},
 				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
 			};
+		}
+
+		private int GetPriceForMainItem(IGrouping<string, Product> productGroup, string sectionTitle)
+		{
+			var alLaCartePrice = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() * 100 : 0;
+
+			var groupedItems = new List<string>
+			{
+				"Vegan Nuggets",
+				"Chicken Nuggets",
+				"Chicken Tenders",
+				"Chicken Wings"
+			};
+
+			var mealNoVariants = productGroup.Count() == 1;
+			var isSideMeal = sectionTitle == "Sides" && productGroup.Count() > 1;
+			
+			return groupedItems.Any(productGroup.Key.Contains) ? 0
+				: productGroup.Count() <= 2 ? productGroup.Where(x => x.IsMeal).Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
+				.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
+				.Min()
+				: (int)alLaCartePrice;
+
+			//return productGroup.Count() == 1 || productGroup.Count() == 2 || productGroup.Key == "Fries" || productGroup.Key == "V-Crispers" ? productGroup.Where(x => x.IsMeal)
+			//							.Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
+			//							.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
+			//							.Min()
+			//							: sectionTitle == "Sides" ? 0
+			//							: productGroup.Key == "Vegan Nuggets" ? 0
+			//							: (int)alLaCartePrice;
+		}
+
+		private int GetPriceForVariants(Product product, string sectionTitle, IGrouping<string, Product> mainMenuItem, Item mainItem)
+		{
+			var variants = new List<string>
+			{
+				"Medium", "Large"
+			};
+			var noVariantsPrice = (product.Price - mainMenuItem.Select(x => x.Price).Min()) * 100;
+			var sidesPrice = product.Price * 100;
+			var isSidesMeal = sectionTitle == "Sides" && variants.Any(product.Title.Contains);
+			var mealPrice = mainItem.price_info.price == 0;
+
+			return product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides", product.Title.Contains("Vegan Nuggets"))
+			: !product.RelatedProducts.Any() ? (int)noVariantsPrice
+			: sectionTitle == "   " && !product.IsMeal ? (int)sidesPrice
+			: sectionTitle == "Sides" && product.Title.Contains("Small") ? GetPriceForChickenKing(product.RelatedProducts, mainItem)
+			: sectionTitle == "Beverages" && product.RelatedProducts.Any() ? (int)noVariantsPrice
+			: product.Title.Contains("Vegan Nuggets") && sectionTitle == "Veggie Kings" ? (int)noVariantsPrice
+			: sectionTitle == "Kids Junior Meals" && product.Title.Contains("Nuggets") ? GetKidsNuggets(product, mainItem)
+			: 0;
 		}
 
 		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId)
@@ -247,28 +292,14 @@ namespace Utilities
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
-			var variants = new List<string>
-			{
-				"Medium", "Large"
-			};
 
-			var noVariantsPrice = (product.Price - mainMenuItem.Select(x => x.Price).Min()) * 100;
-			var sidesPrice = product.Price * 100;
-			
 			var item = new Item()
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
 				title = new Title().CreateTitle(product.Title),
 				price_info = new Price_Info()
 				{
-					price = product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides", product.Title.Contains("Vegan Nuggets"))
-					: !product.RelatedProducts.Any() ? (int)noVariantsPrice
-					: sectionTitle == "Sides" && !product.IsMeal ? (int)sidesPrice
-					: sectionTitle == "Sides" && product.Title.Contains("Small") ? GetPriceForChickenKing(product.RelatedProducts, mainItem)
-					: sectionTitle == "Beverages" && product.RelatedProducts.Any() ? (int)noVariantsPrice
-					: product.Title.Contains("Vegan Nuggets") && sectionTitle == "Veggie Kings" ? (int)noVariantsPrice
-					: sectionTitle == "Kids Junior Meals" && product.Title.Contains("Nuggets") ? GetKidsNuggets(product, mainItem)
-					: 0
+					price = GetPriceForVariants(product, sectionTitle, mainMenuItem, mainItem)
 				},
 				external_data = product.ProductId
 			};
@@ -531,8 +562,11 @@ namespace Utilities
 		/// </summary>
 		/// <param name="product"></param>
 		/// <returns></returns>
-		private int MinimumPrice(Product product, bool isOneMeal, bool isSideMeal = false, bool isVeganNuggets = false)
+		private int MinimumPrice(Product product, bool isMealNoVariants, bool isSideMeal = false, bool isVeganNuggets = false)
 		{
+			if (isSideMeal)
+				_logger.LogInformation("Is side meal");
+
 			var minimumModifierPrice = product?.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
 									.Where(y => y.RelatedProducts.Any())
@@ -543,10 +577,10 @@ namespace Utilities
 			var minimumSandwichPrice =
 				product?.RelatedProducts.FirstOrDefault(x => x.DisplayOrder == 0)?.RelatedProducts.FirstOrDefault()?.Price;
 
-			var minMealPrice = (minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice) * 100;
-			var minModifierPrice = minimumModifierPrice.GetValueOrDefault(0) * 100;
+			var mealPrice = (minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice) * 100;
+			var lowestModifierPrice = minimumModifierPrice.GetValueOrDefault(0) * 100;
 
-			return isOneMeal || isSideMeal || isVeganNuggets ? (int)minMealPrice : (int)minModifierPrice;
+			return isMealNoVariants || isSideMeal || isVeganNuggets ? (int)mealPrice : (int)lowestModifierPrice;
 		}
 
 		private int GetKidsNuggets(Product product, Item mainItem)
