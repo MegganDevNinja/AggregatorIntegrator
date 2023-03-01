@@ -2,7 +2,7 @@
 
 namespace UberEats.Contracts.Commands
 {
-    public class GetUberEatsOrder : ICommand
+    public class RetrieveOrder : ICommand
     {
         public string Id { get; set; } = default!;
 	}

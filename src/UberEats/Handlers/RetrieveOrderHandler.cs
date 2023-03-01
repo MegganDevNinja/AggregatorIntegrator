@@ -8,18 +8,18 @@ using UberEats.Extensions;
 
 namespace UberEats.Handlers
 {
-    public class GetUberEatsOrderHandler : IHandleMessages<GetUberEatsOrder>
+    public class RetrieveOrderHandler : IHandleMessages<RetrieveOrder>
     {
-        private readonly UberEatsService _uberEatsService;
+        private readonly UberService _uberEatsService;
         private readonly Repository _repository;
 
-        public GetUberEatsOrderHandler(UberEatsService uberEatsService, Repository repository)
+        public RetrieveOrderHandler(UberService uberEatsService, Repository repository)
         {
             _uberEatsService = uberEatsService;
             _repository = repository;
         }
 
-        public async Task Handle(GetUberEatsOrder message, IMessageHandlerContext context)
+        public async Task Handle(RetrieveOrder message, IMessageHandlerContext context)
         {
             await _uberEatsService.GetOrderDetails(message.Id)
 				.Tap(
@@ -27,7 +27,7 @@ namespace UberEats.Handlers
 					{
 						await _repository.Update(s.AsOrder());
 
-						await context.Publish(new UberEatsOrderRetrieved
+						await context.Publish(new UberOrderRetrieved
 						{
 							OrderId = message.Id,
 							StoreId = s.store.id
@@ -36,7 +36,7 @@ namespace UberEats.Handlers
 				.OnFailure(
 					async () =>
 					{
-						await context.Publish(new UberEatsOrderNotRetrieved
+						await context.Publish(new UberOrderRetrievalFailed
 						{
 							OrderId = message.Id,
 						});

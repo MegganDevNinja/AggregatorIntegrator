@@ -2,9 +2,9 @@
 
 namespace UberEats.Contracts.Commands
 {
-	[TimeToBeReceived("00:10:00")]
-	public class UberEatsStartOrder : ICommand
+	public class DeclineOrder : ICommand
 	{
 		public string OrderId { get; set; } = default!;
+		public string StoreId { get; set; } = default!;
 	}
 }

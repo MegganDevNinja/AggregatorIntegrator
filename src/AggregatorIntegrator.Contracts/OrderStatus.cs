@@ -19,6 +19,10 @@
 		/// </summary>
 		Ingested,
 		/// <summary>
+		/// Retrieved order from partner
+		/// </summary>
+		Retrieved,
+		/// <summary>
 		/// Could not retrieve order data from aggregator
 		/// </summary>
 		NotRetrieved,
@@ -47,7 +51,7 @@
 		/// </summary>
 		ConfirmationFailed,
 		/// <summary>
-		/// Fully completed
+		/// Order completed
 		/// </summary>
 		Complete		
 	}

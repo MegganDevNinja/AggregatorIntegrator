@@ -15,14 +15,14 @@ namespace Utilities
 {
 	internal class UberMenuGenerator : MenuBase
 	{
-		private readonly UberEatsService _uberService;
+		private readonly UberService _uberService;
 		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly OHEICSService _service;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
-		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberEatsService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service)
+		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service)
 		{
 			_uberService = uberService;
 			_blobStorageClient = blobStorageClient;

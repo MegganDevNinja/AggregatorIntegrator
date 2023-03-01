@@ -65,7 +65,7 @@ void ConfigureServices(IServiceCollection services)
 	});
 
 	services.AddTransient<OHEICSService>();
-	services.AddTransient<UberEatsService>();
+	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddSingleton<MrDMenuGenerator>();
 	services.AddTransient<UberMenuGenerator>();
