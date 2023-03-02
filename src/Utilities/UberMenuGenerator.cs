@@ -90,10 +90,10 @@ namespace Utilities
 				foreach (var sourceItem in sourceItems)
 				{
 					//i.e. Whopper
-					var mainItem = CreateMainItem(sourceItem, availableImageFiles, section.Title);
+					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
 					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem, section.Title, mainItem);
+					var variants = CreateVariants(sourceItem, mainItem);
 
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
@@ -120,10 +120,12 @@ namespace Utilities
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
 
+			//ApplyPricing(uberMenu, products);
+
 			return uberMenu;
 		}
 
-		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames, string sectionTitle)
+		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
 		{
 			return new Item
 			{
@@ -133,13 +135,13 @@ namespace Utilities
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
 				price_info = new Price_Info()
 				{
-					price = GetPriceForMainItem(productGroup, sectionTitle)
+					price = GetPriceForMainItem(productGroup)
 				},
 				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
 			};
 		}
 
-		private int GetPriceForMainItem(IGrouping<string, Product> productGroup, string sectionTitle)
+		private int GetPriceForMainItem(IGrouping<string, Product> productGroup)
 		{
 			var alLaCartePrice = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() * 100 : 0;
 
@@ -150,6 +152,17 @@ namespace Utilities
 				.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
 				.Min()
 				: (int)alLaCartePrice;
+		}
+
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, Item mainItem)
+		{
+			var variants = new List<Variant>();
+			foreach (var variation in mainMenuItem)
+			{
+				variants.Add(CreateVariant(variation, mainMenuItem, mainItem));
+			}
+
+			return variants;
 		}
 
 		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, Item mainItem)
@@ -163,7 +176,7 @@ namespace Utilities
 				title = new Title().CreateTitle(product.Title),
 				price_info = new Price_Info()
 				{
-					price = GetPriceForVariants(product, mainMenuItem, mainItem)
+					price = GetPriceForVariant(product, mainMenuItem, mainItem)
 				},
 				external_data = product.ProductId
 			};
@@ -215,18 +228,7 @@ namespace Utilities
 
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, string sectionTitle, Item mainItem)
-		{
-			var variants = new List<Variant>();
-			foreach (var variation in mainMenuItem)
-			{
-				variants.Add(CreateVariant(variation, mainMenuItem, mainItem));
-			}
-
-			return variants;
-		}
-
-		private int GetPriceForVariants(Product product, IGrouping<string, Product> mainMenuItem, Item mainItem)
+		private int GetPriceForVariant(Product product, IGrouping<string, Product> mainMenuItem, Item mainItem)
 		{
 			var noVariantsPrice = (product.Price - mainMenuItem.Select(x => x.Price).Min()) * 100;
 			var sidesPrice = product.Price * 100;
