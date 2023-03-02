@@ -78,51 +78,26 @@ namespace Utilities
 		{
 			var alLaCartePrice = productGroup.Where(x => !x.IsMeal).Any() ? productGroup?.Where(x => !x.IsMeal).Select(x => x.Price).Min() * 100 : 0;
 
-			var groupedItems = new List<string>
-			{
-				"Vegan Nuggets",
-				"Chicken Nuggets",
-				"Chicken Tenders",
-				"Chicken Wings"
-			};
+			var groupedItems = _menuGenerationSettings.UberEats.MenuDetail.SelectMany(x => x.GroupedItems);
 
-			var mealNoVariants = productGroup.Count() == 1;
-			var isSideMeal = sectionTitle == "Sides" && productGroup.Count() > 1;
-			
 			return groupedItems.Any(productGroup.Key.Contains) ? 0
-				: productGroup.Count() <= 2 ? productGroup.Where(x => x.IsMeal).Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
+				: productGroup.Count() <= 2 ? productGroup.Where(x => x.IsMeal).Select(x => MinimumPrice(x))
 				.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
 				.Min()
 				: (int)alLaCartePrice;
-
-			//return productGroup.Count() == 1 || productGroup.Count() == 2 || productGroup.Key == "Fries" || productGroup.Key == "V-Crispers" ? productGroup.Where(x => x.IsMeal)
-			//							.Select(x => MinimumPrice(x, productGroup.Count() == 1, sectionTitle == "Sides"))
-			//							.Concat(productGroup.Where(x => !x.IsMeal).Select(x => GetPriceForOneProduct(x.Price)))
-			//							.Min()
-			//							: sectionTitle == "Sides" ? 0
-			//							: productGroup.Key == "Vegan Nuggets" ? 0
-			//							: (int)alLaCartePrice;
 		}
 
-		private int GetPriceForVariants(Product product, string sectionTitle, IGrouping<string, Product> mainMenuItem, Item mainItem)
+		private int GetPriceForVariants(Product product, IGrouping<string, Product> mainMenuItem, Item mainItem)
 		{
-			var variants = new List<string>
-			{
-				"Medium", "Large"
-			};
 			var noVariantsPrice = (product.Price - mainMenuItem.Select(x => x.Price).Min()) * 100;
 			var sidesPrice = product.Price * 100;
-			var isSidesMeal = sectionTitle == "Sides" && variants.Any(product.Title.Contains);
-			var mealPrice = mainItem.price_info.price == 0;
+			var mealsNoVariants = _menuGenerationSettings.UberEats.MenuDetail.SelectMany(x => x.MealsNoVariants);
+			var sidesPriceException = _menuGenerationSettings.UberEats.MenuDetail.SelectMany(x => x.SidesPriceException);
 
-			return product.IsMeal && variants.Any(product.Title.Contains) ? MinimumPrice(product, false, sectionTitle == "Sides", product.Title.Contains("Vegan Nuggets"))
-			: !product.RelatedProducts.Any() ? (int)noVariantsPrice
-			: sectionTitle == "   " && !product.IsMeal ? (int)sidesPrice
-			: sectionTitle == "Sides" && product.Title.Contains("Small") ? GetPriceForChickenKing(product.RelatedProducts, mainItem)
-			: sectionTitle == "Beverages" && product.RelatedProducts.Any() ? (int)noVariantsPrice
-			: product.Title.Contains("Vegan Nuggets") && sectionTitle == "Veggie Kings" ? (int)noVariantsPrice
-			: sectionTitle == "Kids Junior Meals" && product.Title.Contains("Nuggets") ? GetKidsNuggets(product, mainItem)
-			: 0;
+			return product.IsMeal && !product.Title.Contains("Small") && !mealsNoVariants.Any(product.Title.Contains) ? MinimumPrice(product)
+				: Math.Truncate(product.Price * 100) == mainItem.price_info.price ? 0
+				: sidesPriceException.Any(product.Title.Contains) ? GetSidesPriceException(product, mainItem, sidesPrice)
+				: (int)noVariantsPrice;
 		}
 
 		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId)
@@ -288,7 +263,7 @@ namespace Utilities
 			return variantModifierItems;
 		}
 
-		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, string sectionTitle, Item mainItem)
+		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, Item mainItem)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
@@ -299,7 +274,7 @@ namespace Utilities
 				title = new Title().CreateTitle(product.Title),
 				price_info = new Price_Info()
 				{
-					price = GetPriceForVariants(product, sectionTitle, mainMenuItem, mainItem)
+					price = GetPriceForVariants(product, mainMenuItem, mainItem)
 				},
 				external_data = product.ProductId
 			};
@@ -356,23 +331,32 @@ namespace Utilities
 			var variants = new List<Variant>();
 			foreach (var variation in mainMenuItem)
 			{
-				variants.Add(CreateVariant(variation, mainMenuItem, sectionTitle, mainItem));
+				variants.Add(CreateVariant(variation, mainMenuItem, mainItem));
 			}
 			
 			return variants;
 		}
 
-		private int GetPriceForChickenKing(RelatedProduct[] relatedProducts, Item mainMenuItem)
+		private int GetSidesPriceException(Product product, Item mainMenuItem, double sidesPrice)
 		{
 			var mealPriceList = new List<double>();
-			foreach(var product in relatedProducts)
-			{
-				mealPriceList.Add(product.RelatedProducts.FirstOrDefault().Price);
-			}
-
-			var mealPrice = (mealPriceList.Sum() * 100) - mainMenuItem.price_info.price;
+			var groupedItems = _menuGenerationSettings.UberEats.MenuDetail.SelectMany(x => x.GroupedItems);
 			
-			return (int)mealPrice;
+			if (groupedItems.Any(product.Title.Contains))
+			{
+				return (int)sidesPrice;
+			}
+			else
+			{
+				foreach (var relatedProduct in product.RelatedProducts)
+				{
+					mealPriceList.Add(relatedProduct.RelatedProducts.FirstOrDefault().Price);
+				}
+
+				var mealPrice = (mealPriceList.Sum() * 100) - mainMenuItem.price_info.price;
+
+				return (int)mealPrice;
+			}
 		}
 
 		private Modifier_Groups CreateVariantModifierGroup(RelatedProduct relatedProduct, List<Item> variantModifierItems)
@@ -562,10 +546,10 @@ namespace Utilities
 		/// </summary>
 		/// <param name="product"></param>
 		/// <returns></returns>
-		private int MinimumPrice(Product product, bool isMealNoVariants, bool isSideMeal = false, bool isVeganNuggets = false)
+		private int MinimumPrice(Product product)
 		{
-			if (isSideMeal)
-				_logger.LogInformation("Is side meal");
+			var groupedItems = _menuGenerationSettings.UberEats.MenuDetail.SelectMany(x => x.GroupedItems);
+			var mealsNoVariants = _menuGenerationSettings.UberEats.MenuDetail.SelectMany(x => x.MealsNoVariants);
 
 			var minimumModifierPrice = product?.RelatedProducts
 									.Where(x => x.DisplayOrder != 0)
@@ -576,11 +560,11 @@ namespace Utilities
 
 			var minimumSandwichPrice =
 				product?.RelatedProducts.FirstOrDefault(x => x.DisplayOrder == 0)?.RelatedProducts.FirstOrDefault()?.Price;
-
+			
 			var mealPrice = (minimumModifierPrice.GetValueOrDefault(0) + minimumSandwichPrice) * 100;
 			var lowestModifierPrice = minimumModifierPrice.GetValueOrDefault(0) * 100;
 
-			return isMealNoVariants || isSideMeal || isVeganNuggets ? (int)mealPrice : (int)lowestModifierPrice;
+			return groupedItems.Any(product.Title.Contains) || mealsNoVariants.Any(product.Title.Contains) ? (int)mealPrice : (int)lowestModifierPrice;
 		}
 
 		private int GetKidsNuggets(Product product, Item mainItem)
