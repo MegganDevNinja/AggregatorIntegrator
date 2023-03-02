@@ -2,8 +2,9 @@
 
 namespace UberEats.Contracts.Events
 {
-    public class UberEatsOrderNotRetrieved : IEvent
+    public class UberOrderRetrieved : IEvent
     {
         public string OrderId { get; set; } = default!;
+        public string StoreId { get; set; } = default!;
 	}
 }

@@ -57,7 +57,7 @@ namespace WorkflowHost
 			});
             services.AddTransient<OHEICSService>();
             services.AddTransient<MrDService>();
-            services.AddScoped<UberEatsService>();
+            services.AddScoped<UberService>();
             services.AddScoped<BoltService>();
             services.AddSingleton<Repository>();
         }

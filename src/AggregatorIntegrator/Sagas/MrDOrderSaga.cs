@@ -34,12 +34,20 @@ namespace AggregatorIntegrator.Sagas
 		{
 			return context.Publish(new Contracts.Events.OrderPlaced() { OrderId = message.OrderId });
 		}
+		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
+		{
+			MarkAsComplete();
+			return context.Send(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
+		}
+		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
+		{
+			return context.Send(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
+		}
 
 		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
 			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId });
-			
 		}
 
 		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
@@ -59,15 +67,5 @@ namespace AggregatorIntegrator.Sagas
 			MarkAsComplete();
 			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
-
-		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
-		{
-			return context.Send(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
-		}
-
-		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
-		{
-			return context.Send(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
-		}		
 	}
 }

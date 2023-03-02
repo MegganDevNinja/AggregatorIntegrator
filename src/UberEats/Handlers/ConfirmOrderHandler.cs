@@ -1,0 +1,27 @@
+﻿using System.Threading.Tasks;
+using CSharpFunctionalExtensions;
+using NServiceBus;
+using UberEats.Contracts.Commands;
+using UberEats.Contracts.Events;
+
+namespace UberEats.Handlers
+{
+	internal class ConfirmOrderHandler : IHandleMessages<ConfirmOrder>
+	{
+		private readonly UberService _uberEatsService;
+
+		public ConfirmOrderHandler(UberService uberEatsService)
+		{
+			_uberEatsService = uberEatsService;
+		}
+
+		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
+		{
+			await _uberEatsService.OrderPlaced(message.OrderId)
+				.Match(
+				() => context.Publish(new UberOrderConfirmed() { OrderId = message.OrderId }),
+				s => context.Publish(new UberOrderConfirmedFailed() { OrderId = message.OrderId })
+			).ConfigureAwait(false);
+		}
+	}
+}

@@ -1,26 +1,26 @@
 ﻿using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using NServiceBus;
 using UberEats.Contracts.Commands;
+using UberEats.Contracts.Events;
 
 namespace UberEats.Handlers
 {
-	internal class DeclineOrderHandler : IHandleMessages<UberDeclineOrder>
+	internal class DeclineOrderHandler : IHandleMessages<DeclineOrder>
 	{
-		private readonly UberEatsService _uberEatsService;
+		private readonly UberService _uberEatsService;
 
-		public DeclineOrderHandler(UberEatsService uberEatsService)
+		public DeclineOrderHandler(UberService uberEatsService)
 		{
 			_uberEatsService = uberEatsService;
 		}
 
-		public async Task Handle(UberDeclineOrder message, IMessageHandlerContext context)
+		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
 			await _uberEatsService.OrderFailed(message.OrderId)
 				.Match(
-				() => context.Publish(new OrderDeclined() { OrderId = message.OrderId }),
-				s => context.Publish(new OrderDeclinedFailed() { OrderId = message.OrderId })
+				() => context.Publish(new UberOrderDeclined() { OrderId = message.OrderId }),
+				s => context.Publish(new UberOrderDeclinedFailed() { OrderId = message.OrderId })
 			).ConfigureAwait(false);
 		}
 	}

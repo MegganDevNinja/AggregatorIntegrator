@@ -56,7 +56,7 @@ namespace WorkflowHost
 
 					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(GetUberEatsOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(RetrieveOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 

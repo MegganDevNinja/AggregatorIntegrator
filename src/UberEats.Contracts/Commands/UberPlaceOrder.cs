@@ -2,7 +2,7 @@
 
 namespace UberEats.Contracts.Commands
 {
-    public class UberEatsPlaceOrderFailed : IEvent
+    public class UberPlaceOrder : ICommand
     {
         public string OrderId { get; set; } = default!;
 	}

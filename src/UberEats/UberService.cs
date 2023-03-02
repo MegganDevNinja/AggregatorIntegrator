@@ -13,14 +13,14 @@ using UberEats.Order;
 
 namespace UberEats
 {
-    public class UberEatsService
+    public class UberService
 	{
 		private readonly ILogger _logger;
 		private readonly HttpClient _httpLoginClient;
         private readonly HttpClient _httpClient;
         private readonly Settings _settings;
         
-        public UberEatsService(ILogger<UberEatsService> logger, IHttpClientFactory clientFactory, IOptions<Settings> options)
+        public UberService(ILogger<UberService> logger, IHttpClientFactory clientFactory, IOptions<Settings> options)
         {
             _httpLoginClient = clientFactory.CreateClient(Constants.UberEatsLogin);
             _httpClient = clientFactory.CreateClient(Constants.UberEatsClient);

@@ -132,7 +132,7 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| | extend data = parse_json(tostring(Properties.Data)).Items\r\n| | extend OrderData = parse_json([\'data\'])\r\n| mv-expand OrderData \r\n| summarize count() by tostring(OrderData.Sku) \r\n| join itemNames on $left.OrderData_Sku == $right.SkuId\r\n| project Item = iif(isempty(name), SkuId, name), Count=count_'
+          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nlet itemNames = externaldata(sku:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format="csv");\r\nAppEvents\r\n| extend data = parse_json(tostring(Properties.Data)).Items\r\n| extend storeId = parse_json(tostring(Properties.Data)).StoreId\r\n| extend statusId = tostring(Properties[\'State\'])\r\n| extend OrderData = parse_json([\'data\'])\r\n| mv-expand OrderData\r\n| summarize count() by tostring(OrderData.Sku), tostring(storeId), tostring(statusId)\r\n|  join kind=inner itemNames on $left.OrderData_Sku == $right.sku\r\n| join kind=inner storeNames on $left.storeId == $right.storeId\r\n| project Store = name1, ItemName = iif(isempty(name), OrderData_Sku, name), Total=count_, Status = statusId\r\n| where Status == "Complete"\r\n| project-away Status'
           size: 0
           title: 'Trending Items'
           noDataMessage: 'No items for time peroid'
@@ -143,6 +143,22 @@ var workbookContentOperations = {
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
         name: 'Trending Items'
+      }
+      {
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == "Complete", true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId\r\n| where isSuccess == false\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']' 
+          size: 0
+          title: 'Latest Orders'
+          noDataMessage: 'No items for time peroid'
+          timeContext: {
+            durationMs: 86400000
+          }
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
+        }
+        name: 'Latest Orders'
       }
     ]
     isLocked: false

@@ -4,6 +4,7 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
 using Bolt.Contracts.Commands;
+using Monitoring.Contracts;
 using MrD.Contracts.Commands;
 using NServiceBus;
 using UberEats.Contracts.Commands;
@@ -21,7 +22,9 @@ namespace AggregatorIntegrator
 								IHandleMessages<OrderDeclined>,
 								IHandleMessages<OrderDeclinedFailed>,
 								IHandleMessages<OrderCompleted>,
+								IHandleMessages<AbortOrder>,
 								IHandleTimeouts<OrderPlaceTimeout>
+
 	{
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<OrderData> mapper)
 		{
@@ -41,7 +44,7 @@ namespace AggregatorIntegrator
 		{
 			OrderAggregator.MrD => new MrDPlaceOrder() { OrderId = orderId },
 			OrderAggregator.Bolt => new BoltPlaceOrder() { OrderId = orderId },
-			OrderAggregator.UberEats => new UberEatsPlaceOrder() { OrderId = orderId },
+			OrderAggregator.UberEats => new UberPlaceOrder() { OrderId = orderId },
 			_ => throw new NotImplementedException()
 		};
 
@@ -58,7 +61,7 @@ namespace AggregatorIntegrator
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
-				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
+				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
 			};
@@ -91,45 +94,46 @@ namespace AggregatorIntegrator
 			return context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator));
 		}
 
-		public Task Handle(OrderConfirmed message, IMessageHandlerContext context)
+		public async Task Handle(OrderConfirmed message, IMessageHandlerContext context)
 		{
-			return context.Publish(new OrderCompleted() { OrderId = message.OrderId });
+			await context.Publish(new LogItem(nameof(Data.Aggregator), message.OrderId, null, OrderStatus.Confirmed));
+			await context.Publish(new OrderCompleted() { OrderId = message.OrderId });
 		}
 
-		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
+		public async Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
+			await context.Publish(new LogItem(nameof(Data.Aggregator), message.OrderId, null, OrderStatus.ConfirmationFailed));
+			await context.Send(new OrderCompleted() { OrderId = message.OrderId });
 			MarkAsComplete();
-			return Task.CompletedTask;
 		}
 
-		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
+		public async Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
-			return Task.CompletedTask;
+			await context.Publish(new LogItem(nameof(Data.Aggregator), message.OrderId, null, OrderStatus.Declined));
+			await context.Send(new OrderCompleted() { OrderId = message.OrderId });
 		}
 
-		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
+		public async Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
-			return Task.CompletedTask;
+			await context.Publish(new LogItem(nameof(Data.Aggregator), message.OrderId, null, OrderStatus.DeclineFailed));
+			await context.Send(new OrderCompleted() { OrderId = message.OrderId });
 		}
 
 		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
-			await context.Publish(new OrderCompleted
-			{
-				OrderId = message.OrderId
-			});
-
+			await context.Publish(new LogItem(nameof(Data.Aggregator), message.OrderId, null, OrderStatus.Complete));
 			MarkAsComplete();
 		}
 
 		public async Task Timeout(OrderPlaceTimeout state, IMessageHandlerContext context)
 		{
-			// cancel oheics
-			// inform aggregator
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 			MarkAsComplete();
+		}
+
+		public async Task Handle(AbortOrder message, IMessageHandlerContext context)
+		{
+			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 		}
 	}
 }

@@ -1,8 +1,8 @@
 ﻿using NServiceBus;
 
-namespace UberEats.Contracts.Commands
+namespace UberEats.Contracts.Events
 {
-    public class UberEatsPlaceOrder : ICommand
+    public class UberOrderRetrievalFailed : IEvent
     {
         public string OrderId { get; set; } = default!;
 	}
