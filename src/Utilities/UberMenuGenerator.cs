@@ -120,9 +120,83 @@ namespace Utilities
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
 
-			//ApplyPricing(uberMenu, products);
+			ApplyPricing(uberMenu, products);
 
 			return uberMenu;
+		}
+
+		private void ApplyPricing(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
+		{
+			ApplyPricingForMainItems(uberMenu, products);
+			ApplyPricingForVariants(uberMenu, products);
+			ApplyPricingForVariantModifierItems(uberMenu, products);
+		}
+
+		private void ApplyPricingForMainItems(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
+		{
+
+			var itemsInCategories = uberMenu.categories.SelectMany(x => x.entities).Select(x => x.id);
+			var mainItems = uberMenu.items.Where(x => itemsInCategories.Contains(x.id));
+
+			foreach(var item in mainItems.Where(x => x.title.translations.FirstOrDefault().Value != "King's Chicken and Fries"))
+			{
+				var oheicsMenuItem = products.FirstOrDefault(x => x.Key == item.title.translations.FirstOrDefault().Value);
+				var mealNoVariants = oheicsMenuItem.Count() == 1;
+				double price = 0;
+
+				try
+				{
+					if (oheicsMenuItem.Count() <= 2)
+					{
+						//sides
+						if (oheicsMenuItem.Where(x => !x.IsMeal).Count() > 0)
+						{
+							price = oheicsMenuItem.Select(x => x.Price).Min() * 100;
+						}
+						else
+						{
+							//Meals no variants
+							var test2 = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.Price != 0 && x.DisplayOrder == 0);
+							price = Math.Truncate(test2.Sum(x => x.Price)) * 100;
+						}
+					}
+					else
+					{
+						
+						//Meals with variants
+						var test = oheicsMenuItem.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
+						price = Math.Truncate(test);
+					}
+				}
+				catch(Exception ex)
+				{
+					_logger.LogError($"{item}");
+				}
+
+				item.price_info = new Price_Info
+				{
+					price = (int)price
+				};
+			}
+		}
+
+		private void ApplyPricingForVariants(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
+		{
+			var itemsInCategories = uberMenu.categories.SelectMany(x => x.entities).Select(x => x.id);
+			var mainItems = uberMenu.items.Where(x => itemsInCategories.Contains(x.id));
+
+			foreach (var topLevelItem in mainItems)
+			{
+				var variants = uberMenu.items.Where(x => topLevelItem.modifier_group_ids.ids.Contains(x.id));
+				var test = variants.First().external_data;
+
+
+			}
+		}
+
+		private void ApplyPricingForVariantModifierItems(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
+		{
+			
 		}
 
 		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
