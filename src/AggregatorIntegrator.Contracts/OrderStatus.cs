@@ -1,25 +1,13 @@
 ﻿namespace AggregatorIntegrator.Contracts
 {
-    public enum OrderStatus
+	public enum OrderStatus
 	{
-		/// <summary>
-		/// Another order received with same order Id, ie. idempotency failed
-		/// </summary>
-		DuplicateReceived,
 		/// <summary>
 		/// Received at the API
 		/// </summary>
 		Received,
 		/// <summary>
-		/// Transforming of incoming request to internal type failed
-		/// </summary>
-		TransformFailed,
-		/// <summary>
 		/// Stored to repository
-		/// </summary>
-		Ingested,
-		/// <summary>
-		/// Retrieved order from partner
 		/// </summary>
 		Retrieved,
 		/// <summary>
@@ -33,7 +21,7 @@
 		/// <summary>
 		/// Failed to submit to the POS system
 		/// </summary>
-        FailedSentToPoS,
+		FailedSentToPoS,
 		/// <summary>
 		/// Declined with aggregator
 		/// </summary>
@@ -53,6 +41,10 @@
 		/// <summary>
 		/// Order completed
 		/// </summary>
-		Complete		
+		Complete,
+		/// <summary>
+		/// Order triggered timeout, to be cancelled
+		/// </summary>
+		TimedOut
 	}
 }

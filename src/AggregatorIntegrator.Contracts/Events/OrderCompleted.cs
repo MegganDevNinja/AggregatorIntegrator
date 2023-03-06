@@ -6,5 +6,7 @@ namespace AggregatorIntegrator.Contracts.Events
 	public class OrderCompleted : IEvent
 	{
 		public string OrderId { get; set; } = default!;
+
+		public OrderAggregator Aggregator { get; set; }
 	}
 }

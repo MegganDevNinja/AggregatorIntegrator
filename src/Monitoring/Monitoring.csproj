@@ -16,8 +16,8 @@
     <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\Monitoring.Contracts\Monitoring.Contracts.csproj" />
-    <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
+    <ProjectReference Include="..\UberEats.Contracts\UberEats.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

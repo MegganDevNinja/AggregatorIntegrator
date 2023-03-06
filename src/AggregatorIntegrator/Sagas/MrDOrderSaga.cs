@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using MrD.Contracts.Commands;
 using MrD.Contracts.Events;
+using AggregatorIntegrator.Contracts;
 using NServiceBus;
 
 namespace AggregatorIntegrator.Sagas
@@ -32,11 +33,10 @@ namespace AggregatorIntegrator.Sagas
 
 		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
-			return context.Publish(new Contracts.Events.OrderPlaced() { OrderId = message.OrderId });
+			return context.Publish(new Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
 			return context.Send(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
@@ -47,25 +47,24 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId });
+			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId });
+			return context.Publish(new Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId});
+			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId });
+			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId,Aggregator = OrderAggregator.MrD });
 		}
 	}
 }

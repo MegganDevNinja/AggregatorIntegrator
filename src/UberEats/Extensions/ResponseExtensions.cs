@@ -12,13 +12,10 @@ namespace UberEats.Extensions
 			var order = AggregatorIntegrator.Contracts.Order.CreateOrder(
 				response.id,
 				response.type,
-				//response.store.id,	//TODO: remove all hard coded values after testing!!!
-				//response.store.external_reference_id,
-				"1526",
+				response.store.external_reference_id,
 				response.cart.items.Select(x =>
 					new AggregatorIntegrator.Contracts.Order.Item(
-						//x.id,
-						"26387",
+						x.external_data,
 						x.price.unit_price.amount, 
 						x.quantity, 
 						x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())).ToList(),
