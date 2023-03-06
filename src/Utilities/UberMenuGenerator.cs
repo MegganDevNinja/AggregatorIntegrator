@@ -141,7 +141,6 @@ namespace Utilities
 			foreach(var item in mainItems.Where(x => x.title.translations.FirstOrDefault().Value != "King's Chicken and Fries"))
 			{
 				var oheicsMenuItem = products.FirstOrDefault(x => x.Key == item.title.translations.FirstOrDefault().Value);
-				var mealNoVariants = oheicsMenuItem.Count() == 1;
 				double price = 0;
 
 				try
@@ -156,16 +155,18 @@ namespace Utilities
 						else
 						{
 							//Meals no variants
-							var test2 = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.Price != 0 && x.DisplayOrder == 0);
-							price = Math.Truncate(test2.Sum(x => x.Price)) * 100;
+							var mealsNoVariants = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault)
+								.Concat(oheicsMenuItem.FirstOrDefault().MainRelatedItem.RelatedProducts);
+							var mealPrice = mealsNoVariants.Sum(x => x.Price) * 100;
+							price = Math.Truncate(mealPrice);
 						}
 					}
 					else
 					{
 						
 						//Meals with variants
-						var test = oheicsMenuItem.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
-						price = Math.Truncate(test);
+						var mealsWithVariants = oheicsMenuItem.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
+						price = Math.Truncate(mealsWithVariants);
 					}
 				}
 				catch(Exception ex)
@@ -182,21 +183,82 @@ namespace Utilities
 
 		private void ApplyPricingForVariants(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
 		{
-			var itemsInCategories = uberMenu.categories.SelectMany(x => x.entities).Select(x => x.id);
-			var mainItems = uberMenu.items.Where(x => itemsInCategories.Contains(x.id));
 
-			foreach (var topLevelItem in mainItems)
+			foreach(var product in products)
 			{
-				var variants = uberMenu.items.Where(x => topLevelItem.modifier_group_ids.ids.Contains(x.id));
-				var test = variants.First().external_data;
+				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data));
+				
+				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
+				{
+					var oheicsItem = product.Where(x => x.ProductId == variant.external_data);
+					var isAlLaCarte = oheicsItem.FirstOrDefault().Price != 0;
+					var itemPrices = isAlLaCarte ? oheicsItem
+						: oheicsItem.FirstOrDefault()?.RelatedProducts.SelectMany(x => x?.RelatedProducts.Where(x => x.IsDefault))
+						.Concat(oheicsItem.FirstOrDefault()?.MainRelatedItem?.RelatedProducts);
+					var mealPrice = itemPrices.Sum(x => x.Price) * 100;
 
-
+					variant.price_info = new Price_Info
+					{
+						price = isAlLaCarte ? 0 : (int)Math.Truncate(mealPrice) - variants.Where(x => !string.IsNullOrEmpty(x.image_url)).Select(x => x.price_info.price).FirstOrDefault()
+					};
+				}
 			}
 		}
 
 		private void ApplyPricingForVariantModifierItems(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
 		{
-			
+
+			foreach (var product in products)
+			{
+				var modifierItems = uberMenu.modifier_groups.Select(x => x.modifier_options.Select(x => x.id));
+
+				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data));
+
+				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
+				{
+					foreach(var id in variant.modifier_group_ids.ids)
+					{
+						var test1 = uberMenu.modifier_groups.Where(x => x.id == id);
+						
+					}
+				}
+
+				foreach(var item in modifierItems)
+				{
+
+					foreach(var i in item)
+					{
+						
+					}
+
+					var test = uberMenu.items.Where(x => item.Contains(x.id));
+
+					var test2 = product.Select(x => x.RelatedProducts.SelectMany(y => y.RelatedProducts));
+					
+					foreach(var t in test)
+					{
+						var oheicsItem = product.Select(y => y.RelatedProducts.Select(x => x.RelatedProducts.Where(x => x.ProductId == t.external_data)));
+					}
+					
+				}
+				
+				
+				//var variants = uberMenu.items.Where(x => modifierItems.Contains(x.id));
+
+
+
+				//var test = variants.Where(x => x.id == modifierItems.Select(x => x.))
+			}
+
+			//var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any())
+			//	? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
+			//	: variantGroup.RelatedProducts;
+
+			//var defaultProductPrice = items.Any(x => x.IsDefault)
+			//	? items.First(x => x.IsDefault).Price
+			//	: items.Count() == 1 && !items.Any(x => x.IsDefault)
+			//	? items.FirstOrDefault().Price
+			//	: 0;
 		}
 
 		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
