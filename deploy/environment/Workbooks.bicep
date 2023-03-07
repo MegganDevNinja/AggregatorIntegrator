@@ -31,11 +31,11 @@ var sasToken = storageAccount.listServiceSas(storageAccount.apiVersion, sasConfi
 var newLine = '\r\n'
 
 var busiestStoreQuery = '''
-let storeNames = externaldata(storeId:string, name:string) [@\"{0}lookup/stores.csv?{1}\"] with (format=\"csv\");
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend state = tostring(Properties[\'State\'])
-| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))
-| extend orderId = tostring(Properties[\'Id\'])
+| extend state = tostring(Properties['State'])
+| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
 | where aggSuccess == true
