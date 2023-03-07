@@ -210,38 +210,37 @@ namespace Utilities
 
 			foreach (var product in products)
 			{
-				var modifierItems = uberMenu.modifier_groups.Select(x => x.modifier_options.Select(x => x.id));
-
 				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data));
 
 				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
 				{
 					foreach(var id in variant.modifier_group_ids.ids)
 					{
-						var test1 = uberMenu.modifier_groups.Where(x => x.id == id);
-						
+						var variantModifierGroups = uberMenu.modifier_groups.Where(x => x.id == id);
+
+						foreach(var modifiers in variantModifierGroups.Select(x => x.modifier_options))
+						{
+							foreach(var modifier in modifiers)
+							{
+								var modifierItem = uberMenu.items.Where(x => x.id == modifier.id);							
+								var item = product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault()).Any() ?
+									product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault())
+									: product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault()).Any()
+									? product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault())
+									: product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault());
+
+								var price = item.Any() ? item.FirstOrDefault().Price * 100 : 0;
+
+								modifierItem.FirstOrDefault().price_info = new Price_Info
+								{
+									price = (int)Math.Truncate(price)
+								};
+							}
+							
+						}
+
 					}
 				}
-
-				foreach(var item in modifierItems)
-				{
-
-					foreach(var i in item)
-					{
-						
-					}
-
-					var test = uberMenu.items.Where(x => item.Contains(x.id));
-
-					var test2 = product.Select(x => x.RelatedProducts.SelectMany(y => y.RelatedProducts));
-					
-					foreach(var t in test)
-					{
-						var oheicsItem = product.Select(y => y.RelatedProducts.Select(x => x.RelatedProducts.Where(x => x.ProductId == t.external_data)));
-					}
-					
-				}
-				
 				
 				//var variants = uberMenu.items.Where(x => modifierItems.Contains(x.id));
 
