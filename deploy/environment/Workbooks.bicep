@@ -123,16 +123,16 @@ AppEvents| extend state = tostring(Properties['State'])
 var latestOrdersQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
 AppEvents
-| extend state = tostring(Properties[\'State\'])
-| extend isSuccess = tostring(iff([\'state\'] == "Complete", true, false))
-| extend orderId = tostring(Properties[\'Id\'])
+| extend state = tostring(Properties['State'])
+| extend isSuccess = tostring(iff(['state'] == "Complete", true, false))
+| extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
 | where TimeGenerated {2}
-| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId
+| summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
 | where isSuccess == false
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
-| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']' 
+| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state']' 
 '''
 
 var workbookContentOperations = {
