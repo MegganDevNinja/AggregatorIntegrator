@@ -36,7 +36,7 @@ AppEvents
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where TimeGenerated {timeRange}
+| where TimeGenerated {2}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
 | where aggSuccess == true
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
@@ -99,7 +99,7 @@ AppEvents
 | extend orderId = tostring(Properties['Id'])
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where TimeGenerated {timeRange}
+| where TimeGenerated {2}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*) by orderId
 | where aggSuccess == false
 | summarize FailedOrders = count() by aggStoreId, ['state']
@@ -114,13 +114,26 @@ AppEvents| extend state = tostring(Properties['State'])
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
-| where TimeGenerated {timeRange}
+| where TimeGenerated {2}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*), aggAggregator = arg_max(aggregatorId, *) by orderId
 | where aggSuccess == false
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
 | project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId2), aggStoreId, name), Aggregator = aggregatorId, ['Reason'] = ['state']
 '''
-
+var latestOrdersQuery = '''
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
+AppEvents
+| extend state = tostring(Properties[\'State\'])
+| extend isSuccess = tostring(iff([\'state\'] == "Complete", true, false))
+| extend orderId = tostring(Properties[\'Id\'])
+| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
+| where TimeGenerated {2}
+| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId
+| where isSuccess == false
+| join kind=leftouter(storeNames) on $left.storeId == $right.storeId
+| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']' 
+'''
 
 var workbookContentOperations = {
   version: 'Notebook/1.0'
@@ -249,7 +262,7 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: format(orderFailureByStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken)
+          query: format(orderFailureByStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Order Failure by Store'
           noDataMessage: 'No failed orders for time peroid'
@@ -265,7 +278,7 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: format(failedOrderDetailsQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken)
+          query: format(failedOrderDetailsQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Failed order Details'
           noDataMessage: 'No failed orders for time peroid'
@@ -281,7 +294,7 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: format(busiestStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken)
+          query: format(busiestStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Busiest Stores'
           noDataMessage: 'No orders for time peroid'
@@ -297,7 +310,7 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});${newLine}AppEvents${newLine}| extend state = tostring(Properties[\'State\'])${newLine}| extend isSuccess = tostring(iff([\'state\'] == "Complete", true, false))${newLine}| extend orderId = tostring(Properties[\'Id\'])${newLine}| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)${newLine}| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)${newLine}| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId${newLine}| where isSuccess == false${newLine}| join kind=leftouter(storeNames) on $left.storeId == $right.storeId${newLine}| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']' 
+          query: format(latestOrdersQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Latest Orders'
           noDataMessage: 'No items for time peroid'
