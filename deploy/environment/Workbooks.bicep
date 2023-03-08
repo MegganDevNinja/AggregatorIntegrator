@@ -132,7 +132,7 @@ AppEvents
 | summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
 | where isSuccess == false
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
-| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state']' 
+| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state'] 
 '''
 
 var workbookContentOperations = {
