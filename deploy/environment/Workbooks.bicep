@@ -36,6 +36,7 @@ AppEvents
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
 | where aggSuccess == true
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
@@ -61,6 +62,7 @@ let orderDetails = AppEvents
 | extend isFailed = iff(['state'] == 'Complete', false, true)
 | join kind=leftouter(orderDetails)
 on $left.orderId == $right.orderId
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*), aggAggregator=arg_max(Aggregator,*) by orderId
 | summarize Total = countif(aggSuccess == true or aggSuccess == false),
             Success = countif(aggSuccess == true),
@@ -72,6 +74,7 @@ AppEvents
 | extend state = tostring(Properties['State'])
 | extend orderId = tostring(Properties['Id'])
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize count() by aggSuccess
 | render piechart
@@ -82,6 +85,7 @@ AppEvents
 | extend state = tostring(Properties['State'])
 | extend orderId = tostring(Properties['Id'])
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize Success = countif(aggSuccess == true), 
             Failed = countif(aggSuccess == false) by bin(TimeGenerated, 5m)
@@ -95,6 +99,7 @@ AppEvents
 | extend orderId = tostring(Properties['Id'])
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*) by orderId
 | where aggSuccess == false
 | summarize FailedOrders = count() by aggStoreId, ['state']
@@ -109,6 +114,7 @@ AppEvents| extend state = tostring(Properties['State'])
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*), aggAggregator = arg_max(aggregatorId, *) by orderId
 | where aggSuccess == false
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
@@ -119,6 +125,78 @@ AppEvents| extend state = tostring(Properties['State'])
 var workbookContentOperations = {
   version: 'Notebook/1.0'
   items: [
+    {
+      type: 9
+      content: {
+        version: 'KqlParameterItem/1.0'
+        parameters: [
+          {
+            version: 'KqlParameterItem/1.0'
+            name: 'timeRange'
+            type: 4
+            typeSettings: {
+              selectableValues: [
+                {
+                  durationMs: 300000
+                }
+                {
+                  durationMs: 900000
+                }
+                {
+                  durationMs: 1800000
+                }
+                {
+                  durationMs: 3600000
+                }
+                {
+                  durationMs: 14400000
+                }
+                {
+                  durationMs: 43200000
+                }
+                {
+                  durationMs: 86400000
+                }
+                {
+                  durationMs: 172800000
+                }
+                {
+                  durationMs: 259200000
+                }
+                {
+                  durationMs: 604800000
+                }
+                {
+                  durationMs: 1209600000
+                }
+                {
+                  durationMs: 2419200000
+                }
+                {
+                  durationMs: 2592000000
+                }
+                {
+                  durationMs: 5184000000
+                }
+                {
+                  durationMs: 7776000000
+                }
+              ]
+            }
+            timeContext: {
+              durationMs: 86400000
+            }
+            value: {
+              durationMs: 86400000
+            }
+          }
+        ]
+        style: 'above'
+        queryType: 0
+        resourceType: 'microsoft.operationalinsights/workspaces'
+      }
+      name: 'time range'
+    }
     {
       type: 3
       content: {
