@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
 using Microsoft.ApplicationInsights;
@@ -29,8 +30,15 @@ namespace API.Controllers
 		{
 			Task.Run(() =>
 			{
-				var logItem = new LogItem(request.Aggregator, request.OrderId, JsonConvert.SerializeObject(request), OrderStatus.Received);
-				_telemetryClient.TrackTrace(TelemetryMarker.RequestData, logItem.AsDictionary());
+				if (Enum.TryParse(typeof(OrderAggregator), request.Aggregator, out var aggregator))
+				{
+					var logItem = new LogItem(request.OrderId, JsonConvert.SerializeObject(request), OrderStatus.Received, (OrderAggregator)aggregator);
+					_telemetryClient.TrackTrace(TelemetryMarker.RequestData, logItem.AsDictionary());
+				}
+				else 
+				{
+					throw new ArgumentOutOfRangeException(nameof(request.Aggregator));
+				}
 			});
 
 			return request;

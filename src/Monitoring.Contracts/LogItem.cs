@@ -7,10 +7,10 @@ namespace Monitoring.Contracts
 {
 	public class LogItem : IEvent
 	{
-		public LogItem(string aggregator, string id, object data, OrderStatus state)
+		public LogItem(string orderId, object data, OrderStatus state, OrderAggregator? aggregator = null)
 		{
-			Aggregator = aggregator;
-			Id = id;
+			Aggregator = aggregator == null ? string.Empty : aggregator.ToString();
+			Id = orderId;
 			Data = data;
 			State = state;
 		}

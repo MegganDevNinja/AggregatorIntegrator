@@ -2,7 +2,6 @@
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
-using Monitoring.Contracts;
 using NServiceBus;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
@@ -51,47 +50,46 @@ namespace AggregatorIntegrator.Sagas
 
 		public async Task Handle(UberConfirmOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(new OrderConfirmed() { OrderId = message.OrderId});
+			await context.Publish(new ConfirmOrder() { OrderId = message.OrderId });
 		}
 
 		public async Task Handle(UberOrderRetrieved message, IMessageHandlerContext context)
         {
-			await context.Publish(new LogItem(nameof(OrderAggregator.UberEats), message.OrderId, null, OrderStatus.Retrieved));
-			await context.Send(new OrderPlaced
+			await context.Publish(new OrderPlaced
             {
 				OrderId = message.OrderId,
+				Aggregator = OrderAggregator.UberEats
 				
             });
 		}
 
 		public async Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new LogItem(nameof(OrderAggregator.UberEats), message.OrderId, null, OrderStatus.NotRetrieved));
 			await context.Send(new AbortOrder() { OrderId = message.OrderId });
 		}
 
 		public async Task Handle(UberOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			await context.Send(new OrderConfirmed() { OrderId = message.OrderId });
+			await context.Publish(new OrderConfirmed() { OrderId = message.OrderId, Aggregator = OrderAggregator.UberEats });
 		}
 
 		public async Task Handle(UberOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			await context.Send(new OrderConfirmedFailed() { OrderId = message.OrderId });
+			await context.Publish(new OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.UberEats });
 		}
 
 		public Task Handle(UberOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId });
+			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId ,Aggregator = OrderAggregator.UberEats });
 		}
 
 		public Task Handle(UberOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId });
+			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.UberEats});
 		}
 
 	}

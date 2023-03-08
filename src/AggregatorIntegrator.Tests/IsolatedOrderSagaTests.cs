@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using Moq;
 using MrD;
@@ -20,7 +21,7 @@ namespace AggregatorIntegrator.Tests
 		{
 			var saga = new OrderSaga { Data = new OrderData { Aggregator = OrderAggregator.MrD } };
 			var context = new TestableMessageHandlerContext();
-			var timeout = new OrderPlaceTimeout();
+			var timeout = new OrderTimedOut();
 			await saga.Timeout(timeout, context).ConfigureAwait(false);
 
 			Assert.IsType<MrDDeclineOrder>(context.SentMessages[0].Message);

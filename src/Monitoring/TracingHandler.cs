@@ -1,31 +1,37 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
-using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
 using Microsoft.ApplicationInsights;
 using Monitoring.Contracts;
 using NServiceBus;
-using Persistence;
-using PoS.Contracts.Events;
+using UberEats.Contracts.Events;
+using pos = PoS.Contracts.Events;
 
 namespace Monitoring
 {
 	internal class TracingHandler : IHandleMessages<LogItem>,
-										IHandleMessages<PlaceOrder>, 
-										IHandleMessages<AggregatorIntegrator.Contracts.Events.OrderPlaced>, 
+										IHandleMessages<OrderPlaced>,
+										IHandleMessages<pos.OrderPlaced>,
+										IHandleMessages<pos.OrderAbandoned>,
+
+										IHandleMessages<OrderConfirmed>,
+										IHandleMessages<OrderConfirmedFailed>,
+
 										IHandleMessages<OrderDeclined>,
 										IHandleMessages<OrderDeclinedFailed>,
-										IHandleMessages<OrderConfirmedFailed>,
-										IHandleMessages<OrderAbandoned>,
-										IHandleMessages<OrderCompleted>
+
+										IHandleMessages<OrderCompleted>,
+
+										IHandleMessages<OrderTimedOut>,
+										IHandleMessages<UberOrderReceived>,
+										IHandleMessages<UberOrderRetrievalFailed>
+
 	{
 		private readonly TelemetryClient _telemetryClient;
-		private readonly Repository _repository;
 
-		public TracingHandler(TelemetryClient telemetryClient, Repository repository)
+		public TracingHandler(TelemetryClient telemetryClient)
 		{
 			_telemetryClient = telemetryClient;
-			_repository = repository;
 		}
 
 		public Task Handle(LogItem message, IMessageHandlerContext context)
@@ -34,53 +40,82 @@ namespace Monitoring
 			return Task.CompletedTask;
 		}
 
-		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
+
+		public Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.Ingested);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.Received, message.Aggregator);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 
-		public async Task Handle(OrderAbandoned message, IMessageHandlerContext context)
+		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.FailedSentToPoS);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.Declined, message.Aggregator);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 
-		public async Task Handle(AggregatorIntegrator.Contracts.Events.OrderPlaced message, IMessageHandlerContext context)
+		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.SentToPoS);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.DeclineFailed, message.Aggregator);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 
-		public async Task Handle(OrderDeclined message, IMessageHandlerContext context)
+		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.Declined);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.ConfirmationFailed, message.Aggregator);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 
-		public async Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
+		public Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.DeclineFailed);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.Complete, message.Aggregator);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 
-		public async Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
+		public Task Handle(pos.OrderPlaced message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.ConfirmationFailed);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.SentToPoS);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 
-		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
+		public Task Handle(pos.OrderAbandoned message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId);
-			var logItem = new LogItem(order.Aggregator.ToString(), message.OrderId, order, OrderStatus.Complete);
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.FailedSentToPoS);
 			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(OrderConfirmed message, IMessageHandlerContext context)
+		{
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.Confirmed, message.Aggregator);
+			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(OrderTimedOut message, IMessageHandlerContext context)
+		{
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.TimedOut, message.Aggregator);
+			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());	
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(UberOrderReceived message, IMessageHandlerContext context)
+		{
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.Retrieved, OrderAggregator.UberEats);
+			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
+		{
+			var logItem = new LogItem(message.OrderId, message, OrderStatus.NotRetrieved, OrderAggregator.UberEats);
+			_telemetryClient.TrackEvent(TelemetryMarker.Tracking, logItem.AsDictionary());
+			return Task.CompletedTask;
 		}
 	}
 }

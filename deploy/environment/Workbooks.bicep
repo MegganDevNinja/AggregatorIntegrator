@@ -26,23 +26,198 @@ var sasConfig = {
   signedPermission: 'r'
   signedExpiry: dateTimeAdd(baseTime,'P3Y')
 }
-
+var newLine = '\r\n'
 var sasToken = storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken
+
+var busiestStoreQuery = '''
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
+AppEvents
+| extend state = tostring(Properties['State'])
+| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend orderId = tostring(Properties['Id'])
+| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| where TimeGenerated {2}
+| summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
+| where aggSuccess == true
+| join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
+| summarize Orders = count() by name
+| project ['Store'] = name, Orders
+'''
+
+var orderByAggregatorQuery = '''
+let orderDetails = AppEvents 
+| where Name contains 'Order tracking'
+| extend orderId = tostring(Properties['Id'])
+| extend data = Properties['Data']
+| extend items = todynamic(tostring(data.Items))
+| extend item = todynamic(tostring(items[0]))
+| extend sku = tostring(item.Sku)
+| where sku <> '' ;
+ AppEvents
+| where Name contains 'Order tracking'
+| extend state = tostring(Properties['State'])
+| extend orderId = tostring(Properties['Id'])
+| extend Aggregator = tostring(Properties['Aggregator'])
+| extend isSuccess = iff(['state'] == 'Complete', true, false)
+| extend isFailed = iff(['state'] == 'Complete', false, true)
+| join kind=leftouter(orderDetails)
+on $left.orderId == $right.orderId
+| where TimeGenerated {timeRange}
+| summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*), aggAggregator=arg_max(Aggregator,*) by orderId
+| summarize Total = countif(aggSuccess == true or aggSuccess == false),
+            Success = countif(aggSuccess == true),
+            Failed = countif(aggSuccess == false) by aggAggregator
+'''
+
+var successAndFailureOverviewQuery = '''
+AppEvents
+| extend state = tostring(Properties['State'])
+| extend orderId = tostring(Properties['Id'])
+| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| where TimeGenerated {timeRange}
+| summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
+| summarize count() by aggSuccess
+| render piechart
+'''
+
+var successAndFailureOverTimeQuery = '''
+AppEvents
+| extend state = tostring(Properties['State'])
+| extend orderId = tostring(Properties['Id'])
+| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| where TimeGenerated {timeRange}
+| summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
+| summarize Success = countif(aggSuccess == true), 
+            Failed = countif(aggSuccess == false) by bin(TimeGenerated, 5m)
+| render timechart  
+'''
+
+var orderFailureByStoreQuery = '''
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
+AppEvents
+| extend state = tostring(Properties['State'])
+| extend orderId = tostring(Properties['Id'])
+| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| where TimeGenerated {2}
+| summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*) by orderId
+| where aggSuccess == false
+| summarize FailedOrders = count() by aggStoreId, ['state']
+| join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
+| project Store = iff(isempty(storeId), storeId, name), ['Failed Orders'] = FailedOrders, ['Reason'] = state
+'''
+
+var failedOrderDetailsQuery = '''
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
+AppEvents| extend state = tostring(Properties['State'])
+| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend orderId = tostring(Properties['Id'])
+| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
+| where TimeGenerated {2}
+| summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*), aggAggregator = arg_max(aggregatorId, *) by orderId
+| where aggSuccess == false
+| join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
+| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId2), aggStoreId, name), Aggregator = aggregatorId, ['Reason'] = ['state']
+'''
+var latestOrdersQuery = '''
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
+AppEvents
+| extend state = tostring(Properties['State'])
+| extend isSuccess = tostring(iff(['state'] == "Complete", true, false))
+| extend orderId = tostring(Properties['Id'])
+| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
+| where TimeGenerated {2}
+| summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
+| where isSuccess == false
+| join kind=leftouter(storeNames) on $left.storeId == $right.storeId
+| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state']' 
+'''
 
 var workbookContentOperations = {
   version: 'Notebook/1.0'
   items: [
     {
+      type: 9
+      content: {
+        version: 'KqlParameterItem/1.0'
+        parameters: [
+          {
+            version: 'KqlParameterItem/1.0'
+            name: 'timeRange'
+            type: 4
+            typeSettings: {
+              selectableValues: [
+                {
+                  durationMs: 300000
+                }
+                {
+                  durationMs: 900000
+                }
+                {
+                  durationMs: 1800000
+                }
+                {
+                  durationMs: 3600000
+                }
+                {
+                  durationMs: 14400000
+                }
+                {
+                  durationMs: 43200000
+                }
+                {
+                  durationMs: 86400000
+                }
+                {
+                  durationMs: 172800000
+                }
+                {
+                  durationMs: 259200000
+                }
+                {
+                  durationMs: 604800000
+                }
+                {
+                  durationMs: 1209600000
+                }
+                {
+                  durationMs: 2419200000
+                }
+                {
+                  durationMs: 2592000000
+                }
+                {
+                  durationMs: 5184000000
+                }
+                {
+                  durationMs: 7776000000
+                }
+              ]
+            }
+            timeContext: {
+              durationMs: 86400000
+            }
+            value: {
+              durationMs: 86400000
+            }
+          }
+        ]
+        style: 'above'
+        queryType: 0
+        resourceType: 'microsoft.operationalinsights/workspaces'
+      }
+      name: 'time range'
+    }
+    {
       type: 3
       content: {
         version: 'KqlItem/1.0'
-        query: 'let orderDetails = AppEvents \n| where Name contains \'Order tracking\'\n| extend orderId = tostring(Properties[\'Id\'])\n| extend data = Properties[\'Data\']\n| extend items = todynamic(tostring(data.Items))\n| extend item = todynamic(tostring(items[0]))\n| extend sku = tostring(item.Sku)\n| where sku <> \'\' ;\n AppEvents\n| where Name contains \'Order tracking\'\n| extend state = tostring(Properties[\'State\'])\n| extend orderId = tostring(Properties[\'Id\'])\n| extend Aggregator = tostring(Properties[\'Aggregator\'])\n| extend isSuccess = iff([\'state\'] == \'Complete\', true, false)\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\n| join kind=leftouter(orderDetails)\non $left.orderId == $right.orderId\n| summarize arg_max(TimeGenerated, isSuccess) by orderId, Aggregator \n| summarize Total = countif(isSuccess == true or isSuccess == false),\n            Success = countif(isSuccess == true),\n            Failed = countif(isSuccess == false) by Aggregator'
+        query: orderByAggregatorQuery
         size: 1
         title: 'Order by Aggregator'
         noDataMessage: 'No Data for time peroid'
-        timeContext: {
-          durationMs: 86400000
-        }
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
@@ -52,13 +227,10 @@ var workbookContentOperations = {
       type: 3
       content: {
         version: 'KqlItem/1.0'
-        query: 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', \'Success\', \'Failure\')\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize count() by success\r\n| render piechart'
+        query: successAndFailureOverviewQuery
         size: 0
         title: 'Success and Failure Overview'
         noDataMessage: 'No Orders for time peroid'
-        timeContext: {
-          durationMs: 86400000
-        }
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
@@ -68,13 +240,10 @@ var workbookContentOperations = {
       type: 3
       content: {
         version: 'KqlItem/1.0'
-        query: 'AppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend isFailed = iff([\'state\'] == \'Complete\', false, true)\r\n| extend success = iff([\'state\'] == \'Complete\', 1, 0)\r\n| summarize arg_max(TimeGenerated, success) by orderId\r\n| summarize Success = countif(success == 1), \r\n            Failed = countif(success == 0) by bin(TimeGenerated, 5m)\r\n| render timechart  '
+        query: successAndFailureOverTimeQuery
         size: 0
         title: 'Success and Failure over time'
         noDataMessage: 'No Orders for time peroid'
-        timeContext: {
-          durationMs: 86400000
-        }
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
@@ -84,13 +253,10 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == false\r\n| summarize FailedOrders = count() by storeId, [\'state\']\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project Store = iff(isempty(storeId1), storeId, name), [\'Failed Orders\'] = FailedOrders, [\'Reason\'] = state'
+          query: format(orderFailureByStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Order Failure by Store'
           noDataMessage: 'No failed orders for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -100,13 +266,10 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId\r\n| where isSuccess == false\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']'
+          query: format(failedOrderDetailsQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Failed order Details'
           noDataMessage: 'No failed orders for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -116,13 +279,10 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == \'Complete\', true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId) by orderId\r\n| where isSuccess == true\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| summarize Orders = count() by name\r\n| project [\'Store\'] = name, Orders'
+          query: format(busiestStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Busiest Stores'
           noDataMessage: 'No orders for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -132,29 +292,10 @@ var workbookContentOperations = {
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/stores.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nlet itemNames = externaldata(sku:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format="csv");\r\nAppEvents\r\n| extend data = parse_json(tostring(Properties.Data)).Items\r\n| extend storeId = parse_json(tostring(Properties.Data)).StoreId\r\n| extend statusId = tostring(Properties[\'State\'])\r\n| extend OrderData = parse_json([\'data\'])\r\n| mv-expand OrderData\r\n| summarize count() by tostring(OrderData.Sku), tostring(storeId), tostring(statusId)\r\n|  join kind=inner itemNames on $left.OrderData_Sku == $right.sku\r\n| join kind=inner storeNames on $left.storeId == $right.storeId\r\n| project Store = name1, ItemName = iif(isempty(name), OrderData_Sku, name), Total=count_, Status = statusId\r\n| where Status == "Complete"\r\n| project-away Status'
-          size: 0
-          title: 'Trending Items'
-          noDataMessage: 'No items for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
-          queryType: 0
-          resourceType: 'microsoft.operationalinsights/workspaces'
-        }
-        name: 'Trending Items'
-      }
-      {
-        type: 3
-        content: {
-          version: 'KqlItem/1.0'
-          query: 'let storeNames = externaldata(storeId:string, name:string) [@${'"'}${storageAccount.properties.primaryEndpoints.blob}lookup/items.csv?${sasToken}${'"'}] with (format=${'"'}csv${'"'});\r\nAppEvents\r\n| extend state = tostring(Properties[\'State\'])\r\n| extend isSuccess = tostring(iff([\'state\'] == "Complete", true, false))\r\n| extend orderId = tostring(Properties[\'Id\'])\r\n| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)\r\n| extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)\r\n| summarize arg_max(TimeGenerated, [\'state\'], isSuccess, storeId, aggregatorId) by orderId\r\n| where isSuccess == false\r\n| join kind=leftouter(storeNames) on $left.storeId == $right.storeId\r\n| project DateAndTime = TimeGenerated, [\'Order No\'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, [\'Reason\'] = [\'state\']' 
+          query: format(latestOrdersQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Latest Orders'
           noDataMessage: 'No items for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -192,7 +333,7 @@ var workbookContentMenus ={
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'AppTraces\r\n| where OperationName == ${'"'}GenerateMenus${'"'}\r\n| where Message !contains ${'"'}Menu type${'"'}\r\n| project TimeGenerated, Message'
+          query: 'AppTraces${newLine}| where OperationName == ${'"'}GenerateMenus${'"'}${newLine}| where Message !contains ${'"'}Menu type${'"'}${newLine}| project TimeGenerated, Message'
           size: 0
           title: 'Menu generations logs'
           noDataMessage: 'No messages for time period'
@@ -208,7 +349,7 @@ var workbookContentMenus ={
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'AppTraces\r\n| where OperationName == ${'"'}GenerateMenus${'"'}\r\n| where Message contains ${'"'}Menu type${'"'}\r\n| project TimeGenerated, Message'
+          query: 'AppTraces${newLine}| where OperationName == ${'"'}GenerateMenus${'"'}${newLine}| where Message contains ${'"'}Menu type${'"'}${newLine}| project TimeGenerated, Message'
           size: 0
           title: 'Menu Generated Ids'
           noDataMessage: 'No menus generated'

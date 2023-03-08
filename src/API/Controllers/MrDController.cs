@@ -31,6 +31,6 @@ namespace API.Controllers
                 .Check(async x => await _repository.Add(x))
                 .Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = result.Id, StoreId = result.StoreId, Aggregator = OrderAggregator.MrD}))
                 .TapError(error => _logger.LogError(error))
-                .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
+				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }
 }

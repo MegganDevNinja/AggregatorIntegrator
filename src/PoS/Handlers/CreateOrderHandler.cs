@@ -25,20 +25,17 @@ namespace PoS.Handlers
 
 			await _service.CreateOrder(order)
 				.Match(
-				async () =>
+				async (submittedOrder) =>
 				{
-					await _repository.Update(order with { Status = OrderStatus.SentToPoS });
-
 					await context.Publish(new OrderPlaced
 					{
 						OrderId = message.OrderId,
-						StoreId = order.StoreId
+						StoreId = order.StoreId,
+						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber
 					});
 				},
 				async s =>
 				{
-					await _repository.Update(order with { Status = OrderStatus.FailedSentToPoS });
-
 					await context.Publish(new OrderAbandoned
 					{
 						OrderId = message.OrderId,

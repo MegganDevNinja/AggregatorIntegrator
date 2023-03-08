@@ -3,7 +3,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,7 +20,6 @@ using PoS.OHEICS.Payment;
 using PoS.OHEICS.Security;
 using PoS.OHEICS.Store;
 using static PoS.OHEICS.Store.StoreSearchRequest;
-using Order = PoS.OHEICS.Payment.Order;
 
 namespace PoS
 {
@@ -55,7 +53,7 @@ namespace PoS
 			.TapError(result => _logger.LogError(result))
 			.Finally(result => StoreSearch(result.Value));
 
-		public virtual async Task<Result> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
+		public virtual async Task<Result<PlaceOrderResponse>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
 				.Check(session => StoreSearch(session))
 				//.Check(res => GetStoreOrderOptions(res.session))
@@ -73,11 +71,11 @@ namespace PoS
 				//.Check(session => GetBasket(session))
 				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
 				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session)))
-				.Check(res => PlaceOrder(res.session, res.basket.Value))
+				.Map(result  =>  PlaceOrder(result.session, result.basket.Value) )
 				.TapError(result => _logger.LogError(result))
-				.Finally(result => result);
+				.Finally(result => result.Value);
 		
-		private async Task<Result<Order>> PlaceOrder(Session session, Basket basket)
+		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
 
@@ -127,7 +125,7 @@ namespace PoS
 					}
 				}
 			};
-			var placeOrderResponse = await SendRequest<PlaceOrderRequest, PlaceOrderResponse, Order>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			var placeOrderResponse = await SendRequest<PlaceOrderResponse>(CreateHttpRequest<PlaceOrderRequest>(request, HttpMethod.Post, endpointSetting.UrlSuffix));
 
 			return placeOrderResponse;
 		}
@@ -505,6 +503,26 @@ namespace PoS
 			}
 
 			return Result.Success(body);
+		}
+
+		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
+			where TResponseType : class
+		{
+			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
+			_logger.LogTrace($"Response from:{request.RequestUri} = {body}");
+
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				return Result.Failure<TResponseType>($"{httpResponse.ReasonPhrase} - {body}");
+			}
+
+			var response = JsonConvert.DeserializeObject<TResponseType>(body);
+
+			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
 		}
 
 		private async Task<Result<ResponseBodyType>> SendRequest<RequestType, ResponseType, ResponseBodyType>(RequestType request, string endpoint)
