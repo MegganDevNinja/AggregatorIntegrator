@@ -217,47 +217,20 @@ namespace Utilities
 					foreach(var id in variant.modifier_group_ids.ids)
 					{
 						var variantModifierGroups = uberMenu.modifier_groups.Where(x => x.id == id);
-
+						var modifierGroup = product.SelectMany(x => x.RelatedProducts.Where(x => x.Title == variantModifierGroups.FirstOrDefault().title.translations.FirstOrDefault().Value)).Any()
+							? product.SelectMany(x => x.RelatedProducts.Where(x => x.Title == variantModifierGroups.FirstOrDefault().title.translations.FirstOrDefault().Value))
+							: product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.Title == variantModifierGroups.FirstOrDefault().title.translations.FirstOrDefault().Value);
+						
 						foreach(var modifiers in variantModifierGroups.Select(x => x.modifier_options))
 						{
-							foreach(var modifier in modifiers)
-							{
-								var modifierItem = uberMenu.items.Where(x => x.id == modifier.id);							
-								var item = product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault()).Any() ?
-									product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault())
-									: product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault()).Any()
-									? product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault())
-									: product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.ProductId == modifierItem.Select(y => y.external_data).FirstOrDefault());
+							var modifierItems = uberMenu.items.Where(x => modifiers.Select(y => y.id).Any(x.id.Contains));
 
-								var price = item.Any() ? item.FirstOrDefault().Price * 100 : 0;
-
-								modifierItem.FirstOrDefault().price_info = new Price_Info
-								{
-									price = (int)Math.Truncate(price)
-								};
-							}
-							
+							VariantModifierItem(modifierGroup.FirstOrDefault(), modifierItems);
 						}
 
 					}
 				}
-				
-				//var variants = uberMenu.items.Where(x => modifierItems.Contains(x.id));
-
-
-
-				//var test = variants.Where(x => x.id == modifierItems.Select(x => x.))
 			}
-
-			//var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any())
-			//	? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
-			//	: variantGroup.RelatedProducts;
-
-			//var defaultProductPrice = items.Any(x => x.IsDefault)
-			//	? items.First(x => x.IsDefault).Price
-			//	: items.Count() == 1 && !items.Any(x => x.IsDefault)
-			//	? items.FirstOrDefault().Price
-			//	: 0;
 		}
 
 		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
@@ -449,6 +422,29 @@ namespace Utilities
 				});
 			}
 			return variantModifierItems;
+		}
+
+		private void VariantModifierItem(RelatedProduct variantGroup, IEnumerable<Item> modifierItems)
+		{
+			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.Title.Contains("Drinks")
+				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
+				: variantGroup.RelatedProducts;
+
+			var defaultProductPrice = items.Any(x => x.IsDefault)
+				? items.First(x => x.IsDefault).Price
+				: items.Count() == 1 && !items.Any(x => x.IsDefault)
+				? items.FirstOrDefault().Price
+				: 0;
+
+
+			foreach(var modifierItem in modifierItems)
+			{
+				var price = (items.Where(x => x.ProductId == modifierItem.external_data).FirstOrDefault().Price - defaultProductPrice) * 100;
+				modifierItem.price_info = new Price_Info
+				{
+					price = (int)price
+				};
+			}
 		}
 
 		private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
