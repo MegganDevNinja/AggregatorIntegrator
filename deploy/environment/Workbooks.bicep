@@ -218,9 +218,6 @@ var workbookContentOperations = {
         size: 1
         title: 'Order by Aggregator'
         noDataMessage: 'No Data for time peroid'
-        timeContext: {
-          durationMs: 86400000
-        }
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
@@ -234,9 +231,6 @@ var workbookContentOperations = {
         size: 0
         title: 'Success and Failure Overview'
         noDataMessage: 'No Orders for time peroid'
-        timeContext: {
-          durationMs: 86400000
-        }
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
@@ -250,9 +244,6 @@ var workbookContentOperations = {
         size: 0
         title: 'Success and Failure over time'
         noDataMessage: 'No Orders for time peroid'
-        timeContext: {
-          durationMs: 86400000
-        }
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
@@ -266,9 +257,6 @@ var workbookContentOperations = {
           size: 0
           title: 'Order Failure by Store'
           noDataMessage: 'No failed orders for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -282,9 +270,6 @@ var workbookContentOperations = {
           size: 0
           title: 'Failed order Details'
           noDataMessage: 'No failed orders for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -298,9 +283,6 @@ var workbookContentOperations = {
           size: 0
           title: 'Busiest Stores'
           noDataMessage: 'No orders for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -314,9 +296,6 @@ var workbookContentOperations = {
           size: 0
           title: 'Latest Orders'
           noDataMessage: 'No items for time peroid'
-          timeContext: {
-            durationMs: 86400000
-          }
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
