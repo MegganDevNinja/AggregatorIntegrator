@@ -39,7 +39,8 @@ namespace PoS.Handlers
 					await context.Publish(new OrderAbandoned
 					{
 						OrderId = message.OrderId,
-						StoreId = order.StoreId
+						StoreId = order.StoreId,
+						Error = s
 					});
 				}).ConfigureAwait(false);
 		}

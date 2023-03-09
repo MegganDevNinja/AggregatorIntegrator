@@ -125,7 +125,7 @@ namespace PoS
 					}
 				}
 			};
-			var placeOrderResponse = await SendRequest<PlaceOrderResponse>(CreateHttpRequest<PlaceOrderRequest>(request, HttpMethod.Post, endpointSetting.UrlSuffix));
+			var placeOrderResponse = await SendRequest<PlaceOrderResponse,PoS.OHEICS.Payment.Order>(CreateHttpRequest<PlaceOrderRequest>(request, HttpMethod.Post, endpointSetting.UrlSuffix));
 
 			return placeOrderResponse;
 		}
@@ -505,8 +505,9 @@ namespace PoS
 			return Result.Success(body);
 		}
 
-		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
-			where TResponseType : class
+		private async Task<Result<TResponseType>> SendRequest<TResponseType,T>(HttpRequestMessage request)
+			where TResponseType : ResponseBase<T>
+			where T : class
 		{
 			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
@@ -521,8 +522,8 @@ namespace PoS
 			}
 
 			var response = JsonConvert.DeserializeObject<TResponseType>(body);
-
-			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
+			
+			return response != null && response.Body.IsSuccess ? Result.Success(response) : Result.Failure<TResponseType>(response?.Body?.PoSResponse);
 		}
 
 		private async Task<Result<ResponseBodyType>> SendRequest<RequestType, ResponseType, ResponseBodyType>(RequestType request, string endpoint)
