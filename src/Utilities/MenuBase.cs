@@ -26,37 +26,50 @@ namespace Utilities
 		protected List<string> imageIds = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 
+		//private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
+		//	exclusions.Aggregate(product.Title, (title, exclusion) => 
+		//	title.Replace(exclusion,string.Empty)).Trim();
+
 		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
-			exclusions.Aggregate(product.Title, (title, exclusion) => 
-			title.Replace(exclusion,string.Empty)).Trim();
+								exclusions.Any(x => product.Title.Contains(x))
+								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
+								: product.Title.Trim();
 
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
 		{
-			string[] mealExlusions = new string[] { 
-				"Meal Large", 
-				"Meal Medium", 
+			//string[] mealExlusions = new string[] { 
+			//	"Meal Large", 
+			//	"Meal Medium", 
+			//	"Meal Small",
+			//	"12 Piece ",
+			//	"20 Piece ",
+			//	"1 Piece ",
+			//	"2 Piece ",
+			//	"3 Piece ",
+			//	"4 Piece ",
+			//	"6 Piece ",
+			//	"8 Piece ",
+			//	"9 Piece ",
+			//	"12 Piece",
+			//	"20 Piece",
+			//	"1 Piece",
+			//	"2 Piece",
+			//	"3 Piece",
+			//	"4 Piece",
+			//	"6 Piece",
+			//	"8 Piece",
+			//	"9 Piece",
+			//	"Large ",
+			//	"Medium ",
+			//	"Small ",
+			//	"Large",
+			//	"Medium",
+			//	"Small"
+			//};
+			string[] mealExlusions = new string[] {
+				"Meal Large",
+				"Meal Medium",
 				"Meal Small",
-				"12 Piece ",
-				"20 Piece ",
-				"1 Piece ",
-				"2 Piece ",
-				"3 Piece ",
-				"4 Piece ",
-				"6 Piece ",
-				"8 Piece ",
-				"9 Piece ",
-				"12 Piece",
-				"20 Piece",
-				"1 Piece",
-				"2 Piece",
-				"3 Piece",
-				"4 Piece",
-				"6 Piece",
-				"8 Piece",
-				"9 Piece",
-				"Large ",
-				"Medium ",
-				"Small ",
 				"Large",
 				"Medium",
 				"Small"
