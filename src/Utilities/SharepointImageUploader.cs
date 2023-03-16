@@ -21,12 +21,14 @@ namespace Utilities
 		private readonly string clientId = "0496ee0a-81fb-4f22-8513-54b4974dd1fb";
 		private readonly string siteurl = "https://whoppersa.sharepoint.com/sites/MarketingTracker";
 		private readonly ILogger<SharepointImageUploader> _logger;
+		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public SharepointImageUploader(ILogger<SharepointImageUploader> logger, OHEICSService service, IOptions<Settings> options) : base(logger, service)
+		public SharepointImageUploader(ILogger<SharepointImageUploader> logger, OHEICSService service, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");
 			_logger = logger;
+			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
 		public async Task GetMenuAndImagesAndSave(string storeId, OrderAggregator orderAggregator)

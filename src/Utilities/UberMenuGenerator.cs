@@ -22,7 +22,7 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
-		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service)
+		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
 		{
 			_uberService = uberService;
 			_blobStorageClient = blobStorageClient;
@@ -143,35 +143,28 @@ namespace Utilities
 				var oheicsMenuItem = products.FirstOrDefault(x => x.Key == item.title.translations.FirstOrDefault().Value);
 				double price = 0;
 
-				try
+				if (oheicsMenuItem.Count() <= 2)
 				{
-					if (oheicsMenuItem.Count() <= 2)
+					//sides
+					if (oheicsMenuItem.Where(x => !x.IsMeal).Count() > 0)
 					{
-						//sides
-						if (oheicsMenuItem.Where(x => !x.IsMeal).Count() > 0)
-						{
-							price = oheicsMenuItem.Select(x => x.Price).Min() * 100;
-						}
-						else
-						{
-							//Meals no variants
-							var mealsNoVariants = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault)
-								.Concat(oheicsMenuItem.FirstOrDefault().MainRelatedItem.RelatedProducts);
-							var mealPrice = mealsNoVariants.Sum(x => x.Price) * 100;
-							price = Math.Truncate(mealPrice);
-						}
+						price = oheicsMenuItem.Select(x => x.Price).Min() * 100;
 					}
 					else
 					{
-						
-						//Meals with variants
-						var mealsWithVariants = oheicsMenuItem.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
-						price = Math.Truncate(mealsWithVariants);
+						//Meals no variants
+						var mealsNoVariants = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault)
+							.Concat(oheicsMenuItem.FirstOrDefault().MainRelatedItem.RelatedProducts);
+						var mealPrice = mealsNoVariants.Sum(x => x.Price) * 100;
+						price = Math.Truncate(mealPrice);
 					}
 				}
-				catch(Exception ex)
+				else
 				{
-					_logger.LogError($"{item}");
+						
+					//Meals with variants
+					var mealsWithVariants = oheicsMenuItem.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
+					price = Math.Truncate(mealsWithVariants);
 				}
 
 				item.price_info = new Price_Info
@@ -183,10 +176,12 @@ namespace Utilities
 
 		private void ApplyPricingForVariants(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
 		{
-			var sizes = new List<string>
+			var exclusions = new List<string>
 			{
 				"Medium",
-				"Large"
+				"Large",
+				"Onion Rings",
+				"Chilli Cheese Bites"
 			};
 			var beverages = uberMenu.categories.Where(x => x.title.translations.FirstOrDefault().Value == "Beverages").Select(x => x.entities.Select(x => x.id));
 			
@@ -198,7 +193,7 @@ namespace Utilities
 				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
 				{
 					var oheicsItem = product.Where(x => x.ProductId == variant.external_data);
-					var isAlLaCarte = oheicsItem.FirstOrDefault().Price != 0 && !sizes.Any(oheicsItem.FirstOrDefault().Title.Contains);
+					var isAlLaCarte = oheicsItem.FirstOrDefault().Price != 0 && !exclusions.Any(oheicsItem.FirstOrDefault().Title.Contains);
 					var itemPrices = isAlLaCarte ? oheicsItem
 						: oheicsItem.FirstOrDefault().RelatedProducts.Any(x => x.RelatedProducts.Any()) && !beverages.FirstOrDefault().Any(x => variantIds.Any(y => y == x))
 						? oheicsItem.FirstOrDefault()?.RelatedProducts.SelectMany(x => x?.RelatedProducts.Where(x => x.IsDefault)).Concat(oheicsItem.FirstOrDefault()?.MainRelatedItem?.RelatedProducts.Where(x => !x.IsDefault))
