@@ -73,7 +73,7 @@ namespace PoS
 				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session)))
 				.Map(result  =>  PlaceOrder(result.session, result.basket.Value) )
 				.TapError(result => _logger.LogError(result))
-				.Finally(result => result.Value);
+				.MapTry(result => result.Value);
 		
 		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket)
 		{
@@ -556,14 +556,8 @@ namespace PoS
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
-				if (string.IsNullOrEmpty(body) && httpResponse.StatusCode == HttpStatusCode.InternalServerError)
-				{
-					return Result.Failure<ResponseBodyType>(httpResponse.ReasonPhrase);
-				}
-
 				_logger.LogTrace(body);
-				var error = JsonConvert.DeserializeObject<Error>(body, settings);
-				return Result.Failure<ResponseBodyType>(error?.Message);
+				return Result.Failure<ResponseBodyType>(httpResponse.ReasonPhrase);
 			}
 
 			var response = JsonConvert.DeserializeObject<ResponseType>(body, settings);
