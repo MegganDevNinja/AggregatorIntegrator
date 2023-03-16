@@ -35,6 +35,7 @@ namespace MrDHost
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(300));
+					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.MrDProcessor.ToLower()}delay");
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 

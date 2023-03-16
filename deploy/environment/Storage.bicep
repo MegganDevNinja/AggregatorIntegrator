@@ -16,6 +16,11 @@ resource storageAccountTables 'Microsoft.Storage/storageAccounts/tableServices@2
   parent: storageAccount
 }
 
+resource storageAccountBlobService 'Microsoft.Storage/storageAccounts/blobServices@2022-09-01' = {
+  name: 'default'
+  parent: storageAccount
+}
+
 resource storageAccountTableNServiceBus 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' ={
   name: 'nservicebus'
   parent: storageAccountTables
@@ -65,3 +70,29 @@ resource mrDProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@20
   name: 'mrdprocessor'
   parent: storageAccountQueues
 }
+
+resource mrDProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'mrdprocessordelay'
+  parent: storageAccountBlobService
+}
+
+resource orderProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'orderprocessordelay'
+  parent: storageAccountBlobService
+}
+
+resource orderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'orderprocessordelay'
+  parent: storageAccountTables
+}
+
+resource mrdOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'mrdprocessordelay'
+  parent: storageAccountTables
+}
+
+
+
+
+
+
