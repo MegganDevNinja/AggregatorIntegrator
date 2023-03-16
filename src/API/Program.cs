@@ -59,7 +59,6 @@ namespace API
 
 
 					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					routing.RouteToEndpoint(typeof(UberPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					routing.RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);

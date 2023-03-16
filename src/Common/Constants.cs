@@ -5,6 +5,7 @@
 	    public static class Endpoints
 	    {
 		    public const string OrderProcessor = "OrderProcessor";
+			public const string MrDProcessor = "MrDProcessor";
 		    public const string SenderEndpointName = "API";
 	    }
 

@@ -8,6 +8,9 @@ var WorkflowHostSiteSettings = {
 var apiSiteSettings = {
   name: 'wa-${SystemName}-api-${EnvName}'
 }
+var mrDHost = {
+  name: 'wa-${SystemName}-MrD-${EnvName}'
+}
 var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
@@ -184,12 +187,33 @@ module workflowHostSite 'Websites.bicep' = {
   }
 }
 
+module mrDHostSite 'Websites.bicep' = {
+  name:mrDHost.name
+  params:{
+    serverFarmId:hostingPlan.id
+    siteName:mrDHost.name
+    defaultLocation: webAppsLocation.location
+    siteSecurity:{
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
+    connectionStrings:{
+      AppInsights: AppInsights.properties.ConnectionString
+      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
+    }
+  }
+}
+
 resource apiCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
   name: apiSite.name
 }
 
 resource workflowHostCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
   name: workflowHostSite.name
+}
+
+resource mrDHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: mrDHost.name
 }
 
 module applicationGateway 'ApplicationGateway.bicep' = {
@@ -248,6 +272,16 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       }
       {
         objectId: workflowHostCreatedSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: mrDHostCreatedSite.identity.principalId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
@@ -381,6 +415,7 @@ module workbooks 'Workbooks.bicep' = {
 
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
+output mrDHostName string = mrDHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken

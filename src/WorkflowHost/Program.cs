@@ -6,7 +6,6 @@ using Azure.Data.AppConfiguration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
-using NServiceBus.Features;
 using System;
 using Bolt.Contracts.Commands;
 using MrD.Contracts.Commands;
@@ -15,6 +14,7 @@ using UberEats.Contracts.Commands;
 using Microsoft.Extensions.Configuration;
 using Azure.Identity;
 using Azure.Data.Tables;
+using Monitoring.Contracts;
 
 namespace WorkflowHost
 {
@@ -33,7 +33,7 @@ namespace WorkflowHost
 
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
-					endpointConfiguration.LimitMessageProcessingConcurrencyTo(1);
+					//endpointConfiguration.LimitMessageProcessingConcurrencyTo(1);
 
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
@@ -54,10 +54,11 @@ namespace WorkflowHost
 						settings.NumberOfRetries(0);
 					});
 
-					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
 					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(RetrieveOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);

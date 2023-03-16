@@ -76,6 +76,12 @@ jobs:
                 WebAppName: $(workflowHostName)
                 packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
             - task: AzureRmWebAppDeployment@4
+              name: ReleaseMrDHost
+              inputs:
+                azureSubscription: ${{ parameters.service_connection }}
+                WebAppName: $(mrDHostName)
+                packageForLinux: $(Pipeline.Workspace)/mrDHost/MrDHost.zip
+            - task: AzureRmWebAppDeployment@4
               name: ReleaseAutomation
               inputs:
                 azureSubscription: ${{ parameters.service_connection }}
