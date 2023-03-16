@@ -56,7 +56,12 @@ resource storageAccountQueuesAudit 'Microsoft.Storage/storageAccounts/queueServi
   parent: storageAccountQueues
 }
 
-resource orderProcessorQueuesAudit 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+resource orderProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
   name: 'orderprocessor'
+  parent: storageAccountQueues
+}
+
+resource mrDProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'mrdprocessor'
   parent: storageAccountQueues
 }
