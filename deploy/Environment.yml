@@ -80,7 +80,7 @@ jobs:
               inputs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(mrDHostName)
-                packageForLinux: $(Pipeline.Workspace)/mrDHost/MrDHost.zip
+                packageForLinux: $(Pipeline.Workspace)/MrDHost/MrDHost.zip
             - task: AzureRmWebAppDeployment@4
               name: ReleaseAutomation
               inputs:
