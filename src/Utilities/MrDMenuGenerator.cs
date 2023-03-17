@@ -1,13 +1,13 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using AggregatorIntegrator.Contracts;
+using Common;
+using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD;
 using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
-using CSharpFunctionalExtensions;
-using Common;
-using AggregatorIntegrator.Contracts;
 
 namespace Utilities
 {
@@ -136,8 +136,11 @@ namespace Utilities
 			if (product.OtherRelatedItems.Any())
 			{
 				var options = product.OtherRelatedItems.OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x)).ToList();
-				variant.options.AddRange(options.Select(x => new OptionReference(x)));
-				options.ForEach(option => AddOptionToMenu(option));
+				foreach(var option in options)
+				{
+					variant.options.AddRange(option.Select(x => new OptionReference(x)));
+					option.ForEach(opt => AddOptionToMenu(opt));
+				}
 			}
 
 			return variant;
@@ -204,8 +207,10 @@ namespace Utilities
 			}
 		}
 
-		private Option CreateOption(RelatedProduct product)
+		private List<Option> CreateOption(RelatedProduct product)
 		{
+			var optionCategoryList = new List<Option>();
+			
 			Option optionCategory = new Option()
 			{
 				id = _uniqueNumberGenerator.Next(),
@@ -218,7 +223,7 @@ namespace Utilities
 			};
 
 			var relatedProducts =
-				(product.RelatedProducts.Any() && product.RelatedProducts.First().RelatedProducts.Any())
+				(product.RelatedProducts.Any() && product.RelatedProducts.First().RelatedProducts.Any()) && !product.Title.Contains("Drinks")
 					? product.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
 					: product.RelatedProducts.Where(x => x.IsSaleable);
 
@@ -227,6 +232,12 @@ namespace Utilities
 				: relatedProducts.Count() == 1 && !relatedProducts.Any(x => x.IsDefault)
 				? relatedProducts.FirstOrDefault().Price
 				: 0;
+
+			if(relatedProducts.Any(x => x.RelatedProducts.Any()) && relatedProducts.Any(x => x.RelatedProducts.FirstOrDefault().Title.Contains("Beverage")))
+			{
+				var iceOption = CreateIceOption(relatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault());
+				optionCategoryList.Add(iceOption);
+			}
 
 			foreach (var option in relatedProducts.OrderBy(x => x.DisplayOrder))
 			{
@@ -246,8 +257,40 @@ namespace Utilities
 				}
 			}
 
+			optionCategoryList.Add(optionCategory);
+
+			
+			return optionCategoryList;
+		}
+
+		private Option CreateIceOption(RelatedProduct product)
+		{
+			Option optionCategory = new Option()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				name = product.Title,
+				label = product.MarketingDescription,
+				minimum_select = product.IsMandatory ? 1 : 0,
+				maximum_select = product.Quantity,
+				sku = product.ProductId,
+				orderindex = product.DisplayOrder
+			};
+
+			var relatedProducts = product.RelatedProducts.Where(x => x.IsSaleable).FirstOrDefault();
+
+			optionCategory.items.Add(new Item()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				orderindex = relatedProducts.DisplayOrder,
+				name = relatedProducts.Title,
+				sku = relatedProducts.ProductId,
+				_default = relatedProducts.IsDefault,
+				price = 0
+			});
+
 			return optionCategory;
 		}
+
 
 		private List<Option> MainItemOptions(RelatedProduct product)
 		{
