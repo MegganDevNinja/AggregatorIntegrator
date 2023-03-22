@@ -15,11 +15,13 @@ namespace Utilities
 		private const string ItemsFileName = "items.csv";
 		private readonly Settings _settings;
 		private readonly BlobContainerClient blobServiceClient;
+		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public LookupDataGenerator(ILogger<LookupDataGenerator> logger,OHEICSService service, IOptions<Settings> options) : base(logger, service)
+		public LookupDataGenerator(ILogger<LookupDataGenerator> logger,OHEICSService service, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "lookup");
+			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
 		public async Task RefreshLookupData()

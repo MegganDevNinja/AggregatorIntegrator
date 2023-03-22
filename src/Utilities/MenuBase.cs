@@ -1,7 +1,9 @@
 ﻿using System.Collections.Concurrent;
 using AggregatorIntegrator.Contracts;
+using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PoS;
 using PoS.OHEICS.Order;
 using Product = PoS.OHEICS.Order.Product;
@@ -14,11 +16,13 @@ namespace Utilities
 		private readonly ILogger<MenuBase> _logger;
 		protected readonly OHEICSService _service;
 		private static readonly ConcurrentDictionary<string, MenuRootCategory> _cachedMenu = new ConcurrentDictionary<string, MenuRootCategory>();
+		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public MenuBase(ILogger<MenuBase> logger, OHEICSService service)
+		public MenuBase(ILogger<MenuBase> logger, OHEICSService service, IOptions<MenuGenerationSettings> menuGenerationSettings)
 		{
 			_logger = logger;
 			_service = service;
+			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
 		protected List<string> ids = new();
@@ -26,37 +30,20 @@ namespace Utilities
 		protected List<string> imageIds = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 
-		private static Func<Product, string> GroupByExcluding(params string[] exclusions) => product =>
-			exclusions.Aggregate(product.Title, (title, exclusion) => 
-			title.Replace(exclusion,string.Empty)).Trim();
+
+		private static Func<Product, string> ReplaceProductTitleToGroupItems(Dictionary<string, string> replacements, params string[] exclusions) => product =>
+								exclusions.Any(x => product.Title.Contains(x))
+								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
+								: replacements.Any(x => product.Title.Contains(x.Key)) ? replacements.Aggregate(product.Title, (title, replacements) => title.Replace(replacements.Key, replacements.Value).Trim())
+								: product.Title.Trim();
 
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
 		{
-			string[] mealExlusions = new string[] { 
-				"Meal Large", 
-				"Meal Medium", 
+
+			string[] mealExlusions = new string[] {
+				"Meal Large",
+				"Meal Medium",
 				"Meal Small",
-				"12 Piece ",
-				"20 Piece ",
-				"1 Piece ",
-				"2 Piece ",
-				"3 Piece ",
-				"4 Piece ",
-				"6 Piece ",
-				"8 Piece ",
-				"9 Piece ",
-				"12 Piece",
-				"20 Piece",
-				"1 Piece",
-				"2 Piece",
-				"3 Piece",
-				"4 Piece",
-				"6 Piece",
-				"8 Piece",
-				"9 Piece",
-				"Large ",
-				"Medium ",
-				"Small ",
 				"Large",
 				"Medium",
 				"Small"
@@ -77,8 +64,8 @@ namespace Utilities
 				"Berry"
 			};
 
-			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, GroupByExcluding(mealExlusions), exludePredicate, orderAggregator);
-			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, GroupByExcluding(drinkExlusions), exludePredicate, orderAggregator);
+			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements, mealExlusions), exludePredicate, orderAggregator);
+			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, ReplaceProductTitleToGroupItems(new Dictionary<string, string>(), drinkExlusions), exludePredicate, orderAggregator);
 
 			var meals = await mealProducts;
 			var drinks = await drinkProducts;
@@ -158,13 +145,13 @@ namespace Utilities
 		}
 
 		private async Task<Result<IEnumerable<IGrouping<string, Product>>>> GetAllowedGroupedProducts(string storeId, List<string> rootCategories, Func<Product, string> groupBy, Func<Product, bool> exludePredicate, OrderAggregator orderAggregator)
-			{
-				var products = await GetProducts(storeId, rootCategories, orderAggregator);
+		{
+			var products = await GetProducts(storeId, rootCategories, orderAggregator);
 
-				var stripped = products.Value.Select(x => x = StripRelatedProducts(x, exludePredicate));
+			var stripped = products.Value.Select(x => x = StripRelatedProducts(x, exludePredicate));
 
-				return Result.Success(stripped.GroupBy(groupBy));
-			}
+			return Result.Success(stripped.GroupBy(groupBy));
+		}
 
 			protected void GetIds(MenuRootCategory menuRootCategory)
 			{

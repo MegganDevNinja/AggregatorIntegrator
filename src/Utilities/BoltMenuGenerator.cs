@@ -1,9 +1,9 @@
 ﻿using Bolt;
 using Bolt.Menu;
+using Common;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
+using Microsoft.Extensions.Options;
 using PoS;
-using PoS.OHEICS.Order;
 
 namespace Utilities
 {
@@ -11,11 +11,13 @@ namespace Utilities
 	{
 		private readonly OHEICSService service;
 		BoltService _boltService;
+		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public BoltMenuGenerator(ILogger<BoltMenuGenerator> logger, OHEICSService service, BoltService boltService) : base(logger, service)
+		public BoltMenuGenerator(ILogger<BoltMenuGenerator> logger, OHEICSService service, BoltService boltService, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
 		{
 			this.service = service;
 			_boltService = boltService;
+			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
 		public async Task<BoltMenu> GenerateBoltMenu(string storeId, bool uploadMenu)
