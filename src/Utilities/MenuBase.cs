@@ -64,10 +64,9 @@ namespace Utilities
 				"Apple",
 				"Berry"
 			};
-			var replacements = new Dictionary<string, string>();
 
-			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, ReplaceProductTitleToGroupItems(replacements = _menuGenerationSettings.Replacements, mealExlusions), exludePredicate, orderAggregator);
-			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, ReplaceProductTitleToGroupItems(replacements, drinkExlusions), exludePredicate, orderAggregator);
+			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements, mealExlusions), exludePredicate, orderAggregator);
+			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, ReplaceProductTitleToGroupItems(new Dictionary<string, string>(), drinkExlusions), exludePredicate, orderAggregator);
 
 			var meals = await mealProducts;
 			var drinks = await drinkProducts;
