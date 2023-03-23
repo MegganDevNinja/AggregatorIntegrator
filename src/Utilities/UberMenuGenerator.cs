@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Linq.Expressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
@@ -181,21 +182,23 @@ namespace Utilities
 				"Medium",
 				"Large",
 				"Onion Rings",
-				"Chilli Cheese Bites"
+				"Chilli Cheese Bites",
+				"Chicken Wings"
 			};
 			var beverages = uberMenu.categories.Where(x => x.title.translations.FirstOrDefault().Value == "Beverages").Select(x => x.entities.Select(x => x.id));
-			
+
 			foreach (var product in products)
-			{	
+			{
 				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data));
 				var variantIds = variants.Select(x => x.id);
-				
-				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
+
+				foreach (var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
 				{
 					var oheicsItem = product.Where(x => x.ProductId == variant.external_data);
 					var isAlLaCarte = oheicsItem.FirstOrDefault().Price != 0 && !exclusions.Any(oheicsItem.FirstOrDefault().Title.Contains);
+
 					var itemPrices = isAlLaCarte ? oheicsItem
-						: oheicsItem.FirstOrDefault().RelatedProducts.Any(x => x.RelatedProducts.Any()) && !beverages.FirstOrDefault().Any(x => variantIds.Any(y => y == x))
+						: oheicsItem.FirstOrDefault().RelatedProducts.Any(x => x.RelatedProducts.Any()) && !beverages.FirstOrDefault().Any(x => variantIds.Any(y => y == x)) && !variant.title.translations.FirstOrDefault().Value.Contains("Chicken Wings")
 						? oheicsItem.FirstOrDefault()?.RelatedProducts.SelectMany(x => x?.RelatedProducts.Where(x => x.IsDefault)).Concat(oheicsItem.FirstOrDefault()?.MainRelatedItem?.RelatedProducts.Where(x => !x.IsDefault))
 						: oheicsItem;
 					var mealPrice = itemPrices.Sum(x => x.Price) * 100;
