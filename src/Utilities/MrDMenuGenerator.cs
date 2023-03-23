@@ -248,7 +248,11 @@ namespace Utilities
 					name = option.Title,
 					sku = option.ProductId,
 					_default = option.IsDefault,
-					price = (float)(option.Price - defaultProductPrice)
+					price = (float)(option.Price - defaultProductPrice),
+					availability = new Availability
+					{
+						status = product.ProductId == _menuGenerationSettings.DessertJr ? "hidden" : "visible"
+					}
 				});
 
 				if (option.Price - defaultProductPrice < 0)
