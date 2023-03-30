@@ -247,12 +247,12 @@ namespace Utilities
 					orderindex = option.DisplayOrder,
 					name = option.Title,
 					sku = option.ProductId,
-					_default = option.IsDefault,
+					_default = product.ProductId == _menuGenerationSettings.DessertJr && option.Title == "No Soft Serve Cone" ? true : false,
 					price = (float)(option.Price - defaultProductPrice),
-					availability = new Availability
-					{
-						status = product.ProductId == _menuGenerationSettings.DessertJr ? "hidden" : "visible"
-					}
+					//availability = new Availability
+					//{
+					//	status = product.ProductId == _menuGenerationSettings.DessertJr ? "hidden" : "visible"
+					//}
 				});
 
 				if (option.Price - defaultProductPrice < 0)

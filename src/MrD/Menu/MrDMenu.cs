@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace MrD.Menu
 {
@@ -127,6 +128,7 @@ namespace MrD.Menu
 	{
 		public string name { get; set; }
 		public float price { get; set; }
+		[JsonProperty("default")]
 		public bool _default { get; set; }
 		public string image_url { get; set; }
 		public int id { get; set; }

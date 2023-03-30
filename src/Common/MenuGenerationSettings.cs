@@ -8,6 +8,8 @@ namespace Common
 
 		public string DessertJr { get; set; }
 
+		public string NoSoftServe { get; set; }
+
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
 		public Dictionary<string, string> Replacements { get; set; }
