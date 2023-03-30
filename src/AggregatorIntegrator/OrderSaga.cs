@@ -78,7 +78,7 @@ namespace AggregatorIntegrator
 
 		public Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
-			return context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
+			return context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
 		}
 
 		public Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
