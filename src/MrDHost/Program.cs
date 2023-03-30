@@ -1,17 +1,17 @@
-﻿using Azure.Storage.Blobs;
+﻿using System;
+using AggregatorIntegrator.Contracts.Events;
+using Azure.Data.AppConfiguration;
+using Azure.Data.Tables;
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using Common;
 using Microsoft.AspNetCore.Hosting;
-using Azure.Data.AppConfiguration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using NServiceBus;
-using System;
 using MrD.Contracts.Commands;
-using PoS.Contracts.Commands;
-using Microsoft.Extensions.Configuration;
-using Azure.Identity;
-using Azure.Data.Tables;
+using NServiceBus;
 
 namespace MrDHost
 {
@@ -34,12 +34,21 @@ namespace MrDHost
 
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
-					transport.MessageInvisibleTime(TimeSpan.FromSeconds(300));
+					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
 					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.MrDProcessor.ToLower()}delay");
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
+
+					var autoSubscribe = endpointConfiguration.AutoSubscribe();
+					autoSubscribe.DisableFor(typeof(OrderDeclined));
+					autoSubscribe.DisableFor(typeof(OrderCompleted));
+					autoSubscribe.DisableFor(typeof(OrderConfirmed));
+					autoSubscribe.DisableFor(typeof(OrderConfirmedFailed));
+					autoSubscribe.DisableFor(typeof(OrderDeclinedFailed));
+					autoSubscribe.DisableFor(typeof(OrderPlaced));
+					autoSubscribe.DisableFor(typeof(OrderTimedOut));
 
 					var recoverability = endpointConfiguration.Recoverability();
 
@@ -53,7 +62,6 @@ namespace MrDHost
 					});
 
 					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
-					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
