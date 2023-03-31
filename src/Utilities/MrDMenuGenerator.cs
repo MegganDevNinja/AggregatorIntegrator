@@ -1,4 +1,5 @@
-﻿using AggregatorIntegrator.Contracts;
+﻿using System.Linq;
+using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -8,6 +9,7 @@ using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
+
 
 namespace Utilities
 {
@@ -135,7 +137,7 @@ namespace Utilities
 
 			if (product.OtherRelatedItems.Any())
 			{
-				var options = product.OtherRelatedItems.OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x)).ToList();
+				var options = product.OtherRelatedItems.OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x, product)).ToList();
 				foreach(var option in options)
 				{
 					variant.options.AddRange(option.Select(x => new OptionReference(x)));
@@ -207,37 +209,91 @@ namespace Utilities
 			}
 		}
 
-		private List<Option> CreateOption(RelatedProduct product)
-		{
-			var optionCategoryList = new List<Option>();
-			
-			Option optionCategory = new Option()
+		private List<Option> CreateOption(RelatedProduct relatedProduct, Product product)
+		{	
+			List<Option> optionCategoryList = new List<Option>();
+			IEnumerable<RelatedProduct> relatedProducts = new List<RelatedProduct>();
+
+			if (product.ProductId == "32515" || product.ProductId == "32516")
 			{
-				id = _uniqueNumberGenerator.Next(),
-				name = product.Title,
-				label = product.MarketingDescription,
-				minimum_select = product.IsMandatory ? 1 : 0,
-				maximum_select = product.Quantity,
-				sku = product.ProductId,
-				orderindex = product.DisplayOrder
-			};
+				if (relatedProduct.HasMainRelatedItem)
+				{
+					foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
+					{
+						var optionCategory = new Option()
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = productGroup.Title,
+							label = productGroup.MarketingDescription,
+							minimum_select = productGroup.IsMandatory ? 1 : 0,
+							maximum_select = productGroup.Quantity,
+							sku = productGroup.ProductId,
+							orderindex = productGroup.DisplayOrder
+						};
 
-			var relatedProducts =
-				(product.RelatedProducts.Any() && product.RelatedProducts.First().RelatedProducts.Any()) && !product.Title.Contains("Drinks")
-					? product.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
-					: product.RelatedProducts.Where(x => x.IsSaleable);
+						relatedProducts = productGroup.RelatedProducts.Any(x => x.RelatedProducts.Any())
+							? productGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
+							: productGroup.RelatedProducts;
 
+						
+						CreateOptionItem(optionCategory, relatedProducts);
+
+						optionCategoryList.Add(optionCategory);
+					}
+				}
+				else
+				{
+					var optionCategory = new Option()
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = relatedProduct.Title,
+						label = relatedProduct.MarketingDescription,
+						minimum_select = relatedProduct.IsMandatory || relatedProduct.ProductId == "26734" ? 1 : 0,
+						maximum_select = relatedProduct.Quantity,
+						sku = relatedProduct.ProductId,
+						orderindex = relatedProduct.DisplayOrder
+					};
+
+					relatedProducts = relatedProduct.RelatedProducts;
+					CreateOptionItem(optionCategory, relatedProducts);
+
+					optionCategoryList.Add(optionCategory);
+				}
+			}
+			else
+			{
+				var optionCategory = new Option()
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = relatedProduct.Title,
+					label = relatedProduct.MarketingDescription,
+					minimum_select = relatedProduct.IsMandatory ? 1 : 0,
+					maximum_select = relatedProduct.Quantity,
+					sku = relatedProduct.ProductId,
+					orderindex = relatedProduct.DisplayOrder
+				};
+
+				relatedProducts =
+					(relatedProduct.RelatedProducts.Any() && relatedProduct.RelatedProducts.First().RelatedProducts.Any()) && !relatedProduct.Title.Contains("Drinks")
+						? relatedProduct.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
+						: relatedProduct.ProductId == _menuGenerationSettings.DessertJr
+						? relatedProduct.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.NoSoftServe)
+						: relatedProduct.RelatedProducts.Where(x => x.IsSaleable);
+
+				CreateOptionItem(optionCategory, relatedProducts);
+				optionCategoryList.Add(optionCategory);
+			}
+
+			return optionCategoryList;
+		}
+
+		private Option CreateOptionItem(Option optionCategory, IEnumerable<RelatedProduct> relatedProducts)
+		{
 			var defaultProductPrice = relatedProducts.Any(x => x.IsDefault)
 				? relatedProducts.First(x => x.IsDefault).Price
 				: relatedProducts.Count() == 1 && !relatedProducts.Any(x => x.IsDefault)
 				? relatedProducts.FirstOrDefault().Price
 				: 0;
-
-			if(relatedProducts.Any(x => x.RelatedProducts.Any()) && relatedProducts.Any(x => x.RelatedProducts.FirstOrDefault().Title.Contains("Beverage")))
-			{
-				var iceOption = CreateIceOption(relatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault());
-				optionCategoryList.Add(iceOption);
-			}
 
 			foreach (var option in relatedProducts.OrderBy(x => x.DisplayOrder))
 			{
@@ -247,11 +303,11 @@ namespace Utilities
 					orderindex = option.DisplayOrder,
 					name = option.Title,
 					sku = option.ProductId,
-					_default = product.ProductId == _menuGenerationSettings.DessertJr && option.Title == "No Soft Serve Cone" ? true : false,
+					_default = option.IsDefault,
 					price = (float)(option.Price - defaultProductPrice),
 					//availability = new Availability
 					//{
-					//	status = product.ProductId == _menuGenerationSettings.DessertJr ? "hidden" : "visible"
+					//	status = option.ProductId == _menuGenerationSettings.DessertJr ? "hidden" : "visible"
 					//}
 				});
 
@@ -260,11 +316,7 @@ namespace Utilities
 					_logger.LogError($"Product has negative price {option.ProductId}");
 				}
 			}
-
-			optionCategoryList.Add(optionCategory);
-
-			
-			return optionCategoryList;
+			return optionCategory;
 		}
 
 		private Option CreateIceOption(RelatedProduct product)
