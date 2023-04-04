@@ -292,35 +292,6 @@ namespace Utilities
 			return optionCategory;
 		}
 
-		private Option CreateIceOption(RelatedProduct product)
-		{
-			Option optionCategory = new Option()
-			{
-				id = _uniqueNumberGenerator.Next(),
-				name = product.Title,
-				label = product.MarketingDescription,
-				minimum_select = product.IsMandatory ? 1 : 0,
-				maximum_select = product.Quantity,
-				sku = product.ProductId,
-				orderindex = product.DisplayOrder
-			};
-
-			var relatedProducts = product.RelatedProducts.Where(x => x.IsSaleable).FirstOrDefault();
-
-			optionCategory.items.Add(new Item()
-			{
-				id = _uniqueNumberGenerator.Next(),
-				orderindex = relatedProducts.DisplayOrder,
-				name = relatedProducts.Title,
-				sku = relatedProducts.ProductId,
-				_default = relatedProducts.IsDefault,
-				price = 0
-			});
-
-			return optionCategory;
-		}
-
-
 		private List<Option> MainItemOptions(RelatedProduct product)
 		{
 			List<Option> options = new List<Option>();
