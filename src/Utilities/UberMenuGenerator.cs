@@ -276,28 +276,19 @@ namespace Utilities
 
 			foreach (var relatedProduct in product.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 			{
+
 				if (relatedProduct.HasMainRelatedItem)
 				{
-					if (relatedProduct.Title.Contains("Drinks"))
-					{
-						//Large Pepsi
-						var items = DrinksVariantModifierItems(relatedProduct, variantModifierGroups, variantModifierItems);
-						variantModifierItems.AddRange(items);
-						//large drinks
-						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items));
 
-					}
-					else
+					foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 					{
-						foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-						{
-							//Large chips
-							var items = VariantModifierItems(productGroup);
-							variantModifierItems.AddRange(items);
-							//Large Sides
-							variantModifierGroups.Add(CreateVariantModifierGroup(productGroup, items));
-						}
+						//Large chips
+						var items = VariantModifierItems(productGroup);
+						variantModifierItems.AddRange(items);
+						//Large Sides
+						variantModifierGroups.Add(CreateVariantModifierGroup(productGroup, items));
 					}
+			
 				}
 
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any())
@@ -319,41 +310,6 @@ namespace Utilities
 				ModifierItems = variantModifierItems
 			};
 
-		}
-
-		private List<Item> DrinksVariantModifierItems(RelatedProduct variantGroup, List<Modifier_Groups> variantModifierGroups, List<Item> modifierItems)
-		{
-			var variantModifierItems = new List<Item>();
-			var drinksModifierItems = new List<Item>();
-
-			var items = variantGroup.RelatedProducts;
-
-			foreach (var item in items.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-			{
-				variantModifierItems.Add(new Item
-				{
-					id = _uniqueNumberGenerator.Next().ToString(),
-					title = new Title().CreateTitle(item.Title),
-					external_data = item.ProductId
-				});
-			}
-
-			if (items.Select(x => x.RelatedProducts).Any())
-			{
-				//Ice Options
-				drinksModifierItems.Add(new Item
-				{
-					id = _uniqueNumberGenerator.Next().ToString(),
-					title = new Title().CreateTitle(items.FirstOrDefault().RelatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault().Title),
-					external_data = items.FirstOrDefault().RelatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId
-				});
-			}
-
-			modifierItems.AddRange(drinksModifierItems);
-
-			variantModifierGroups.Add(CreateVariantModifierGroup(items.FirstOrDefault().RelatedProducts.FirstOrDefault(), drinksModifierItems));
-
-			return variantModifierItems;
 		}
 
 		private List<Item> VariantModifierItems(RelatedProduct variantGroup)

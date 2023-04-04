@@ -128,17 +128,40 @@ namespace Utilities
 				variant.price = MinimumPrice(product);
 			}
 
-			if (product.HasMainRelatedItem)
+			if (product.HasMainRelatedItem && !product.IsFamilyMeal)
 			{
 				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0]);
 				mainItemOptions.ForEach(option => AddOptionToMenu(option));
 				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
 			}
 
+			if (product.IsFamilyMeal)
+			{
+				foreach (var mainItem in product.RelatedProducts.Where(x => x.HasMainRelatedItem))
+				{
+					foreach(var item in mainItem.RelatedProducts)
+					{
+						var mainItemOptions = MainItemOptions(item);
+						mainItemOptions.ForEach(option => AddOptionToMenu(option));
+						variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
+					}
+				}
+			}
+
 			if (product.OtherRelatedItems.Any())
 			{
-				var options = product.OtherRelatedItems.OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x, product)).ToList();
-				foreach(var option in options)
+				var options = new List<List<Option>>();
+
+				if (product.IsFamilyMeal)
+				{
+					options = product.OtherRelatedItems.Where(x => !x.HasMainRelatedItem).OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x)).ToList();
+				}
+				else
+				{
+					options = product.OtherRelatedItems.OrderBy(x => x.DisplayOrder).Select(x => CreateOption(x)).ToList();
+				}
+
+				foreach (var option in options)
 				{
 					variant.options.AddRange(option.Select(x => new OptionReference(x)));
 					option.ForEach(opt => AddOptionToMenu(opt));
@@ -209,81 +232,31 @@ namespace Utilities
 			}
 		}
 
-		private List<Option> CreateOption(RelatedProduct relatedProduct, Product product)
+		private List<Option> CreateOption(RelatedProduct relatedProduct)
 		{	
-			List<Option> optionCategoryList = new List<Option>();
-			IEnumerable<RelatedProduct> relatedProducts = new List<RelatedProduct>();
-
-			if (product.ProductId == "32515" || product.ProductId == "32516")
+			var optionCategoryList = new List<Option>();
+			
+			var optionCategory = new Option()
 			{
-				if (relatedProduct.HasMainRelatedItem)
-				{
-					foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-					{
-						var optionCategory = new Option()
-						{
-							id = _uniqueNumberGenerator.Next(),
-							name = productGroup.Title,
-							label = productGroup.MarketingDescription,
-							minimum_select = productGroup.IsMandatory ? 1 : 0,
-							maximum_select = productGroup.Quantity,
-							sku = productGroup.ProductId,
-							orderindex = productGroup.DisplayOrder
-						};
+				id = _uniqueNumberGenerator.Next(),
+				name = relatedProduct.Title,
+				label = relatedProduct.MarketingDescription,
+				minimum_select = relatedProduct.IsMandatory ? 1 : 0,
+				maximum_select = relatedProduct.Quantity,
+				sku = relatedProduct.ProductId,
+				orderindex = relatedProduct.DisplayOrder
+			};
 
-						relatedProducts = productGroup.RelatedProducts.Any(x => x.RelatedProducts.Any())
-							? productGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
-							: productGroup.RelatedProducts;
+			var relatedProducts =
+				(relatedProduct.RelatedProducts.Any() && relatedProduct.RelatedProducts.First().RelatedProducts.Any())
+					? relatedProduct.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
+					: relatedProduct.ProductId == _menuGenerationSettings.DessertJr
+					? relatedProduct.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.NoSoftServe)
+					: relatedProduct.RelatedProducts.Where(x => x.IsSaleable);
 
-						
-						CreateOptionItem(optionCategory, relatedProducts);
-
-						optionCategoryList.Add(optionCategory);
-					}
-				}
-				else
-				{
-					var optionCategory = new Option()
-					{
-						id = _uniqueNumberGenerator.Next(),
-						name = relatedProduct.Title,
-						label = relatedProduct.MarketingDescription,
-						minimum_select = relatedProduct.IsMandatory || relatedProduct.ProductId == "26734" ? 1 : 0,
-						maximum_select = relatedProduct.Quantity,
-						sku = relatedProduct.ProductId,
-						orderindex = relatedProduct.DisplayOrder
-					};
-
-					relatedProducts = relatedProduct.RelatedProducts;
-					CreateOptionItem(optionCategory, relatedProducts);
-
-					optionCategoryList.Add(optionCategory);
-				}
-			}
-			else
-			{
-				var optionCategory = new Option()
-				{
-					id = _uniqueNumberGenerator.Next(),
-					name = relatedProduct.Title,
-					label = relatedProduct.MarketingDescription,
-					minimum_select = relatedProduct.IsMandatory ? 1 : 0,
-					maximum_select = relatedProduct.Quantity,
-					sku = relatedProduct.ProductId,
-					orderindex = relatedProduct.DisplayOrder
-				};
-
-				relatedProducts =
-					(relatedProduct.RelatedProducts.Any() && relatedProduct.RelatedProducts.First().RelatedProducts.Any()) && !relatedProduct.Title.Contains("Drinks")
-						? relatedProduct.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
-						: relatedProduct.ProductId == _menuGenerationSettings.DessertJr
-						? relatedProduct.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.NoSoftServe)
-						: relatedProduct.RelatedProducts.Where(x => x.IsSaleable);
-
-				CreateOptionItem(optionCategory, relatedProducts);
-				optionCategoryList.Add(optionCategory);
-			}
-
+			CreateOptionItem(optionCategory, relatedProducts);
+			optionCategoryList.Add(optionCategory);
+			
 			return optionCategoryList;
 		}
 

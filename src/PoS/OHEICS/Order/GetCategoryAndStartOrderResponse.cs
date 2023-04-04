@@ -53,6 +53,8 @@ namespace PoS.OHEICS.Order
 							  RelatedProducts.Any(x => x.DisplayOrder == 0) &&
 		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
 
+		public bool IsFamilyMeal => IsMeal && RelatedProducts.Length > 5;
+
 		Func<RelatedProduct, bool> mainRelatedItem => (x) => x.DisplayOrder == 0;
 
 		public bool HasMainRelatedItem => RelatedProducts is not null && RelatedProducts.Any(mainRelatedItem) && RelatedProducts.FirstOrDefault(mainRelatedItem).RelatedProducts.Length > 0;
