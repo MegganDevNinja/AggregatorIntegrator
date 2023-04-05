@@ -318,8 +318,8 @@ namespace Utilities
 
 			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any())
 				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
-				: variantGroup.ProductId == _menuGenerationSettings.DessertJr
-				? variantGroup.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.NoSoftServe)
+				: variantGroup.ProductId == _menuGenerationSettings.RequiredSection
+				? variantGroup.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.RequiredItem)
 				: variantGroup.RelatedProducts;
 
 			foreach (var item in items)

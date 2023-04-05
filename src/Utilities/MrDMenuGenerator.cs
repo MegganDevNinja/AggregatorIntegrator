@@ -250,8 +250,8 @@ namespace Utilities
 			var relatedProducts =
 				(relatedProduct.RelatedProducts.Any() && relatedProduct.RelatedProducts.First().RelatedProducts.Any())
 					? relatedProduct.RelatedProducts.Where(x => x.IsSaleable).SelectMany(x => x.RelatedProducts)
-					: relatedProduct.ProductId == _menuGenerationSettings.DessertJr
-					? relatedProduct.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.NoSoftServe)
+					: relatedProduct.ProductId == _menuGenerationSettings.RequiredSection
+					? relatedProduct.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.RequiredItem)
 					: relatedProduct.RelatedProducts.Where(x => x.IsSaleable);
 
 			CreateOptionItem(optionCategory, relatedProducts);

@@ -6,9 +6,9 @@ namespace Common
 	{
 		public string BaseImageUrl { get; set; }
 
-		public string DessertJr { get; set; }
+		public string RequiredSection { get; set; }
 
-		public string NoSoftServe { get; set; }
+		public string RequiredItem { get; set; }
 
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
