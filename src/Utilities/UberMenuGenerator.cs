@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Linq.Expressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
@@ -181,21 +182,23 @@ namespace Utilities
 				"Medium",
 				"Large",
 				"Onion Rings",
-				"Chilli Cheese Bites"
+				"Chilli Cheese Bites",
+				"Chicken Wings"
 			};
 			var beverages = uberMenu.categories.Where(x => x.title.translations.FirstOrDefault().Value == "Beverages").Select(x => x.entities.Select(x => x.id));
-			
+
 			foreach (var product in products)
-			{	
+			{
 				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data));
 				var variantIds = variants.Select(x => x.id);
-				
-				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
+
+				foreach (var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
 				{
 					var oheicsItem = product.Where(x => x.ProductId == variant.external_data);
 					var isAlLaCarte = oheicsItem.FirstOrDefault().Price != 0 && !exclusions.Any(oheicsItem.FirstOrDefault().Title.Contains);
+
 					var itemPrices = isAlLaCarte ? oheicsItem
-						: oheicsItem.FirstOrDefault().RelatedProducts.Any(x => x.RelatedProducts.Any()) && !beverages.FirstOrDefault().Any(x => variantIds.Any(y => y == x))
+						: oheicsItem.FirstOrDefault().RelatedProducts.Any(x => x.RelatedProducts.Any()) && !beverages.FirstOrDefault().Any(x => variantIds.Any(y => y == x)) && !variant.title.translations.FirstOrDefault().Value.Contains("Chicken Wings")
 						? oheicsItem.FirstOrDefault()?.RelatedProducts.SelectMany(x => x?.RelatedProducts.Where(x => x.IsDefault)).Concat(oheicsItem.FirstOrDefault()?.MainRelatedItem?.RelatedProducts.Where(x => !x.IsDefault))
 						: oheicsItem;
 					var mealPrice = itemPrices.Sum(x => x.Price) * 100;
@@ -273,28 +276,19 @@ namespace Utilities
 
 			foreach (var relatedProduct in product.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 			{
+
 				if (relatedProduct.HasMainRelatedItem)
 				{
-					if (relatedProduct.Title.Contains("Drinks"))
-					{
-						//Large Pepsi
-						var items = DrinksVariantModifierItems(relatedProduct, variantModifierGroups, variantModifierItems);
-						variantModifierItems.AddRange(items);
-						//large drinks
-						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items));
 
-					}
-					else
+					foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 					{
-						foreach (var productGroup in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-						{
-							//Large chips
-							var items = VariantModifierItems(productGroup);
-							variantModifierItems.AddRange(items);
-							//Large Sides
-							variantModifierGroups.Add(CreateVariantModifierGroup(productGroup, items));
-						}
+						//Large chips
+						var items = VariantModifierItems(productGroup);
+						variantModifierItems.AddRange(items);
+						//Large Sides
+						variantModifierGroups.Add(CreateVariantModifierGroup(productGroup, items));
 					}
+			
 				}
 
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any())
@@ -318,47 +312,14 @@ namespace Utilities
 
 		}
 
-		private List<Item> DrinksVariantModifierItems(RelatedProduct variantGroup, List<Modifier_Groups> variantModifierGroups, List<Item> modifierItems)
-		{
-			var variantModifierItems = new List<Item>();
-			var drinksModifierItems = new List<Item>();
-
-			var items = variantGroup.RelatedProducts;
-
-			foreach (var item in items.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
-			{
-				variantModifierItems.Add(new Item
-				{
-					id = _uniqueNumberGenerator.Next().ToString(),
-					title = new Title().CreateTitle(item.Title),
-					external_data = item.ProductId
-				});
-			}
-
-			if (items.Select(x => x.RelatedProducts).Any())
-			{
-				//Ice Options
-				drinksModifierItems.Add(new Item
-				{
-					id = _uniqueNumberGenerator.Next().ToString(),
-					title = new Title().CreateTitle(items.FirstOrDefault().RelatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault().Title),
-					external_data = items.FirstOrDefault().RelatedProducts.FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId
-				});
-			}
-
-			modifierItems.AddRange(drinksModifierItems);
-
-			variantModifierGroups.Add(CreateVariantModifierGroup(items.FirstOrDefault().RelatedProducts.FirstOrDefault(), drinksModifierItems));
-
-			return variantModifierItems;
-		}
-
 		private List<Item> VariantModifierItems(RelatedProduct variantGroup)
 		{
 			var variantModifierItems = new List<Item>();
 
 			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any())
 				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
+				: variantGroup.ProductId == _menuGenerationSettings.RequiredSection
+				? variantGroup.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.RequiredItem)
 				: variantGroup.RelatedProducts;
 
 			foreach (var item in items)
