@@ -130,7 +130,7 @@ namespace Utilities
 
 			if (product.HasMainRelatedItem && !product.IsFamilyMeal)
 			{
-				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0]);
+				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0], product);
 				mainItemOptions.ForEach(option => AddOptionToMenu(option));
 				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
 			}
@@ -139,12 +139,20 @@ namespace Utilities
 			{
 				foreach (var mainItem in product.RelatedProducts.Where(x => x.HasMainRelatedItem))
 				{
-					foreach(var item in mainItem.RelatedProducts)
+					if (mainItem.DisplayOrder == 4)
 					{
-						var mainItemOptions = MainItemOptions(item);
+						var options = CreateOptionForMainItem(mainItem);
+						options.ForEach(option => AddOptionToMenu(option));
+						variant.options.AddRange(options.Select(x => new OptionReference(x)));
+					}
+
+					foreach (var item in mainItem.RelatedProducts)
+					{
+						var mainItemOptions = MainItemOptions(item, product);
 						mainItemOptions.ForEach(option => AddOptionToMenu(option));
 						variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
 					}
+					
 				}
 			}
 
@@ -232,6 +240,28 @@ namespace Utilities
 			}
 		}
 
+		private List<Option> CreateOptionForMainItem(RelatedProduct relatedProduct)
+		{
+			var optionCategoryList = new List<Option>();
+
+			var optionCategory = new Option()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				name = relatedProduct.Title,
+				label = relatedProduct.MarketingDescription,
+				minimum_select = relatedProduct.IsMandatory ? 1 : 0,
+				maximum_select = relatedProduct.Quantity,
+				sku = relatedProduct.ProductId,
+				orderindex = relatedProduct.DisplayOrder
+			};
+
+			var relatedProducts = relatedProduct.RelatedProducts;
+			CreateOptionItem(optionCategory, relatedProducts);
+			optionCategoryList.Add(optionCategory);
+
+			return optionCategoryList;
+		}
+
 		private List<Option> CreateOption(RelatedProduct relatedProduct)
 		{	
 			var optionCategoryList = new List<Option>();
@@ -292,11 +322,11 @@ namespace Utilities
 			return optionCategory;
 		}
 
-		private List<Option> MainItemOptions(RelatedProduct product)
+		private List<Option> MainItemOptions(RelatedProduct relatedProduct, Product product)
 		{
 			List<Option> options = new List<Option>();
 
-			foreach (var optionCategory in product.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
+			foreach (var optionCategory in relatedProduct.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 			{
 				Option category = new Option()
 				{
@@ -304,7 +334,7 @@ namespace Utilities
 					name = optionCategory.Title,
 					maximum_select = optionCategory.Quantity,
 					minimum_select = optionCategory.IsMandatory ? 1 : 0,
-					sku = optionCategory.ProductId,
+					sku = product.IsFamilyMeal ? $"{optionCategory.ProductId} - {relatedProduct.ProductId}" : optionCategory.ProductId,
 					label = optionCategory.MarketingDescription
 				};
 
@@ -324,11 +354,11 @@ namespace Utilities
 						price = (float)option.Price
 					});
 				}
+
 				options.Add(category);
 			}
 
 			return options;
 		}
-
 	}
 }
