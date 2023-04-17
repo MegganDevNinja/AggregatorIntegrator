@@ -124,7 +124,8 @@ namespace Utilities
 
 			if (product.IsMeal)
 			{
-				variant.sku = product.IsMeal ? $"{product.ProductId}-{product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts[0].ProductId}" : product.ProductId;
+				variant.sku = product.IsMeal && !product.IsFamilyMeal ? $"{product.ProductId}-{product.RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts[0].ProductId}" :
+					product.ProductId;
 				variant.price = MinimumPrice(product);
 			}
 
@@ -137,9 +138,10 @@ namespace Utilities
 
 			if (product.IsFamilyMeal)
 			{
+				var familyMealBurgersAndNuggets = new List<int> { 0, 1, 2, 3, 4 };
 				foreach (var mainItem in product.RelatedProducts.Where(x => x.HasMainRelatedItem))
 				{
-					if (mainItem.DisplayOrder == 4)
+					if (familyMealBurgersAndNuggets.Contains(mainItem.DisplayOrder))
 					{
 						var options = CreateOptionForMainItem(mainItem);
 						options.ForEach(option => AddOptionToMenu(option));
@@ -334,7 +336,7 @@ namespace Utilities
 					name = optionCategory.Title,
 					maximum_select = optionCategory.Quantity,
 					minimum_select = optionCategory.IsMandatory ? 1 : 0,
-					sku = product.IsFamilyMeal ? $"{optionCategory.ProductId} - {relatedProduct.ProductId}" : optionCategory.ProductId,
+					sku = product.IsFamilyMeal ? $"{optionCategory.ProductId}-{relatedProduct.ProductId}" : optionCategory.ProductId,
 					label = optionCategory.MarketingDescription
 				};
 
