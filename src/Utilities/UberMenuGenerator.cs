@@ -154,8 +154,7 @@ namespace Utilities
 					else
 					{
 						//Meals no variants
-						var mealsNoVariants = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault)
-							.Concat(oheicsMenuItem.FirstOrDefault().MainRelatedItem.RelatedProducts);
+						var mealsNoVariants = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault);
 						var mealPrice = mealsNoVariants.Sum(x => x.Price) * 100;
 						price = Math.Truncate(mealPrice);
 					}
