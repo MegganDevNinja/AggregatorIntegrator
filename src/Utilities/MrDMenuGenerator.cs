@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using AggregatorIntegrator.Contracts;
+﻿using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -131,31 +130,9 @@ namespace Utilities
 
 			if (product.HasMainRelatedItem && !product.IsFamilyMeal)
 			{
-				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0], product);
+				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0], product.IsFamilyMeal);
 				mainItemOptions.ForEach(option => AddOptionToMenu(option));
 				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
-			}
-
-			if (product.IsFamilyMeal)
-			{
-				var familyMealBurgersAndNuggets = new List<int> { 0, 1, 2, 3, 4 };
-				foreach (var mainItem in product.RelatedProducts.Where(x => x.HasMainRelatedItem))
-				{
-					if (familyMealBurgersAndNuggets.Contains(mainItem.DisplayOrder))
-					{
-						var options = CreateOptionForMainItem(mainItem);
-						options.ForEach(option => AddOptionToMenu(option));
-						variant.options.AddRange(options.Select(x => new OptionReference(x)));
-					}
-
-					foreach (var item in mainItem.RelatedProducts)
-					{
-						var mainItemOptions = MainItemOptions(item, product);
-						mainItemOptions.ForEach(option => AddOptionToMenu(option));
-						variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
-					}
-					
-				}
 			}
 
 			if (product.OtherRelatedItems.Any())
@@ -179,6 +156,21 @@ namespace Utilities
 			}
 
 			return variant;
+		}
+
+		private Addon CreateAddOnGroup(string name)
+		{
+			return new Addon
+			{
+				name = name,
+				minimum_select = 1,
+				maximum_select = 1,
+				sku = "No Sku",
+				id = _uniqueNumberGenerator.Next(),
+				label = $"Choose your burger - {name}",
+				items = new List<AddonItem>(),
+				price_modifier = "0" 
+			};
 		}
 
 		private Item CreateMeal(Func<IGrouping<string, Product>, Item> createParentItem, Action<Option> AddOptionToMenu, IGrouping<string, Product> mealProducts)
@@ -212,10 +204,163 @@ namespace Utilities
 				if (menuSection.items.Any())
 				{
 					mrdMenu.sections.Add(menuSection);
+					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 			}
 
+			var addOnSection = CreateAddOnSection();
+			mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, products));
+			var skuToVariantIds = PopulateSkuToVariantId(mrdMenu);
+			PopulateAddOnGroupAndItems(mrdMenu, products, skuToVariantIds);
+
 			return mrdMenu;
+		}
+
+		private Section CreateAddOnSection()
+		{
+			return new Section
+			{
+				id = _uniqueNumberGenerator.Next(),
+				sku = "No Sku",
+				items = new List<Item>(),
+				name = "AddOns For King Size Combo"
+			};
+		}
+
+		private IEnumerable<RelatedProduct> PopulateMainItemsForAddOns(Item meal, IEnumerable<IGrouping<string, Product>> products)
+		{
+			var mainItemsDisplayOrder = meal.variants.FirstOrDefault().options.Count > 5 ? new List<int> { 0, 1, 2, 3 } : new List<int> { 0, 1, 2, 3, 4 };
+			var meals = products.Where(x => x.Key == meal.name).FirstOrDefault();
+			var relatedProducts = meals.Select(x => x.RelatedProducts).FirstOrDefault();
+			return relatedProducts.Where(x => mainItemsDisplayOrder.Contains(x.DisplayOrder));
+		}
+
+		private Section PopulateItemForAddOn(Section addOnSection, MrDMenu mrdMenu, IEnumerable<IGrouping<string, Product>> products)
+		{
+
+			foreach (var section in mrdMenu.sections)
+			{
+				if (section.name == "Family Meals")
+				{
+					foreach (var meal in section.items)
+					{
+						var mainAddOnItems = PopulateMainItemsForAddOns(meal, products);
+
+						foreach (var addOnItem in mainAddOnItems)
+						{
+							foreach (var relatedProduct in addOnItem.RelatedProducts)
+							{
+								addOnSection.items.Add(CreateItemForAddOn(relatedProduct, mrdMenu));
+							}
+						}
+					}
+				}
+			}
+			return addOnSection;
+		}
+
+		private Dictionary<string, int> PopulateSkuToVariantId(MrDMenu mrdMenu)
+		{
+			var menuSkuToVariantId = new Dictionary<string, int>();
+			foreach (var section in mrdMenu.sections)
+			{
+				foreach (var item in section.items)
+				{
+					foreach (var variant in item.variants)
+					{
+						if (!menuSkuToVariantId.ContainsKey(variant.sku))
+						{
+							menuSkuToVariantId.Add(variant.sku, variant.id);
+						}
+					}
+				}
+			}
+			return menuSkuToVariantId;
+		}
+
+		private void PopulateAddOnGroupAndItems(MrDMenu mrdMenu, IEnumerable<IGrouping<string, Product>> products, Dictionary<string, int> menuSkuToVariantIds)
+		{
+
+			foreach (var section in mrdMenu.sections)
+			{
+				if(section.name == "Family Meals")
+				{
+					foreach(var meal in section.items)
+					{
+						var mainAddOnItems = PopulateMainItemsForAddOns(meal, products);
+
+						foreach (var addOnItem in mainAddOnItems)
+						{
+							var addOnGroup = CreateAddOnGroup(addOnItem.Title);
+							foreach (var product in addOnItem.RelatedProducts)
+							{
+								if (menuSkuToVariantIds.ContainsKey(product.ProductId))
+								{
+									var variantId = menuSkuToVariantIds[product.ProductId];
+									if (variantId != 0)
+									{
+										addOnGroup.items.Add(CreateAddOnItems(variantId, product.ProductId));
+									}
+								}
+							}
+							if (addOnGroup.items.Count > 0)
+							{
+								mrdMenu.addons.Add(addOnGroup);
+								foreach (var variant in meal.variants)
+									variant.addons.Add(new AddOnReference(addOnGroup));
+							}
+						}
+					}
+					
+				}
+			}
+		}
+
+		private AddonItem CreateAddOnItems(int variantId, string variantSku)
+		{
+			return new AddonItem()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				variant_id = variantId,
+				sku = variantSku,
+				send_down_extras = true,
+				send_down_options = true
+			};
+		}
+
+		private Item CreateItemForAddOn(RelatedProduct product, MrDMenu menu)
+		{
+			var item = new Item()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				sku = _uniqueNumberGenerator.Next().ToString(),
+				name = product.Title,
+				description = product.MarketingDescription,
+				visible = true,
+				variants = new List<MrD.Menu.Variant>
+				{
+					new MrD.Menu.Variant
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name= product.Title,
+						price= (float)product.Price,
+						sku = product.ProductId,
+						visible = true
+					}
+				}
+			};
+
+			if (product.RelatedProducts.Any())
+			{
+				foreach (var relatedProduct in product.RelatedProducts)
+				{
+					var options = CreateOption(relatedProduct);
+					options.ForEach(option => menu.options.Add(option));
+					item.variants.FirstOrDefault().options.AddRange(options.Select(x => new OptionReference(x)));
+				}
+			}
+			
+			return item;
 		}
 
 		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
@@ -324,7 +469,7 @@ namespace Utilities
 			return optionCategory;
 		}
 
-		private List<Option> MainItemOptions(RelatedProduct relatedProduct, Product product)
+		private List<Option> MainItemOptions(RelatedProduct relatedProduct, bool isFamilyMeal = false)
 		{
 			List<Option> options = new List<Option>();
 
@@ -336,7 +481,7 @@ namespace Utilities
 					name = optionCategory.Title,
 					maximum_select = optionCategory.Quantity,
 					minimum_select = optionCategory.IsMandatory ? 1 : 0,
-					sku = product.IsFamilyMeal ? $"{optionCategory.ProductId}-{relatedProduct.ProductId}" : optionCategory.ProductId,
+					sku = isFamilyMeal ? $"{optionCategory.ProductId}-{relatedProduct.ProductId}" : optionCategory.ProductId,
 					label = optionCategory.MarketingDescription
 				};
 
