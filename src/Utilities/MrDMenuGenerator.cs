@@ -232,6 +232,7 @@ namespace Utilities
 			var mainItemsDisplayOrder = meal.variants.FirstOrDefault().options.Count > 5 ? new List<int> { 0, 1, 2, 3 } : new List<int> { 0, 1, 2, 3, 4 };
 			var meals = products.Where(x => x.Key == meal.name).FirstOrDefault();
 			var relatedProducts = meals.Select(x => x.RelatedProducts).FirstOrDefault();
+			
 			return relatedProducts.Where(x => mainItemsDisplayOrder.Contains(x.DisplayOrder));
 		}
 
