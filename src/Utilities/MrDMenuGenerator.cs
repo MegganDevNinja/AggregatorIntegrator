@@ -348,7 +348,8 @@ namespace Utilities
 						sku = product.ProductId,
 						visible = true
 					}
-				}
+				},
+				options = new List<Option>()
 			};
 
 			if (product.RelatedProducts.Any())
