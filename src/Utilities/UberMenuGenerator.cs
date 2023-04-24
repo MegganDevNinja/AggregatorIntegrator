@@ -255,13 +255,13 @@ namespace Utilities
 			var variants = new List<Variant>();
 			foreach (var variation in mainMenuItem)
 			{
-				variants.Add(CreateVariant(variation, mainMenuItem, mainItem));
+				variants.Add(CreateVariant(variation));
 			}
 
 			return variants;
 		}
 
-		private Variant CreateVariant(Product product, IGrouping<string, Product> mainMenuItem, Item mainItem)
+		private Variant CreateVariant(Product product)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
@@ -379,7 +379,7 @@ namespace Utilities
 			return new Modifier_Groups()
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
-				title = new Title { translations = new Dictionary<string, string>() { { "Title", relatedProduct.Title } } },
+				title = new Title { translations = new Dictionary<string, string>() { { "Title", relatedProduct.MarketingDescription } } },
 				quantity_info = new Quantity_Info1()
 				{
 					quantity = new Quantity1()

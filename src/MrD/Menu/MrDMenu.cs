@@ -14,7 +14,7 @@ namespace MrD.Menu
 		public string has_menu_type { get; set; }
 		public List<Section> sections { get; set; } = new();
 		public Time_Categories[] time_categories { get; set; } = Array.Empty<Time_Categories>();
-		public Addon[] addons { get; set; } = Array.Empty<Addon>();
+		public List<Addon> addons { get; set; } = new();
 		public Featured_Items[] featured_items { get; set; } = Array.Empty<Featured_Items>();
 	}
 
@@ -92,13 +92,13 @@ namespace MrD.Menu
 	public class Addon
 	{
 		public string name { get; set; }
-		public AddonItem[] items { get; set; }
+		public List<AddonItem> items { get; set; } = new();
 		public string label { get; set; }
 		public int minimum_select { get; set; }
 		public int orderindex { get; set; }
 		public string price_modifier { get; set; }
 		public int id { get; set; }
-		public string sku { get { return id.ToString(); } set { id = Convert.ToInt32(value); } }
+		public string sku { get; set; }
 		public int maximum_select { get; set; }
 	}
 
@@ -107,7 +107,7 @@ namespace MrD.Menu
 		public int variant_id { get; set; }
 		public bool send_down_options { get; set; }
 		public int id { get; set; }
-		public int sku { get { return id; } set { id = value; } }
+		public string sku { get; set; }
 		public int orderindex { get; set; }
 		public bool send_down_extras { get; set; }
 	}
@@ -121,7 +121,7 @@ namespace MrD.Menu
 		public int orderindex { get; set; }
 		public int id { get; set; }
 		public string sku { get; set; }
-		public Option[] options { get; set; } = Array.Empty<Option>();
+		public List<Option> options { get; set; }
 	}
 
 	public class Item
@@ -139,7 +139,7 @@ namespace MrD.Menu
 		public List<Variant> variants { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
-		public Option[] options { get; set; } = Array.Empty<Option>();
+		public List<Option> options { get; set; }
 		public bool collect_only { get; set; }
 	}
 
@@ -153,6 +153,19 @@ namespace MrD.Menu
 		public int id { get; set; }
 		public string sku { get; set; }
 		public List<OptionReference> options { get; set; } = new();
+
+		public List<AddOnReference> addons { get; set; } = new();
+	}
+
+	public class AddOnReference
+	{
+		public AddOnReference(Addon addon)
+		{
+			id = addon.id;
+			name = addon.name;
+		}
+		public int id { get; set; }
+		public string name { get; set; }
 	}
 
 	public class OptionReference
