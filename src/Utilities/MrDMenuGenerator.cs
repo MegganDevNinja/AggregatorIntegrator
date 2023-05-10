@@ -129,7 +129,7 @@ namespace Utilities
 			}
 
 			if (product.HasMainRelatedItem && !product.IsFamilyMeal)
-			{
+			{ 
 				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0], product.IsFamilyMeal);
 				mainItemOptions.ForEach(option => AddOptionToMenu(option));
 				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
@@ -223,7 +223,11 @@ namespace Utilities
 				id = _uniqueNumberGenerator.Next(),
 				sku = "No Sku",
 				items = new List<Item>(),
-				name = "AddOns For King Size Combo"
+				name = "AddOns For King Size Combo",
+				availability = new Availability
+				{
+					status = "hidden"
+				}
 			};
 		}
 
