@@ -68,7 +68,7 @@ namespace AggregatorIntegrator
 		
 		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
 		{
-			await RequestTimeout<OrderTimedOut>(context, TimeSpan.FromMinutes(10));
+			await RequestTimeout<OrderTimedOut>(context, TimeSpan.FromMinutes(20));
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
