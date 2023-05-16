@@ -100,7 +100,7 @@ AppEvents
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | where TimeGenerated {2}
-| summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*) by orderId
+| summarize arg_max(TimeGenerated, state),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*) by orderId
 | where aggSuccess == false
 | summarize FailedOrders = count() by aggStoreId, ['state']
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
@@ -111,14 +111,15 @@ var failedOrderDetailsQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents| extend state = tostring(Properties['State'])
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend Error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
 | where TimeGenerated {2}
-| summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*), aggAggregator = arg_max(aggregatorId, *) by orderId
+| summarize arg_max(TimeGenerated, state, Error),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*), aggAggregator = arg_max(aggregatorId, *) by orderId
 | where aggSuccess == false
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
-| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId2), aggStoreId, name), Aggregator = aggregatorId, ['Reason'] = ['state']
+| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId2), aggStoreId, name), Aggregator = aggregatorId, ['Reason'] = ['state'], ['Error'] = Error2
 '''
 var latestOrdersQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
