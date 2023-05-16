@@ -55,11 +55,11 @@ namespace WorkflowHost
 
 					recoverability.Immediate(settings =>
 					{
-						settings.NumberOfRetries(0);
+						settings.NumberOfRetries(5);
 					});
 					recoverability.Delayed(settings =>
 					{
-						settings.NumberOfRetries(0);
+						settings.NumberOfRetries(5);
 					});
 
 					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
