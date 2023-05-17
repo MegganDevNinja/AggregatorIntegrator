@@ -71,11 +71,11 @@ namespace PoS
 				//.Check(session => GetBasket(session))
 				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
 				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session)))
-				.Map(result  =>  PlaceOrder(result.session, result.basket.Value) )
+				.Map(result  =>  PlaceOrder(result.session, result.basket.Value, order.Id) )
 				.TapError(result => _logger.LogError(result))
 				.MapTry(result => result.Value);
 		
-		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket)
+		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
 
@@ -87,7 +87,7 @@ namespace PoS
 					FirstName = "ApiFirstName",
 					ContactTelephonePrimary = "01111",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
-					LastName = "ApiLastName",
+					LastName = orderNumber,
 					ChannelPaymentMethodId = 300,
 					CalculateTaxFromPOS = true,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress

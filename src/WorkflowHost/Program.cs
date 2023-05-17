@@ -55,7 +55,7 @@ namespace WorkflowHost
 
 					recoverability.Immediate(settings =>
 					{
-						settings.NumberOfRetries(5);
+						settings.NumberOfRetries(0);
 					});
 					recoverability.Delayed(settings =>
 					{
