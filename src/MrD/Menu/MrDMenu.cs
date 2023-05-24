@@ -110,6 +110,7 @@ namespace MrD.Menu
 		public string sku { get; set; }
 		public int orderindex { get; set; }
 		public bool send_down_extras { get; set; }
+		public float price { get; set; }
 	}
 
 	public class Section
