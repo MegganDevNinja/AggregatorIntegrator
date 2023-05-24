@@ -45,21 +45,21 @@ void ConfigureServices(IServiceCollection services)
 	services.Configure<Settings>(configuration.GetSection("Settings"));
 	services.Configure<MenuGenerationSettings>(configuration.GetSection("MenuGenerationSettings"));
 
-	services.AddHttpClient(Constants.OHEICSClient, config =>
+	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
 	{
 		config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
 	});
-	services.AddHttpClient(Constants.MrDRSSPClient, config =>
+	services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
 	{
 		var settings = new MenuGenerationSettings();
 		configuration.Bind(nameof(MenuGenerationSettings), settings);
 		config.BaseAddress = new Uri(settings.MrD.Api.ApiEndpoint);
 	});
-	services.AddHttpClient(Constants.UberEatsClient, config =>
+	services.AddHttpClient(Common.Constants.UberEatsClient, config =>
 	{
 		config.BaseAddress = new Uri("https://api.uber.com");
 	});
-	services.AddHttpClient(Constants.UberEatsLogin, config =>
+	services.AddHttpClient(Common.Constants.UberEatsLogin, config =>
 	{
 		config.BaseAddress = new Uri("https://login.uber.com");
 	});

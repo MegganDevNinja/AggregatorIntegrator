@@ -158,7 +158,7 @@ namespace Utilities
 			return variant;
 		}
 
-		private Addon CreateAddOnGroup(string name)
+		private Addon CreateAddOnGroup(string name, int displayOrder)
 		{
 			return new Addon
 			{
@@ -167,7 +167,7 @@ namespace Utilities
 				maximum_select = 1,
 				sku = "No Sku",
 				id = _uniqueNumberGenerator.Next(),
-				label = $"Choose your burger - {name}",
+				label = displayOrder == Utilities.Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
 				items = new List<AddonItem>(),
 				price_modifier = "0" 
 			};
@@ -296,7 +296,7 @@ namespace Utilities
 
 						foreach (var addOnItem in mainAddOnItems)
 						{
-							var addOnGroup = CreateAddOnGroup(addOnItem.Title);
+							var addOnGroup = CreateAddOnGroup(addOnItem.Title, addOnItem.DisplayOrder);
 							foreach (var product in addOnItem.RelatedProducts)
 							{
 								if (menuSkuToVariantIds.ContainsKey(product.ProductId))
@@ -304,7 +304,7 @@ namespace Utilities
 									var variantId = menuSkuToVariantIds[product.ProductId];
 									if (variantId != 0)
 									{
-										addOnGroup.items.Add(CreateAddOnItems(variantId, product.ProductId));
+										addOnGroup.items.Add(CreateAddOnItems(variantId, product, addOnItem));
 									}
 								}
 							}
@@ -321,15 +321,16 @@ namespace Utilities
 			}
 		}
 
-		private AddonItem CreateAddOnItems(int variantId, string variantSku)
+		private AddonItem CreateAddOnItems(int variantId, Product product, RelatedProduct addOnItem)
 		{
 			return new AddonItem()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				variant_id = variantId,
-				sku = variantSku,
+				sku = product.ProductId,
 				send_down_extras = true,
-				send_down_options = true
+				send_down_options = true,
+				price = product.Title.Contains(Utilities.Constants.PlantBasedBurger) ? (float)product.Price - (float)addOnItem.RelatedProducts.FirstOrDefault().Price : 0
 			};
 		}
 
