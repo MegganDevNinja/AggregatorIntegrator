@@ -45,14 +45,14 @@ namespace Automation
 			builder.Services.AddAzureAppConfiguration();
 			builder.Services.AddApplicationInsightsTelemetry();
 
-			builder.Services.AddHttpClient(Constants.OHEICSClient, config =>
+			builder.Services.AddHttpClient(Common.Constants.OHEICSClient, config =>
 			{
 				var settings = new Settings();
 				builder.GetContext().Configuration.Bind(nameof(Settings), settings);
 				config.BaseAddress = new Uri(settings.OheicsSettings.ApiEndpoint);
 			});
 
-			builder.Services.AddHttpClient(Constants.MrDRSSPClient, config =>
+			builder.Services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
 			{
 				var settings = new MenuGenerationSettings();
 				builder.GetContext().Configuration.Bind(nameof(MenuGenerationSettings), settings);
