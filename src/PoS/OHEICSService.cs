@@ -125,6 +125,9 @@ namespace PoS
 					}
 				}
 			};
+			
+			_logger.LogDebug($"Object to be sent over the wire to {endpointSetting.UrlSuffix}");
+			_logger.LogTrace($"Sent to:{endpointSetting.UrlSuffix} : {JsonConvert.SerializeObject(request)}");
 			var placeOrderResponse = await SendRequest<PlaceOrderResponse,PoS.OHEICS.Payment.Order>(CreateHttpRequest<PlaceOrderRequest>(request, HttpMethod.Post, endpointSetting.UrlSuffix));
 
 			return placeOrderResponse;
