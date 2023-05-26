@@ -61,7 +61,7 @@ namespace PoS
 				//.Map(session => (session, posOrder: order.AsPoSOrder()))
 				.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
 				//.Check(res => GetBasket(res.session))
-				.Check(session => GetStoreOrderOptions(session))
+				.Check(session => GetStoreOrderOptions(session, order.StoreId))
 				//.Check(res => GetProductsByCategory(res.session))
 				//.Check(res => GetProductByProductId(res.session))
 				//.Check(res => GetProductUpSellsByProductId(res.session))
@@ -147,7 +147,7 @@ namespace PoS
 
 		}
 
-		private async Task<Result> GetStoreOrderOptions(Session session)
+		private async Task<Result> GetStoreOrderOptions(Session session, string storeId)
 		{
 			var endpointSettings = Endpoints.GetStoreOrderOptions;
 			var request = new GetStoreOrderOptionsRequest
@@ -159,7 +159,7 @@ namespace PoS
 					OrderClass = 2,
 					OrderTime = DateTime.UtcNow,
 					SkipStoreSelection = false,
-					StoreId = 2330,
+					StoreId = Convert.ToInt32(storeId),
 					UseStoreAddressLocalisationConfiguration = false,
 					UseStoreLocalTime = true
 				}
