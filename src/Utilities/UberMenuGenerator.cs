@@ -95,7 +95,7 @@ namespace Utilities
 					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
 					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem, mainItem);
+					var variants = CreateVariants(sourceItem);
 
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
@@ -244,7 +244,7 @@ namespace Utilities
 			};
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, Item mainItem)
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem)
 		{
 			var variants = new List<Variant>();
 			foreach (var variation in mainMenuItem)
