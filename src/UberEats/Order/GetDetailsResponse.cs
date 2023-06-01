@@ -107,7 +107,9 @@ namespace UberEats.Order
 		public int quantity { get; set; }
         public Price price { get; set; } = default!;
 		public int default_quantity { get; set; }
-    }
+		public Selected_Modifier_Groups[] selected_modifier_groups { get; set; } = default!;
+
+	}
 
     public class Removed_Items
     {
