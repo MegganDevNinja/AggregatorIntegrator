@@ -290,7 +290,11 @@ namespace Utilities
 								var items = VariantModifierItems(modifier);
 								variantModifierItems.AddRange(items);
 								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items));
+								mainItems.Where(x => x.title.translations.FirstOrDefault().Value == mainItem.Title).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
+									.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MarketingDescription)
+									.Select(x => x.id).FirstOrDefault());	
 							}
+							
 						}
 					}
 					else
@@ -315,8 +319,15 @@ namespace Utilities
 					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items));
 				}
 			}
-
-			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
+			
+			if (product.IsFamilyMeal)
+			{
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 3 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+			}
+			else
+			{
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
+			}
 
 			return new Variant()
 			{
