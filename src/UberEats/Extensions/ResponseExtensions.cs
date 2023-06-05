@@ -1,12 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
 using UberEats.Order;
 
 namespace UberEats.Extensions
 {
-    internal static class ResponseExtensions
+	internal static class ResponseExtensions
     {
 		private const string SkuSplit = "-";
 
@@ -39,35 +38,16 @@ namespace UberEats.Extensions
 		{
 			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
 
-			try
+			foreach (var item in items.Select(x => x.selected_items))
 			{
-				foreach (var item in items.Select(x => x.selected_items))
-				{
-					modifiers.AddRange(item.Select(x =>
-														new AggregatorIntegrator.Contracts.Order.Item(
-															x.external_data,
-															x.price.unit_price.amount,
-															x.quantity,
-															new List<AggregatorIntegrator.Contracts.Order.Item>())));
-
-					if (item.FirstOrDefault().selected_modifier_groups.Any())
-					{
-						foreach (var modifier in item.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items)
-						{
-							modifiers.FirstOrDefault().Modifiers.Append(new AggregatorIntegrator.Contracts.Order.Item(
-								modifier.external_data,
-								modifier.price.unit_price.amount,
-								modifier.quantity,
-								new List<AggregatorIntegrator.Contracts.Order.Item>())
-							);
-						}
-					}
-				}
+				modifiers.AddRange(item.Select(x =>
+													new AggregatorIntegrator.Contracts.Order.Item(
+														x.external_data,
+														x.price.unit_price.amount,
+														x.quantity,
+														item.FirstOrDefault().selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())));
 			}
-			catch(Exception ex)
-			{
-				
-			}
+			
 
 			return modifiers;
 		}

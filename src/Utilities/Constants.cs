@@ -16,7 +16,8 @@ namespace Utilities
 		{
 			"burger",
 			"whopper® jr",
-			"king's chicken and fries"
+			"2 piece king's chicken",
+			"3 piece king's chicken"
 		};
 
 		public static List<string> Exclusions { get; set; } = new List<string>
