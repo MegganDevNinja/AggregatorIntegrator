@@ -73,10 +73,14 @@ namespace MrD
 		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class
 		{
+			_logger.LogTrace($"Login/Notification Request: {JsonConvert.SerializeObject(request)}");
+			
 			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
+			
+			_logger.LogTrace($"Login/Notification Response: {httpResponse.StatusCode} - {httpResponse.ReasonPhrase} - {body}");
+			
 			if (!httpResponse.IsSuccessStatusCode)
 			{
 				return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);

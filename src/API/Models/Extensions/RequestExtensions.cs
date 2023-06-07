@@ -18,8 +18,8 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? new Order.Item(x.Sku.Split('-')[0], x.Price, x.Quantity, x.Modifiers is not null 
-						? x.Modifiers.AsModifiers().Append(new Order.Item(x.Sku.Split(SkuSplit)[1], x.Price, x.Quantity,new List<Order.Item>())) 
-						: new List<Order.Item>{ new (x.Sku.Split(SkuSplit)[1], x.Price, x.Quantity, new List<Order.Item>()) })
+						? x.Modifiers.AsModifiers().Append(new Order.Item(x.Sku.Split(SkuSplit)[1], 0, 1, new List<Order.Item>())) 
+						: new List<Order.Item>{ new (x.Sku.Split(SkuSplit)[1], 0, 1, new List<Order.Item>()) })
 					: new Order.Item(x.Sku,x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 					OrderStatus.Received, OrderAggregator.MrD);
 
