@@ -82,6 +82,8 @@ namespace AggregatorIntegrator.Contracts
 
 		public OrderStatus Status { get; set; }
 
+		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>());
+
 		public record Item
 		{
 			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers)
