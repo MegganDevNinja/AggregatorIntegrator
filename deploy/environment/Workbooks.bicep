@@ -36,9 +36,8 @@ AppEvents
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where TimeGenerated {2}
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
-| where aggSuccess == true
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
 | summarize Orders = count() by name
 | project ['Store'] = name, Orders
@@ -59,7 +58,7 @@ let orderDetails = AppEvents
 | extend state = tostring(Properties['State'])
 | extend orderId = tostring(Properties['Id'])
 | extend Aggregator = tostring(Properties['Aggregator'])
-| extend isSuccess = iff(['state'] == 'Declined', false, true)
+| extend isSuccess = iff(['state'] == 'Declined' or ['state'] contains "failed", false, true)
 | extend isComplete = iff(['state'] == 'Complete', true, false)
 | join kind=leftouter(orderDetails)
 on $left.orderId == $right.orderId
@@ -94,29 +93,30 @@ AppEvents
 '''
 
 var orderFailureByStoreQuery = '''
-let storeNames = externaldata(storeId:string, name:string) [@"https://staggintprod.blob.core.windows.net/lookup/stores.csv?sv=2015-04-05&sr=c&se=2026-05-21T07%3A56%3A11.0000000Z&sp=r&sig=pDarP1o65E8LyL6Gyd32T6dubS9%2Bth69tOCeWp3pv%2Bs%3D"] with (format="csv");
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
 | extend state = tostring(Properties['State'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend reason = tostring(Properties.State)  
 | extend orderId = tostring(Properties['Id'])
-| where state == "Declined" or error <> ""
+| where state == "FailedSentToPoS" or state == "ConfirmationFailed" or state == "DeclineFailed"
 | distinct orderId, state, storeId
-| summarize Reasons = makelist(state), aggStoreId = arg_max(storeId,*), Count = count() by storeId
-| join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
-| project Store = iff(isempty(name), aggStoreId, name), FailedOrders = Count, Reason = Reasons[0]
+| summarize Count = count() by storeId, state
+| join kind=leftouter(storeNames) on $left.storeId == $right.storeId
+| project Store = iff(isempty(name), storeId, name), FailedOrders = Count, Reason = state
 '''
 
 var failedOrderDetailsQuery = '''
-let storeNames = externaldata(storeId:string, name:string) [@"https://staggintprod.blob.core.windows.net/lookup/stores.csv?sv=2015-04-05&sr=c&se=2026-05-16T07%3A48%3A37.0000000Z&sp=r&sig=0s%2F9rnBmrdLnlMN3a8Bibo9EjNCw9oY16na9zXLYVOM%3D"] with (format="csv");
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
 | extend orderId = tostring(Properties['Id'])
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
 | extend reason = tostring(Properties.State)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where reason == "Declined" or error != ""
+| where reason == "Declined" or error != "" or reason contains "failed"
+| sort by TimeGenerated asc   
 | summarize Reasons = makelist(reason), arg_max(error, *), aggStoreId = arg_max(storeId,*) by orderId
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
 | project DateAndTime = TimeGenerated, OrderNo = orderId, Store = iff(isempty(storeId), aggStoreId, name), Reason = Reasons, Error = error
@@ -129,11 +129,11 @@ AppEvents
 | extend orderId = tostring(Properties['Id'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
-| where TimeGenerated {2}
+| where TimeGenerated {timeRange}
 | summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
-| where isSuccess == false
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
 | project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state'] 
+| sort by DateAndTime desc
 '''
 
 var workbookContentOperations = {
