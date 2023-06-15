@@ -95,7 +95,7 @@ namespace Utilities
 					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
 					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem);
+					var variants = CreateVariants(sourceItem, mainItem);
 
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
@@ -122,114 +122,7 @@ namespace Utilities
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
 
-			ApplyPricing(uberMenu, products);
-
 			return uberMenu;
-		}
-
-		private void ApplyPricing(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
-		{
-			ApplyPricingForMainItems(uberMenu, products);
-			ApplyPricingForVariants(uberMenu, products);
-			ApplyPricingForVariantModifierItems(uberMenu, products);
-		}
-
-		private void ApplyPricingForMainItems(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
-		{
-
-			var itemsInCategories = uberMenu.categories.SelectMany(x => x.entities).Select(x => x.id);
-			var mainItems = uberMenu.items.Where(x => itemsInCategories.Contains(x.id));
-
-			foreach(var item in mainItems)
-			{
-				var oheicsMenuItem = products.FirstOrDefault(x => x.Key == item.title.translations.FirstOrDefault().Value);
-				double price = 0;
-
-				if (oheicsMenuItem.Count() <= 2)
-				{
-					//sides
-					if (oheicsMenuItem.Where(x => !x.IsMeal).Count() > 0)
-					{
-						price = oheicsMenuItem.Select(x => x.Price).Min() * 100;
-					}
-					else
-					{
-						//Meals no variants
-						var mealsNoVariants = oheicsMenuItem.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault);
-						var mealPrice = mealsNoVariants.Sum(x => x.Price) * 100;
-						price = Math.Truncate(mealPrice);
-					}
-				}
-				else
-				{
-						
-					//Meals with variants
-					var mealsWithVariants = oheicsMenuItem.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
-					price = Math.Truncate(mealsWithVariants);
-				}
-
-				item.price_info = new Price_Info
-				{
-					price = (int)price
-				};
-			}
-		}
-
-		private void ApplyPricingForVariants(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
-		{
-			var beverages = uberMenu.categories.Where(x => x.title.translations.FirstOrDefault().Value == Constants.BeveragesCategory).Select(x => x.entities.Select(x => x.id));
-
-			foreach (var product in products)
-			{
-				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data.Split('-')[0]));
-				var variantIds = variants.Select(x => x.id);
-
-				foreach (var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
-				{
-					var oheicsItem = product.Where(x => x.ProductId == variant.external_data.Split('-')[0]);
-					var isAlLaCarte = oheicsItem.FirstOrDefault().Price != 0 && !Constants.Exclusions.Any(oheicsItem.FirstOrDefault().Title.Contains);
-
-					var itemPrices = isAlLaCarte ? oheicsItem
-						: oheicsItem.FirstOrDefault().RelatedProducts.Any(x => x.RelatedProducts.Any()) && !beverages.FirstOrDefault().Any(x => variantIds.Any(y => y == x)) && !variant.title.translations.FirstOrDefault().Value.Contains("Chicken Wings")
-						? oheicsItem.FirstOrDefault()?.RelatedProducts.SelectMany(x => x?.RelatedProducts.Where(x => x.IsDefault)).Concat(oheicsItem.FirstOrDefault()?.MainRelatedItem?.RelatedProducts.Where(x => !x.IsDefault))
-						: oheicsItem;
-					var mealPrice = itemPrices.Sum(x => x.Price) * 100;
-
-					variant.price_info = new Price_Info
-					{
-						price = isAlLaCarte ? 0 : (int)Math.Truncate(mealPrice) - variants.Where(x => !string.IsNullOrEmpty(x.image_url)).Select(x => x.price_info.price).FirstOrDefault()
-					};
-				}
-			}
-		}
-
-		private void ApplyPricingForVariantModifierItems(UberEatsMenu? uberMenu, IEnumerable<IGrouping<string, Product>> products)
-		{
-
-			foreach (var product in products)
-			{
-				var variants = uberMenu.items.Where(x => product.Select(y => y.ProductId).Contains(x.external_data.Split('-')[0]));
-
-				foreach(var variant in variants.Where(x => string.IsNullOrEmpty(x.image_url)))
-				{
-					foreach(var id in variant.modifier_group_ids.ids)
-					{
-						var variantModifierGroups = uberMenu.modifier_groups.Where(x => x.id == id);
-						
-						var modifierGroup = product.SelectMany(x => x.RelatedProducts.Where(x => x.MarketingDescription == variantModifierGroups.FirstOrDefault().title.translations.FirstOrDefault().Value)).Any()
-							? product.SelectMany(x => x.RelatedProducts.Where(x => x.MarketingDescription == variantModifierGroups.FirstOrDefault().title.translations.FirstOrDefault().Value))
-							: product.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.MarketingDescription == variantModifierGroups.FirstOrDefault().title.translations.FirstOrDefault().Value);
-						
-						foreach(var modifiers in variantModifierGroups.Select(x => x.modifier_options))
-						{
-							var modifierItems = uberMenu.items.Where(x => modifiers.Select(y => y.id).Any(x.id.Contains));
-
-							VariantModifierItem(modifierGroup.FirstOrDefault(), modifierItems);
-						}
-
-					}
-				}
-			}
 		}
 
 		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
@@ -240,22 +133,68 @@ namespace Utilities
 				title = new Title().CreateTitle(productGroup.Key),
 				description = new Description().CreateDescription(productGroup.OrderBy(x => x.Description.Length).Last().Description),
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
-				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault()
+				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault(),
+				price_info = new Price_Info
+				{
+					price = (int)Math.Truncate(MainItemPricing(productGroup))
+				}
 			};
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem)
+		public double MainItemPricing(IGrouping<string, Product> productGroup)
+		{
+			double price = 0;
+			
+			if(productGroup.Count() <= 2)
+			{
+				//sides
+				if(productGroup.Where(x => !x.IsMeal).Count() > 0)
+				{
+					price = productGroup.Select(x => x.Price).Min() * 100;
+				}
+				else
+				{
+					//meals no variants
+					var defaultItems = productGroup.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Select(x => x.Price);
+					price = defaultItems.Sum() * 100;
+				}
+			}
+			else
+			{
+				//meals with variants
+				price = productGroup.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
+			}
+			return price;
+		}
+
+		public double VariantPricing(Product product, Item mainMeal)
+		{
+			double price = 0;
+			var aLaCarte = product.Price != 0 && !Constants.Exclusions.Any(product.Title.Contains);
+			var meal = aLaCarte ? product.RelatedProducts
+				: product.RelatedProducts.SelectMany(x => x.RelatedProducts).Any() && product.MainRelatedItem is not null ?
+				product.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Concat(product.MainRelatedItem.RelatedProducts.Where(x => !x.IsDefault)) 
+				: null;
+			
+			price = aLaCarte || product.MealNoVariants || product.IsFamilyMeal ? 0 
+				: meal is null ? (product.Price * 100) - mainMeal.price_info.price
+				: (meal.Sum(x => x.Price) * 100) - mainMeal.price_info.price;
+			
+			return price;
+		}
+
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, Item meal)
 		{
 			var variants = new List<Variant>();
 			foreach (var variation in mainMenuItem)
 			{
-				variants.Add(CreateVariant(variation));
+				variants.Add(CreateVariant(variation, meal));
 			}
 
 			return variants;
 		}
 
-		private Variant CreateVariant(Product product)
+		private Variant CreateVariant(Product product, Item meal)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
@@ -266,7 +205,11 @@ namespace Utilities
 				title = new Title().CreateTitle(product.Title),
 				external_data = product.RelatedProducts.Where(x => x.DisplayOrder == 0).Any(x => x.RelatedProducts.Any()) ? 
 				$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}" 
-				: product.ProductId
+				: product.ProductId,
+				price_info = new Price_Info
+				{
+					price = (int)Math.Truncate(VariantPricing(product, meal))
+				}
 			};
 
 			foreach (var relatedProduct in product.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
@@ -290,6 +233,7 @@ namespace Utilities
 								var items = VariantModifierItems(modifier);
 								variantModifierItems.AddRange(items);
 								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items));
+								
 								mainItems.Where(x => x.title.translations.FirstOrDefault().Value == mainItem.Title).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
 									.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MarketingDescription)
 									.Select(x => x.id).FirstOrDefault());	
@@ -348,42 +292,27 @@ namespace Utilities
 				? variantGroup.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.RequiredItem)
 				: variantGroup.RelatedProducts;
 
+			var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.Price).FirstOrDefault() * 100;
+
 			foreach (var item in items)
 			{
+				var price = item.Price * 100;
 				variantModifierItems.Add(new Item
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
 					title = new Title().CreateTitle(item.Title),
-					external_data = item.ProductId
+					external_data = item.ProductId,
+					price_info = new Price_Info
+					{
+						price = item.IsDefault || price - defaultPrice < 0
+						? 0 
+						: (int)Math.Round(price - defaultPrice)
+					}
 				});
 			}
 			return variantModifierItems;
 		}
 
-		private void VariantModifierItem(RelatedProduct variantGroup, IEnumerable<Item> modifierItems)
-		{
-			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.Title.Contains(Constants.Drinks)
-				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
-				: variantGroup.RelatedProducts;
-
-			var defaultProductPrice = items.Any(x => x.IsDefault)
-				? items.First(x => x.IsDefault).Price
-				: items.Count() == 1 && !items.Any(x => x.IsDefault)
-				? items.FirstOrDefault().Price
-				: 0;
-
-			foreach (var modifierItem in modifierItems)
-			{
-				if(items.Where(x => x.ProductId == modifierItem.external_data).Count() > 0)
-				{
-					var price = (items.Where(x => x.ProductId == modifierItem.external_data).FirstOrDefault().Price - defaultProductPrice) * 100;
-					modifierItem.price_info = new Price_Info
-					{
-						price = (int)price
-					};
-				}
-			}
-		}
 
 		private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
 		{

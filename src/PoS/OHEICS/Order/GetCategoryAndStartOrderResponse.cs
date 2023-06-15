@@ -61,6 +61,8 @@ namespace PoS.OHEICS.Order
 
 		public bool GourmetSandwich => RelatedProducts.Any(x => x.DisplayOrder == 0);
 
+		public bool MealNoVariants => RelatedProducts.Count() == 4;
+
 		public RelatedProduct MainRelatedItem => RelatedProducts is not null && RelatedProducts.Any() ? RelatedProducts.FirstOrDefault(mainRelatedItem) : new RelatedProduct();
 
 		public IEnumerable<RelatedProduct> OtherRelatedItems => RelatedProducts.Where(x => x.DisplayOrder != 0
