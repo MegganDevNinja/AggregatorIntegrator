@@ -17,15 +17,22 @@ namespace API.Models.Extensions
 				request.Type,
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
-					? new Order.Item(x.Sku.Split('-')[0], x.Price, x.Quantity, x.Modifiers is not null 
-						? x.Modifiers.AsModifiers().Append(new Order.Item(x.Sku.Split(SkuSplit)[1], x.Price, x.Quantity,new List<Order.Item>())) 
-						: new List<Order.Item>{ new (x.Sku.Split(SkuSplit)[1], x.Price, x.Quantity, new List<Order.Item>()) })
-					: new Order.Item(x.Sku,x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
+					? AppendMainItemToOrder(x)
+					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 					OrderStatus.Received, OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
 
 			return order;
+		}
+
+		private static Order.Item AppendMainItemToOrder(MrDItem meal)
+		{
+			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
+
+			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem)) 
+				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
