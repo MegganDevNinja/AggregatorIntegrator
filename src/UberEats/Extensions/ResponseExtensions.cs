@@ -16,15 +16,13 @@ namespace UberEats.Extensions
 			//Add burger if meal
 			AddMainItemToModifier(response, mainItem);
 
-			if (response.brand == "UBER_EATS")
-				response.store.id = "2331";
 			var order = AggregatorIntegrator.Contracts.Order.CreateOrder(
 				response.id,
 				response.type,
-				response.store.id,
+				response.store.merchant_store_id,
 				response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.Select(x =>
 					new AggregatorIntegrator.Contracts.Order.Item(
-						mainItem.FirstOrDefault().external_data.Split('-')[0],
+						mainItem.FirstOrDefault().external_data.Split(SkuSplit)[0],
 						x.price.unit_price.amount, 
 						x.quantity, 
 						x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())).ToList(),
