@@ -30,7 +30,7 @@ namespace AggregatorIntegrator.Contracts
 			Id = id;
 			OrderType = orderType;
 			Items = new List<Item>();
-			Status = status;
+			Status = status.ToString();
 			Aggregator = aggregator;
 		}
 
@@ -60,7 +60,7 @@ namespace AggregatorIntegrator.Contracts
 			OrderType = orderType;
 			StoreId = storeId;
 			Items = items.ToList();
-			Status = status;
+			Status = status.ToString();
 			Aggregator = aggregator;
 		}
 
@@ -80,7 +80,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public Uri AggregatorEndpoint { get; set; } = default!;
 
-		public OrderStatus Status { get; set; }
+		public string Status { get; set; }
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>());
 

@@ -32,7 +32,7 @@ namespace AggregatorIntegrator.Handlers
 		private async Task UpdateOrderStatus(string orderId, OrderStatus status)
 		{
 			var order = await _repository.Get(orderId).ConfigureAwait(false);
-			await _repository.Update(order with { Status = status}).ConfigureAwait(false);	
+			await _repository.Update(order with { Status = status.ToString()}).ConfigureAwait(false);	
 		}
 
 		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)

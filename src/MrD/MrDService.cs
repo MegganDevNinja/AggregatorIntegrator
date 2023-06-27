@@ -49,8 +49,12 @@ namespace MrD
 		{
 			var order = await _repository.Get(orderId).ConfigureAwait(false);
 
-			return await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
+			var updateNotificationResponse = await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));
+
+			_logger.LogTrace($"Notification Response: {updateNotificationResponse.Value.response_status} - {updateNotificationResponse.Value.response_description}");
+
+			return updateNotificationResponse;
 		}
 
 		private async Task<Result<Token>> Login() =>
@@ -72,14 +76,10 @@ namespace MrD
 
 		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class
-		{
-			_logger.LogTrace($"Login/Notification Request: {JsonConvert.SerializeObject(request)}");
-			
+		{	
 			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-			
-			_logger.LogTrace($"Login/Notification Response: {httpResponse.StatusCode} - {httpResponse.ReasonPhrase} - {body}");
 			
 			if (!httpResponse.IsSuccessStatusCode)
 			{
