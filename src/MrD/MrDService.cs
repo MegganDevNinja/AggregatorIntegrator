@@ -52,7 +52,7 @@ namespace MrD
 			var updateNotificationResponse = await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));
 
-			_logger.LogTrace($"Notification Response: {updateNotificationResponse.Value.response_status} - {updateNotificationResponse.Value.response_description}");
+			_logger.LogTrace($"Notification Response: {updateNotificationResponse}");
 
 			return updateNotificationResponse;
 		}
