@@ -62,6 +62,13 @@ namespace UberEats
 					.OnFailure(result => _logger.LogError(result))
 					.Finally(result => result);
 
+		public async Task<Result<GetStoresResponse>> GetAllStores() =>
+			await GetAccessToken()
+				.Bind(async () => await GetStores())
+				.OnFailure(result => _logger.LogError(result))
+				.Finally(result => result);	
+
+
 		private async Task<Result> AcceptOrder(string orderId)
         {
 			var request = new AcceptRequest
@@ -103,6 +110,23 @@ namespace UberEats
 		{
 			var request = new { menu_type = "MENU_TYPE_FULFILLMENT_DELIVERY" };
 			return await SendRequest<UberEatsMenu>(request, $"/v2/eats/stores/{storeId}/menus", HttpMethod.Get);
+		}
+
+		private async Task<Result<GetStoresResponse>> GetStores()
+		{
+			var request = new HttpRequestMessage(HttpMethod.Get, $"{Urls.Stores}");
+			
+			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+
+			if (!httpResponse.IsSuccessStatusCode)
+				return Result.Failure<GetStoresResponse>(httpResponse.StatusCode.ToString());
+
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			var response = JsonConvert.DeserializeObject<GetStoresResponse>(body);
+
+			return response;
+
 		}
 
 		private async Task<Result> GetAccessToken()

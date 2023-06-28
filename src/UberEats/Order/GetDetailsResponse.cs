@@ -22,7 +22,8 @@ namespace UberEats.Order
 
     public class Store
     {
-        public string id { get; set; } = default!;
+		public string id { get; set; } = default!;
+        public string store_id { get; set; } = default!;
 		public string name { get; set; } = default!;
 		public string external_reference_id { get; set; } = default!;
 		public string integrator_store_id { get; set; } = default!;

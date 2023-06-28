@@ -37,7 +37,12 @@ namespace Utilities
 		{
 			//loop through all stores
 			var menu = await GenerateUberEatsMenu(storeId, imageBaseUrl, OrderAggregator.UberEats);
-			await _uberService.UploadMenu(menu, "70e02b77-a8a0-4827-8c2f-2bc4eb964680");
+			var stores = await _uberService.GetAllStores();
+			
+			foreach(var store in stores.Value.stores)
+			{
+				await _uberService.UploadMenu(menu, store.store_id);
+			}
 		}
 
 		public async Task<UberEatsMenu> GenerateUberEatsMenu(string storeId, string imageBaseUrl, OrderAggregator orderAggregator)
