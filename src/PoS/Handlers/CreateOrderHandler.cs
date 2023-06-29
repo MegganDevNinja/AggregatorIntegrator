@@ -8,6 +8,7 @@ using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
+using PoS.Exceptions;
 
 namespace PoS.Handlers
 {
@@ -24,11 +25,11 @@ namespace PoS.Handlers
 			_logger = logger;
 		}
 
-		private readonly List<string> GatewayTimeout = new List<string>
+		private readonly List<string> _retryScenarios = new List<string>
 		{
-			"timeout",
 			"Time-out",
-			"Timeout"
+			"Timeout",
+			"Unable to contact the restaurant"
 		};
 
 		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
@@ -53,11 +54,11 @@ namespace PoS.Handlers
 						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber
 					});
 				},
-				async s =>
-				{	
-					if (GatewayTimeout.Any(s.Contains) && retryCount < 5)
+				async error =>
+				{
+					if (ShouldRetry(error, retryCount))
 					{
-						throw new TimeoutException();
+						throw new ForceRetryException();
 					}
 					else
 					{
@@ -65,13 +66,16 @@ namespace PoS.Handlers
 						{
 							OrderId = message.OrderId,
 							StoreId = order.StoreId,
-							Error = s
+							Error = error
 						});
 					}
 
 				}).ConfigureAwait(false);
-		
-			
+		}
+
+		private bool ShouldRetry(string error, int retryCount)
+		{
+			return _retryScenarios.Any(x => error.Contains(x, StringComparison.OrdinalIgnoreCase)) && retryCount < 5;
 		}
 	}
 }
