@@ -69,6 +69,9 @@ namespace PoS.OHEICS.Order
 														&& x.RelatedProducts.Length > 0
 														&& x.IsSaleable);
 
+		public double PriceInRandsAndCents => Price * 100;
+
+
 		public Product With(Category category)
 		{
 			var appendedProduct = (Product)this.MemberwiseClone();

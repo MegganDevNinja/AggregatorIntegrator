@@ -35,10 +35,10 @@ namespace Utilities
 
 		public async Task CreateUberEatsMenu(string storeId, string imageBaseUrl)
 		{
-			//loop through all stores
 			var menu = await GenerateUberEatsMenu(storeId, imageBaseUrl, OrderAggregator.UberEats);
 			var stores = await _uberService.GetAllStores();
 			
+			//Push menu to all stores
 			foreach(var store in stores.Value.stores)
 			{
 				await _uberService.UploadMenu(menu, store.store_id);
@@ -155,19 +155,19 @@ namespace Utilities
 				//sides
 				if(productGroup.Where(x => !x.IsMeal).Count() > 0)
 				{
-					price = productGroup.Select(x => x.Price).Min() * 100;
+					price = productGroup.Select(x => x.PriceInRandsAndCents).Min();
 				}
 				else
 				{
 					//meals no variants
-					var defaultItems = productGroup.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Select(x => x.Price);
-					price = defaultItems.Sum() * 100;
+					var defaultItems = productGroup.SelectMany(x => x.RelatedProducts).SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Select(x => x.PriceInRandsAndCents);
+					price = defaultItems.Sum();
 				}
 			}
 			else
 			{
 				//meals with variants
-				price = productGroup.Where(x => x.Price != 0).Select(x => x.Price).Min() * 100;
+				price = productGroup.Where(x => x.Price != 0).Select(x => x.PriceInRandsAndCents).Min();
 			}
 			return price;
 		}
@@ -182,8 +182,8 @@ namespace Utilities
 				: null;
 			
 			price = aLaCarte || product.MealNoVariants || product.IsFamilyMeal ? 0 
-				: meal is null ? (product.Price * 100) - mainMeal.price_info.price
-				: (meal.Sum(x => x.Price) * 100) - mainMeal.price_info.price;
+				: meal is null ? (product.PriceInRandsAndCents) - mainMeal.price_info.price
+				: meal.Sum(x => x.PriceInRandsAndCents) - mainMeal.price_info.price;
 			
 			return price;
 		}
@@ -297,11 +297,11 @@ namespace Utilities
 				? variantGroup.RelatedProducts.Where(x => x.ProductId == _menuGenerationSettings.RequiredItem)
 				: variantGroup.RelatedProducts;
 
-			var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.Price).FirstOrDefault() * 100;
+			var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 
 			foreach (var item in items)
 			{
-				var price = item.Price * 100;
+				var price = item.PriceInRandsAndCents;
 				variantModifierItems.Add(new Item
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),

@@ -65,7 +65,7 @@ namespace UberEats.Extensions
 					{
 					new Selected_Items
 					{
-						external_data = mainItem.FirstOrDefault().external_data.Split('-')[1],
+						external_data = mainItem.FirstOrDefault().external_data.Split(SkuSplit)[1],
 						title = response.cart.items.FirstOrDefault().title,
 						price = new Price
 						{

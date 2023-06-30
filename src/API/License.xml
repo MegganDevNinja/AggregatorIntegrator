@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<license type="Non-Production Development" Applications="All" expiration="2023-06-14" id="b98d9e78-750c-4f8c-ba4e-005393457007">
-  <name>rihan@haefelesoftware.com</name>
+<license type="Non-Production Development" Applications="All" expiration="2023-09-18" id="ddf66169-adb3-400b-8e6f-ba105bbf03c7">
+  <name>meggan.diedericks@haefelesoftware.com</name>
   <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
     <SignedInfo>
       <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" />
@@ -10,9 +10,9 @@
           <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" />
         </Transforms>
         <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
-        <DigestValue>L1LbVpVOytPjOkxfZNLL/7HmawA=</DigestValue>
+        <DigestValue>rXE6QEiLxCbUAyoX7J4rqopBpJM=</DigestValue>
       </Reference>
     </SignedInfo>
-    <SignatureValue>yzpWUR1A4tCSrvb5r8sxay/0VXZ2JIRc2wrSHY7XUXu6HRDIJVUS6LWHb8kfGRyyQHH9Sd1u6hyiOb9sNIAzhLLO1ZeGMwtJAhn5tuPoBlNUeMDLW3CGirO8uct33u31Lzuu/qjRPXXogC9grZ0myHZ/w8VAE8dhP6gDuJx7Mo8=</SignatureValue>
+    <SignatureValue>gpWgM+9dY2rVNsVKdNXPRmXvDfDNQjmV0+rg2kjy/1L0sNcCYnfw0P5DwrOsf3r+6GHMPwxWF0nscIif+u25AIBb4QdkIYn9Odzrm12tJblnMvwXF5gyYyYK9JH26U85Merzu8dSYeKeJYOCC5F0LakltZ/fGL6H7ecRDUkfmgw=</SignatureValue>
   </Signature>
 </license>
