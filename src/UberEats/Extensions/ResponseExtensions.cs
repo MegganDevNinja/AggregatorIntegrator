@@ -5,17 +5,24 @@ using UberEats.Order;
 
 namespace UberEats.Extensions
 {
-    internal static class ResponseExtensions
+	internal static class ResponseExtensions
     {
+		private const string SkuSplit = "-";
+
         internal static AggregatorIntegrator.Contracts.Order AsOrder(this GetDetailsResponse response)
 		{
+			var mainItem = response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.ToList();
+			
+			//Add burger if meal
+			AddMainItemToModifier(response, mainItem);
+
 			var order = AggregatorIntegrator.Contracts.Order.CreateOrder(
 				response.id,
 				response.type,
-				response.store.external_reference_id,
-				response.cart.items.Select(x =>
+				response.store.merchant_store_id,
+				response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.Select(x =>
 					new AggregatorIntegrator.Contracts.Order.Item(
-						x.external_data,
+						mainItem.FirstOrDefault().external_data.Split(SkuSplit)[0],
 						x.price.unit_price.amount, 
 						x.quantity, 
 						x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())).ToList(),
@@ -28,17 +35,52 @@ namespace UberEats.Extensions
 		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items)
 		{
 			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
-			foreach (var item in items)
+
+			foreach (var item in items.Select(x => x.selected_items))
 			{
-				modifiers.AddRange(item.selected_items.Select(x => 
+				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
-														x.id,
+														x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,
-														new List<AggregatorIntegrator.Contracts.Order.Item>())
-				));
+														item.FirstOrDefault().selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())));
 			}
+			
+
 			return modifiers;
+		}
+
+		private static void AddMainItemToModifier(GetDetailsResponse response, List<Selected_Items> mainItem)
+		{
+			var cartItemsList = response.cart.items.ToList();
+			var modifiers = cartItemsList.FirstOrDefault().selected_modifier_groups.ToList().FirstOrDefault().selected_items.ToList().FirstOrDefault().selected_modifier_groups is not null
+				? cartItemsList.FirstOrDefault().selected_modifier_groups.ToList().FirstOrDefault().selected_items.ToList().FirstOrDefault().selected_modifier_groups.ToList()
+				: null;
+
+			if (modifiers is not null && modifiers.Count() < 10 && mainItem.FirstOrDefault().external_data.Contains(SkuSplit))
+			{
+				modifiers.Add(new Selected_Modifier_Groups
+				{
+					selected_items = new Selected_Items[]
+					{
+					new Selected_Items
+					{
+						external_data = mainItem.FirstOrDefault().external_data.Split(SkuSplit)[1],
+						title = response.cart.items.FirstOrDefault().title,
+						price = new Price
+						{
+							unit_price = new Unit_Price
+							{
+								amount = mainItem.FirstOrDefault().price.unit_price.amount
+							}
+						},
+						quantity = 1
+					}
+					}.ToArray()
+				});
+
+				response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault().selected_modifier_groups = modifiers.ToArray();
+			}
 		}
 	}
 }

@@ -22,9 +22,12 @@ namespace UberEats.Order
 
     public class Store
     {
-        public string id { get; set; } = default!;
+		public string id { get; set; } = default!;
+        public string store_id { get; set; } = default!;
 		public string name { get; set; } = default!;
 		public string external_reference_id { get; set; } = default!;
+		public string integrator_store_id { get; set; } = default!;
+		public string merchant_store_id { get; set; } = default!;
 	}
 
     public class Eater
@@ -107,7 +110,9 @@ namespace UberEats.Order
 		public int quantity { get; set; }
         public Price price { get; set; } = default!;
 		public int default_quantity { get; set; }
-    }
+		public Selected_Modifier_Groups[] selected_modifier_groups { get; set; } = default!;
+
+	}
 
     public class Removed_Items
     {

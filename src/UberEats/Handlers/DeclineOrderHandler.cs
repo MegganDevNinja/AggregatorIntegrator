@@ -19,7 +19,7 @@ namespace UberEats.Handlers
 		{
 			await _uberEatsService.OrderFailed(message.OrderId)
 				.Match(
-				() => context.Publish(new UberOrderDeclined() { OrderId = message.OrderId }),
+				() => context.Publish(new UberOrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId }),
 				s => context.Publish(new UberOrderDeclinedFailed() { OrderId = message.OrderId })
 			).ConfigureAwait(false);
 		}

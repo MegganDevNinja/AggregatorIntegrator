@@ -96,7 +96,7 @@ namespace AggregatorIntegrator
 
 		public async Task Handle(OrderConfirmed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new OrderCompleted() { OrderId = message.OrderId, Aggregator = Data.Aggregator });
+			await context.Publish(new OrderCompleted() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = Data.Aggregator });
 		}
 
 		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)

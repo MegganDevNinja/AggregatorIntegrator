@@ -8,7 +8,7 @@ using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator.Sagas
 {
-	internal class UberEatsSaga: Saga<UberEatsData>,
+	public class UberEatsSaga: Saga<UberEatsData>,
                                 IAmStartedByMessages<UberPlaceOrder>,
 
                                 IHandleMessages<UberOrderRetrieved>,
@@ -33,7 +33,8 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<UberOrderConfirmedFailed>(message => message.OrderId)
 				.ToMessage<UberOrderDeclined>(message => message.OrderId)
 				.ToMessage<UberDeclineOrder>(message => message.OrderId)
-				.ToMessage<UberOrderDeclinedFailed>(message => message.OrderId);
+				.ToMessage<UberOrderDeclinedFailed>(message => message.OrderId)
+				.ToMessage<UberConfirmOrder>(message => message.OrderId);
         }
 
 		public async Task Handle(UberPlaceOrder message, IMessageHandlerContext context)
@@ -71,7 +72,7 @@ namespace AggregatorIntegrator.Sagas
 		public async Task Handle(UberOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			await context.Publish(new OrderConfirmed() { OrderId = message.OrderId, Aggregator = OrderAggregator.UberEats });
+			await context.Publish(new OrderConfirmed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.UberEats });
 		}
 
 		public async Task Handle(UberOrderConfirmedFailed message, IMessageHandlerContext context)
