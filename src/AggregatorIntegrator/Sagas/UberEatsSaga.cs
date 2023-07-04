@@ -46,12 +46,12 @@ namespace AggregatorIntegrator.Sagas
 		}
 		public async Task Handle(UberDeclineOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(new DeclineOrder() { OrderId = message.OrderId });
+			await context.Send(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 
 		public async Task Handle(UberConfirmOrder message, IMessageHandlerContext context)
 		{
-			await context.Publish(new ConfirmOrder() { OrderId = message.OrderId });
+			await context.Send(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 
 		public async Task Handle(UberOrderRetrieved message, IMessageHandlerContext context)
@@ -84,7 +84,7 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(UberOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId ,Aggregator = OrderAggregator.UberEats });
+			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.UberEats });
 		}
 
 		public Task Handle(UberOrderDeclinedFailed message, IMessageHandlerContext context)

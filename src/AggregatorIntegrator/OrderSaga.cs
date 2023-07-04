@@ -53,7 +53,7 @@ namespace AggregatorIntegrator
 			{
 				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
-				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId },
+				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				_ => throw new NotImplementedException()
 			};
 
@@ -61,7 +61,7 @@ namespace AggregatorIntegrator
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
-				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId},
+				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
 			};

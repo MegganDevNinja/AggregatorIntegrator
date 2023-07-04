@@ -30,7 +30,7 @@ namespace UberEats.Handlers
 						await context.Publish(new UberOrderRetrieved
 						{
 							OrderId = message.Id,
-							StoreId = s.store.id
+							StoreId = s.store.merchant_store_id
 						});
 					})
 				.OnFailure(
