@@ -47,7 +47,7 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
@@ -59,7 +59,7 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
