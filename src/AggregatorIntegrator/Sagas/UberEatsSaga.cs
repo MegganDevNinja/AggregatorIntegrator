@@ -17,6 +17,7 @@ namespace AggregatorIntegrator.Sagas
                                 IHandleMessages<UberOrderConfirmed>,
 								IHandleMessages<UberOrderConfirmedFailed>,
 								
+								IHandleMessages<UberOrderDeclined>,
 								IHandleMessages<UberOrderDeclinedFailed>,
 
 								IHandleMessages<UberDeclineOrder>,
