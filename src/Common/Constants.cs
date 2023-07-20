@@ -6,7 +6,8 @@
 	    {
 		    public const string OrderProcessor = "OrderProcessor";
 			public const string MrDProcessor = "MrDProcessor";
-		    public const string SenderEndpointName = "API";
+			public const string Monitoring = "Monitoring";
+			public const string SenderEndpointName = "API";
 	    }
 
 		public const string OrdersTableName = "orders";

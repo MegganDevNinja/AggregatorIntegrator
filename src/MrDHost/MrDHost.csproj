@@ -31,7 +31,6 @@
 	
 	<ItemGroup>
 	  <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
-	  <ProjectReference Include="..\AggregatorIntegrator\AggregatorIntegrator.csproj" />
 	  <ProjectReference Include="..\MrD.Contracts\MrD.Contracts.csproj" />
 	  <ProjectReference Include="..\MrD\MrD.csproj" />
 	</ItemGroup>

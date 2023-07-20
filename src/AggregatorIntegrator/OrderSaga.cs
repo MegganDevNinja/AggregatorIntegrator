@@ -4,7 +4,10 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
 using Bolt.Contracts.Commands;
+using Common;
+using Monitoring.Contracts;
 using MrD.Contracts.Commands;
+using MrD.Contracts.Events;
 using NServiceBus;
 using UberEats.Contracts.Commands;
 using Pos = PoS.Contracts.Events;
@@ -40,11 +43,11 @@ namespace AggregatorIntegrator
 				.ToMessage<OrderTimedOut>(message => message.OrderId);
 		}
 
-		private static ICommand PlaceOrderWithAggregator(string orderId, OrderAggregator aggregator) => aggregator switch
+		private static ICommand NotifyAggregatorOrderPlaced(string orderId, OrderAggregator aggregator) => aggregator switch
 		{
-			OrderAggregator.MrD => new MrDPlaceOrder() { OrderId = orderId },
-			OrderAggregator.Bolt => new BoltPlaceOrder() { OrderId = orderId },
-			OrderAggregator.UberEats => new UberPlaceOrder() { OrderId = orderId },
+			//OrderAggregator.MrD => new MrDOrderPlaced() { OrderId = orderId },
+			//OrderAggregator.Bolt => new BoltPlaceOrder() { OrderId = orderId },
+			//OrderAggregator.UberEats => new UberPlaceOrder() { OrderId = orderId },
 			_ => throw new NotImplementedException()
 		};
 
@@ -72,13 +75,15 @@ namespace AggregatorIntegrator
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
-
-			await context.Send(PlaceOrderWithAggregator(message.OrderId, message.Aggregator));
+			await context.Send( () => new MrDOrderPlaced() { OrderId = message.OrderId });
+			//await context.Publish( NotifyAggregatorOrderPlaced(message.OrderId, message.Aggregator));
 		}
 
 		public Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
-			return context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
+			MarkAsComplete();
+			return Task.CompletedTask;
+			//return context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
 		}
 
 		public Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
@@ -101,14 +106,22 @@ namespace AggregatorIntegrator
 
 		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
+			Trace(OrderStatus.DeclineFailed);
 			MarkAsComplete();
 			return Task.CompletedTask;
 		}
 
 		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
+			Trace(OrderStatus.Declined);
 			MarkAsComplete();
 			return Task.CompletedTask;
+		}
+
+		private Task Trace()
+		{
+			await context.Publish(new OrderStatusChanged(message.OrderId, OrderStatus.Declined, message.));
+			await context.Publish(new LogItem(()));
 		}
 
 		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)

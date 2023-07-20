@@ -10,8 +10,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using MrD.Contracts.Commands;
+using MrD.Contracts.Events;
 using NServiceBus;
+using NServiceBus.Features;
 
 namespace MrDHost
 {
@@ -19,7 +20,9 @@ namespace MrDHost
 	{
 		public static void Main(string[] args)
 		{
-			CreateHostBuilder(args).Build().Run();
+			CreateHostBuilder(args)
+				.Build()
+				.Run();
 		}
 
 		public static IHostBuilder CreateHostBuilder(string[] args) =>
@@ -30,7 +33,6 @@ namespace MrDHost
 
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.MrDProcessor);
-					//endpointConfiguration.LimitMessageProcessingConcurrencyTo(1);
 
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
@@ -41,14 +43,9 @@ namespace MrDHost
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 
-					var autoSubscribe = endpointConfiguration.AutoSubscribe();
-					autoSubscribe.DisableFor(typeof(OrderDeclined));
-					autoSubscribe.DisableFor(typeof(OrderCompleted));
-					autoSubscribe.DisableFor(typeof(OrderConfirmed));
-					autoSubscribe.DisableFor(typeof(OrderConfirmedFailed));
-					autoSubscribe.DisableFor(typeof(OrderDeclinedFailed));
-					autoSubscribe.DisableFor(typeof(OrderPlaced));
-					autoSubscribe.DisableFor(typeof(OrderTimedOut));
+					//var autoSubscribe = endpointConfiguration.AutoSubscribe();
+					//autoSubscribe.DisableFor(typeof(AggregatorIntegrator.Contracts.Events.OrderPlaced));
+					
 
 					var recoverability = endpointConfiguration.Recoverability();
 
@@ -60,10 +57,7 @@ namespace MrDHost
 					{
 						settings.NumberOfRetries(5);
 					});
-
-					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
-					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-
+					
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
 

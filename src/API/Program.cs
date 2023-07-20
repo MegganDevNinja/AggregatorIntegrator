@@ -49,7 +49,7 @@ namespace API
 					});
 
 					var routing = endpointConfiguration.UseTransport(transport);
-
+					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly,Constants.Endpoints.OrderProcessor);
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 

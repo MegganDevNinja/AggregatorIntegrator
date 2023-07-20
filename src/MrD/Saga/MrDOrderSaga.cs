@@ -1,13 +1,14 @@
 ﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Sagas;
 using MrD.Contracts.Commands;
 using MrD.Contracts.Events;
-using AggregatorIntegrator.Contracts;
 using NServiceBus;
 
-namespace AggregatorIntegrator.Sagas
+namespace MrD.Saga
 {
 	public class MrDOrderSaga : Saga<MrDData>,
-								IAmStartedByMessages<MrDPlaceOrder>,
+								IAmStartedByMessages<MrDOrderPlaced>,
 
 								IHandleMessages<MrDConfirmOrder>,
 								IHandleMessages<MrDDeclineOrder>,
@@ -21,7 +22,7 @@ namespace AggregatorIntegrator.Sagas
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<MrDData> mapper)
 		{
 			mapper.MapSaga(saga => saga.OrderId)
-				.ToMessage<MrDPlaceOrder>(message => message.OrderId)
+				.ToMessage<MrDOrderPlaced>(message => message.OrderId)
 				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
 				.ToMessage<MrDDeclineOrder>(message => message.OrderId)
 				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
@@ -31,41 +32,43 @@ namespace AggregatorIntegrator.Sagas
 				.ToMessage<MrDOrderDeclinedFailed>(message => message.OrderId);
 		}
 
-		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
+		public Task Handle(MrDOrderPlaced message, IMessageHandlerContext context)
 		{
-			return context.Publish(new Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			context.Publish(TraceOrder(OrderStatus.FailedSentToPoS));
+			MarkAsComplete();
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
 		{
-			return context.Send(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
+			return context.SendLocal(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
 		{
-			return context.Send(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
+			return context.SendLocal(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
 		}
 
 		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderConfirmed() {OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed() {OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId,Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId,Aggregator = OrderAggregator.MrD });
 		}
 	}
 }

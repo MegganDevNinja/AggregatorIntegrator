@@ -8,18 +8,18 @@ using UberEats.Contracts.Events;
 
 namespace AggregatorIntegrator.Handlers
 {
-	internal class OrderUpdateHandler : 
-		IHandleMessages<OrderCompleted>,
-		 IHandleMessages<OrderPlaced>,
-		IHandleMessages<Pos.OrderPlaced>,
-		IHandleMessages<Pos.OrderAbandoned>,
-		IHandleMessages<OrderConfirmed>,
-		IHandleMessages<OrderConfirmedFailed>,
-		IHandleMessages<OrderDeclined>,
-		IHandleMessages<OrderDeclinedFailed>,
-		IHandleMessages<OrderTimedOut>,
-		IHandleMessages<UberOrderReceived>,
-		IHandleMessages<UberOrderRetrievalFailed>
+	internal class OrderUpdateHandler  
+		//IHandleMessages<OrderCompleted>,
+		//IHandleMessages<OrderPlaced>,
+		//IHandleMessages<Pos.OrderPlaced>,
+		//IHandleMessages<Pos.OrderAbandoned>,
+		//IHandleMessages<OrderConfirmed>,
+		//IHandleMessages<OrderConfirmedFailed>,
+		//IHandleMessages<OrderDeclined>,
+		//IHandleMessages<OrderDeclinedFailed>,
+		//IHandleMessages<OrderTimedOut>,
+		//IHandleMessages<UberOrderReceived>,
+		//IHandleMessages<UberOrderRetrievalFailed>
 
 	{
 		private readonly Repository _repository;
@@ -75,15 +75,15 @@ namespace AggregatorIntegrator.Handlers
 			await UpdateOrderStatus(message.OrderId, OrderStatus.TimedOut);
 		}
 
-		public async Task Handle(UberOrderReceived message, IMessageHandlerContext context)
-		{
-			await UpdateOrderStatus(message.OrderId, OrderStatus.Retrieved);
-		}
+		//public async Task Handle(UberOrderReceived message, IMessageHandlerContext context)
+		//{
+		//	await UpdateOrderStatus(message.OrderId, OrderStatus.Retrieved);
+		//}
 
-		public async Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
-		{
-			await UpdateOrderStatus(message.OrderId, OrderStatus.NotRetrieved);
-		}
+		//public async Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
+		//{
+		//	await UpdateOrderStatus(message.OrderId, OrderStatus.NotRetrieved);
+		//}
 
 		public async Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{

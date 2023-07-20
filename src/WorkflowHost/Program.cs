@@ -33,9 +33,7 @@ namespace WorkflowHost
 
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
-					//endpointConfiguration.LimitMessageProcessingConcurrencyTo(1);
-
-
+					
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					
 					transport.MessageInvisibleTime(TimeSpan.FromMinutes(2));
@@ -63,11 +61,14 @@ namespace WorkflowHost
 						settings.NumberOfRetries(5);
 					});
 
-					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
-					transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(RetrieveOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(MrDOrderPlaced), Constants.Endpoints.MrDProcessor);
+					transport.Routing().RouteToEndpoint(typeof(MrDConfirmOrder), Constants.Endpoints.MrDProcessor);
+					//transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					//transport.Routing().RouteToEndpoint(typeof(RetrieveOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(LogItem), Constants.Endpoints.Monitoring);
+
+					//transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					//transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

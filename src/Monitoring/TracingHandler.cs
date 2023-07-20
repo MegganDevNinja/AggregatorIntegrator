@@ -9,22 +9,9 @@ using pos = PoS.Contracts.Events;
 
 namespace Monitoring
 {
-	internal class TracingHandler : IHandleMessages<LogItem>,
-										IHandleMessages<OrderPlaced>,
-										IHandleMessages<pos.OrderPlaced>,
-										IHandleMessages<pos.OrderAbandoned>,
-
-										IHandleMessages<OrderConfirmed>,
-										IHandleMessages<OrderConfirmedFailed>,
-
-										IHandleMessages<OrderDeclined>,
-										IHandleMessages<OrderDeclinedFailed>,
-
-										IHandleMessages<OrderCompleted>,
-
-										IHandleMessages<OrderTimedOut>,
-										IHandleMessages<UberOrderReceived>,
-										IHandleMessages<UberOrderRetrievalFailed>
+	internal class TracingHandler : IHandleMessages<LogItem>
+			//IHandleMessages<OrderStatusChanged>
+									
 
 	{
 		private readonly TelemetryClient _telemetryClient;

@@ -56,7 +56,6 @@ namespace WorkflowHost
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.BoltApiSettings)}:{nameof(Settings.BoltApiSettings.ApiEndpoint)}"]);
 			});
             services.AddTransient<OHEICSService>();
-            services.AddTransient<MrDService>();
             services.AddScoped<UberService>();
             services.AddScoped<BoltService>();
             services.AddSingleton<Repository>();
