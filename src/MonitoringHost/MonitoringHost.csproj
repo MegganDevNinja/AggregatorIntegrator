@@ -32,8 +32,8 @@
 	
 	<ItemGroup>
 	  <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
-	  <ProjectReference Include="..\Monitoring.Contracts\Monitoring.Contracts.csproj" />
-	  <ProjectReference Include="..\Monitoring\Monitoring.csproj" />
+	  <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
+	  <ProjectReference Include="..\Tracing\Tracing.csproj" />
 	  <ProjectReference Include="..\Persistence\Persistence.csproj" />
 	</ItemGroup>
 

@@ -5,7 +5,7 @@ using Common;
 using Microsoft.ApplicationInsights;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Monitoring.Contracts;
+using Tracing.Contracts;
 using Newtonsoft.Json;
 using NServiceBus;
 

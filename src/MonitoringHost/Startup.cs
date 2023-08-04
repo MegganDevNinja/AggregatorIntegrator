@@ -28,6 +28,7 @@ namespace MonitoringHost
 				options.EnableAdaptiveSampling = false;
 				options.EnableRequestTrackingTelemetryModule = true;
 			});
+		
 			services.AddHealthChecks()
 				.AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
 			services.AddControllers();
@@ -39,7 +40,7 @@ namespace MonitoringHost
 		{
 			if (env.IsDevelopment())
 			{
-				configuration.DisableTelemetry = true;
+				//configuration.DisableTelemetry = true;
 				app.UseDeveloperExceptionPage();
 			}
 

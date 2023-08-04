@@ -6,7 +6,7 @@ using NServiceBus;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
 
-namespace AggregatorIntegrator.Sagas
+namespace UberEats.Saga
 {
 	public class UberEatsSaga: Saga<UberEatsData>,
                                 IAmStartedByMessages<UberPlaceOrder>,
@@ -84,13 +84,13 @@ namespace AggregatorIntegrator.Sagas
 		public Task Handle(UberOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.UberEats });
+			return context.Publish(new OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.UberEats });
 		}
 
 		public Task Handle(UberOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.UberEats});
+			return context.Publish(new OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.UberEats});
 		}
 
 	}

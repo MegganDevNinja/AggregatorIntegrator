@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
+using Tracing.Contracts;
 
 namespace MonitoringHost
 {
@@ -27,9 +28,7 @@ namespace MonitoringHost
 				{
 					var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
-
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.Monitoring);
-
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
@@ -38,10 +37,6 @@ namespace MonitoringHost
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
-
-					//var autoSubscribe = endpointConfiguration.AutoSubscribe();
-					//autoSubscribe.DisableFor(typeof(AggregatorIntegrator.Contracts.Events.OrderPlaced));
-					
 
 					var recoverability = endpointConfiguration.Recoverability();
 
@@ -53,7 +48,7 @@ namespace MonitoringHost
 					{
 						settings.NumberOfRetries(5);
 					});
-					
+
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
 

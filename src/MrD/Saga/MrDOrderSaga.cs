@@ -8,7 +8,7 @@ using NServiceBus;
 namespace MrD.Saga
 {
 	public class MrDOrderSaga : Saga<MrDData>,
-								IAmStartedByMessages<MrDOrderPlaced>,
+								IAmStartedByMessages<MrDPlaceOrder>,
 
 								IHandleMessages<MrDConfirmOrder>,
 								IHandleMessages<MrDDeclineOrder>,
@@ -22,19 +22,17 @@ namespace MrD.Saga
 		protected override void ConfigureHowToFindSaga(SagaPropertyMapper<MrDData> mapper)
 		{
 			mapper.MapSaga(saga => saga.OrderId)
-				.ToMessage<MrDOrderPlaced>(message => message.OrderId)
+				.ToMessage<MrDPlaceOrder>(message => message.OrderId)
 				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
 				.ToMessage<MrDDeclineOrder>(message => message.OrderId)
-				.ToMessage<MrDConfirmOrder>(message => message.OrderId)
 				.ToMessage<MrDOrderConfirmed>(message => message.OrderId)
 				.ToMessage<MrDOrderConfirmedFailed>(message => message.OrderId)
 				.ToMessage<MrDOrderDeclined>(message => message.OrderId)
 				.ToMessage<MrDOrderDeclinedFailed>(message => message.OrderId);
 		}
 
-		public Task Handle(MrDOrderPlaced message, IMessageHandlerContext context)
+		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
-			context.Publish(TraceOrder(OrderStatus.FailedSentToPoS));
 			MarkAsComplete();
 			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}

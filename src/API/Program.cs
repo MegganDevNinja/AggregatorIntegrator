@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Monitoring.Contracts;
+using Tracing.Contracts;
 using NServiceBus;
 using UberEats.Contracts.Commands;
 

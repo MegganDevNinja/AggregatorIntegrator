@@ -11,6 +11,12 @@ var apiSiteSettings = {
 var mrDHost = {
   name: 'wa-${SystemName}-MrD-${EnvName}'
 }
+var uberEatsHost = {
+  name: 'wa-${SystemName}-UberEats-${EnvName}'
+}
+var monitoringHost = {
+  name: 'wa-${SystemName}-Monitoring-${EnvName}'
+}
 var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
@@ -204,6 +210,40 @@ module mrDHostSite 'Websites.bicep' = {
   }
 }
 
+module uberEatsHostSite 'Websites.bicep' = {
+  name:uberEatsHost.name
+  params:{
+    serverFarmId:hostingPlan.id
+    siteName:uberEatsHost.name
+    defaultLocation: webAppsLocation.location
+    siteSecurity:{
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
+    connectionStrings:{
+      AppInsights: AppInsights.properties.ConnectionString
+      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
+    }
+  }
+}
+
+module monitoringHostSite 'Websites.bicep' = {
+  name:monitoringHost.name
+  params:{
+    serverFarmId:hostingPlan.id
+    siteName:monitoringHost.name
+    defaultLocation: webAppsLocation.location
+    siteSecurity:{
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
+    connectionStrings:{
+      AppInsights: AppInsights.properties.ConnectionString
+      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
+    }
+  }
+}
+
 resource apiCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
   name: apiSite.name
 }
@@ -214,6 +254,14 @@ resource workflowHostCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
 
 resource mrDHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: mrDHost.name
+}
+
+resource uberEatsHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: uberEatsHost.name
+}
+
+resource monitoringHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: monitoringHost.name
 }
 
 module applicationGateway 'ApplicationGateway.bicep' = {
@@ -282,6 +330,26 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       }
       {
         objectId: mrDHostCreatedSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: uberEatsHostCreatedSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: monitoringHostCreatedSite.identity.principalId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
@@ -416,6 +484,8 @@ module workbooks 'Workbooks.bicep' = {
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
 output mrDHostName string = mrDHostSite.name
+output uberEatsHostName string = uberEatsHostSite.name
+output monitoringHostName string = monitoringHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken

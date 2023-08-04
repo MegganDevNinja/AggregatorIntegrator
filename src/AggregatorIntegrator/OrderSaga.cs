@@ -4,11 +4,9 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
 using Bolt.Contracts.Commands;
-using Common;
-using Monitoring.Contracts;
 using MrD.Contracts.Commands;
-using MrD.Contracts.Events;
 using NServiceBus;
+using Tracing.Contracts;
 using UberEats.Contracts.Commands;
 using Pos = PoS.Contracts.Events;
 
@@ -43,14 +41,6 @@ namespace AggregatorIntegrator
 				.ToMessage<OrderTimedOut>(message => message.OrderId);
 		}
 
-		private static ICommand NotifyAggregatorOrderPlaced(string orderId, OrderAggregator aggregator) => aggregator switch
-		{
-			//OrderAggregator.MrD => new MrDOrderPlaced() { OrderId = orderId },
-			//OrderAggregator.Bolt => new BoltPlaceOrder() { OrderId = orderId },
-			//OrderAggregator.UberEats => new UberPlaceOrder() { OrderId = orderId },
-			_ => throw new NotImplementedException()
-		};
-
 		private static ICommand ConfirmOrderWithAggregator(string orderId, string storeId, OrderAggregator aggregator) =>
 			aggregator switch
 			{
@@ -75,63 +65,70 @@ namespace AggregatorIntegrator
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
-			await context.Send( () => new MrDOrderPlaced() { OrderId = message.OrderId });
-			//await context.Publish( NotifyAggregatorOrderPlaced(message.OrderId, message.Aggregator));
+
+			switch(message.Aggregator)
+			{
+				case OrderAggregator.MrD:
+					await context.Send(new MrDPlaceOrder() { OrderId = message.OrderId });
+					break;
+				case OrderAggregator.UberEats:
+					await context.Send(new UberPlaceOrder() { OrderId = message.OrderId });
+					break;
+				case OrderAggregator.Bolt:
+					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
+					break;
+			}
 		}
 
-		public Task Handle(OrderPlaced message, IMessageHandlerContext context)
+		public async Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
+			await Trace(message.OrderId, message, OrderStatus.Received, message.Aggregator, context);
+			await context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
 			MarkAsComplete();
-			return Task.CompletedTask;
-			//return context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
 		}
 
-		public Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
+		public async Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
 		{
-			return context.Send(ConfirmOrderWithAggregator(
+			await Trace(message.OrderId, message, OrderStatus.SentToPoS, Data.Aggregator, context);
+			await context.Send(ConfirmOrderWithAggregator(
 				message.OrderId,
 				message.StoreId,
 				Data.Aggregator));
 		}
 
-		public Task Handle(Pos.OrderAbandoned message, IMessageHandlerContext context)
+		public async Task Handle(Pos.OrderAbandoned message, IMessageHandlerContext context)
 		{
-			return context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator));
+			await Trace(message.OrderId, message, OrderStatus.FailedSentToPoS, Data.Aggregator, context);
+			await context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator));
 		}
 
 		public async Task Handle(OrderConfirmed message, IMessageHandlerContext context)
 		{
+			await Trace(message.OrderId, message, OrderStatus.Confirmed, message.Aggregator, context);
 			await context.Publish(new OrderCompleted() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = Data.Aggregator });
 		}
 
-		public Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
+		public async Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			Trace(OrderStatus.DeclineFailed);
+			await Trace(message.OrderId, message, OrderStatus.ConfirmationFailed, message.Aggregator, context);
 			MarkAsComplete();
-			return Task.CompletedTask;
 		}
 
-		public Task Handle(OrderDeclined message, IMessageHandlerContext context)
+		public async Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
-			Trace(OrderStatus.Declined);
+			await Trace(message.OrderId, message, OrderStatus.Declined, message.Aggregator, context);
 			MarkAsComplete();
-			return Task.CompletedTask;
 		}
 
-		private Task Trace()
+		public async Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new OrderStatusChanged(message.OrderId, OrderStatus.Declined, message.));
-			await context.Publish(new LogItem(()));
-		}
-
-		public Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
-		{
+			await Trace(message.OrderId, message, OrderStatus.DeclineFailed, message.Aggregator, context);
 			MarkAsComplete();
-			return Task.CompletedTask;
 		}
 
 		public async Task Timeout(OrderTimedOut state, IMessageHandlerContext context)
 		{
+			await Trace(Data.OrderId, state, OrderStatus.TimedOut, state.Aggregator, context);
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 		}
 
@@ -140,10 +137,16 @@ namespace AggregatorIntegrator
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 		}
 
-		public Task Handle(OrderCompleted message, IMessageHandlerContext context)
+		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
+			await Trace(message.OrderId, message, OrderStatus.Complete, message.Aggregator, context);
 			MarkAsComplete();
-			return Task.CompletedTask;
+		}
+
+		private async Task Trace(string orderId, object data, OrderStatus orderStatus, OrderAggregator orderAggregator, IMessageHandlerContext context)
+		{
+			await context.Publish(new OrderStatusChanged() { OrderId = orderId, OrderStatus = orderStatus });
+			await context.Publish(new LogItem(orderId, data, orderStatus, orderAggregator));
 		}
 	}
 }

@@ -30,7 +30,7 @@ namespace WorkflowHost
             services.AddApplicationInsightsTelemetry(options =>
             {
 	            options.EnableAdaptiveSampling = false;
-                options.EnableRequestTrackingTelemetryModule = true;
+                options.EnableRequestTrackingTelemetryModule = true;			
             });
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
@@ -56,8 +56,6 @@ namespace WorkflowHost
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.BoltApiSettings)}:{nameof(Settings.BoltApiSettings.ApiEndpoint)}"]);
 			});
             services.AddTransient<OHEICSService>();
-            services.AddScoped<UberService>();
-            services.AddScoped<BoltService>();
             services.AddSingleton<Repository>();
         }
 
@@ -66,7 +64,7 @@ namespace WorkflowHost
         {
             if (env.IsDevelopment())
             {
-				configuration.DisableTelemetry = true;
+				//configuration.DisableTelemetry = false;
 				app.UseDeveloperExceptionPage();
             }
 

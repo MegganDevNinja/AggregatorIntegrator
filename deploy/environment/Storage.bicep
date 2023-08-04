@@ -71,8 +71,28 @@ resource mrDProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@20
   parent: storageAccountQueues
 }
 
+resource uberEatsProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'ubereatsprocessor'
+  parent: storageAccountQueues
+}
+
+resource monitoringProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'monitoringprocessor'
+  parent: storageAccountQueues
+}
+
 resource mrDProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
   name: 'mrdprocessordelay'
+  parent: storageAccountBlobService
+}
+
+resource uberEatsProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'ubereatsprocessordelay'
+  parent: storageAccountBlobService
+}
+
+resource monitoringProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'monitoringprocessordelay'
   parent: storageAccountBlobService
 }
 
@@ -91,6 +111,15 @@ resource mrdOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableSer
   parent: storageAccountTables
 }
 
+resource uberEatsOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'ubereatsprocessordelay'
+  parent: storageAccountTables
+}
+
+resource monitoringOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'monitoringprocessordelay'
+  parent: storageAccountTables
+}
 
 
 

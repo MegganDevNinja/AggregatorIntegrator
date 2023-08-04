@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
 	<TargetFramework>net6.0</TargetFramework>
@@ -9,8 +9,6 @@
   <ItemGroup>
     <Compile Remove="Sagas\BoltData.cs" />
     <Compile Remove="Sagas\BoltSaga.cs" />
-    <Compile Remove="Sagas\UberEatsData.cs" />
-    <Compile Remove="Sagas\UberEatsSaga.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,7 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
     <ProjectReference Include="..\Bolt.Contracts\Bolt.Contracts.csproj" />
-    <ProjectReference Include="..\Monitoring.Contracts\Monitoring.Contracts.csproj" />
+    <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
     <ProjectReference Include="..\MrD.Contracts\MrD.Contracts.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />

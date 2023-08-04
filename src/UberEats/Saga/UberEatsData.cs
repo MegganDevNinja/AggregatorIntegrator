@@ -1,6 +1,6 @@
 ﻿using NServiceBus;
 
-namespace AggregatorIntegrator.Sagas
+namespace UberEats.Saga
 {
     public class UberEatsData : ContainSagaData
     {

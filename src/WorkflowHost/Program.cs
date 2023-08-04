@@ -1,19 +1,18 @@
 ﻿using System;
+using AggregatorIntegrator.Contracts.Commands;
 using Azure.Data.AppConfiguration;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
-using Bolt.Contracts.Commands;
 using Common;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Monitoring.Contracts;
 using MrD.Contracts.Commands;
-using MrD.Contracts.Events;
 using NServiceBus;
+using Tracing.Contracts;
 using UberEats.Contracts.Commands;
 
 namespace WorkflowHost
@@ -43,13 +42,6 @@ namespace WorkflowHost
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 
-					var autoSubscribe = endpointConfiguration.AutoSubscribe();
-					autoSubscribe.DisableFor(typeof(MrDOrderConfirmed));
-					autoSubscribe.DisableFor(typeof(MrDOrderConfirmedFailed));
-					autoSubscribe.DisableFor(typeof(MrDOrderDeclined));
-					autoSubscribe.DisableFor(typeof(MrDOrderDeclinedFailed));
-					autoSubscribe.DisableFor(typeof(MrDOrderPlaced));
-
 					var recoverability = endpointConfiguration.Recoverability();
 
 					recoverability.Immediate(settings =>
@@ -61,14 +53,12 @@ namespace WorkflowHost
 						settings.NumberOfRetries(5);
 					});
 
-					transport.Routing().RouteToEndpoint(typeof(MrDOrderPlaced), Constants.Endpoints.MrDProcessor);
-					transport.Routing().RouteToEndpoint(typeof(MrDConfirmOrder), Constants.Endpoints.MrDProcessor);
-					//transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					//transport.Routing().RouteToEndpoint(typeof(RetrieveOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(LogItem), Constants.Endpoints.Monitoring);
 
-					//transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					//transport.Routing().RouteToEndpoint(typeof(AggregatorIntegrator.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
+					//transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(UberPlaceOrder).Assembly, Constants.Endpoints.UberEatsProcessor);
+					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.Monitoring);
+					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

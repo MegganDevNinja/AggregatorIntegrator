@@ -1,5 +1,4 @@
 ﻿using System;
-using AggregatorIntegrator.Contracts.Events;
 using Azure.Data.AppConfiguration;
 using Azure.Data.Tables;
 using Azure.Identity;
@@ -10,9 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using MrD.Contracts.Events;
 using NServiceBus;
-using NServiceBus.Features;
 
 namespace MrDHost
 {
@@ -31,9 +28,7 @@ namespace MrDHost
 				{
 					var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
-
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.MrDProcessor);
-
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
@@ -42,10 +37,6 @@ namespace MrDHost
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
-
-					//var autoSubscribe = endpointConfiguration.AutoSubscribe();
-					//autoSubscribe.DisableFor(typeof(AggregatorIntegrator.Contracts.Events.OrderPlaced));
-					
 
 					var recoverability = endpointConfiguration.Recoverability();
 
@@ -57,16 +48,16 @@ namespace MrDHost
 					{
 						settings.NumberOfRetries(5);
 					});
-					
+
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
 
 					endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
 					endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
 					endpointConfiguration.AuditSagaStateChanges(Constants.AuditQueueName);
-
+					
 					var metrics = endpointConfiguration.EnableMetrics();
-
+					
 					metrics.SendMetricDataToServiceControl(
 						serviceControlMetricsAddress: Constants.MetricsQueueName,
 						interval: TimeSpan.FromSeconds(10));
@@ -78,7 +69,7 @@ namespace MrDHost
 					var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
 											 Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
 
-					builder.AddApplicationInsights(instrumentationKey);
+					builder.AddApplicationInsights(instrumentationKey);				
 				})
 				.ConfigureWebHostDefaults(webBuilder =>
 				{
