@@ -7,11 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Sagas\BoltData.cs" />
-    <Compile Remove="Sagas\BoltSaga.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="NServiceBus" Version="8.0.0" />
   </ItemGroup>
 
@@ -23,10 +18,6 @@
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
     <ProjectReference Include="..\UberEats.Contracts\UberEats.Contracts.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Sagas\" />
   </ItemGroup>
 
 </Project>
