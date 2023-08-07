@@ -93,7 +93,6 @@ namespace UberEats
         private async Task<Result<GetDetailsResponse>> GetOrder(string orderId)
         {
 			var request = new HttpRequestMessage(HttpMethod.Get, $"{Urls.Order}{orderId}");
-			//var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.uber.com{Urls.Order}{orderId}");
 
             var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
@@ -140,7 +139,6 @@ namespace UberEats
                 client_secret = _settings.UberEatsApiSettings.Secret
             };
 			var httpResponse = await _httpLoginClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, Urls.Auth)).ConfigureAwait(false);
-			//var httpResponse = await _httpLoginClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, $"https://login.uber.com{Urls.Auth}")).ConfigureAwait(false);
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{

@@ -33,7 +33,6 @@ namespace MrD.Saga
 
 		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
 			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)

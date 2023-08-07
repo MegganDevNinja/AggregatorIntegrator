@@ -84,7 +84,6 @@ namespace AggregatorIntegrator
 		{
 			await Trace(message.OrderId, message, OrderStatus.Received, message.Aggregator, context);
 			await context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
-			MarkAsComplete();
 		}
 
 		public async Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
@@ -128,7 +127,7 @@ namespace AggregatorIntegrator
 
 		public async Task Timeout(OrderTimedOut state, IMessageHandlerContext context)
 		{
-			await Trace(Data.OrderId, state, OrderStatus.TimedOut, state.Aggregator, context);
+			await Trace(Data.OrderId, state, OrderStatus.TimedOut, Data.Aggregator, context);
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 		}
 
