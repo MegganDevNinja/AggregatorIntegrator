@@ -41,7 +41,6 @@ namespace UberEatsHost
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsLoginSettings)}:{nameof(Settings.UberEatsLoginSettings.ApiEndpoint)}"]);
 			});
 
-			var test = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsApiSettings)}:{nameof(Settings.UberEatsApiSettings.ApiEndpoint)}"]);
 			services.AddTransient<UberService>();
 			services.AddSingleton<Repository>();
 		}
