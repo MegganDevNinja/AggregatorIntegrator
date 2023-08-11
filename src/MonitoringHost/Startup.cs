@@ -1,5 +1,4 @@
-﻿
-using Common;
+﻿using Common;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -8,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Persistence;
 
-namespace MonitoringHost
+namespace TracingHost
 {
 	public class Startup
 	{

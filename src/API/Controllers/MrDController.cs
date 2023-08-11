@@ -29,7 +29,13 @@ namespace API.Controllers
 			Log(request)
 				.AsOrder()
                 .Check(async x => await _repository.Add(x))
-                .Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = result.Id, StoreId = result.StoreId, Aggregator = OrderAggregator.MrD}))
+                .Tap(async result => await _messageSession.Send(new PlaceOrder()
+				{
+					OrderId = result.Id, 
+					StoreId = result.StoreId,	
+					Aggregator = OrderAggregator.MrD,
+					NotificationEndpoint = request.NotificationEndpoint
+				}))
                 .TapError(error => _logger.LogError(error))
 				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }

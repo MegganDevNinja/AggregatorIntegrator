@@ -6,7 +6,7 @@ using NServiceBus;
 
 namespace MrD.Handlers
 {
-	public class DeclineOrderHandler: IHandleMessages<DeclineOrder>
+	public class DeclineOrderHandler : IHandleMessages<DeclineOrder>
 	{
 		private readonly MrDService _mrDService;
 
@@ -17,10 +17,17 @@ namespace MrD.Handlers
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
-			await _mrDService.OrderFailed(message.OrderId)
+			await _mrDService.OrderFailed(message.NotificationEndpoint)
 				.Match(
-					() => context.Publish(new MrDOrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId }),
-					s => context.Publish(new MrDOrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Error = s })
+					() => context.Publish(new MrDOrderDeclined()
+					{
+						OrderId = message.OrderId
+					}),
+					s => context.Publish(new MrDOrderDeclinedFailed()
+					{
+						OrderId = message.OrderId,
+						Error = s
+					})
 				).ConfigureAwait(false);
 		}
 	}

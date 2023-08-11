@@ -1,6 +1,5 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
-using AggregatorIntegrator.Sagas;
 using MrD.Contracts.Commands;
 using MrD.Contracts.Events;
 using NServiceBus;
@@ -33,39 +32,54 @@ namespace MrD.Saga
 
 		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
+			Data.OrderId = message.OrderId;
+			Data.NotificationEndpoint = message.NotificationEndpoint;
 			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
 		{
-			return context.SendLocal(new ConfirmOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
+			return context.SendLocal(new ConfirmOrder()
+			{
+				OrderId = message.OrderId,
+				NotificationEndpoint = Data.NotificationEndpoint,
+			});
 		}
 		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
 		{
-			return context.SendLocal(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId });
+			return context.SendLocal(new DeclineOrder()
+			{
+				OrderId = message.OrderId,
+				NotificationEndpoint = Data.NotificationEndpoint,
+			});
 		}
 
 		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed() {OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed()
+			{
+				OrderId = message.OrderId,
+				StoreId = Data.StoreId,
+				Aggregator = OrderAggregator.MrD
+			});
 		}
 
 		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 
 		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId,Aggregator = OrderAggregator.MrD });
+			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 	}
 }

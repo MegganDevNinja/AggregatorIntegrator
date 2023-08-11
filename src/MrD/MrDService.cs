@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
@@ -10,7 +11,6 @@ using Microsoft.Extensions.Options;
 using MrD.Auth;
 using MrD.Notification;
 using Newtonsoft.Json;
-using Persistence;
 
 namespace MrD
 {
@@ -19,40 +19,36 @@ namespace MrD
 		private readonly ILogger<MrDService> _logger;
 		private readonly HttpClient _httpClient;
 		private readonly Settings _settings;
-		private readonly Repository _repository;
 
 		protected MrDService() { }
 
-		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory, Repository repository)
+		public MrDService(ILogger<MrDService> logger, IOptions<Settings> options, IHttpClientFactory clientFactory)
 		{
 			_logger = logger;
 			_httpClient = clientFactory.CreateClient(Constants.MrDClient);
 			_settings = options.Value;
-			_repository = repository;
 		}
 
-		public virtual async Task<Result> OrderPlaced(string orderId) =>
+		public virtual async Task<Result> OrderPlaced(Uri notificationEndPoint) =>
 			await Login()
-				.Check(_ => UpdateNotification(orderId,
+				.Check(_ => UpdateNotification(notificationEndPoint,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
 				.Finally(result => result);
 
 
-		public virtual async Task<Result> OrderFailed(string orderId) =>
+		public virtual async Task<Result> OrderFailed(Uri notificationEndPoint) =>
 			await Login()
-				.Check(_ => UpdateNotification(orderId,
+				.Check(_ => UpdateNotification(notificationEndPoint,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
 				.Finally(result => result);
 
 
-		private async Task<Result> UpdateNotification(string orderId, UpdateNotificationRequest update)
+		private async Task<Result> UpdateNotification(Uri notificationEndPoint, UpdateNotificationRequest update)
 		{
-			var order = await _repository.Get(orderId).ConfigureAwait(false);
-
 			var updateNotificationResponse = await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
-				update, HttpMethod.Put, order.AggregatorEndpoint.ToString()));
+				update, HttpMethod.Put, notificationEndPoint.ToString()));
 
-			_logger.LogTrace($"Notification Response: {updateNotificationResponse}");
+			_logger.LogTrace("Notification Response: {updateNotificationResponse}", updateNotificationResponse);
 
 			return updateNotificationResponse;
 		}
@@ -76,8 +72,16 @@ namespace MrD
 
 		private async Task<Result<TResponseType>> SendRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class
-		{	
-			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+		{
+			HttpResponseMessage httpResponse;
+			try
+			{
+				httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+			}
+			catch (HttpRequestException requestException)
+			{
+				return Result.Failure<TResponseType>(requestException.Message);
+			}
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 			

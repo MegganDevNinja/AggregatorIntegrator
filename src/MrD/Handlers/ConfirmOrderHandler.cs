@@ -14,13 +14,23 @@ namespace MrD.Handlers
 		{
 			_mrDService = mrDService;
 		}
+
 		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
 		{
-			await _mrDService.OrderPlaced(message.OrderId)
+			await _mrDService.OrderPlaced(message.NotificationEndpoint)
 				.Match(
-				() => context.Publish(new MrDOrderConfirmed() { OrderId = message.OrderId, StoreId = message.StoreId }),
-				s => context.Publish(new MrDOrderConfirmedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Error = s })
-			).ConfigureAwait(false);
+					() => context.Publish(new MrDOrderConfirmed()
+					{
+						OrderId = message.OrderId
+
+					}),
+					s => context.Publish(new MrDOrderConfirmedFailed()
+					{
+						OrderId = message.OrderId,
+						Error = s
+					})
+				).ConfigureAwait(false);
 		}
+
 	}
 }

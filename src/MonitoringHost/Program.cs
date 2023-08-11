@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 using NServiceBus;
 using Tracing.Contracts;
 
-namespace MonitoringHost
+namespace TracingHost
 {
 	public class Program
 	{
@@ -28,11 +28,11 @@ namespace MonitoringHost
 				{
 					var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
-					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.Monitoring);
+					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.Tracing);
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
-					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.Monitoring.ToLower()}delay");
+					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.Tracing.ToLower()}delay");
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 

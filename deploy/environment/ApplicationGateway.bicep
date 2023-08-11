@@ -65,29 +65,6 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
         ]
       }
       {
-        name: 'allowMonitoring'
-        priority: 11
-        ruleType: 'MatchRule'
-        action: 'Allow'
-        matchConditions: [
-          {
-            matchVariables: [
-              {
-                variableName: 'RequestUri'
-              }
-            ]
-            operator: 'Contains'
-            negationConditon: false
-            matchValues: [
-              'monitoring'
-            ]
-            transforms: [
-              'Lowercase'
-            ]
-          }
-        ]
-      }
-      {
         name: 'BlockAllOthers'
         priority: 50
         ruleType: 'MatchRule'

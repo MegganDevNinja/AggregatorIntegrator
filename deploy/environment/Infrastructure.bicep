@@ -14,18 +14,14 @@ var mrDHost = {
 var uberEatsHost = {
   name: 'wa-${SystemName}-UberEats-${EnvName}'
 }
-var monitoringHost = {
-  name: 'wa-${SystemName}-Monitoring-${EnvName}'
+var tracingHost = {
+  name: 'wa-${SystemName}-Tracing-${EnvName}'
 }
 var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
 var keyvaultSettings = {
   name: 'kv-${SystemName}-${EnvName}'
-}
-var loadTestingSettings = {
-  name: 'lt-${SystemName}-${EnvName}'
-  location: 'australiaeast'
 }
 var webAppsLocation = {
   location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
@@ -227,11 +223,11 @@ module uberEatsHostSite 'Websites.bicep' = {
   }
 }
 
-module monitoringHostSite 'Websites.bicep' = {
-  name:monitoringHost.name
+module tracingHostSite 'Websites.bicep' = {
+  name:tracingHost.name
   params:{
     serverFarmId:hostingPlan.id
-    siteName:monitoringHost.name
+    siteName:tracingHost.name
     defaultLocation: webAppsLocation.location
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
@@ -260,8 +256,8 @@ resource uberEatsHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: uberEatsHost.name
 }
 
-resource monitoringHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
-  name: monitoringHost.name
+resource tracingHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: tracingHost.name
 }
 
 module applicationGateway 'ApplicationGateway.bicep' = {
@@ -349,7 +345,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
         }
       }
       {
-        objectId: monitoringHostCreatedSite.identity.principalId
+        objectId: tracingHostCreatedSite.identity.principalId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
@@ -463,11 +459,6 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
-resource loadTestService 'Microsoft.LoadTestService/loadTests@2021-12-01-preview' = {
-  name: loadTestingSettings.name
-  location: loadTestingSettings.location
-}
-
 module workbooks 'Workbooks.bicep' = {
   name: 'workbooks'
   params: {
@@ -485,9 +476,8 @@ output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
 output mrDHostName string = mrDHostSite.name
 output uberEatsHostName string = uberEatsHostSite.name
-output monitoringHostName string = monitoringHostSite.name
+output tracingHostName string = tracingHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
 output hostname string = automationFunctionApps.properties.defaultHostName
-output rihantest string = automationFunctionApps.identity.principalId

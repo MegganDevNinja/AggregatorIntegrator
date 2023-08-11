@@ -44,7 +44,7 @@ namespace AggregatorIntegrator
 		private static ICommand ConfirmOrderWithAggregator(string orderId, string storeId, OrderAggregator aggregator) =>
 			aggregator switch
 			{
-				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
+				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId },
 				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				_ => throw new NotImplementedException()
@@ -53,7 +53,7 @@ namespace AggregatorIntegrator
 		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator) =>
 			aggregator switch
 			{
-				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
+				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId},
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
@@ -65,11 +65,16 @@ namespace AggregatorIntegrator
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
+			Data.OrderId = message.OrderId;
 
 			switch(message.Aggregator)
 			{
 				case OrderAggregator.MrD:
-					await context.Send(new MrDPlaceOrder() { OrderId = message.OrderId });
+					await context.Send(new MrDPlaceOrder()
+					{
+						OrderId = message.OrderId,
+						NotificationEndpoint = message.NotificationEndpoint,
+					});
 					break;
 				case OrderAggregator.UberEats:
 					await context.Send(new UberPlaceOrder() { OrderId = message.OrderId });

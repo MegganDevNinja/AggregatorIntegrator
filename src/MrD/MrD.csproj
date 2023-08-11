@@ -15,7 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\MrD.Contracts\MrD.Contracts.csproj" />
-    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

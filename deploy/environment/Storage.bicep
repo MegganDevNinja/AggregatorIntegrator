@@ -86,6 +86,12 @@ resource mrDProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/c
   parent: storageAccountBlobService
 }
 
+resource senderEndpoint 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'apidelay'
+  parent: storageAccountBlobService
+}
+
+
 resource uberEatsProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
   name: 'ubereatsprocessordelay'
   parent: storageAccountBlobService
@@ -106,6 +112,10 @@ resource orderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServic
   parent: storageAccountTables
 }
 
+resource apiDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'apidelay'
+  parent: storageAccountTables
+}
 resource mrdOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
   name: 'mrdprocessordelay'
   parent: storageAccountTables

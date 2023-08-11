@@ -56,7 +56,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hosts", "Hosts", "{C6E374B6
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UberEatsHost", "UberEatsHost\UberEatsHost.csproj", "{9AF2DF5A-D7F7-4849-98BB-1892D317E422}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MonitoringHost", "MonitoringHost\MonitoringHost.csproj", "{1D377E32-1DA1-4113-A7B8-390759EAC120}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TracingHost", "MonitoringHost\TracingHost.csproj", "{1D377E32-1DA1-4113-A7B8-390759EAC120}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
