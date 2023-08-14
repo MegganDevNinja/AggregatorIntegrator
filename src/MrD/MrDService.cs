@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mime;
@@ -78,10 +79,12 @@ namespace MrD
 			{
 				httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 			}
-			catch (HttpRequestException requestException)
+			catch (Exception requestException)
 			{
 				return Result.Failure<TResponseType>(requestException.Message);
 			}
+			//catch(WebException webError)
+			//catch(TaskCanceledException taskCanceledException)
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 			

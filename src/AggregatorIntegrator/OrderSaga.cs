@@ -88,7 +88,7 @@ namespace AggregatorIntegrator
 		public async Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
 			await Trace(message.OrderId, message, OrderStatus.Received, message.Aggregator, context);
-			await context.SendLocal(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
+			await context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
 		}
 
 		public async Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)

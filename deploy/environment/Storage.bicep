@@ -46,8 +46,8 @@ resource storageAccountQueues 'Microsoft.Storage/storageAccounts/queueServices@2
   parent: storageAccount
 }
 
-resource storageAccountQueuesMonitoring 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
-  name: '${systemName}-monitoring'
+resource storageAccountQueuesTracing 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: '${systemName}-tracing'
   parent: storageAccountQueues
 }
 
@@ -76,8 +76,13 @@ resource uberEatsProcessor 'Microsoft.Storage/storageAccounts/queueServices/queu
   parent: storageAccountQueues
 }
 
-resource monitoringProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
-  name: 'monitoringprocessor'
+resource PoisonQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'poisonqueue'
+  parent: storageAccountQueues
+}
+
+resource tracingProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'tracingprocessor'
   parent: storageAccountQueues
 }
 
@@ -97,8 +102,8 @@ resource uberEatsProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServi
   parent: storageAccountBlobService
 }
 
-resource monitoringProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
-  name: 'monitoringprocessordelay'
+resource tracingProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'tracingprocessordelay'
   parent: storageAccountBlobService
 }
 
@@ -126,8 +131,8 @@ resource uberEatsOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tab
   parent: storageAccountTables
 }
 
-resource monitoringOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
-  name: 'monitoringprocessordelay'
+resource tracingOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'tracingprocessordelay'
   parent: storageAccountTables
 }
 

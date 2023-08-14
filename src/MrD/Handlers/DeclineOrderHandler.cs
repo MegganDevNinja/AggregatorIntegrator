@@ -17,13 +17,22 @@ namespace MrD.Handlers
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
+			//var serviceResult = await _mrDService.OrderFailed(message.NotificationEndpoint);
+			//if (serviceResult.IsFailure)
+			//{
+			//	await context.Publish(new MrDOrderDeclinedFailed() { OrderId = message.OrderId, Error = serviceResult.Error });
+			//	return;
+			//}
+
+			//await context.Publish(new MrDOrderDeclinedFailed() { OrderId = message.OrderId, Error = "rihan" });
+
 			await _mrDService.OrderFailed(message.NotificationEndpoint)
 				.Match(
-					() => context.Publish(new MrDOrderDeclined()
+					async () => await context.Publish(new MrDOrderDeclined()
 					{
 						OrderId = message.OrderId
 					}),
-					s => context.Publish(new MrDOrderDeclinedFailed()
+					async s => await context.Publish(new MrDOrderDeclinedFailed()
 					{
 						OrderId = message.OrderId,
 						Error = s

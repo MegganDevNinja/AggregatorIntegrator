@@ -9,6 +9,7 @@ using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using PoS.Exceptions;
+using PoS.OHEICS;
 
 namespace PoS.Handlers
 {
@@ -34,6 +35,14 @@ namespace PoS.Handlers
 
 		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
 		{
+			//await context.Publish(new OrderAbandoned
+			//{
+			//	OrderId = message.OrderId,
+			//	StoreId = message.OrderId,
+			//	Error = "rihan error"
+			//});
+
+
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 
 			if (retryCount > 0)

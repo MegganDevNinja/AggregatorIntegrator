@@ -55,10 +55,10 @@ namespace WorkflowHost
 
 
 					transport.Routing().RouteToEndpoint(typeof(MrDPlaceOrder).Assembly, Constants.Endpoints.MrDProcessor);
-					//transport.Routing().RouteToEndpoint(typeof(BoltPlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(UberPlaceOrder).Assembly, Constants.Endpoints.UberEatsProcessor);
-					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.Monitoring);
+					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.Tracing);
 					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

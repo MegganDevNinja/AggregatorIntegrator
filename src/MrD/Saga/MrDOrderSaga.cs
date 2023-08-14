@@ -30,56 +30,56 @@ namespace MrD.Saga
 				.ToMessage<MrDOrderDeclinedFailed>(message => message.OrderId);
 		}
 
-		public Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
+		public async Task Handle(MrDPlaceOrder message, IMessageHandlerContext context)
 		{
 			Data.OrderId = message.OrderId;
 			Data.NotificationEndpoint = message.NotificationEndpoint;
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
-		public Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
+		public async Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
 		{
-			return context.SendLocal(new ConfirmOrder()
+			await context.SendLocal(new ConfirmOrder()
 			{
 				OrderId = message.OrderId,
 				NotificationEndpoint = Data.NotificationEndpoint,
 			});
 		}
-		public Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
+		public async Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
 		{
-			return context.SendLocal(new DeclineOrder()
+			await context.SendLocal(new DeclineOrder()
 			{
-				OrderId = message.OrderId,
-				NotificationEndpoint = Data.NotificationEndpoint,
+				OrderId = message.OrderId, 
+				NotificationEndpoint = Data.NotificationEndpoint
 			});
 		}
 
-		public Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
+		public async Task Handle(MrDOrderConfirmed message, IMessageHandlerContext context)
 		{
-			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed()
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed()
 			{
 				OrderId = message.OrderId,
 				StoreId = Data.StoreId,
 				Aggregator = OrderAggregator.MrD
 			});
+			MarkAsComplete();
 		}
 
-		public Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
+		public async Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 
-		public Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
+		public async Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 
-		public Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
+		public async Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 			MarkAsComplete();
-			return context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
 		}
 	}
 }
