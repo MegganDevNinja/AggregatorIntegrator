@@ -71,10 +71,10 @@ namespace PoS
 				//.Check(session => GetBasket(session))
 				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
 				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session)))
-				.Map(result  =>  PlaceOrder(result.session, result.basket.Value, order.Id) )
+				.Map(result => PlaceOrder(result.session, result.basket.Value, order.Id))
 				.TapError(result => _logger.LogError(result))
 				.MapTry(result => result.Value);
-		
+
 		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
@@ -125,10 +125,10 @@ namespace PoS
 					}
 				}
 			};
-			
+
 			_logger.LogDebug($"Object to be sent over the wire to {endpointSetting.UrlSuffix}");
 			_logger.LogTrace($"Sent to:{endpointSetting.UrlSuffix} : {JsonConvert.SerializeObject(request)}");
-			var placeOrderResponse = await SendRequest<PlaceOrderResponse,PoS.OHEICS.Payment.Order>(CreateHttpRequest<PlaceOrderRequest>(request, HttpMethod.Post, endpointSetting.UrlSuffix));
+			var placeOrderResponse = await SendRequest<PlaceOrderResponse, PoS.OHEICS.Payment.Order>(CreateHttpRequest<PlaceOrderRequest>(request, HttpMethod.Post, endpointSetting.UrlSuffix));
 
 			return placeOrderResponse;
 		}
@@ -485,92 +485,119 @@ namespace PoS
 
 		private async Task<Result<string>> SendRequest(object request, string endpoint)
 		{
-			_logger.LogDebug($"Object to be sent over the wire to {endpoint}");
-			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
+			_logger.LogDebug("Object to be sent over the wire to {endpoint}",endpoint);
+			_logger.LogTrace("Sent to:{endpoint} : {object}",endpoint, JsonConvert.SerializeObject(request));
 
-			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+			var response = await Send(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
 
-			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-			if (body.Length < 4000)
+			return await response.Map(async t =>
 			{
-				_logger.LogTrace($"Response from:{endpoint} = {body}");
-			}
+				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
 
+				switch (body.Length)
+				{
+					case >= 4000:
+						_logger.LogTrace("Response from:{endpoint} = {body}", endpoint, body[..4000]);
+						break;
+					default:
+						_logger.LogTrace("Response from:{endpoint} = {body}", endpoint, body);
+						break;
+				}
 
-			if (!httpResponse.IsSuccessStatusCode)
-			{
-				var error = JsonConvert.DeserializeObject<Error>(body);
-				return Result.Failure<string>(error?.Message);
-			}
+				if (!t.IsSuccessStatusCode)
+				{
+					var error = JsonConvert.DeserializeObject<Error>(body);
+					return Result.Failure<string>(error?.Message);
+				}
 
-			return Result.Success(body);
+				return body;
+
+			});
+			
 		}
 
-		private async Task<Result<TResponseType>> SendRequest<TResponseType,T>(HttpRequestMessage request)
+		private async Task<Result<TResponseType>> SendRequest<TResponseType, T>(HttpRequestMessage request)
 			where TResponseType : ResponseBase<T>
 			where T : class
 		{
-			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+			var response = await Send(request);
 
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
-			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-			_logger.LogTrace($"Response from:{request.RequestUri} = {body}");
-
-			if (!httpResponse.IsSuccessStatusCode)
+			return await response.Map(async t =>
 			{
-				return Result.Failure<TResponseType>($"{httpResponse.ReasonPhrase} - {body}");
+				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				_logger.LogDebug("Response:{httpResponse.StatusCode}", t.StatusCode);
+				_logger.LogTrace("Response from:{request.RequestUri} = {body}", request.RequestUri.ToString(), body);
+
+				var data = JsonConvert.DeserializeObject<TResponseType>(body);
+
+				return data != null && data.Body.IsSuccess ? data : Result.Failure<TResponseType>(data?.Body?.PoSResponse);
+			});
+
+		}
+
+		private async Task<Result<HttpResponseMessage>> Send(HttpRequestMessage requestMessage)
+		{
+			HttpResponseMessage httpResponse;
+			try
+			{
+				httpResponse = await _httpClient.SendAsync(requestMessage).ConfigureAwait(false);
+			}
+			catch (Exception exception)
+			{
+				_logger.LogError("Http request {requestUrs} failed with {error}",requestMessage.RequestUri.AbsoluteUri,exception.Message);
+				return Result.Failure<HttpResponseMessage>(exception.Message);
 			}
 
-			var response = JsonConvert.DeserializeObject<TResponseType>(body);
-			
-			return response != null && response.Body.IsSuccess ? Result.Success(response) : Result.Failure<TResponseType>(response?.Body?.PoSResponse);
+			return Result.Success(httpResponse);
 		}
 
 		private async Task<Result<ResponseBodyType>> SendRequest<RequestType, ResponseType, ResponseBodyType>(RequestType request, string endpoint)
 			where RequestType : class
 			where ResponseType : ResponseBase<ResponseBodyType>
 		{
-			_logger.LogDebug($"Object to be sent over the wire to {endpoint}");
-			_logger.LogTrace($"Sent to:{endpoint} : {JsonConvert.SerializeObject(request)}");
+			_logger.LogDebug("Object to be sent over the wire to {endpoint}",endpoint);
+			_logger.LogTrace("Sent to:{endpoint} : {requestData}",endpoint, JsonConvert.SerializeObject(request));
 
-			var httpResponse = await _httpClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
+			var response = await Send(CreateHttpRequest(request, HttpMethod.Post, endpoint));
 
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
-			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
-
-			switch (body.Length)
+			return await response.Map(async t =>
 			{
-				case >= 4000:
-					_logger.LogTrace($"Response from:{endpoint} = {body.Substring(0, 4000)}");
-					break;
-				default:
-					_logger.LogTrace($"Response from:{endpoint} = {body}");
-					break;
-			}
+				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
+				_logger.LogDebug("Response:{statusCode}", t.StatusCode);
 
-			var settings = new JsonSerializerSettings
-			{
-				ContractResolver = new GenericContractResolver<ResponseBodyType>()
-			};
+				switch (body.Length)
+				{
+					case >= 4000:
+						_logger.LogTrace("Response from:{endpoint} = {body}", endpoint, body[..4000]);
+						break;
+					default:
+						_logger.LogTrace("Response from:{endpoint} = {body}",endpoint, body);
+						break;
+				}
 
-			if (!httpResponse.IsSuccessStatusCode)
-			{
-				_logger.LogTrace(body);
-				return Result.Failure<ResponseBodyType>(httpResponse.ReasonPhrase);
-			}
+				var settings = new JsonSerializerSettings
+				{
+					ContractResolver = new GenericContractResolver<ResponseBodyType>()
+				};
 
-			var response = JsonConvert.DeserializeObject<ResponseType>(body, settings);
+				var data = JsonConvert.DeserializeObject<ResponseType>(body, settings);
 
-			if (response is not null && !response.Body.IsSuccess)
-			{
-				return Result.Failure<ResponseBodyType>(!string.IsNullOrEmpty(response.Body.ErrorMessage) ? response.Body.ErrorMessage : "No error message");
-			}
+				if (!t.IsSuccessStatusCode)
+				{
+					_logger.LogTrace(body);
+					return Result.Failure<ResponseBodyType>(t.ReasonPhrase);
+				}
 
-			return Result.Success(response.Body.Data);
+				if (data is not null && !data.Body.IsSuccess)
+				{
+					return Result.Failure<ResponseBodyType>(!string.IsNullOrEmpty(data.Body.ErrorMessage) ? data.Body.ErrorMessage : "No error message");
+				}
+
+				return data.Body.Data;
+
+			});
 		}
 
 		private Session CreateNextSession(Session session, Endpoint endpoint)
@@ -591,14 +618,14 @@ namespace PoS
 		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
 		{
 			var httpRequest = new HttpRequestMessage(method, url);
-			
+
 			var microsoftDateFormatSettings = new JsonSerializerSettings
 			{
 				DateFormatHandling = DateFormatHandling.MicrosoftDateFormat
 			};
-			
+
 			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings), Encoding.UTF8, MediaTypeNames.Application.Json);
-			
+
 			httpRequest.Content = content;
 			return httpRequest;
 		}

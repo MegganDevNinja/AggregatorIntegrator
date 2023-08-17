@@ -56,7 +56,7 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderRetrieved message, IMessageHandlerContext context)
         {
-			await context.Publish(new OrderPlaced
+	        await context.Publish(new OrderPlaced
             {
 				OrderId = message.OrderId,
 				Aggregator = OrderAggregator.UberEats
