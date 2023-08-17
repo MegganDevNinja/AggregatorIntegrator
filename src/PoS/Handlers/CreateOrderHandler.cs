@@ -9,6 +9,7 @@ using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using PoS.Exceptions;
+using PoS.OHEICS;
 
 namespace PoS.Handlers
 {

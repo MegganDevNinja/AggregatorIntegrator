@@ -45,6 +45,10 @@
 		/// <summary>
 		/// Order triggered timeout, to be cancelled
 		/// </summary>
-		TimedOut
+		TimedOut,
+		/// <summary>
+		/// Unexpected Critical failure 
+		/// </summary>
+		Failure,
 	}
 }

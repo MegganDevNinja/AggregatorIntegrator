@@ -1,4 +1,4 @@
-﻿namespace Monitoring.Contracts
+﻿namespace Tracing.Contracts
 {
 	public static class TelemetryMarker
 	{

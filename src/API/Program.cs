@@ -1,19 +1,17 @@
 ﻿using System;
 using AggregatorIntegrator.Contracts.Commands;
+using Azure.Data.AppConfiguration;
+using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using Common;
-using Microsoft.Azure;
-using Azure.Data.Tables;
-using Azure.Data.AppConfiguration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Monitoring.Contracts;
 using NServiceBus;
-using UberEats.Contracts.Commands;
+using Tracing.Contracts;
 
 namespace API
 {
@@ -33,33 +31,23 @@ namespace API
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.SenderEndpointName);
 
-					var transport = new AzureStorageQueueTransport(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
-					transport.DelayedDelivery.DelayedDeliveryPoisonQueue = "PoisonQueue";
-					endpointConfiguration.UseTransport(transport);
-
-					var recoverability = endpointConfiguration.Recoverability();
-
-					recoverability.Immediate(settings =>
+					var transport = new AzureStorageQueueTransport(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString))
 					{
-						settings.NumberOfRetries(0);
-					});
-					recoverability.Delayed(settings =>
-					{
-						settings.NumberOfRetries(0);
-					});
-
+						DelayedDelivery =
+						{
+							DelayedDeliveryPoisonQueue = "poisonqueue", 
+							DelayedDeliveryTableName = $"{Constants.Endpoints.SenderEndpointName.ToLower()}delay"
+						}
+					};
 					var routing = endpointConfiguration.UseTransport(transport);
-
+					
+					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 					endpointConfiguration.SendOnly();
-
-
-
-					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					routing.RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.OrderProcessor);
+					
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

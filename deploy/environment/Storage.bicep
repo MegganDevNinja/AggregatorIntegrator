@@ -46,8 +46,8 @@ resource storageAccountQueues 'Microsoft.Storage/storageAccounts/queueServices@2
   parent: storageAccount
 }
 
-resource storageAccountQueuesMonitoring 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
-  name: '${systemName}-monitoring'
+resource storageAccountQueuesTracing 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: '${systemName}-tracing'
   parent: storageAccountQueues
 }
 
@@ -71,8 +71,39 @@ resource mrDProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@20
   parent: storageAccountQueues
 }
 
+resource uberEatsProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'ubereatsprocessor'
+  parent: storageAccountQueues
+}
+
+resource PoisonQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'poisonqueue'
+  parent: storageAccountQueues
+}
+
+resource tracingProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'tracingprocessor'
+  parent: storageAccountQueues
+}
+
 resource mrDProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
   name: 'mrdprocessordelay'
+  parent: storageAccountBlobService
+}
+
+resource senderEndpoint 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'apidelay'
+  parent: storageAccountBlobService
+}
+
+
+resource uberEatsProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'ubereatsprocessordelay'
+  parent: storageAccountBlobService
+}
+
+resource tracingProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'tracingprocessordelay'
   parent: storageAccountBlobService
 }
 
@@ -86,11 +117,24 @@ resource orderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServic
   parent: storageAccountTables
 }
 
+resource apiDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'apidelay'
+  parent: storageAccountTables
+}
 resource mrdOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
   name: 'mrdprocessordelay'
   parent: storageAccountTables
 }
 
+resource uberEatsOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'ubereatsprocessordelay'
+  parent: storageAccountTables
+}
+
+resource tracingOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'tracingprocessordelay'
+  parent: storageAccountTables
+}
 
 
 

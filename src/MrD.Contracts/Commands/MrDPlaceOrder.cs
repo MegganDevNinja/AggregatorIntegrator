@@ -1,9 +1,11 @@
-﻿using NServiceBus;
+﻿using System;
+using NServiceBus;
 
 namespace MrD.Contracts.Commands
 {
-    public class MrDPlaceOrder : ICommand
-    {
-        public string OrderId { get; set; } = default!;
+	public class MrDPlaceOrder : ICommand
+	{
+		public string OrderId { get; set; } = default!;
+		public Uri NotificationEndpoint { get; set; } = default!;
 	}
 }

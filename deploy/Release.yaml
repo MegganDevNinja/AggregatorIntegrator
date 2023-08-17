@@ -7,7 +7,6 @@ trigger:
      - main
 
 stages:
-    - template: settings/loadtest.yaml
     - template: settings/dev.yaml
     - template: settings/prod.yaml
     - stage: Build
@@ -45,18 +44,25 @@ stages:
                 publishWebProjects: false
                 projects: '$(Build.SourcesDirectory)/src/Automation/Automation.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Automation/'
+            - task: DotNetCoreCLI@2
+              name: BuildTracing
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/TracingHost/TracingHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/TracingHost'
             - publish: $(Build.SourcesDirectory)/deploy/environment/
               artifact: environment
             - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/
               artifact: workflowhost
             - publish: $(Build.ArtifactStagingDirectory)/MrDHost/
               artifact: MrDHost
+            - publish: $(Build.ArtifactStagingDirectory)/TracingHost/
+              artifact: tracinghost
             - publish: $(Build.ArtifactStagingDirectory)/Api/
               artifact: api
             - publish: $(Build.ArtifactStagingDirectory)/Automation/
               artifact: Automation
-            - publish: $(Build.SourcesDirectory)/test/loadtest
-              artifact: loadtest
     - stage: Test
       dependsOn: []
       jobs:
@@ -72,17 +78,8 @@ stages:
             inputs:
               command: test
               projects: '**/*.Tests.csproj'
-    - stage: 'LoadTest'
-      dependsOn: [Build,loadtestSettings]
-      jobs:
-        - template: Environment.yml
-          parameters:
-            environment_name: 'dev'
-            service_connection: 'sc-bk-dev'
-            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-            static_settings: $[convertToJson(stageDependencies.loadtestSettings.LoadSettings.outputs)]
     - stage: Dev
-      dependsOn: [LoadTest,devSettings]
+      dependsOn: [devSettings]
       jobs:
         - template: Environment.yml
           parameters:

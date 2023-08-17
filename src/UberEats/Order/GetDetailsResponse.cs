@@ -2,7 +2,7 @@
 
 namespace UberEats.Order
 {
-    public class GetDetailsResponse
+	public class GetDetailsResponse
     {
         public string id { get; set; } = default!;
 		public string display_id { get; set; } = default!;
@@ -59,15 +59,27 @@ namespace UberEats.Order
 
     public class Price
     {
+
+		public Price(Unit_Price unitPrice)
+		{
+			unit_price = unitPrice;
+		}
+
         public Unit_Price unit_price { get; set; } = default!;
 		public Total_Price total_price { get; set; } = default!;
 		public Base_Unit_Price base_unit_price { get; set; } = default!;
 		public Base_Total_Price base_total_price { get; set; } = default!;
+		public Unit_Price UnitPrice { get; }
 	}
 
     public class Unit_Price
     {
-        public int amount { get; set; }
+		public Unit_Price(int amount)
+		{
+			this.amount = amount;
+		}
+        
+		public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
 	}
@@ -95,7 +107,12 @@ namespace UberEats.Order
 
     public class Selected_Modifier_Groups
     {
-        public string id { get; set; } = default!;
+		public Selected_Modifier_Groups(Selected_Items[] selectedItems)
+		{
+			selected_items = selectedItems;
+		}
+
+		public string id { get; set; } = default!;
 		public string title { get; set; } = default!;
 		public string external_data { get; set; } = default!;
 		public Selected_Items[] selected_items { get; set; } = default!;
@@ -104,6 +121,14 @@ namespace UberEats.Order
 
     public class Selected_Items
     {
+		public Selected_Items(string externalData, string title, Price price, int quantity)
+		{
+			external_data = externalData;
+			this.title = title;
+			this.price = price;
+			this.quantity = quantity;
+		}
+
         public string id { get; set; } = default!;
 		public string title { get; set; } = default!;
 		public string external_data { get; set; } = default!;

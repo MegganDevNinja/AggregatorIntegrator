@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 
-namespace Monitoring
+namespace Tracing
 {
 	public static class LogExtensions
 	{

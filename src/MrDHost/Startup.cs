@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Persistence;
 using System;
 using Microsoft.ApplicationInsights.Extensibility;
 using MrD;
@@ -35,17 +34,18 @@ namespace MrDHost
 			services.AddHttpClient(Constants.MrDClient, config =>
 			{
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.MrDApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
+				config.Timeout = TimeSpan.FromSeconds(10);
 			});
 			services.AddTransient<MrDService>();
-			services.AddSingleton<Repository>();
 		}
 
 		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
 		public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)
 		{
+			
 			if (env.IsDevelopment())
 			{
-				configuration.DisableTelemetry = true;
+				//configuration.DisableTelemetry = false;
 				app.UseDeveloperExceptionPage();
 			}
 

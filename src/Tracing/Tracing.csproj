@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
@@ -15,7 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
-    <ProjectReference Include="..\Monitoring.Contracts\Monitoring.Contracts.csproj" />
+    <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
     <ProjectReference Include="..\UberEats.Contracts\UberEats.Contracts.csproj" />
   </ItemGroup>

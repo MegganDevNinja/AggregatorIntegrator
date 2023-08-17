@@ -42,7 +42,7 @@ namespace AggregatorIntegrator.Tests
 		public async Task ShouldPublishOrderDeclined()
 		{
 			var mockService = new Mock<MrDService>();
-			mockService.Setup(e => e.OrderFailed(It.IsAny<string>())).Returns(Task.FromResult(Result.Success()));
+			mockService.Setup(e => e.OrderFailed(It.IsAny<Uri>())).Returns(Task.FromResult(Result.Success()));
 			var handler = new DeclineOrderHandler(mockService.Object);
 			var context = new TestableMessageHandlerContext();
 
@@ -55,7 +55,7 @@ namespace AggregatorIntegrator.Tests
 		public async Task ShouldPublishOrderDeclinedFailed()
 		{
 			var mockService = new Mock<MrDService>();
-			mockService.Setup(e => e.OrderFailed(It.IsAny<string>())).Returns(Task.FromResult(Result.Failure("Failure")));
+			mockService.Setup(e => e.OrderFailed(It.IsAny<Uri>())).Returns(Task.FromResult(Result.Failure("Failure")));
 			var handler = new DeclineOrderHandler(mockService.Object);
 			var context = new TestableMessageHandlerContext();
 

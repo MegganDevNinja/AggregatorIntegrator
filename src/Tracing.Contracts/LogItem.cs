@@ -3,7 +3,7 @@ using AggregatorIntegrator.Contracts;
 using Newtonsoft.Json;
 using NServiceBus;
 
-namespace Monitoring.Contracts
+namespace Tracing.Contracts
 {
 	public class LogItem : IEvent
 	{

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
+using CSharpFunctionalExtensions;
 using UberEats.Order;
 
 namespace UberEats.Extensions
@@ -9,27 +10,59 @@ namespace UberEats.Extensions
     {
 		private const string SkuSplit = "-";
 
-        internal static AggregatorIntegrator.Contracts.Order AsOrder(this GetDetailsResponse response)
+		internal static AggregatorIntegrator.Contracts.Order AsOrder(this GetDetailsResponse response)
 		{
-			var mainItem = response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.ToList();
-			
-			//Add burger if meal
-			AddMainItemToModifier(response, mainItem);
+			var items = new List<AggregatorIntegrator.Contracts.Order.Item>();
+
+			foreach (var item in response.cart.items)
+			{
+				var meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
+				
+				//Add burger to meal
+				AddMainItemToMeal(meal, item.title);
+				
+				items.Add(new AggregatorIntegrator.Contracts.Order.Item
+					(
+						meal.external_data.Split(SkuSplit)[0],
+						meal.price.unit_price.amount,
+						item.quantity,
+						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>()
+					));
+			}
 
 			var order = AggregatorIntegrator.Contracts.Order.CreateOrder(
 				response.id,
 				response.type,
-				response.store.merchant_store_id,
-				response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.Select(x =>
-					new AggregatorIntegrator.Contracts.Order.Item(
-						mainItem.FirstOrDefault().external_data.Split(SkuSplit)[0],
-						x.price.unit_price.amount, 
-						x.quantity, 
-						x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())).ToList(),
+				response.store.external_reference_id,
+				items,
 				OrderStatus.Received,
 				OrderAggregator.UberEats);
 
 			return order;
+		}
+
+		private static void AddMainItemToMeal(Selected_Items meal, string title)
+		{
+			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
+
+			if (modifiers is not null && modifiers.Count() < 10 && meal.external_data.Contains(SkuSplit))
+			{
+				modifiers.Add(new Selected_Modifier_Groups
+				(
+					new Selected_Items[]
+					{
+						new Selected_Items(
+							meal.external_data.Split(SkuSplit)[1],
+							title,
+							new Price(new Unit_Price(meal.price.unit_price.amount)),
+							meal.quantity
+							)
+					}.ToArray()
+
+				));
+
+				meal.selected_modifier_groups = modifiers.ToArray();
+			}
 		}
 
 		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items)
@@ -43,44 +76,10 @@ namespace UberEats.Extensions
 														x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,
-														item.FirstOrDefault().selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())));
+														x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())));
 			}
 			
-
 			return modifiers;
-		}
-
-		private static void AddMainItemToModifier(GetDetailsResponse response, List<Selected_Items> mainItem)
-		{
-			var cartItemsList = response.cart.items.ToList();
-			var modifiers = cartItemsList.FirstOrDefault().selected_modifier_groups.ToList().FirstOrDefault().selected_items.ToList().FirstOrDefault().selected_modifier_groups is not null
-				? cartItemsList.FirstOrDefault().selected_modifier_groups.ToList().FirstOrDefault().selected_items.ToList().FirstOrDefault().selected_modifier_groups.ToList()
-				: null;
-
-			if (modifiers is not null && modifiers.Count() < 10 && mainItem.FirstOrDefault().external_data.Contains(SkuSplit))
-			{
-				modifiers.Add(new Selected_Modifier_Groups
-				{
-					selected_items = new Selected_Items[]
-					{
-					new Selected_Items
-					{
-						external_data = mainItem.FirstOrDefault().external_data.Split(SkuSplit)[1],
-						title = response.cart.items.FirstOrDefault().title,
-						price = new Price
-						{
-							unit_price = new Unit_Price
-							{
-								amount = mainItem.FirstOrDefault().price.unit_price.amount
-							}
-						},
-						quantity = 1
-					}
-					}.ToArray()
-				});
-
-				response.cart.items.FirstOrDefault().selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault().selected_modifier_groups = modifiers.ToArray();
-			}
 		}
 	}
 }

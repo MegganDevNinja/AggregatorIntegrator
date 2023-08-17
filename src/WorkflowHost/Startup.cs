@@ -30,35 +30,19 @@ namespace WorkflowHost
             services.AddApplicationInsightsTelemetry(options =>
             {
 	            options.EnableAdaptiveSampling = false;
-                options.EnableRequestTrackingTelemetryModule = true;
+                options.EnableRequestTrackingTelemetryModule = true;			
             });
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
             services.AddControllers();
-            services.AddHttpClient(Constants.MrDClient, config =>
-            {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.MrDApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
-            });
+			
+
             services.AddHttpClient(Constants.OHEICSClient, config =>
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.OheicsSettings)}:{nameof(Settings.OheicsSettings.ApiEndpoint)}"]);
-            });
-            services.AddHttpClient(Constants.UberEatsClient, config =>
-            {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsApiSettings)}:{nameof(Settings.UberEatsApiSettings.ApiEndpoint)}"]);
-			});
-            services.AddHttpClient(Constants.UberEatsLogin, config =>
-            {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsLoginSettings)}:{nameof(Settings.UberEatsLoginSettings.ApiEndpoint)}"]);
-			});
-            services.AddHttpClient(Constants.BoltClient, config =>
-            {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.BoltApiSettings)}:{nameof(Settings.BoltApiSettings.ApiEndpoint)}"]);
+                config.Timeout = TimeSpan.FromSeconds(15);
 			});
             services.AddTransient<OHEICSService>();
-            services.AddTransient<MrDService>();
-            services.AddScoped<UberService>();
-            services.AddScoped<BoltService>();
             services.AddSingleton<Repository>();
         }
 
@@ -67,7 +51,6 @@ namespace WorkflowHost
         {
             if (env.IsDevelopment())
             {
-				configuration.DisableTelemetry = true;
 				app.UseDeveloperExceptionPage();
             }
 

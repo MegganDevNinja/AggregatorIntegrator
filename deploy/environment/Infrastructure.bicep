@@ -11,15 +11,17 @@ var apiSiteSettings = {
 var mrDHost = {
   name: 'wa-${SystemName}-MrD-${EnvName}'
 }
+var uberEatsHost = {
+  name: 'wa-${SystemName}-UberEats-${EnvName}'
+}
+var tracingHost = {
+  name: 'wa-${SystemName}-Tracing-${EnvName}'
+}
 var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
 var keyvaultSettings = {
   name: 'kv-${SystemName}-${EnvName}'
-}
-var loadTestingSettings = {
-  name: 'lt-${SystemName}-${EnvName}'
-  location: 'australiaeast'
 }
 var webAppsLocation = {
   location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
@@ -204,6 +206,40 @@ module mrDHostSite 'Websites.bicep' = {
   }
 }
 
+module uberEatsHostSite 'Websites.bicep' = {
+  name:uberEatsHost.name
+  params:{
+    serverFarmId:hostingPlan.id
+    siteName:uberEatsHost.name
+    defaultLocation: webAppsLocation.location
+    siteSecurity:{
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
+    connectionStrings:{
+      AppInsights: AppInsights.properties.ConnectionString
+      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
+    }
+  }
+}
+
+module tracingHostSite 'Websites.bicep' = {
+  name:tracingHost.name
+  params:{
+    serverFarmId:hostingPlan.id
+    siteName:tracingHost.name
+    defaultLocation: webAppsLocation.location
+    siteSecurity:{
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
+    connectionStrings:{
+      AppInsights: AppInsights.properties.ConnectionString
+      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
+    }
+  }
+}
+
 resource apiCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
   name: apiSite.name
 }
@@ -214,6 +250,14 @@ resource workflowHostCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
 
 resource mrDHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: mrDHost.name
+}
+
+resource uberEatsHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: uberEatsHost.name
+}
+
+resource tracingHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: tracingHost.name
 }
 
 module applicationGateway 'ApplicationGateway.bicep' = {
@@ -282,6 +326,26 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       }
       {
         objectId: mrDHostCreatedSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: uberEatsHostCreatedSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: tracingHostCreatedSite.identity.principalId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
@@ -395,11 +459,6 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
-resource loadTestService 'Microsoft.LoadTestService/loadTests@2021-12-01-preview' = {
-  name: loadTestingSettings.name
-  location: loadTestingSettings.location
-}
-
 module workbooks 'Workbooks.bicep' = {
   name: 'workbooks'
   params: {
@@ -416,8 +475,9 @@ module workbooks 'Workbooks.bicep' = {
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
 output mrDHostName string = mrDHostSite.name
+output uberEatsHostName string = uberEatsHostSite.name
+output tracingHostName string = tracingHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
 output hostname string = automationFunctionApps.properties.defaultHostName
-output rihantest string = automationFunctionApps.identity.principalId
