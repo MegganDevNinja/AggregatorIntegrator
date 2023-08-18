@@ -38,6 +38,13 @@ stages:
                 projects: '$(Build.SourcesDirectory)/src/MrDHost/MrDHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/MrDHost/'
             - task: DotNetCoreCLI@2
+              name: BuildUberEats
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/UberEatsHost/UberEatsHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/UberEatsHost/'
+            - task: DotNetCoreCLI@2
               name: BuildAutomation
               inputs:
                 command: publish
@@ -57,6 +64,8 @@ stages:
               artifact: workflowhost
             - publish: $(Build.ArtifactStagingDirectory)/MrDHost/
               artifact: MrDHost
+            - publish: $(Build.ArtifactStagingDirectory)/UberEatsHost/
+              artifact: UberEatsHost
             - publish: $(Build.ArtifactStagingDirectory)/TracingHost/
               artifact: tracinghost
             - publish: $(Build.ArtifactStagingDirectory)/Api/

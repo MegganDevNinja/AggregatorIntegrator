@@ -82,6 +82,12 @@ jobs:
                 WebAppName: $(mrDHostName)
                 packageForLinux: $(Pipeline.Workspace)/MrDHost/MrDHost.zip
             - task: AzureRmWebAppDeployment@4
+              name: ReleaseUberEatsHost
+              inputs:
+                azureSubscription: ${{ parameters.service_connection }}
+                WebAppName: $(uberEatsHostName)
+                packageForLinux: $(Pipeline.Workspace)/UberEatsHost/UberEatsHost.zip
+            - task: AzureRmWebAppDeployment@4
               name: ReleaseTracingHost
               inputs:
                 azureSubscription: ${{ parameters.service_connection }}
