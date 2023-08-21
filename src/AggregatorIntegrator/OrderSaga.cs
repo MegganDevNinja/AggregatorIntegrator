@@ -156,5 +156,6 @@ namespace AggregatorIntegrator
 			await Task.WhenAll(context.Publish(new OrderStatusChanged() { OrderId = orderIdData.OrderId, OrderStatus = orderStatus }),
 			context.Publish(new LogItem(orderIdData.LogOrderId, data, orderStatus, sagaState, orderAggregator)));
 		}
+
 	}
 }
