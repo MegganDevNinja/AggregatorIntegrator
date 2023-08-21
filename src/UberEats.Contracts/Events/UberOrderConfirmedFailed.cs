@@ -5,6 +5,5 @@ namespace UberEats.Contracts.Events
 	public class UberOrderConfirmedFailed : IEvent
 	{
 		public string OrderId { get; set; } = default!;
-		public string DisplayId { get; set; } = default!;
 	}
 }
