@@ -7,30 +7,26 @@ namespace Tracing.Contracts
 {
 	public class LogItem : IEvent
 	{
-
-		public LogItem(string orderId, object data, OrderStatus status, string sagaState = "", OrderAggregator? aggregator = null)
+		public LogItem(string orderId, object data, OrderStatus state, OrderAggregator? aggregator = null)
 		{
 			Aggregator = aggregator == null ? string.Empty : aggregator.ToString();
-			OrderId = orderId;
+			Id = orderId;
 			Data = data;
-			Status = status;
-			SagaState = sagaState;
+			State = state;
 		}
 
 		public string Aggregator { get; }
-		public string OrderId { get; }
+		public string Id { get; }
 		public object Data { get; }
-		public OrderStatus Status { get; }
-		public string SagaState { get; }
+		public OrderStatus State { get; }
 
 		public IDictionary<string, string> AsDictionary() =>
 			new Dictionary<string, string>
 			{
-				{ nameof(SagaState), SagaState },
 				{ nameof(Aggregator), Aggregator },
-				{ nameof(OrderId), OrderId },
+				{ nameof(Id), Id },
 				{ nameof(Data), JsonConvert.SerializeObject(Data) },
-				{ nameof(Status), Status.ToString() }
+				{ nameof(State), State.ToString() }
 			};
 	}
 }

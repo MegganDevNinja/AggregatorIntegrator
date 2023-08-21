@@ -35,7 +35,7 @@ namespace API.Controllers
 																			StoreId = result.StoreId,
 																			Aggregator = OrderAggregator.Bolt 
 																		}))
-                .TapError(error => _logger.LogError(error))
+                .OnFailure(error => _logger.LogError(error))
                 .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
 		
 		[HttpPost("Cancel")]

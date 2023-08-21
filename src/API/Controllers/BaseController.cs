@@ -32,7 +32,7 @@ namespace API.Controllers
 			{
 				if (Enum.TryParse(typeof(OrderAggregator), request.Aggregator, out var aggregator))
 				{
-					var logItem = new LogItem(request.OrderId, JsonConvert.SerializeObject(request), OrderStatus.Received, aggregator: (OrderAggregator?)aggregator);
+					var logItem = new LogItem(request.OrderId, JsonConvert.SerializeObject(request), OrderStatus.Received, (OrderAggregator)aggregator);
 					_telemetryClient.TrackTrace(TelemetryMarker.RequestData, logItem.AsDictionary());
 				}
 				else 

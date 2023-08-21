@@ -52,8 +52,7 @@ namespace PoS.Handlers
 					{
 						OrderId = message.OrderId,
 						StoreId = order.StoreId,
-						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber,
-						DisplayId = order.DisplayId
+						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber
 					});
 				},
 				async error =>
@@ -68,7 +67,6 @@ namespace PoS.Handlers
 						{
 							OrderId = message.OrderId,
 							StoreId = order.StoreId,
-							DisplayId = order.DisplayId,
 							Error = error
 						});
 					}
