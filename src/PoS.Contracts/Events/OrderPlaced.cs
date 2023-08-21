@@ -7,6 +7,5 @@ namespace PoS.Contracts.Events
         public string OrderId { get; set; } = default!;
         public string StoreId { get; set; } = default!;
 		public string ConfirmationNumber { get; set; } = default!;
-		public string DisplayId { get; set; } = default!;
 	}
 }
