@@ -6,10 +6,6 @@ namespace Common
 	{
 		public string BaseImageUrl { get; set; }
 
-		public string RequiredSection { get; set; }
-
-		public string RequiredItem { get; set; }
-
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
 		public Dictionary<string, string> Replacements { get; set; }

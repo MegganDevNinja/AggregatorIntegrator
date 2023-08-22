@@ -88,7 +88,7 @@ stages:
               command: test
               projects: '**/*.Tests.csproj'
     - stage: Dev
-      dependsOn: [devSettings]
+      dependsOn: [Build, devSettings]
       jobs:
         - template: Environment.yml
           parameters:
