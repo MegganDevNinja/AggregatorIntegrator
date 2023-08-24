@@ -50,5 +50,9 @@
 		/// Unexpected Critical failure 
 		/// </summary>
 		Failure,
+		/// <summary>
+		/// Placing an Order
+		/// </summary>
+		PlacingOrder
 	}
 }

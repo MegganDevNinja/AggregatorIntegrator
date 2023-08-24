@@ -31,25 +31,25 @@ namespace UberEats
 		public async Task<Result<GetDetailsResponse>> GetOrderDetails(string orderId) =>
 			await GetAccessToken()
 					.Bind(() => GetOrder(orderId))
-					.OnFailure(result => _logger.LogError(result))
+					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
         public async Task<Result> OrderPlaced(string orderId) =>
             await GetAccessToken()
                     .Bind(() => AcceptOrder(orderId))
-					.OnFailure(result => _logger.LogError(result))
+					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
         public async Task<Result> OrderFailed(string orderId) =>
             await GetAccessToken()
                     .Bind(() => DenyOrder(orderId))
-					.OnFailure(result => _logger.LogError(result))
+					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
 		public async Task<Result<UberEatsMenu>> GetMenu(string storeId) =>
 			await GetAccessToken()
 					.Bind(async () => await GetMenuCall(storeId))
-					.OnFailure(result => _logger.LogError(result))
+					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
 		public async Task<Result> UploadMenu(UberEatsMenu menu, string uberStoreId) =>
@@ -59,13 +59,13 @@ namespace UberEats
 						var r = await SendRequest<string>(menu, $"v2/eats/stores/{uberStoreId}/menus", HttpMethod.Put);
 						return r;
 					})
-					.OnFailure(result => _logger.LogError(result))
+					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
 		public async Task<Result<GetStoresResponse>> GetAllStores() =>
 			await GetAccessToken()
 				.Bind(async () => await GetStores())
-				.OnFailure(result => _logger.LogError(result))
+				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);	
 
 

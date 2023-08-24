@@ -30,7 +30,7 @@ namespace API.Controllers
 				.AsOrder()
 				.Check(async x =>await _repository.Add(x))
 				.Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = result.Id,Aggregator = OrderAggregator.UberEats }))
-				.OnFailure(error => _logger.LogError(error))
+				.TapError(error => _logger.LogError(error))
 				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
     }
 }
