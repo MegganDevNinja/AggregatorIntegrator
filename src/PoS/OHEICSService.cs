@@ -70,12 +70,12 @@ namespace PoS
 				//.Check(res => (res, GetBasketAddMultipleProducts(res.posOrder, res.session)))
 				//.Check(session => GetBasket(session))
 				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
-				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session)))
-				.Map(result => PlaceOrder(result.session, result.basket.Value, order.Id))
+				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session), paymentOptions: await GetPaymentOptions(session)))
+				.Map(result => PlaceOrder(result.session, result.basket.Value, order.Id, order.DisplayId, result.paymentOptions.Value))
 				.TapError(result => _logger.LogError(result))
 				.MapTry(result => result.Value);
 
-		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber)
+		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber, string displayId, PaymentMethodsAvailable paymentOptions)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
 
@@ -84,11 +84,11 @@ namespace PoS
 				session = CreateNextSession(session, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
-					FirstName = "ApiFirstName",
+					FirstName = string.Empty,
 					ContactTelephonePrimary = "01111",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
-					LastName = orderNumber,
-					ChannelPaymentMethodId = 300,
+					LastName = !string.IsNullOrEmpty(displayId) ? displayId : orderNumber,
+					ChannelPaymentMethodId = paymentOptions.ChannelPaymentMethodId,
 					CalculateTaxFromPOS = true,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
 					{
@@ -101,8 +101,8 @@ namespace PoS
 						Longitude = 0,
 
 					},
-					OrderGeneralNotes = "",
-					OrderName = "",
+					OrderGeneralNotes = string.Empty,
+					OrderName = string.Empty,
 					OrderPayments = new PlaceOrderRequest.PaymentDto[]
 					{
 
@@ -301,7 +301,7 @@ namespace PoS
 			};
 		}
 
-		private async Task<Result<PaymentOptions>> GetPaymentOptions(Session session)
+		private async Task<Result<PaymentMethodsAvailable>> GetPaymentOptions(Session session)
 		{
 			var endpointSetting = Endpoints.GetPaymentOptions;
 			var request = new GetPaymentOptionsRequest
@@ -313,7 +313,7 @@ namespace PoS
 				}
 			};
 
-			return await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentOptions>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			return await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentMethodsAvailable>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 		}
 		private async Task<Result<Basket>> GetBasket(Session session)

@@ -30,15 +30,16 @@ namespace UberEats.Handlers
 						await context.Publish(new UberOrderRetrieved
 						{
 							OrderId = message.Id,
-							StoreId = s.store.merchant_store_id
+							StoreId = s.store.merchant_store_id,
+							DisplayId = s.display_id
 						});
 					})
-				.OnFailure(
+				.TapError(
 					async () =>
 					{
 						await context.Publish(new UberOrderRetrievalFailed
 						{
-							OrderId = message.Id,
+							OrderId = message.Id
 						});
 					});
         }
