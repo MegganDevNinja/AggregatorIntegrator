@@ -85,18 +85,18 @@ namespace AggregatorIntegrator
 					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
 					break;
 			}
-			await Trace(message.OrderId, message, OrderStatus.Received, message.Aggregator, nameof(PlaceOrder), context);
+			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(PlaceOrder), context);
 		}
 
 		public async Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.PlacingOrder, message.Aggregator, nameof(OrderPlaced), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PlacingOrder, message.Aggregator, nameof(OrderPlaced), context);
 			await context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
 		}
 
 		public async Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.SentToPoS, Data.Aggregator, $"Pos{nameof(Pos.OrderPlaced)}", context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.SentToPoS, Data.Aggregator, $"Pos{nameof(Pos.OrderPlaced)}", context);
 			await context.Send(ConfirmOrderWithAggregator(
 				message.OrderId,
 				message.DisplayId,
@@ -106,37 +106,37 @@ namespace AggregatorIntegrator
 
 		public async Task Handle(Pos.OrderAbandoned message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.FailedSentToPoS, Data.Aggregator, nameof(Pos.OrderAbandoned), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.FailedSentToPoS, Data.Aggregator, nameof(Pos.OrderAbandoned), context);
 			await context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator, message.DisplayId));
 		}
 
 		public async Task Handle(OrderConfirmed message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.Confirmed, message.Aggregator, nameof(OrderConfirmed), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.Confirmed, message.Aggregator, nameof(OrderConfirmed), context);
 			await context.Publish(new OrderCompleted() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId, Aggregator = Data.Aggregator });
 		}
 
 		public async Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.ConfirmationFailed, message.Aggregator, nameof(OrderConfirmedFailed), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.ConfirmationFailed, message.Aggregator, nameof(OrderConfirmedFailed), context);
 			MarkAsComplete();
 		}
 
 		public async Task Handle(OrderDeclined message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.Declined, message.Aggregator, nameof(OrderDeclined), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.Declined, message.Aggregator, nameof(OrderDeclined), context);
 			MarkAsComplete();
 		}
 
 		public async Task Handle(OrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.DeclineFailed, message.Aggregator, nameof(OrderDeclinedFailed), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.DeclineFailed, message.Aggregator, nameof(OrderDeclinedFailed), context);
 			MarkAsComplete();
 		}
 
 		public async Task Timeout(OrderTimedOut state, IMessageHandlerContext context)
 		{
-			await Trace(Data.OrderId, state, OrderStatus.TimedOut, Data.Aggregator, nameof(OrderTimedOut), context);
+			await Trace(new OrderIdData(Data.OrderId), state, OrderStatus.TimedOut, Data.Aggregator, nameof(OrderTimedOut), context);
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 		}
 
@@ -147,16 +147,14 @@ namespace AggregatorIntegrator
 
 		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
 		{
-			await Trace(message.OrderId, message, OrderStatus.Complete, message.Aggregator, nameof(OrderCompleted), context, message.DisplayId);
+			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.Complete, message.Aggregator, nameof(OrderCompleted), context);
 			MarkAsComplete();
 		}
 
-		private async Task Trace(string orderId, object data, OrderStatus orderStatus, OrderAggregator orderAggregator, string sagaState, IMessageHandlerContext context, string displayId = "")
+		private async Task Trace(OrderIdData orderIdData, object data, OrderStatus orderStatus, OrderAggregator orderAggregator, string sagaState, IMessageHandlerContext context)
 		{
-			var logOrderId = !string.IsNullOrEmpty(displayId) ? displayId : orderId;
-
-			await Task.WhenAll(context.Publish(new OrderStatusChanged() { OrderId = orderId, OrderStatus = orderStatus }),
-			context.Publish(new LogItem(logOrderId, data, orderStatus, sagaState, orderAggregator)));
+			await Task.WhenAll(context.Publish(new OrderStatusChanged() { OrderId = orderIdData.OrderId, OrderStatus = orderStatus }),
+			context.Publish(new LogItem(orderIdData.LogOrderId, data, orderStatus, sagaState, orderAggregator)));
 		}
 	}
 }
