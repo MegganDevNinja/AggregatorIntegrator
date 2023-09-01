@@ -67,7 +67,6 @@ on $left.orderId == $right.orderId
 | summarize Total = countif(isSuccess == false or isComplete == true),
             Success = countif(isComplete == true),
             Failed = countif(isSuccess == false) by Aggregator
-
 '''
 
 var successAndFailureOverviewQuery = '''
