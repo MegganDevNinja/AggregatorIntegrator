@@ -63,6 +63,20 @@ namespace Automation
 				builder.GetContext().Configuration.Bind(nameof(MenuGenerationSettings), settings);
 				config.BaseAddress = new Uri(settings.MrD.Api.ApiEndpoint);
 			});
+
+			builder.Services.AddHttpClient(Common.Constants.UberEatsClient, config =>
+			{
+				var settings = new Settings();
+				builder.GetContext().Configuration.Bind(nameof(Settings), settings);
+				config.BaseAddress = new Uri(settings.UberEatsApiSettings.ApiEndpoint);
+			});
+
+			builder.Services.AddHttpClient(Common.Constants.UberEatsLogin, config =>
+			{
+				var settings = new Settings();
+				builder.GetContext().Configuration.Bind(nameof(Settings), settings);
+				config.BaseAddress = new Uri(settings.UberEatsLoginSettings.ApiEndpoint);
+			});
 		}
 	}
 }
