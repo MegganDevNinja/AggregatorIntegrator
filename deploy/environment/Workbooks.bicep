@@ -75,7 +75,7 @@ AppEvents
 | extend state = tostring(Properties['State'])
 | extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
-| where TimeGenerated {timeRange}
+| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize count() by aggSuccess
 | render piechart
@@ -86,7 +86,7 @@ AppEvents
 | extend state = tostring(Properties['State'])
 | extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
-| where TimeGenerated {timeRange}
+| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize Success = countif(aggSuccess == true), 
             Failed = countif(aggSuccess == false) by bin(TimeGenerated, 5m)
