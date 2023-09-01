@@ -14,7 +14,7 @@ using UberEatsStore = UberEats.Order;
 
 namespace Utilities
 {
-	internal class UberMenuGenerator : MenuBase
+	public class UberMenuGenerator : MenuBase
 	{
 		private readonly UberService _uberService;
 		private readonly BlobStorageClient _blobStorageClient;
