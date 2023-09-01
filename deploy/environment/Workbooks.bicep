@@ -36,7 +36,7 @@ AppEvents
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
 | extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where TimeGenerated {timeRange}
+| where TimeGenerated {2}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
 | summarize Orders = count() by name
@@ -129,7 +129,7 @@ AppEvents
 | extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
-| where TimeGenerated {timeRange} and ['state'] == "Complete"
+| where TimeGenerated {2} and ['state'] == "Complete"
 | summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
 | project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state'] 
