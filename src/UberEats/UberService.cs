@@ -5,7 +5,11 @@ using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO.Compression;
+using System.IO;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 using UberEats.Auth;
 using UberEats.Menu;
@@ -56,7 +60,7 @@ namespace UberEats
 			await GetAccessToken()
 					.Bind(async () =>
 					{
-						var r = await SendRequest<string>(menu, $"v2/eats/stores/{uberStoreId}/menus", HttpMethod.Put);
+						var r = await SendMenuUploadRequest<string>(menu, $"v2/eats/stores/{uberStoreId}/menus", HttpMethod.Put);
 						return r;
 					})
 					.TapError(result => _logger.LogError(result))
@@ -181,7 +185,55 @@ namespace UberEats
             return Result.Success<T>(response);
         }
 
-        private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
+		private async Task<Result<T>> SendMenuUploadRequest<T>(object request, string endpoint, HttpMethod method)
+		{
+			var req = CreateRequest(request, endpoint, method);
+			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
+
+			return httpResponse.IsSuccessStatusCode ?
+				Result.Success<T>(JsonConvert.DeserializeObject<T>(await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false))) :
+				ParseErrorResponse<T>(httpResponse.Content);
+		}
+
+		private HttpRequestMessage CreateRequest(object request, string endpoint, HttpMethod method)
+		{
+			//Compress object to optimize processing time when sending the request 
+			byte[] compressedData = CompressString(JsonConvert.SerializeObject(request));
+			var req = new HttpRequestMessage(method, $"{endpoint}")
+			{
+				Content = new ByteArrayContent(compressedData)
+			};
+
+			req.Content.Headers.ContentEncoding.Add("gzip");
+			req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+			return req;
+		}
+
+		private static byte[] CompressString(string text)
+		{
+			var buffer = Encoding.UTF8.GetBytes(text);
+			using var memoryStream = new MemoryStream();
+			using (var gZipStream = new GZipStream(memoryStream, CompressionMode.Compress))
+			{
+				gZipStream.Write(buffer, 0, buffer.Length);
+			}
+			return memoryStream.ToArray();
+		}
+
+		private Result<T> ParseErrorResponse<T>(HttpContent content)
+		{
+			var errorBody = content.ReadAsStringAsync().ConfigureAwait(false).GetAwaiter().GetResult();
+			var errorResponse = JsonConvert.DeserializeObject<MenuResponse>(errorBody);
+
+			return errorResponse is null ?
+				Result.Failure<T>(content.Headers.ToString()) :
+				Result.Failure<T>(errorResponse.message);
+		}
+
+
+
+		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
         {
             var json = JsonConvert.SerializeObject(request);
             var parameters = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);

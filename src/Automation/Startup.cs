@@ -6,7 +6,9 @@ using Microsoft.Azure.Functions.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MrD;
+using Persistence;
 using PoS;
+using UberEats;
 using Utilities;
 
 [assembly: FunctionsStartup(typeof(Startup))]
@@ -28,6 +30,9 @@ namespace Automation
 			builder.Services.AddTransient<OHEICSService>();
 			builder.Services.AddTransient<LookupDataGenerator>();
 			builder.Services.AddTransient<MrDMenuGenerator>();
+			builder.Services.AddTransient<UberMenuGenerator>();
+			builder.Services.AddTransient<Repository>();
+			builder.Services.AddTransient<UberService>();
 			builder.Services.AddTransient<MrDRSSPService>();
 			builder.Services.AddTransient<BlobStorageClient>();
 			builder.Services.AddTransient<MenuExporter>();

@@ -4,13 +4,15 @@
 		"Console": {
 			"LogLevel": {
 				"Default": "Error",
-				"Utilities.MrDMenuGenerator": "Information"
+				"Utilities.MrDMenuGenerator": "Information",
+				"Utilities.UberMenuGenerator": "Information"
 			}
 		},
 		"ApplicationInsights": {
 			"LogLevel": {
 				"Default": "Error",
-				"Utilities.MrDMenuGenerator": "Information"
+				"Utilities.MrDMenuGenerator": "Information",
+				"Utilities.UberMenuGenerator": "Information"
 			},
 			"samplingSettings": {
 				"isEnabled": false,

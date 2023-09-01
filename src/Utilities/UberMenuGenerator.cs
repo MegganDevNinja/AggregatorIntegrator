@@ -1,56 +1,112 @@
 ﻿using System.Data;
-using System.Linq;
-using System.Linq.Expressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Persistence;
 using PoS;
 using PoS.OHEICS.Order;
 using UberEats;
 using UberEats.Menu;
-
+using UberEatsStore = UberEats.Order;
 
 
 namespace Utilities
 {
-	internal class UberMenuGenerator : MenuBase
+	public class UberMenuGenerator : MenuBase
 	{
 		private readonly UberService _uberService;
 		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly OHEICSService _service;
+		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
+		private const OrderAggregator _aggregator = OrderAggregator.UberEats;
+		private const string Halaal = "Halaal";
 
-		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, menuGenerationSettings)
 		{
 			_uberService = uberService;
 			_blobStorageClient = blobStorageClient;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = service;
 			_logger = logger;
+			_repository = repository;
 		}
 
-		public async Task CreateUberEatsMenu(string storeId, string imageBaseUrl)
+		public async Task CreateUberEatsMenu()
 		{
-			var menu = await GenerateUberEatsMenu(storeId, imageBaseUrl, OrderAggregator.UberEats);
-			var stores = await _uberService.GetAllStores();
+			var oheicsUberStores = await _repository.GetStores();
+
+			var uberStores = await _uberService.GetAllStores();
 			
-			//Push menu to all stores
-			foreach(var store in stores.Value.stores)
+			//Generate menu only once per menu type, instead of for each uber store in a loop
+			var classicMenu = await GenerateUberEatsMenu(_menuGenerationSettings.ClassicStoreId, _menuGenerationSettings.ClassicMenuId);
+			var halaalMenu = await GenerateUberEatsMenu(_menuGenerationSettings.HalaalStoreId, _menuGenerationSettings.HalaalMenuId);
+
+			await HandleMenuUpload(oheicsUberStores, uberStores, classicMenu, halaalMenu);
+		}
+
+		private async Task HandleMenuUpload(List<OheicsUberStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, UberEatsMenu classicMenu, UberEatsMenu halaalMenu)
+		{
+			//Use semaphore slim to not overload the uber eats endpoint with too many requests and try to optimize performance
+			var semaphore = new SemaphoreSlim(10);
+
+			await Task.WhenAll(uberStores.Value.stores
+				.Join(
+						oheicsUberStores,
+						(uberStore) => uberStore.merchant_store_id,
+						(oheicsUberStore) => oheicsUberStore.PartitionKey,
+						(uberStore, oheicsUberStore) => new { uberStore, oheicsUberStore })
+				.Select(async x =>
+				{
+					await semaphore.WaitAsync();
+					try
+					{
+						//Handle only the uploading of the menu in the loop and not menu generation as well, menus are cached and reused
+						await UploadUberMenu(x.uberStore, x.oheicsUberStore.MenuType == Halaal ? halaalMenu : classicMenu);
+					}
+					finally
+					{
+						semaphore.Release();
+					}
+				}));
+		}
+
+
+		public async Task UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu)
+		{
+			try
 			{
-				await _uberService.UploadMenu(menu, store.store_id);
+				var uploadMenu = await _uberService.UploadMenu(menu, uberStore.store_id);
+
+				//Log to console
+				var logAction = uploadMenu.IsSuccess
+						? new Action<string>(message => _logger.LogInformation(message))
+						: new Action<string>(message => _logger.LogError(uploadMenu.Error));
+
+				logAction($"Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, $"An error occurred while processing menu for {uberStore.name} with store id: {uberStore.merchant_store_id}");
 			}
 		}
 
-		public async Task<UberEatsMenu> GenerateUberEatsMenu(string storeId, string imageBaseUrl, OrderAggregator orderAggregator)
+		public async Task<UberEatsMenu> GenerateUberEatsMenu(string storeId, string menuId)
 		{
 			var menuItems = await MenuItems(storeId,
-											orderAggregator,
+											_aggregator,
 											(p) =>
-											true);
+											{
+												if (menuId == _menuGenerationSettings.HalaalMenuId)
+												{
+													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
+												}
+												return true;
+											});
 
 			var availableImageFiles = await _blobStorageClient.FileNames().ToListAsync();
 
@@ -363,7 +419,7 @@ namespace Utilities
 		{
 			var serviceAvailability = new UberEats.Menu.Menu().service_availability;
 
-			var storesAvailability = await _service.GetStoresAvailability(OrderAggregator.UberEats);
+			var storesAvailability = await _service.GetStoresAvailability(_aggregator);
 
 			if (storesAvailability.IsFailure)
 				return new List<Service_Availability>();

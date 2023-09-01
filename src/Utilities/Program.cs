@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MrD;
+using Persistence;
 using PoS;
 using UberEats;
 using Utilities;
@@ -75,6 +76,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<BlobStorageClient>();
 	services.AddTransient<MenuExporter>();
+	services.AddTransient<Repository>();
 
 }
 
@@ -194,7 +196,7 @@ do
 			case ConsoleKey.D0:
 				{
 					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
-					await menuGenerator.CreateUberEatsMenu("2331", configuration["BaseImageUrl"]).ConfigureAwait(false);
+					await menuGenerator.CreateUberEatsMenu().ConfigureAwait(false);
 				}
 				break;
 			default:

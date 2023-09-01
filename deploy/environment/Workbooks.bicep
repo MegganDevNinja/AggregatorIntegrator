@@ -34,9 +34,9 @@ let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.c
 AppEvents
 | extend state = tostring(Properties['State'])
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where TimeGenerated {2}
+| where TimeGenerated {timeRange}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
 | summarize Orders = count() by name
@@ -46,7 +46,7 @@ AppEvents
 var orderByAggregatorQuery = '''
 let orderDetails = AppEvents 
 | where Name contains 'Order tracking'
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend data = Properties['Data']
 | extend items = todynamic(tostring(data.Items))
 | extend item = todynamic(tostring(items[0]))
@@ -56,7 +56,7 @@ let orderDetails = AppEvents
  AppEvents
 | where Name contains 'Order tracking'
 | extend state = tostring(Properties['State'])
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend Aggregator = tostring(Properties['Aggregator'])
 | extend isSuccess = iff(['state'] == 'Declined' or ['state'] contains "failed", false, true)
 | extend isComplete = iff(['state'] == 'Complete', true, false)
@@ -67,14 +67,15 @@ on $left.orderId == $right.orderId
 | summarize Total = countif(isSuccess == false or isComplete == true),
             Success = countif(isComplete == true),
             Failed = countif(isSuccess == false) by Aggregator
+
 '''
 
 var successAndFailureOverviewQuery = '''
 AppEvents
 | extend state = tostring(Properties['State'])
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
-| where TimeGenerated {timeRange}
+| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize count() by aggSuccess
 | render piechart
@@ -83,9 +84,9 @@ AppEvents
 var successAndFailureOverTimeQuery = '''
 AppEvents
 | extend state = tostring(Properties['State'])
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
-| where TimeGenerated {timeRange}
+| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize Success = countif(aggSuccess == true), 
             Failed = countif(aggSuccess == false) by bin(TimeGenerated, 5m)
@@ -93,13 +94,13 @@ AppEvents
 '''
 
 var orderFailureByStoreQuery = '''
-let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
 | extend state = tostring(Properties['State'])
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend reason = tostring(Properties.State)  
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | where state == "FailedSentToPoS" or state == "ConfirmationFailed" or state == "DeclineFailed"
 | distinct orderId, state, storeId
 | summarize Count = count() by storeId, state
@@ -108,9 +109,9 @@ AppEvents
 '''
 
 var failedOrderDetailsQuery = '''
-let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
 | extend reason = tostring(Properties.State)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
@@ -122,14 +123,14 @@ AppEvents
 | project DateAndTime = TimeGenerated, OrderNo = orderId, Store = iff(isempty(storeId), aggStoreId, name), Reason = Reasons, Error = error
 '''
 var latestOrdersQuery = '''
-let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/items.csv?{1}"] with (format="csv");
+let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
 | extend state = tostring(Properties['State'])
 | extend isSuccess = tostring(iff(['state'] == "Complete", true, false))
-| extend orderId = tostring(Properties['Id'])
+| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
-| where TimeGenerated {2}
+| where TimeGenerated {timeRange} and ['state'] == "Complete"
 | summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
 | project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state'] 
@@ -361,6 +362,40 @@ var workbookContentMenus ={
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
         name: 'Menu Generated Ids'
+      }
+      {
+        type: 11
+        content:{
+          version: 'LinkItem/1.0'
+          style:'bullets'
+          links:[
+            {
+            id:''
+            cellValue:'${automation.url}GenerateUberEatsMenus?code=${automation.key}'
+            linkTarget:'Url'
+            linkLabel:'Update Uber Menus'
+            preText:''
+            style:'link'
+            }
+          ]
+        }
+        name: 'Manual processes'
+      }
+      {
+        type: 3
+        content: {
+          version: 'KqlItem/1.0'
+          query: 'AppTraces${newLine}| where OperationName == ${'"'}GeneratUberEatsMenus${'"'}${newLine}| where Message contains ${'"'}Uber Menu${'"'}${newLine}| project TimeGenerated, Message'
+          size: 0
+          title: 'Menu generations logs'
+          noDataMessage: 'No messages for time period'
+          timeContext: {
+            durationMs: 86400000
+          }
+          queryType: 0
+          resourceType: 'microsoft.operationalinsights/workspaces'
+        }
+        name: 'Menu Generation Logs'
       }
     ]
     isLocked: false

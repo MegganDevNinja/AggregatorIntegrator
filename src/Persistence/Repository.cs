@@ -1,4 +1,6 @@
-﻿using System.Threading.Tasks;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Azure;
 using Azure.Data.Tables;
@@ -12,6 +14,7 @@ namespace Persistence
 	public class Repository
     {
         private readonly TableClient _tableClient;
+		private readonly TableClient _storesTableClient;
         private const string SerializedDataColumnName = "data";
 
 		protected Repository() { }
@@ -19,6 +22,7 @@ namespace Persistence
         public Repository(IOptions<Settings> options)
         {
             _tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
+			_storesTableClient = new TableClient(options.Value.StorageConnectionString, Constants.StoresTableName);
         }
 
         public async Task<Result<Order>> Add(Order order)
@@ -51,6 +55,11 @@ namespace Persistence
         {
             var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
+		}
+
+		public virtual async Task<List<OheicsUberStore>> GetStores()
+		{
+			return await _storesTableClient.QueryAsync<OheicsUberStore>().ToListAsync();
 		}
     }
 }
