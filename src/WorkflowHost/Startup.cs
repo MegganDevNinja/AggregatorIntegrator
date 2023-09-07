@@ -40,7 +40,6 @@ namespace WorkflowHost
             services.AddHttpClient(Constants.OHEICSClient, config =>
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.OheicsSettings)}:{nameof(Settings.OheicsSettings.ApiEndpoint)}"]);
-                config.Timeout = TimeSpan.FromSeconds(15);
 			});
             services.AddTransient<OHEICSService>();
             services.AddSingleton<Repository>();
