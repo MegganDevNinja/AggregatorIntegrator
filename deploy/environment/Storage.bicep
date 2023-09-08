@@ -32,7 +32,7 @@ resource cloudTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021
 }
 
 resource storesCloudTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' = {
-  name: 'stores'
+  name: 'oheicsstores'
   parent: storageAccountTables
 }
 

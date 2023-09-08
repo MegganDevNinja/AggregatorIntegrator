@@ -167,7 +167,7 @@ namespace Utilities
 				maximum_select = 1,
 				sku = "No Sku",
 				id = _uniqueNumberGenerator.Next(),
-				label = displayOrder == Utilities.Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
+				label = displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
 				items = new List<AddonItem>(),
 				price_modifier = "0" 
 			};

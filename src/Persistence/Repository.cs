@@ -57,9 +57,22 @@ namespace Persistence
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}
 
-		public virtual async Task<List<OheicsUberStore>> GetStores()
+		public virtual async Task<List<OheicsStore>> GetStores()
 		{
-			return await _storesTableClient.QueryAsync<OheicsUberStore>().ToListAsync();
+			return await _storesTableClient.QueryAsync<OheicsStore>().ToListAsync();
 		}
-    }
+
+		public async Task<Result<OheicsStore>> AddStore(OheicsStore store)
+		{
+			try
+			{
+				await _storesTableClient.AddEntityAsync(store);
+			}
+			catch (RequestFailedException ex)
+			{
+				return Result.Failure<OheicsStore>(ex.ErrorCode);
+			}
+			return Result.Success(store);
+		}
+	}
 }

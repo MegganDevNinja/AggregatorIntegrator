@@ -9,6 +9,7 @@ using PoS;
 using PoS.OHEICS.Order;
 using UberEats;
 using UberEats.Menu;
+using static Utilities.Enums;
 using UberEatsStore = UberEats.Order;
 
 
@@ -39,17 +40,16 @@ namespace Utilities
 		public async Task CreateUberEatsMenu()
 		{
 			var oheicsUberStores = await _repository.GetStores();
-
 			var uberStores = await _uberService.GetAllStores();
 			
 			//Generate menu only once per menu type, instead of for each uber store in a loop
-			var classicMenu = await GenerateUberEatsMenu(_menuGenerationSettings.ClassicStoreId, _menuGenerationSettings.ClassicMenuId);
-			var halaalMenu = await GenerateUberEatsMenu(_menuGenerationSettings.HalaalStoreId, _menuGenerationSettings.HalaalMenuId);
+			var classicMenu = await MenuGenerator(_menuGenerationSettings.ClassicStoreId, MenuTypeId.Classic);
+			var halaalMenu = await MenuGenerator(_menuGenerationSettings.HalaalStoreId, MenuTypeId.Halaal);
 
 			await HandleMenuUpload(oheicsUberStores, uberStores, classicMenu, halaalMenu);
 		}
 
-		private async Task HandleMenuUpload(List<OheicsUberStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, UberEatsMenu classicMenu, UberEatsMenu halaalMenu)
+		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, UberEatsMenu classicMenu, UberEatsMenu halaalMenu)
 		{
 			//Use semaphore slim to not overload the uber eats endpoint with too many requests and try to optimize performance
 			var semaphore = new SemaphoreSlim(10);
@@ -66,7 +66,7 @@ namespace Utilities
 					try
 					{
 						//Handle only the uploading of the menu in the loop and not menu generation as well, menus are cached and reused
-						await UploadUberMenu(x.uberStore, x.oheicsUberStore.MenuType == Halaal ? halaalMenu : classicMenu);
+						await UploadUberMenu(x.uberStore, x.oheicsUberStore.MenuType == MenuType.Halaal.ToString() ? halaalMenu : classicMenu);
 					}
 					finally
 					{
@@ -87,7 +87,7 @@ namespace Utilities
 						? new Action<string>(message => _logger.LogInformation(message))
 						: new Action<string>(message => _logger.LogError(uploadMenu.Error));
 
-				logAction($"Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
+				logAction($"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
 			}
 			catch (Exception ex)
 			{
@@ -95,13 +95,13 @@ namespace Utilities
 			}
 		}
 
-		public async Task<UberEatsMenu> GenerateUberEatsMenu(string storeId, string menuId)
+		public async Task<UberEatsMenu> MenuGenerator(string storeId, MenuTypeId menuId)
 		{
 			var menuItems = await MenuItems(storeId,
 											_aggregator,
 											(p) =>
 											{
-												if (menuId == _menuGenerationSettings.HalaalMenuId)
+												if (menuId == MenuTypeId.Halaal)
 												{
 													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
 												}
