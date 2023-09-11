@@ -32,21 +32,22 @@ var sasToken = storageAccount.listServiceSas(storageAccount.apiVersion, sasConfi
 var busiestStoreQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend state = tostring(Properties['State'])
-| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
+| extend state = tostring(Properties.Status)
+| extend isSuccess = tostring(iff(state == 'Complete', true, false))
+| extend orderId = tostring(Properties.OrderId)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | where TimeGenerated {2}
 | summarize max(TimeGenerated),  aggSuccess=arg_max(isSuccess,*), aggStoreId = arg_max(storeId,*)  by orderId
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
 | summarize Orders = count() by name
+| where name != ""
 | project ['Store'] = name, Orders
 '''
 
 var orderByAggregatorQuery = '''
 let orderDetails = AppEvents 
 | where Name contains 'Order tracking'
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
+| extend orderId = tostring(Properties.OrderId)
 | extend data = Properties['Data']
 | extend items = todynamic(tostring(data.Items))
 | extend item = todynamic(tostring(items[0]))
@@ -55,11 +56,11 @@ let orderDetails = AppEvents
 | distinct orderId;
  AppEvents
 | where Name contains 'Order tracking'
-| extend state = tostring(Properties['State'])
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
+| extend state = tostring(Properties.Status)
+| extend orderId = tostring(Properties.OrderId)
 | extend Aggregator = tostring(Properties['Aggregator'])
-| extend isSuccess = iff(['state'] == 'Declined' or ['state'] contains "failed", false, true)
-| extend isComplete = iff(['state'] == 'Complete', true, false)
+| extend isSuccess = iff(state == 'Declined' or state contains "failed", false, true)
+| extend isComplete = iff(state == 'Complete', true, false)
 | join kind=leftouter(orderDetails)
 on $left.orderId == $right.orderId
 | where TimeGenerated {timeRange} and Aggregator != ""
@@ -72,9 +73,9 @@ on $left.orderId == $right.orderId
 
 var successAndFailureOverviewQuery = '''
 AppEvents
-| extend state = tostring(Properties['State'])
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
-| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend state = tostring(Properties.Status)
+| extend orderId = tostring(Properties.OrderId)
+| extend isSuccess = tostring(iff(state == 'Complete', true, false))
 | where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize count() by aggSuccess
@@ -83,9 +84,9 @@ AppEvents
 
 var successAndFailureOverTimeQuery = '''
 AppEvents
-| extend state = tostring(Properties['State'])
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
-| extend isSuccess = tostring(iff(['state'] == 'Complete', true, false))
+| extend state = tostring(Properties.Status)
+| extend orderId = tostring(Properties.OrderId)
+| extend isSuccess = tostring(iff(state == 'Complete', true, false))
 | where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize Success = countif(aggSuccess == true), 
@@ -96,11 +97,11 @@ AppEvents
 var orderFailureByStoreQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend state = tostring(Properties['State'])
+| extend state = tostring(Properties.Status)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend reason = tostring(Properties.State)  
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
+| extend orderId = tostring(Properties.OrderId)
 | where state == "FailedSentToPoS" or state == "ConfirmationFailed" or state == "DeclineFailed"
 | distinct orderId, state, storeId
 | summarize Count = count() by storeId, state
@@ -111,9 +112,9 @@ AppEvents
 var failedOrderDetailsQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
+| extend orderId = tostring(Properties.OrderId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
-| extend reason = tostring(Properties.State)
+| extend reason = tostring(Properties.Status)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | where reason == "Declined" or error != "" or reason contains "failed"
@@ -125,15 +126,15 @@ AppEvents
 var latestOrdersQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend state = tostring(Properties['State'])
-| extend isSuccess = tostring(iff(['state'] == "Complete", true, false))
-| extend orderId = tostring(parse_json(tostring(Properties.Data)).OrderId)
+| extend state = tostring(Properties.Status)
+| extend isSuccess = tostring(iff(state == "Complete", true, false))
+| extend orderId = tostring(Properties.OrderId)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
-| where TimeGenerated {2} and ['state'] == "Complete"
-| summarize arg_max(TimeGenerated, ['state'], isSuccess, storeId, aggregatorId) by orderId
+| where TimeGenerated {2} and state == "Complete"
+| summarize arg_max(TimeGenerated, state, isSuccess, storeId, aggregatorId) by orderId
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
-| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = ['state'] 
+| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = state 
 | sort by DateAndTime desc
 '''
 

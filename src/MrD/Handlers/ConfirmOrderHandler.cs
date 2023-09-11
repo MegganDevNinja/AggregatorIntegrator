@@ -21,7 +21,8 @@ namespace MrD.Handlers
 				.Match(
 					() => context.Publish(new MrDOrderConfirmed()
 					{
-						OrderId = message.OrderId
+						OrderId = message.OrderId,
+						StoreId = message.StoreId
 
 					}),
 					s => context.Publish(new MrDOrderConfirmedFailed()
