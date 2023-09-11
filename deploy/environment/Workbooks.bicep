@@ -67,6 +67,7 @@ on $left.orderId == $right.orderId
 | summarize Total = countif(isSuccess == false or isComplete == true),
             Success = countif(isComplete == true),
             Failed = countif(isSuccess == false) by Aggregator
+| extend SuccessRate = strcat(round(todouble(Success) * 100.0 / todouble(Total), 2), "%")
 '''
 
 var successAndFailureOverviewQuery = '''

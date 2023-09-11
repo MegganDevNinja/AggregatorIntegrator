@@ -1,5 +1,6 @@
-﻿using Bolt;
+﻿using System;
 using Common;
+using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -7,14 +8,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Persistence;
 using PoS;
-using System;
-using Microsoft.ApplicationInsights.Extensibility;
-using MrD;
-using UberEats;
 
 namespace WorkflowHost
 {
-    public class Startup
+	public class Startup
     {
         public Startup(IConfiguration configuration)
         {
@@ -41,7 +38,8 @@ namespace WorkflowHost
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.OheicsSettings)}:{nameof(Settings.OheicsSettings.ApiEndpoint)}"]);
 			});
-            services.AddTransient<OHEICSService>();
+			services.AddSingleton<ITelemetryInitializer, OperationCorrelationTelemetryInitializer>();
+			services.AddTransient<OHEICSService>();
             services.AddSingleton<Repository>();
         }
 
