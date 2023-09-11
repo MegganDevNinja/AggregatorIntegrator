@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Security.Cryptography;
@@ -42,6 +41,10 @@ namespace PoS
 		public async Task<Result<MenuRootCategory>> GetMenu(string storeId, OrderAggregator aggregator) =>
 			await StartSession(aggregator)
 					.Finally(res => GetMenuAndStartOrder(res.Value, storeId));
+
+		public async Task<Result<string>> GetMenuId(string storeId, OrderAggregator aggregator) =>
+			await StartSession(aggregator)
+			.Finally(res => GetMenuId(res.Value, storeId));
 
 		public async Task<Result<Storelist[]>> GetStores(OrderAggregator aggregator) =>
 			await StartSession(aggregator)
@@ -410,6 +413,28 @@ namespace PoS
 
 
 			return getMenuResponse;
+		}
+
+		private async Task<Result<string>> GetMenuId(Session session, string storeId)
+		{
+			var endpointSetting = Endpoints.GetMenuAndStartOrder;
+
+			var request = new GetMenuAndStartOrderRequest
+			{
+				session = CreateNextSession(session, endpointSetting),
+				request = new GetMenuAndStartOrderRequest.RequestBody
+				{
+					Context = null!,
+					CurrentMenuId = 0,
+					StoreId = storeId,
+					OrderClass = 2,
+					FulfillmentTimeType = 1,
+					OrderTime = DateTime.UtcNow,
+					RemoveEmptyCategory = null!
+				}
+			};
+
+			return await SendRequest<GetMenuAndStartOrderRequest, GetMenuIdResponse, string>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 		}
 
 		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
