@@ -53,8 +53,11 @@ namespace PoS
 			.TapError(result => _logger.LogError(result))
 			.Finally(result => StoreSearch(result.Value));
 
-		public virtual async Task<Result<PlaceOrderResponse>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
-			await StartSession(order.Aggregator)
+		public virtual async Task<Result<PlaceOrderResponse>> CreateOrder(AggregatorIntegrator.Contracts.Order order)
+		{
+			TelemetryContextStore.CurrentOperationId = System.Diagnostics.Activity.Current?.Id ?? Guid.NewGuid().ToString();
+			
+			return await StartSession(order.Aggregator)
 				.Check(session => StoreSearch(session))
 				//.Check(res => GetStoreOrderOptions(res.session))
 				.Check(session => ResetSessionOrderDetails(session))
@@ -74,6 +77,7 @@ namespace PoS
 				.Map(result => PlaceOrder(result.session, result.basket.Value, order.Id, order.DisplayId, result.paymentOptions.Value))
 				.TapError(result => _logger.LogError(result))
 				.MapTry(result => result.Value);
+		}
 
 		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber, string displayId, PaymentMethodsAvailable paymentOptions)
 		{
@@ -546,7 +550,7 @@ namespace PoS
 			}
 			catch (Exception exception)
 			{
-				_logger.LogError("Http request {requestUrs} failed with {error}",requestMessage.RequestUri.AbsoluteUri,exception.Message);
+				_logger.LogError("Http request {requestUri} failed with {error}",requestMessage.RequestUri.AbsoluteUri,exception.Message);
 				return Result.Failure<HttpResponseMessage>(exception.Message);
 			}
 
