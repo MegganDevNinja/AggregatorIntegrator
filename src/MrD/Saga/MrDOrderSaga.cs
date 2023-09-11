@@ -42,6 +42,7 @@ namespace MrD.Saga
 			{
 				OrderId = message.OrderId,
 				NotificationEndpoint = Data.NotificationEndpoint,
+				StoreId = message.StoreId
 			});
 		}
 		public async Task Handle(MrDDeclineOrder message, IMessageHandlerContext context)
@@ -58,7 +59,7 @@ namespace MrD.Saga
 			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed()
 			{
 				OrderId = message.OrderId,
-				StoreId = Data.StoreId,
+				StoreId = message.StoreId,
 				Aggregator = OrderAggregator.MrD
 			});
 			MarkAsComplete();

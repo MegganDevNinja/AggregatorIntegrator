@@ -45,7 +45,7 @@ namespace AggregatorIntegrator
 		private static ICommand ConfirmOrderWithAggregator(string orderId, string displayId, string storeId, OrderAggregator aggregator) =>
 			aggregator switch
 			{
-				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId },
+				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, DisplayId = displayId, StoreId = storeId },
 				_ => throw new NotImplementedException()
