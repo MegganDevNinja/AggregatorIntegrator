@@ -25,7 +25,6 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private const OrderAggregator _aggregator = OrderAggregator.UberEats;
-		private const string Halaal = "Halaal";
 
 		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, menuGenerationSettings)
 		{
