@@ -44,5 +44,8 @@ namespace PoS.Extensions
 				Modifiers = x.Modifiers.AsModifiers().ToList()
 			});
 		}
+
+		public static string GetOrderId(string orderId, string displayId) => !string.IsNullOrEmpty(displayId) ? displayId : orderId;
+		
 	}
 }

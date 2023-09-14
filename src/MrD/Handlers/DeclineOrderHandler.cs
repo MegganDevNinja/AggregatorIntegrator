@@ -21,7 +21,8 @@ namespace MrD.Handlers
 				.Match(
 					async () => await context.Publish(new MrDOrderDeclined()
 					{
-						OrderId = message.OrderId
+						OrderId = message.OrderId,
+						StoreId = message.StoreId
 					}),
 					async s => await context.Publish(new MrDOrderDeclinedFailed()
 					{

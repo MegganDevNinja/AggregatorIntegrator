@@ -41,19 +41,32 @@ namespace Utilities
 		{
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
-			
-			//Generate menu only once per menu type, instead of for each uber store in a loop
-			var classicMenu = await MenuGenerator(_menuGenerationSettings.ClassicStoreId, MenuTypeId.Classic);
-			var halaalMenu = await MenuGenerator(_menuGenerationSettings.HalaalStoreId, MenuTypeId.Halaal);
 
-			await HandleMenuUpload(oheicsUberStores, uberStores, classicMenu, halaalMenu);
+			//Generate menu only once per menu type i.e. Classic, Halaal etc.
+			var generatedMenus = await Task.WhenAll(_menuGenerationSettings.UberEats.MenuDetail.Select(x => MenuGenerator(x)));
+
+			await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList());
 		}
 
-		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, UberEatsMenu classicMenu, UberEatsMenu halaalMenu)
+		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus)
 		{
 			//Use semaphore slim to not overload the uber eats endpoint with too many requests and try to optimize performance
 			var semaphore = new SemaphoreSlim(10);
 
+			//Cache menus
+			var menuMappings = new Dictionary<string, UberEatsMenu>
+			{
+				//Classic
+				{ menus[0].Item2, menus[0].Item1 },
+				//Halaal
+				{ menus[1].Item2, menus[1].Item1},
+				//ClassicTest
+				{ menus[2].Item2, menus[2].Item1 },
+				//HalaalTest
+				{ menus[3].Item2, menus[3].Item1 }
+			};
+
+			//Loop through stores and upload menu per store
 			await Task.WhenAll(uberStores.Value.stores
 				.Join(
 						oheicsUberStores,
@@ -63,10 +76,13 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
+
 					try
 					{
-						//Handle only the uploading of the menu in the loop and not menu generation as well, menus are cached and reused
-						await UploadUberMenu(x.uberStore, x.oheicsUberStore.MenuType == MenuType.Halaal.ToString() ? halaalMenu : classicMenu);
+						if (menuMappings.TryGetValue(x.oheicsUberStore.MenuType, out var selectedMenu))
+						{
+							await UploadUberMenu(x.uberStore, selectedMenu);
+						}
 					}
 					finally
 					{
@@ -95,13 +111,13 @@ namespace Utilities
 			}
 		}
 
-		public async Task<UberEatsMenu> MenuGenerator(string storeId, MenuTypeId menuId)
+		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
 		{
-			var menuItems = await MenuItems(storeId,
+			var menuItems = await MenuItems(menuDetail.StoreId,
 											_aggregator,
 											(p) =>
 											{
-												if (menuId == MenuTypeId.Halaal)
+												if (menuDetail.MenuTypeId == MenuTypeId.Halaal.ToString())
 												{
 													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
 												}
@@ -110,7 +126,7 @@ namespace Utilities
 
 			var availableImageFiles = await _blobStorageClient.FileNames().ToListAsync();
 
-			return await PopulateUberEatsMenu(menuItems.Value, availableImageFiles, storeId);
+			return (await PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId), menuDetail.MenuType);
 		}
 
 		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId)

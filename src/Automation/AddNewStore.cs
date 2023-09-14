@@ -53,7 +53,7 @@ namespace Automation
 				{
 					PartitionKey = newStore.StoreId.ToString(),
 					RowKey = aggregator.ToString(),
-					MenuType = int.Parse(menuId.Value) == (int)MenuTypeId.Classic ? MenuType.Classic.ToString() : MenuType.Halaal.ToString(),
+					MenuType = int.Parse(menuId.Value) == (int)MenuTypeId.Classic ? MenuType.Classic.ToString() + req.Query["pricingTier"] : MenuType.Halaal.ToString() + req.Query["pricingTier"],
 					StoreName = newStore.StoreName.Split(":")[0].Trim()
 				};
 

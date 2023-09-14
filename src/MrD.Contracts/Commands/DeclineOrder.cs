@@ -8,6 +8,7 @@ namespace MrD.Contracts.Commands
         public string OrderId { get; set; } = default!;
 
         public Uri NotificationEndpoint { get; set; } = default!;
+		public string StoreId { get; set; } = default!;
     }
 
 }

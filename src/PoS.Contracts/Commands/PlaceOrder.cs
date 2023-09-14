@@ -5,5 +5,6 @@ namespace PoS.Contracts.Commands
     public class PlaceOrder : ICommand
     {
         public string OrderId { get; set; } = default!;
+		public string DisplayId { get; set; } = default!;
 	}
 }

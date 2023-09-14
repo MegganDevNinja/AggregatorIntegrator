@@ -8,7 +8,9 @@ namespace Utilities
 		public enum MenuType
 		{
 			Halaal,
-			Classic
+			Classic,
+			HalaalTest,
+			ClassicTest
 		}
 
 		public enum MenuTypeId

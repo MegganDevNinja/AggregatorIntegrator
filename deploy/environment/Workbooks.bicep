@@ -386,7 +386,7 @@ var workbookContentMenus ={
         type: 3
         content: {
           version: 'KqlItem/1.0'
-          query: 'AppTraces${newLine}| where OperationName == ${'"'}GeneratUberEatsMenus${'"'}${newLine}| where Message contains ${'"'}Uber Menu${'"'}${newLine}| project TimeGenerated, Message'
+          query: 'AppTraces${newLine}| where OperationName == ${'"'}GenerateUberEatsMenus${'"'}${newLine}| project TimeGenerated, Message'
           size: 0
           title: 'Menu generations logs'
           noDataMessage: 'No messages for time period'
