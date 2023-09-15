@@ -366,6 +366,7 @@ var workbookContentOperations = {
           size: 0
           title: 'Latest Orders'
           noDataMessage: 'No items for time period'
+          showExportToExcel: true
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
           gridSettings: {
