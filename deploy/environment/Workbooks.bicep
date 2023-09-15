@@ -42,10 +42,11 @@ AppEvents
 | summarize Orders = count() by name
 | where name != ""
 | project ['Store'] = name, Orders
+| sort by Orders desc
 '''
 
 var orderByAggregatorQuery = '''
-let orderDetails = AppEvents 
+let orderDetails = AppEvents
 | where Name contains 'Order tracking'
 | extend orderId = tostring(Properties.OrderId)
 | extend data = Properties['Data']
@@ -68,7 +69,9 @@ on $left.orderId == $right.orderId
 | summarize Total = countif(isSuccess == false or isComplete == true),
             Success = countif(isComplete == true),
             Failed = countif(isSuccess == false) by Aggregator
-| extend SuccessRate = strcat(round(todouble(Success) * 100.0 / todouble(Total), 2), "%")
+| extend ['Success Rate'] = strcat(round(todouble(Success) * 100.0 / todouble(Total), 2), "%")
+| extend ['Failure Rate'] = strcat(round(todouble(Failed) * 100.0 / todouble(Total), 2), "%")
+| sort by Aggregator asc
 '''
 
 var successAndFailureOverviewQuery = '''
@@ -76,6 +79,7 @@ AppEvents
 | extend state = tostring(Properties.Status)
 | extend orderId = tostring(Properties.OrderId)
 | extend isSuccess = tostring(iff(state == 'Complete', true, false))
+| extend Aggregator = tostring(Properties['Aggregator'])
 | where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize count() by aggSuccess
@@ -87,11 +91,15 @@ AppEvents
 | extend state = tostring(Properties.Status)
 | extend orderId = tostring(Properties.OrderId)
 | extend isSuccess = tostring(iff(state == 'Complete', true, false))
+| extend Aggregator = tostring(Properties.Aggregator)
 | where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
-| summarize Success = countif(aggSuccess == true), 
-            Failed = countif(aggSuccess == false) by bin(TimeGenerated, 5m)
-| render timechart  
+| summarize ['Successful orders'] = countif(aggSuccess == true),
+            ['Failed orders'] = countif(aggSuccess == false),
+            ['Successful orders - {aggregator}'] = countif(aggSuccess == true and Aggregator == "{aggregator}"),
+            ['Failed orders - {aggregator}'] = countif(aggSuccess == false and Aggregator == "{aggregator}")
+            by bin(TimeGenerated, 5m)
+| render timechart
 '''
 
 var orderFailureByStoreQuery = '''
@@ -102,11 +110,12 @@ AppEvents
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend reason = tostring(Properties.State)  
 | extend orderId = tostring(Properties.OrderId)
-| where state == "FailedSentToPoS" or state == "ConfirmationFailed" or state == "DeclineFailed"
+| where state == "FailedSentToPoS" or state == "ConfirmationFailed" or state == "DeclineFailed" or state == "TimedOut"
 | distinct orderId, state, storeId
 | summarize Count = count() by storeId, state
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
-| project Store = iff(isempty(name), storeId, name), FailedOrders = Count, Reason = state
+| project Store = iff(isempty(name), storeId, name), ['Failed Orders'] = Count, Status = state
+| sort by ['Failed Orders'] desc
 '''
 
 var failedOrderDetailsQuery = '''
@@ -117,11 +126,12 @@ AppEvents
 | extend reason = tostring(Properties.Status)
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
-| where reason == "Declined" or error != "" or reason contains "failed"
-| sort by TimeGenerated asc   
+| extend Aggregator = tostring(Properties['Aggregator'])
+| where reason == "Declined" or reason == "TimedOut" or reason contains "failed" or error != ""
 | summarize Reasons = makelist(reason), arg_max(error, *), aggStoreId = arg_max(storeId,*) by orderId
 | join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
-| project DateAndTime = TimeGenerated, OrderNo = orderId, Store = iff(isempty(storeId), aggStoreId, name), Reason = Reasons, Error = error
+| project DateAndTime = TimeGenerated, Aggregator = Aggregator, ['Order No.'] = orderId, Store = iff(isempty(storeId), aggStoreId, name), Status = Reasons, Error = error
+| sort by DateAndTime desc 
 '''
 var latestOrdersQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
@@ -134,7 +144,7 @@ AppEvents
 | where TimeGenerated {2} and state == "Complete"
 | summarize arg_max(TimeGenerated, state, isSuccess, storeId, aggregatorId) by orderId
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
-| project DateAndTime = TimeGenerated, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), Aggregator = aggregatorId, ['Reason'] = state 
+| project DateAndTime = TimeGenerated, Aggregator = aggregatorId, ['Order No'] = orderId, Store = iff(isempty(storeId1), storeId, name), ['Status'] = state
 | sort by DateAndTime desc
 '''
 
@@ -149,6 +159,7 @@ var workbookContentOperations = {
           {
             version: 'KqlParameterItem/1.0'
             name: 'timeRange'
+            label: 'Time Range'
             type: 4
             typeSettings: {
               selectableValues: [
@@ -206,6 +217,34 @@ var workbookContentOperations = {
               durationMs: 86400000
             }
           }
+          {
+            version: 'KqlParameterItem/1.0'
+            name: 'aggregator'
+            label: 'Aggregator (Graph only)'
+            type: 2
+            query: 'AppEvents${newLine}| extend Aggregator = tostring(Properties[\'Aggregator\']) ${newLine}| where  Aggregator == \'UberEats\' or Aggregator == \'MrD\'${newLine}| distinct Aggregator'
+            typeSettings: {
+              additionalResourceOptions: []
+              showDefault: true
+              selectableValues: [
+                {
+                  value: 'MrD'
+                  label: 'MrD'
+                }
+                {
+                  value: 'UberEats'
+                  label: 'UberEats'
+                }
+              ]
+            }
+            timeContext: {
+              durationMs: 0
+            }
+            timeContextFromParameter: 'timeRange'
+            queryType: 0
+            resourceType: 'microsoft.operationalinsights/workspaces'
+            value: 'null'
+          }
         ]
         style: 'above'
         queryType: 0
@@ -219,12 +258,12 @@ var workbookContentOperations = {
         version: 'KqlItem/1.0'
         query: orderByAggregatorQuery
         size: 1
-        title: 'Order by Aggregator'
-        noDataMessage: 'No Data for time peroid'
+        title: 'Order Breakdown by Aggregator'
+        noDataMessage: 'No Data for time period'
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
       }
-      name: 'Orders by Aggregator'
+      name: 'Order Breakdown by Aggregator'
     }
     {
       type: 3
@@ -232,12 +271,24 @@ var workbookContentOperations = {
         version: 'KqlItem/1.0'
         query: successAndFailureOverviewQuery
         size: 0
-        title: 'Success and Failure Overview'
-        noDataMessage: 'No Orders for time peroid'
+        title: 'Order Overview By Count'
+        noDataMessage: 'No Orders for time period'
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
+        chartSettings: {
+          seriesLabelSettings: [
+            {
+              seriesName: 'True'
+              label: 'Successful orders'
+            }
+            {
+              seriesName: 'False'
+              label: 'Failed orders'
+            }
+          ]
+        }
       }
-      name: 'Success and Failure Overview'
+      name: 'Order Overview By Count'
     }
     {
       type: 3
@@ -245,12 +296,24 @@ var workbookContentOperations = {
         version: 'KqlItem/1.0'
         query: successAndFailureOverTimeQuery
         size: 0
-        title: 'Success and Failure over time'
-        noDataMessage: 'No Orders for time peroid'
+        title: 'Order Overview By Time'
+        noDataMessage: 'No Orders for time period'
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
+        chartSettings: {
+          seriesLabelSettings: [
+            {
+              seriesName: 'Success'
+              label: 'Successful orders'
+            }
+            {
+              seriesName: 'Failed'
+              label: 'Failed orders'
+            }
+          ]
+        }
       }
-      name: 'Success and Failure over time'
+      name: 'Order Overview By Time'
     }
     {
         type: 3
@@ -259,7 +322,7 @@ var workbookContentOperations = {
           query: format(orderFailureByStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Order Failure by Store'
-          noDataMessage: 'No failed orders for time peroid'
+          noDataMessage: 'No failed orders for time period'
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -271,12 +334,16 @@ var workbookContentOperations = {
           version: 'KqlItem/1.0'
           query: format(failedOrderDetailsQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
-          title: 'Failed order Details'
-          noDataMessage: 'No failed orders for time peroid'
+          title: 'Failed Order Details'
+          noDataMessage: 'No failed orders for time period'
+          showExportToExcel: true
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
+          gridSettings: {
+            filter: true
+          }
         }
-        name: 'Failed order Details'
+        name: 'Failed Order Details'
       }
       {
         type: 3
@@ -285,7 +352,7 @@ var workbookContentOperations = {
           query: format(busiestStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Busiest Stores'
-          noDataMessage: 'No orders for time peroid'
+          noDataMessage: 'No orders for time period'
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
         }
@@ -298,9 +365,24 @@ var workbookContentOperations = {
           query: format(latestOrdersQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Latest Orders'
-          noDataMessage: 'No items for time peroid'
+          noDataMessage: 'No items for time period'
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
+          gridSettings: {
+            filter: true
+            sortBy: [
+              {
+                itemKey: 'DateAndTime'
+                sortOrder: 2
+              }
+            ]
+          }
+          sortBy: [
+            {
+              itemKey: 'DateAndTime'
+              sortOrder: 2
+            }
+          ]
         }
         name: 'Latest Orders'
       }
