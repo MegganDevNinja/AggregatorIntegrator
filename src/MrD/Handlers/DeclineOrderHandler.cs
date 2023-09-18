@@ -27,6 +27,7 @@ namespace MrD.Handlers
 					async s => await context.Publish(new MrDOrderDeclinedFailed()
 					{
 						OrderId = message.OrderId,
+						StoreId = message.StoreId,
 						Error = s
 					})
 				).ConfigureAwait(false);

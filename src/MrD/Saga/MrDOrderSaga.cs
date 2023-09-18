@@ -80,7 +80,7 @@ namespace MrD.Saga
 
 		public async Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 			MarkAsComplete();
 		}
 	}
