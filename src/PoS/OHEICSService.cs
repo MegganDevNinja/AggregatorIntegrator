@@ -56,11 +56,8 @@ namespace PoS
 			.TapError(result => _logger.LogError(result))
 			.Finally(result => StoreSearch(result.Value));
 
-		public virtual async Task<Result<PlaceOrderResponse>> CreateOrder(AggregatorIntegrator.Contracts.Order order)
-		{
-			TelemetryContextStore.CurrentOperationId = System.Diagnostics.Activity.Current?.Id ?? Guid.NewGuid().ToString();
-			
-			return await StartSession(order.Aggregator)
+		public virtual async Task<Result<PlaceOrderResponse>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>	
+			await StartSession(order.Aggregator)
 				.Check(session => StoreSearch(session))
 				//.Check(res => GetStoreOrderOptions(res.session))
 				.Check(session => ResetSessionOrderDetails(session))
@@ -77,12 +74,12 @@ namespace PoS
 				//.Check(session => GetBasket(session))
 				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
 				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session), paymentOptions: await GetPaymentOptions(session)))
-				.Map(result => PlaceOrder(result.session, result.basket.Value, order.Id, order.DisplayId, result.paymentOptions.Value))
+				.Map(result => PlaceOrder(result.session, result.basket.Value, OrderExtensions.GetOrderId(order.Id, order.DisplayId), result.paymentOptions.Value))
 				.TapError(result => _logger.LogError(result))
 				.MapTry(result => result.Value);
-		}
+		
 
-		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber, string displayId, PaymentMethodsAvailable paymentOptions)
+		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber, PaymentMethodsAvailable paymentOptions)
 		{
 			var endpointSetting = Endpoints.PlaceOrder;
 
@@ -94,7 +91,7 @@ namespace PoS
 					FirstName = string.Empty,
 					ContactTelephonePrimary = "01111",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
-					LastName = !string.IsNullOrEmpty(displayId) ? displayId : orderNumber,
+					LastName = orderNumber,
 					ChannelPaymentMethodId = paymentOptions.ChannelPaymentMethodId,
 					CalculateTaxFromPOS = true,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress

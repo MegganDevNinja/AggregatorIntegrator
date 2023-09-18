@@ -9,6 +9,7 @@ using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using PoS.Exceptions;
+using PoS.Extensions;
 using PoS.OHEICS;
 
 namespace PoS.Handlers
@@ -35,15 +36,17 @@ namespace PoS.Handlers
 
 		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
 		{
+			TelemetryContextStore.CurrentOperationId = System.Diagnostics.Activity.Current?.Id ?? Guid.NewGuid().ToString();
+			
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 
 			if (retryCount > 0)
 			{
-				_logger.LogInformation("{orderId} attempting retry: {retryCount}", message.OrderId, retryCount);
+				_logger.LogInformation("{orderId} attempting retry: {retryCount}", OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), retryCount);
 			}
 
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-
+			
 			await _service.CreateOrder(order)
 				.Match(
 				async (submittedOrder) =>

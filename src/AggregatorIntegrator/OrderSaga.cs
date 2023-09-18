@@ -54,7 +54,7 @@ namespace AggregatorIntegrator
 		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string displayId = "") =>
 			aggregator switch
 			{
-				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId},
+				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, DisplayId = displayId, StoreId = detail.storeId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
@@ -91,7 +91,7 @@ namespace AggregatorIntegrator
 		public async Task Handle(OrderPlaced message, IMessageHandlerContext context)
 		{
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PlacingOrder, message.Aggregator, nameof(OrderPlaced), context);
-			await context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId});
+			await context.Send(new PoS.Contracts.Commands.PlaceOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId});
 		}
 
 		public async Task Handle(Pos.OrderPlaced message, IMessageHandlerContext context)
@@ -136,6 +136,10 @@ namespace AggregatorIntegrator
 
 		public async Task Timeout(OrderTimedOut state, IMessageHandlerContext context)
 		{
+			state.OrderId = Data.OrderId;
+			state.Aggregator = Data.Aggregator;
+			state.StoreId = Data.StoreId;
+
 			await Trace(new OrderIdData(Data.OrderId), state, OrderStatus.TimedOut, Data.Aggregator, nameof(OrderTimedOut), context);
 			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
 		}

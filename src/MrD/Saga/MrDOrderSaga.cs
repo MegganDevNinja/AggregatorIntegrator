@@ -49,7 +49,8 @@ namespace MrD.Saga
 		{
 			await context.SendLocal(new DeclineOrder()
 			{
-				OrderId = message.OrderId, 
+				OrderId = message.OrderId,
+				StoreId= message.StoreId,
 				NotificationEndpoint = Data.NotificationEndpoint
 			});
 		}
@@ -73,13 +74,13 @@ namespace MrD.Saga
 
 		public async Task Handle(MrDOrderDeclined message, IMessageHandlerContext context)
 		{
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 			MarkAsComplete();
 		}
 
 		public async Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 			MarkAsComplete();
 		}
 	}

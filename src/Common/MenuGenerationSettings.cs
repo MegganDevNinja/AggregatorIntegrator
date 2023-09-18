@@ -5,11 +5,7 @@ namespace Common
 	public class MenuGenerationSettings
 	{
 		public string BaseImageUrl { get; set; }
-		public string HalaalMenuId { get; set; }
-		public string ClassicMenuId { get; set; } = "73";
 		public string Exclusion { get; set; }
-		public string ClassicStoreId { get; set; } = "2331";
-		public string HalaalStoreId { get; set; } = "1687";
 
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
@@ -24,8 +20,7 @@ namespace Common
 		}
 
 		public UploadSettings MrD { get; set; }
-		public UploadSettings UberEats { get; set; }
+		public UberUploadSettings UberEats { get; set; }
 
 	}
-
 }
