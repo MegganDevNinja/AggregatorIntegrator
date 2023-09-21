@@ -46,7 +46,7 @@ namespace TracingHost
 					});
 					recoverability.Delayed(settings =>
 					{
-						settings.NumberOfRetries(5);
+						settings.NumberOfRetries(2);
 					});
 
 					persistence.ConnectionString(connectionString);

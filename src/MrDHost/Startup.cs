@@ -34,7 +34,6 @@ namespace MrDHost
 			services.AddHttpClient(Constants.MrDClient, config =>
 			{
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.MrDApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
-				config.Timeout = TimeSpan.FromSeconds(10);
 			});
 			services.AddTransient<MrDService>();
 		}
