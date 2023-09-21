@@ -47,7 +47,7 @@ namespace UberEatsHost
 					});
 					recoverability.Delayed(settings =>
 					{
-						settings.NumberOfRetries(5);
+						settings.NumberOfRetries(2);
 					});
 
 					transport.Routing().RouteToEndpoint(typeof(UberPlaceOrder).Assembly, Constants.Endpoints.UberEatsProcessor);

@@ -81,7 +81,7 @@ namespace PoS.Handlers
 
 		private bool ShouldRetry(string error, int retryCount)
 		{
-			return _retryScenarios.Any(x => error.Contains(x, StringComparison.OrdinalIgnoreCase)) && retryCount < 5;
+			return _retryScenarios.Any(x => error.Contains(x, StringComparison.OrdinalIgnoreCase)) && retryCount < 2;
 		}
 	}
 }

@@ -35,7 +35,7 @@ namespace WorkflowHost
 					
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					
-					transport.MessageInvisibleTime(TimeSpan.FromMinutes(2));
+					transport.MessageInvisibleTime(TimeSpan.FromSeconds(30));
 					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.OrderProcessor.ToLower()}delay");
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
@@ -50,7 +50,7 @@ namespace WorkflowHost
 					});
 					recoverability.Delayed(settings =>
 					{
-						settings.NumberOfRetries(5);
+						settings.NumberOfRetries(2);
 					});
 
 

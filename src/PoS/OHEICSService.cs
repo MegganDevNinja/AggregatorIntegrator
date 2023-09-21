@@ -317,8 +317,8 @@ namespace PoS
 				}
 			};
 
-			return await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentMethodsAvailable>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
-
+			var paymentOptionsResponse = await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentMethodsAvailable>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			return paymentOptionsResponse;
 		}
 		private async Task<Result<Basket>> GetBasket(Session session)
 		{
@@ -548,17 +548,26 @@ namespace PoS
 			where T : class
 		{
 			var response = await Send(request);
-
+			
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 				_logger.LogDebug("Response:{httpResponse.StatusCode}", t.StatusCode);
 				_logger.LogTrace("Response from:{request.RequestUri} = {body}", request.RequestUri.ToString(), body);
-
-				var data = JsonConvert.DeserializeObject<TResponseType>(body);
-
-				return data != null && data.Body.IsSuccess ? data : Result.Failure<TResponseType>(data?.Body?.PoSResponse);
+				
+				try
+				{
+					var data = JsonConvert.DeserializeObject<TResponseType>(body);
+					return data?.Body.IsSuccess ?? false
+						? Result.Success(data)
+						: Result.Failure<TResponseType>(data?.Body?.PoSResponse);
+				}
+				catch(JsonException ex)
+				{
+					_logger.LogTrace($"Error trying to deserialize response: {ex.Message}");
+					return Result.Failure<TResponseType>(body);
+				}
 			});
 
 		}
@@ -591,6 +600,7 @@ namespace PoS
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
+				
 				_logger.LogDebug("Response:{statusCode}", t.StatusCode);
 
 				switch (body.Length)
@@ -603,26 +613,28 @@ namespace PoS
 						break;
 				}
 
-				var settings = new JsonSerializerSettings
+				try
 				{
-					ContractResolver = new GenericContractResolver<ResponseBodyType>()
-				};
+					var settings = new JsonSerializerSettings
+					{
+						ContractResolver = new GenericContractResolver<ResponseBodyType>()
+					};
 
-				var data = JsonConvert.DeserializeObject<ResponseType>(body, settings);
+					var data = JsonConvert.DeserializeObject<ResponseType>(body, settings);
+					
+					if (!t.IsSuccessStatusCode || data?.Body.IsSuccess == false)
+					{
+						_logger.LogTrace(body);
+						return Result.Failure<ResponseBodyType>(data?.Body.ErrorMessage ?? t.ReasonPhrase ?? "Unknown error");
+					}
 
-				if (!t.IsSuccessStatusCode)
-				{
-					_logger.LogTrace(body);
-					return Result.Failure<ResponseBodyType>(t.ReasonPhrase);
+					return data.Body.Data;
 				}
-
-				if (data is not null && !data.Body.IsSuccess)
+				catch (JsonException ex)
 				{
-					return Result.Failure<ResponseBodyType>(!string.IsNullOrEmpty(data.Body.ErrorMessage) ? data.Body.ErrorMessage : "No error message");
+					_logger.LogTrace($"Error trying to deserialize response: {ex.Message}");
+					return Result.Failure<ResponseBodyType>(body);
 				}
-
-				return data.Body.Data;
-
 			});
 		}
 
