@@ -56,43 +56,45 @@ namespace PoS
 			.TapError(result => _logger.LogError(result))
 			.Finally(result => StoreSearch(result.Value));
 
-		public virtual async Task<Result<PlaceOrderResponse>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>	
+		public virtual async Task<Result<(string sessionId, float basketTotal, int paymentOptionsId, string orderId)>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
-				.Check(session => StoreSearch(session))
-				//.Check(res => GetStoreOrderOptions(res.session))
-				.Check(session => ResetSessionOrderDetails(session))
-				//.Map(session => (session, posOrder: order.AsPoSOrder()))
-				.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
-				//.Check(res => GetBasket(res.session))
-				.Check(session => GetStoreOrderOptions(session, order.StoreId))
-				//.Check(res => GetProductsByCategory(res.session))
-				//.Check(res => GetProductByProductId(res.session))
-				//.Check(res => GetProductUpSellsByProductId(res.session))
-				//.Check(res => GetBasket(res.session))
-				//.Check(res => GetPaymentOptions(res.session))
-				//.Check(res => (res, GetBasketAddMultipleProducts(res.posOrder, res.session)))
-				//.Check(session => GetBasket(session))
-				//.Check<(Session,Basket)>(session => GetBasketAddMultipleProducts(null, session))
-				.Map(async (session) => (session, basket: await GetBasketAddMultipleProducts(order.AsPoSOrder(), session), paymentOptions: await GetPaymentOptions(session)))
-				.Map(result => PlaceOrder(result.session, result.basket.Value, OrderExtensions.GetOrderId(order.Id, order.DisplayId), result.paymentOptions.Value))
-				.TapError(result => _logger.LogError(result))
-				.MapTry(result => result.Value);
-		
+			.Check(session => StoreSearch(session))
+			.Check(session => ResetSessionOrderDetails(session))
+			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
+			.Check(session => GetStoreOrderOptions(session, order.StoreId))
+			.Map(async session => 
+			{
+				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder(), session);
+				var paymentOptions = await GetPaymentOptions(session);
+				if(paymentOptions.IsFailure)
+				{
+					_logger.LogError(paymentOptions.Error);
+					return Result.Failure<(string, float, int, string)>(paymentOptions.Error);
+				}
+				var orderId = OrderExtensions.GetOrderId(order.Id, order.DisplayId);
+				return (session.SessionId, basket.Value.BasketTotal, paymentOptions.Value.ChannelPaymentMethodId, orderId);
+			})
+			.TapError(result => _logger.LogError(result))
+			.MapTry(result => (sessionId: result.Value.Item1, basketTotal: result.Value.Item2, paymentOptionsId: result.Value.Item3, orderId: result.Value.Item4));
 
-		private async Task<Result<PlaceOrderResponse>> PlaceOrder(Session session, Basket basket, string orderNumber, PaymentMethodsAvailable paymentOptions)
+
+
+		public async Task<Result<PlaceOrderResponse>> PlaceOrder(string sessionId, float basketTotal, string orderNumber, int paymentOptionsId, OrderAggregator aggregator)
 		{
+			SetOHEICSAggregator(aggregator);
+			
 			var endpointSetting = Endpoints.PlaceOrder;
 
 			var request = new PlaceOrderRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(sessionId, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
 					FirstName = string.Empty,
 					ContactTelephonePrimary = "01111",
 					ContactEmailPrimary = _settings.OheicsSettings.ContactEmail,
 					LastName = orderNumber,
-					ChannelPaymentMethodId = paymentOptions.ChannelPaymentMethodId,
+					ChannelPaymentMethodId = paymentOptionsId,
 					CalculateTaxFromPOS = true,
 					DeliveryAddress = new PlaceOrderRequest.Deliveryaddress
 					{
@@ -112,7 +114,7 @@ namespace PoS
 
 						new PlaceOrderRequest.PaymentDto
 						{
-							Amount = Convert.ToDecimal(basket.BasketTotal),
+							Amount = Convert.ToDecimal(basketTotal),
 							PaymentMethodType = 1
 						}
 					},
@@ -142,7 +144,7 @@ namespace PoS
 			var endpointSettings = Endpoints.GetProductsByCategory;
 			var request = new GetProductsByCategoryRequest
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 				request = new GetProductsByCategoryRequest.RequestBody
 				{
 					Context = null,
@@ -159,7 +161,7 @@ namespace PoS
 			var endpointSettings = Endpoints.GetStoreOrderOptions;
 			var request = new GetStoreOrderOptionsRequest
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 				request = new GetStoreOrderOptionsRequest.RequestBody
 				{
 					Context = null,
@@ -181,7 +183,7 @@ namespace PoS
 			var endpointSettings = Endpoints.GetClientOrderTypes;
 			var request = new GetClientOrderTypesRequest
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 			};
 
 			return await SendRequest<GetClientOrderTypesRequest, GetClientOrderTypesResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
@@ -192,7 +194,7 @@ namespace PoS
 			var endpointSettings = Endpoints.GetLocalisationConfiguration;
 			var request = new GetLocalisationConfigurationsRequest
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 				request = new GetLocalisationConfigurationsRequest.RequestBody
 				{
 					Context = null,
@@ -211,7 +213,7 @@ namespace PoS
 			var endpointSettings = Endpoints.GetProductByProductId;
 			var request = new GetProductByProductIdRequest
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 				request = new GetProductByProductIdRequest.RequestBody
 				{
 					Context = null,
@@ -227,7 +229,7 @@ namespace PoS
 			var endpointSettings = Endpoints.GetProductUpSellsByProductId;
 			var request = new GetProductUpSellsByProductIdRequest
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 				request = new GetProductUpSellsByProductIdRequest.RequestBody
 				{
 					Context = null,
@@ -244,7 +246,7 @@ namespace PoS
 			var endpointSettings = Endpoints.ResetSessionOrderDetails;
 			var request = new ResetSessionOrderDetailsRequest()
 			{
-				session = CreateNextSession(session, endpointSettings),
+				session = CreateNextSession(session.SessionId, endpointSettings),
 				request = new ResetSessionOrderDetailsRequest.RequestBody()
 				{
 					Context = null
@@ -261,7 +263,7 @@ namespace PoS
 
 			var request = new PlaceOrderRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new PlaceOrderRequest.Request
 				{
 					ContactTelephonePrimary = "0123456789",
@@ -310,7 +312,7 @@ namespace PoS
 			var endpointSetting = Endpoints.GetPaymentOptions;
 			var request = new GetPaymentOptionsRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetPaymentOptionsRequest.Request
 				{
 					Context = null!
@@ -318,6 +320,12 @@ namespace PoS
 			};
 
 			var paymentOptionsResponse = await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentMethodsAvailable>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+
+			if (!paymentOptionsResponse.IsSuccess)
+			{
+				return Result.Failure<PaymentMethodsAvailable>("Failed to retrieve payment options.");
+			}
+
 			return paymentOptionsResponse;
 		}
 		private async Task<Result<Basket>> GetBasket(Session session)
@@ -325,7 +333,7 @@ namespace PoS
 			var endpointSetting = Endpoints.GetBasket;
 			var request = new GetBasketRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetBasketRequest.RequestBody
 				{
 					Context = null!,
@@ -342,7 +350,7 @@ namespace PoS
 			var endpointSetting = Endpoints.GetBasketAddProduct;
 			var request = new GetBasketAddProductRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetBasketAddProductRequest.RequestBody
 				{
 					ContainerStateDTO = new GetBasketAddProductRequest.Containerstatedto
@@ -365,7 +373,7 @@ namespace PoS
 			var endpointSetting = Endpoints.GetBasketAddMultipleProducts;
 			var request = new GetBasketAddMultipleProductsRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetBasketAddMultipleProductsRequest.RequestBody
 				{
 					BasketProductCollection = order.Items.Select(item => new GetBasketAddMultipleProductsRequest.Product()
@@ -393,7 +401,7 @@ namespace PoS
 
 			var request = new GetMenuAndStartOrderRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetMenuAndStartOrderRequest.RequestBody
 				{
 					Context = null!,
@@ -418,7 +426,7 @@ namespace PoS
 
 			var request = new GetMenuAndStartOrderRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetMenuAndStartOrderRequest.RequestBody
 				{
 					Context = null!,
@@ -440,7 +448,7 @@ namespace PoS
 
 			var request = new GetCategoryAndStartOrderRequest
 			{
-				session = CreateNextSession(session, endpointSetting),
+				session = CreateNextSession(session.SessionId, endpointSetting),
 				request = new GetCategoryAndStartOrderRequest.RequestBody
 				{
 					CurrentMenuId = 0,
@@ -460,7 +468,7 @@ namespace PoS
 		{
 			var request = new StoreSearchRequest
 			{
-				session = CreateNextSession(session, Endpoints.StoreSearch),
+				session = CreateNextSession(session.SessionId, Endpoints.StoreSearch),
 				request = new StoreSearchRequest.Request
 				{
 					ClientOrderType = 129,
@@ -481,7 +489,7 @@ namespace PoS
 		{
 			var request = new StoreNameSearchRequest
 			{
-				session = CreateNextSession(session, Endpoints.StoreNameSearch),
+				session = CreateNextSession(session.SessionId, Endpoints.StoreNameSearch),
 				request = new StoreNameSearchRequest.Request()
 			};
 			return await SendRequest<StoreNameSearchRequest, StoreNameSearchResponse, Storelist[]>(request, Endpoints.StoreNameSearch.UrlSuffix);
@@ -548,14 +556,14 @@ namespace PoS
 			where T : class
 		{
 			var response = await Send(request);
-			
+
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 				_logger.LogDebug("Response:{httpResponse.StatusCode}", t.StatusCode);
 				_logger.LogTrace("Response from:{request.RequestUri} = {body}", request.RequestUri.ToString(), body);
-				
+
 				try
 				{
 					var data = JsonConvert.DeserializeObject<TResponseType>(body);
@@ -600,7 +608,7 @@ namespace PoS
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
-				
+
 				_logger.LogDebug("Response:{statusCode}", t.StatusCode);
 
 				switch (body.Length)
@@ -619,7 +627,7 @@ namespace PoS
 					{
 						ContractResolver = new GenericContractResolver<ResponseBodyType>()
 					};
-
+					
 					var data = JsonConvert.DeserializeObject<ResponseType>(body, settings);
 					
 					if (!t.IsSuccessStatusCode || data?.Body.IsSuccess == false)
@@ -638,14 +646,14 @@ namespace PoS
 			});
 		}
 
-		private Session CreateNextSession(Session session, Endpoint endpoint)
+		private Session CreateNextSession(string sessionId, Endpoint endpoint)
 		{
 			var timeStamp = GetDateTimeToken;
 			return new Session()
 			{
 				ApplicationId = _applicationId,
 				CultureCode = OheicsCultureCode,
-				SessionId = session.SessionId,
+				SessionId = sessionId,
 				TimeStampToken = timeStamp,
 				Signature = CreateSignature(endpoint.ServiceName, endpoint.MethodName, timeStamp)
 			};

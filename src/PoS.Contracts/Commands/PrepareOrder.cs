@@ -1,0 +1,10 @@
+﻿using NServiceBus;
+
+namespace PoS.Contracts.Commands
+{
+    public class PrepareOrder : ICommand
+    {
+        public string OrderId { get; set; } = default!;
+		public string DisplayId { get; set; } = default!;
+	}
+}

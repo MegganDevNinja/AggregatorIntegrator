@@ -10,6 +10,10 @@ parameters:
     type: string
   - name: static_settings
     type: string
+  - name: app_service_plan
+    type: string
+  - name: workflowhost_app_service_plan
+    type: string
 jobs:
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
@@ -17,6 +21,8 @@ jobs:
       CurrentEnvironment: ${{ parameters.environment_name }}
       ServiceConnectionId: ${{parameters.service_connection_id}}
       mySetting: ${{parameters.static_settings}}
+      appServicePlan: ${{parameters.app_service_plan}}
+      workflowAppServicePlan: ${{parameters.workflowhost_app_service_plan}}
     strategy:
       runOnce:
         deploy:
@@ -42,7 +48,9 @@ jobs:
                     --resource-group '$(Resources_ResourceGroup)' \
                     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                     --parameters '{ \
-                        "EnvName": {"value": "$(CurrentEnvironment)"} }'
+                        "EnvName": {"value": "$(CurrentEnvironment)"}
+                        "AppServicePlan": {"value": "$(appServicePlan)"}
+                        "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"} }'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
