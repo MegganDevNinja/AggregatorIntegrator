@@ -1,7 +1,10 @@
 param defaultLocation string = resourceGroup().location
 param EnvName string = 'dev'
+param AppServicePlan string = 'B1'
+param WorkflowAppServicePlan string = 'B1'
 var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
+var workflowHostingPlanName = 'plan-${SystemName}-workflowhost-${EnvName}'
 var WorkflowHostSiteSettings = {
   name: 'wa-${SystemName}-workflowhost-${EnvName}'
 }
@@ -96,7 +99,16 @@ resource hostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
   name: hostingPlanName
   location: webAppsLocation.location
   sku: {
-    name: 'B1'
+    name: AppServicePlan
+    capacity: 1
+  }
+}
+
+resource workflowHostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = {
+  name: workflowHostingPlanName
+  location: webAppsLocation.location
+  sku: {
+    name: WorkflowAppServicePlan
     capacity: 1
   }
 }

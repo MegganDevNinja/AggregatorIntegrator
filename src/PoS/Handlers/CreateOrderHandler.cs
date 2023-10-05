@@ -10,11 +10,10 @@ using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using PoS.Exceptions;
 using PoS.Extensions;
-using PoS.OHEICS;
 
 namespace PoS.Handlers
 {
-	internal class CreateOrderHandler : IHandleMessages<PlaceOrder>
+	internal class CreateOrderHandler : IHandleMessages<PrepareOrder>
 	{
 		private readonly OHEICSService _service;
 		private readonly Repository _repository;
@@ -34,7 +33,7 @@ namespace PoS.Handlers
 			"Unable to contact the restaurant"
 		};
 
-		public async Task Handle(PlaceOrder message, IMessageHandlerContext context)
+		public async Task Handle(PrepareOrder message, IMessageHandlerContext context)
 		{
 			TelemetryContextStore.CurrentOperationId = System.Diagnostics.Activity.Current?.Id ?? Guid.NewGuid().ToString();
 			
@@ -51,12 +50,16 @@ namespace PoS.Handlers
 				.Match(
 				async (submittedOrder) =>
 				{
-					await context.Publish(new OrderPlaced
+					
+					await context.Publish(new OrderPrepared
 					{
 						OrderId = message.OrderId,
+						DisplayId = message.DisplayId,
 						StoreId = order.StoreId,
-						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber,
-						DisplayId = order.DisplayId
+						SessionId = submittedOrder.sessionId,
+						BasketTotal = submittedOrder.basketTotal,
+						PaymentOptionsId = submittedOrder.paymentOptionsId,
+						OperationId = TelemetryContextStore.CurrentOperationId
 					});
 				},
 				async error =>

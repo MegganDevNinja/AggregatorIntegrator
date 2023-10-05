@@ -34,7 +34,7 @@ namespace MrD.Saga
 		{
 			Data.OrderId = message.OrderId;
 			Data.NotificationEndpoint = message.NotificationEndpoint;
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderPlaced() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.AggregatorOrderPlaced() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
 		}
 		public async Task Handle(MrDConfirmOrder message, IMessageHandlerContext context)
 		{

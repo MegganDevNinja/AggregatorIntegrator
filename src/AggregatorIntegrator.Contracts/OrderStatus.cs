@@ -51,6 +51,10 @@
 		/// </summary>
 		Failure,
 		/// <summary>
+		/// Preparing an Order
+		/// </summary>
+		PreparingOrder,
+		/// <summary>
 		/// Placing an Order
 		/// </summary>
 		PlacingOrder
