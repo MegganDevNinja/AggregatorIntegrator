@@ -48,8 +48,8 @@ jobs:
                     --resource-group '$(Resources_ResourceGroup)' \
                     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                     --parameters '{ \
-                        "EnvName": {"value": "$(CurrentEnvironment)"}
-                        "AppServicePlan": {"value": "$(appServicePlan)"}
+                        "EnvName": {"value": "$(CurrentEnvironment)"},
+                        "AppServicePlan": {"value": "$(appServicePlan)"},
                         "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"} }'
             - task: AzureCLI@2
               name: ReleaseProperties
