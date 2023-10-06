@@ -98,7 +98,7 @@ stages:
             static_settings: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
             app_service_plan: 'B1'
             workflowhost_app_service_plan: 'B1'
-            deploy_workflow_appservice_plan: true
+            deploy_workflow_appservice_plan: false
     - stage: Prod
       dependsOn: [Dev,prodSettings]
       jobs:
