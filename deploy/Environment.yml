@@ -15,7 +15,7 @@ parameters:
   - name: workflowhost_app_service_plan
     type: string
   - name: deploy_appservice_plan
-    type: bool
+    type: boolean
 jobs:
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
