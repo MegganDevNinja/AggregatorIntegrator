@@ -4,6 +4,7 @@
 		<TargetFramework>net6.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<language>latest</language>
+		<UserSecretsId>5f409168-5e07-438f-adce-0489d67db43e</UserSecretsId>
 	</PropertyGroup>
 
 		<ItemGroup>
