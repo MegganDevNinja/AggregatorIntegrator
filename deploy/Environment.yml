@@ -14,6 +14,8 @@ parameters:
     type: string
   - name: workflowhost_app_service_plan
     type: string
+  - name: deploy_appservice_plan
+    type: bool
 jobs:
   - deployment: ${{ parameters.environment_name }}Deploy
     environment: ${{ parameters.environment_name }}
@@ -23,6 +25,7 @@ jobs:
       mySetting: ${{parameters.static_settings}}
       appServicePlan: ${{parameters.app_service_plan}}
       workflowAppServicePlan: ${{parameters.workflowhost_app_service_plan}}
+      deployAppServicePlan: ${{parameters.deploy_appservice_plan}}
     strategy:
       runOnce:
         deploy:
@@ -50,7 +53,8 @@ jobs:
                     --parameters '{ \
                         "EnvName": {"value": "$(CurrentEnvironment)"},
                         "AppServicePlan": {"value": "$(appServicePlan)"},
-                        "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"} }'
+                        "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
+                        "DeployAppServicePlan": {"value": "$(deployAppServicePlan)" } }'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
