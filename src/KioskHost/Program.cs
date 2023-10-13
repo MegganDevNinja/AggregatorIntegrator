@@ -22,11 +22,11 @@ namespace KioskHost
 				{
 					var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
-					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.MrDProcessor);
+					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.KioskProcessor);
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
-					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.MrDProcessor.ToLower()}delay");
+					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.KioskProcessor.ToLower()}delay");
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 

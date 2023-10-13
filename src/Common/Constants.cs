@@ -9,8 +9,9 @@
 			public const string UberEatsProcessor = "UberEatsProcessor";
 		    public const string SenderEndpointName = "API";
 			public const string Tracing = "TracingProcessor";
-			
-	    }
+			public const string KioskProcessor = "KioskProcessor";
+
+		}
 
 		public const string OrdersTableName = "orders";
 		public const string NServiceBusOrdersTable = "norders";
@@ -26,5 +27,6 @@
         public const string OHEICSClient = "OHEICS";
         public const string ApiKey = "ApiKey";
         public const string BoltClient = "Bolt";
-    }
+		public const string KioskClient = "Kiosk";
+	}
 }

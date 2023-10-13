@@ -30,9 +30,9 @@ namespace KioskHost
 			services.AddHealthChecks()
 				.AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
 			services.AddControllers();
-			services.AddHttpClient(Constants.MrDClient, config =>
+			services.AddHttpClient(Constants.KioskClient, config =>
 			{
-				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.MrDApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.KioskApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
 			});
 			//services.AddTransient<MrDService>();
 		}
