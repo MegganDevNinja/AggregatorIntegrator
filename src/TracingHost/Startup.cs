@@ -44,7 +44,7 @@ namespace TracingHost
 			}
 
 			var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
-			builder.UseAdaptiveSampling(10, "Event;Trace");
+			builder.UseAdaptiveSampling(15, "Event;Trace");
 			builder.Build();
 
 			app.UseHttpsRedirection();

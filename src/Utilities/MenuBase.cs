@@ -32,9 +32,10 @@ namespace Utilities
 
 
 		private static Func<Product, string> ReplaceProductTitleToGroupItems(Dictionary<string, string> replacements, params string[] exclusions) => product =>
-								exclusions.Any(x => product.Title.Contains(x))
+								replacements.Any(x => product.Title.Contains(x.Key)) 
+								? replacements.Aggregate(product.Title, (title, replacements) => title.Replace(replacements.Key, replacements.Value).Trim())
+								: exclusions.Any(x => product.Title.Contains(x))
 								? product.Title.Replace(exclusions.First(x => product.Title.Contains(x)), string.Empty).Trim()
-								: replacements.Any(x => product.Title.Contains(x.Key)) ? replacements.Aggregate(product.Title, (title, replacements) => title.Replace(replacements.Key, replacements.Value).Trim())
 								: product.Title.Trim();
 
 		protected async Task<Result<IEnumerable<IGrouping<string, Product>>>> MenuItems(string storeId, OrderAggregator orderAggregator, Func<Product, bool> exludePredicate)
@@ -64,7 +65,7 @@ namespace Utilities
 				"Berry"
 			};
 
-			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements, mealExlusions), exludePredicate, orderAggregator);
+			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements.OrderByDescending(x => x.Key.Length).ToDictionary(x => x.Key, x => x.Value), mealExlusions), exludePredicate, orderAggregator);
 			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, ReplaceProductTitleToGroupItems(new Dictionary<string, string>(), drinkExlusions), exludePredicate, orderAggregator);
 
 			var meals = await mealProducts;

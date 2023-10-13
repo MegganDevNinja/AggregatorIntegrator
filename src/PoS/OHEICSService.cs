@@ -65,12 +65,19 @@ namespace PoS
 			.Map(async session => 
 			{
 				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder(), session);
+				if(basket.IsFailure)
+				{
+					_logger.LogError(basket.Error);
+					return Result.Failure<(string, float, int, string)>(basket.Error);
+				}
+
 				var paymentOptions = await GetPaymentOptions(session);
 				if(paymentOptions.IsFailure)
 				{
 					_logger.LogError(paymentOptions.Error);
 					return Result.Failure<(string, float, int, string)>(paymentOptions.Error);
 				}
+
 				var orderId = OrderExtensions.GetOrderId(order.Id, order.DisplayId);
 				return (session.SessionId, basket.Value.BasketTotal, paymentOptions.Value.ChannelPaymentMethodId, orderId);
 			})
