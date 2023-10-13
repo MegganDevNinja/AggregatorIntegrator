@@ -58,6 +58,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UberEatsHost", "UberEatsHos
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TracingHost", "TracingHost\TracingHost.csproj", "{2C33B436-A2A9-4C2E-84D6-BF7CF7C06EA4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KioskHost", "KioskHost\KioskHost.csproj", "{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -156,6 +158,10 @@ Global
 		{2C33B436-A2A9-4C2E-84D6-BF7CF7C06EA4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2C33B436-A2A9-4C2E-84D6-BF7CF7C06EA4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2C33B436-A2A9-4C2E-84D6-BF7CF7C06EA4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -167,6 +173,7 @@ Global
 		{B354AA91-2C7B-43D8-A0FE-2140E586FE83} = {C6E374B6-1F8C-41FB-B79C-7D242A698292}
 		{9AF2DF5A-D7F7-4849-98BB-1892D317E422} = {C6E374B6-1F8C-41FB-B79C-7D242A698292}
 		{2C33B436-A2A9-4C2E-84D6-BF7CF7C06EA4} = {C6E374B6-1F8C-41FB-B79C-7D242A698292}
+		{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6} = {C6E374B6-1F8C-41FB-B79C-7D242A698292}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F3ADAF8A-1F08-42D2-AA59-CDFE20535A2F}
