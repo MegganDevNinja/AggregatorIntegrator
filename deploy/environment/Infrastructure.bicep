@@ -188,7 +188,7 @@ module apiSite 'Websites.bicep' = {
 module workflowHostSite 'Websites.bicep' = {
   name:WorkflowHostSiteSettings.name
   params:{
-    serverFarmId:workflowHostingPlan.id
+    serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
     siteSecurity:{
