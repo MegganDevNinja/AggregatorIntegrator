@@ -17,7 +17,14 @@ namespace Utilities
 			"burger",
 			"whopper® jr",
 			"2 piece king's chicken",
-			"3 piece king's chicken"
+			"3 piece king's chicken",
+			"mozzarella sticks 4 piece",
+			"onion rings 6 piece",
+			"onion rings 9 piece",
+			"chilli cheese bites 4 piece",
+			"chilli cheese bites 6 piece",
+			"nacho cheese loaded fries",
+			"bacon loaded fries"
 		};
 
 		public static List<string> Exclusions { get; set; } = new List<string>
