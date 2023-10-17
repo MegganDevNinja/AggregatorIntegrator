@@ -116,7 +116,7 @@ namespace Utilities
 											_aggregator,
 											(p) =>
 											{
-												if (menuDetail.MenuTypeId == MenuTypeId.Halaal.ToString())
+												if (int.Parse(menuDetail.MenuTypeId) == (int)MenuTypeId.Halaal)
 												{
 													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
 												}
@@ -262,7 +262,7 @@ namespace Utilities
 		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, Item meal)
 		{
 			var variants = new List<Variant>();
-			foreach (var variation in mainMenuItem)
+			foreach (var variation in mainMenuItem.OrderBy(x => x.DisplayOrder))
 			{
 				variants.Add(CreateVariant(variation, meal));
 			}

@@ -15,9 +15,7 @@ namespace Utilities
 
 		public enum MenuTypeId
 		{
-			[Description("Classic")]
 			Classic = 73,
-			[Description("Halaal")]
 			Halaal = 74
 		}
 	}

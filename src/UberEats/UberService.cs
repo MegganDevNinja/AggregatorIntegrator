@@ -164,7 +164,10 @@ namespace UberEats
 			{
 				Content = new StringContent(JsonConvert.SerializeObject(request))
 			};
+			
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
+
+			_logger.LogTrace($"Uber Notification Response: {httpResponse}");
 
             if (!httpResponse.IsSuccessStatusCode)
 			{
@@ -188,6 +191,7 @@ namespace UberEats
 		private async Task<Result<T>> SendMenuUploadRequest<T>(object request, string endpoint, HttpMethod method)
 		{
 			var req = CreateRequest(request, endpoint, method);
+			
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 
 			return httpResponse.IsSuccessStatusCode ?
@@ -199,6 +203,7 @@ namespace UberEats
 		{
 			//Compress object to optimize processing time when sending the request 
 			byte[] compressedData = CompressString(JsonConvert.SerializeObject(request));
+			
 			var req = new HttpRequestMessage(method, $"{endpoint}")
 			{
 				Content = new ByteArrayContent(compressedData)
