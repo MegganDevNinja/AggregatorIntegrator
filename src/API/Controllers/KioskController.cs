@@ -29,10 +29,21 @@ namespace API.Controllers
 			Ok("Boooom");
 
 		[HttpPost]
-		public async Task<IActionResult> Post() =>
-			Ok();
-		
-    }
+		public Task<IActionResult> Post(KioskOrderRequest request) =>
+		   Log(request)
+			   .AsOrder()
+			   .Check(async x => await _repository.Add(x))
+			   .Tap(async result => await _messageSession.Send(new PlaceOrder()
+			   {
+				   OrderId = result.Id,
+				   StoreId = result.StoreId,
+				   Aggregator = OrderAggregator.Kiosk,
+				   NotificationEndpoint = request.NotificationEndpoint
+			   }))
+			   .TapError(error => _logger.LogError(error))
+			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
+
+	}
 
 	
 }

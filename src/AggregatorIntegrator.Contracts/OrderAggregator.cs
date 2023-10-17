@@ -4,6 +4,7 @@
     {
         UberEats,
         MrD,
-		Bolt
+		Bolt,
+		Kiosk
     }
 }

@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
+    <ProjectReference Include="..\Kiosk.Contracts\Kiosk.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
