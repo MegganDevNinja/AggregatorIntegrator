@@ -13,7 +13,7 @@ using Persistence;
 
 namespace API.Controllers
 {
-	[Authorize]
+	//[Authorize]
     public class KioskController : BaseController
     {
         private readonly Repository _repository;
