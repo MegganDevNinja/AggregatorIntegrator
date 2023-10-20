@@ -22,7 +22,8 @@
         public const string AuditQueueName = "aggint-audit";
         public const string MrDClient = "MrD";
         public const string MrDRSSPClient = "MrDRSSP";
-        public const string UberEatsLogin = "UberEatsLogin";
+		public const string MrDRSSPMenuClient = "MrDRSSPMenu";
+		public const string UberEatsLogin = "UberEatsLogin";
         public const string UberEatsClient = "UberEats";
         public const string OHEICSClient = "OHEICS";
         public const string ApiKey = "ApiKey";
