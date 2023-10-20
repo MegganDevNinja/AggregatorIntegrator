@@ -46,6 +46,7 @@ namespace AggregatorIntegrator
 				.ToMessage<OrderTimedOut>(message => message.OrderId);
 		}
 
+		//TODO:Stefan Add Confirm Kiosk Aggregator
 		private static ICommand ConfirmOrderWithAggregator(string orderId, string displayId, string storeId, OrderAggregator aggregator) =>
 			aggregator switch
 			{
@@ -55,6 +56,8 @@ namespace AggregatorIntegrator
 				_ => throw new NotImplementedException()
 			};
 
+
+		//TODO:Stefan Add Decline Kiosk Aggregator
 		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string displayId = "") =>
 			aggregator switch
 			{
@@ -89,6 +92,14 @@ namespace AggregatorIntegrator
 					break;
 				case OrderAggregator.Bolt:
 					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
+					break;
+				case OrderAggregator.Kiosk:
+					await context.Send(new KioskPlaceOrder()
+					{
+						OrderId = message.OrderId,
+						StoreId = message.StoreId,
+						NotificationEndpoint = message.NotificationEndpoint,
+					});
 					break;
 			}
 		}
