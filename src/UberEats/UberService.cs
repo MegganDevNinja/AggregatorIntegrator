@@ -1,23 +1,22 @@
-﻿using Common;
-using CSharpFunctionalExtensions;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.IO.Compression;
+﻿using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using Common;
+using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 using UberEats.Auth;
 using UberEats.Menu;
 using UberEats.Order;
 
 namespace UberEats
 {
-    public class UberService
+	public class UberService
 	{
 		private readonly ILogger _logger;
 		private readonly HttpClient _httpLoginClient;
@@ -167,10 +166,12 @@ namespace UberEats
 			
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 
-			_logger.LogTrace($"Uber Notification Response: {httpResponse}");
+			_logger.LogTrace("Uber Notification Response: {httpResponse}", httpResponse);
 
             if (!httpResponse.IsSuccessStatusCode)
 			{
+				_logger.LogTrace("Error trying to reach Uber Eats: {httpResponse}", httpResponse);
+
 				var errorBody = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 				var errorResponse = JsonConvert.DeserializeObject<MenuResponse>(errorBody);

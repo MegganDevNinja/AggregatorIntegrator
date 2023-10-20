@@ -39,19 +39,19 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberPlaceOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(new RetrieveOrder
+			await context.SendLocal(new RetrieveOrder
 			{
 				Id = message.OrderId
 			});
 		}
 		public async Task Handle(UberDeclineOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(new DeclineOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId });
+			await context.SendLocal(new DeclineOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId });
 		}
 
 		public async Task Handle(UberConfirmOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(new ConfirmOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId });
+			await context.SendLocal(new ConfirmOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId });
 		}
 
 		public async Task Handle(UberOrderRetrieved message, IMessageHandlerContext context)
@@ -68,7 +68,7 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
 		{
-			await context.Send(new AbortOrder() { OrderId = message.OrderId });
+			await context.SendLocal(new AbortOrder() { OrderId = message.OrderId });
 		}
 
 		public async Task Handle(UberOrderConfirmed message, IMessageHandlerContext context)

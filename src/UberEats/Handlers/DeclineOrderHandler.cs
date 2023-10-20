@@ -3,6 +3,7 @@ using CSharpFunctionalExtensions;
 using NServiceBus;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
+using UberEats.Exceptions;
 
 namespace UberEats.Handlers
 {
@@ -17,10 +18,22 @@ namespace UberEats.Handlers
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
+			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
+
 			await _uberEatsService.OrderFailed(message.OrderId)
 				.Match(
 				() => context.Publish(new UberOrderDeclined() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId }),
-				s => context.Publish(new UberOrderDeclinedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId })
+				async s =>
+				{
+					if (retryCount < 2)
+						throw new ForceRetryException();
+
+					await context.Publish(new UberOrderDeclinedFailed()
+					{
+						OrderId = message.OrderId,
+						DisplayId = message.DisplayId
+					});
+				}
 			).ConfigureAwait(false);
 		}
 	}

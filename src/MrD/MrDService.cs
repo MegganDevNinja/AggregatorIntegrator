@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mime;
@@ -48,6 +47,12 @@ namespace MrD
 		{
 			var updateNotificationResponse = await SendRequest<UpdateNotificationResponse>(CreateHttpRequest(
 				update, HttpMethod.Put, notificationEndPoint.ToString()));
+
+			if (updateNotificationResponse.IsFailure)
+			{
+				_logger.LogTrace("Error trying to reach Mr D: {updateNotificationResponse}", updateNotificationResponse);
+				return Result.Failure("Could not reach Mr D at this time");
+			}
 
 			_logger.LogTrace("Notification Response: {updateNotificationResponse}", updateNotificationResponse);
 
