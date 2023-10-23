@@ -2,6 +2,7 @@
 using CSharpFunctionalExtensions;
 using MrD.Contracts.Commands;
 using MrD.Contracts.Events;
+using MrD.Exceptions;
 using NServiceBus;
 
 namespace MrD.Handlers
@@ -17,6 +18,8 @@ namespace MrD.Handlers
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
+			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
+
 			await _mrDService.OrderFailed(message.NotificationEndpoint)
 				.Match(
 					async () => await context.Publish(new MrDOrderDeclined()
@@ -24,12 +27,18 @@ namespace MrD.Handlers
 						OrderId = message.OrderId,
 						StoreId = message.StoreId
 					}),
-					async s => await context.Publish(new MrDOrderDeclinedFailed()
+					async s =>
 					{
-						OrderId = message.OrderId,
-						StoreId = message.StoreId,
-						Error = s
-					})
+						if (retryCount < 2)
+							throw new ForceRetryException();
+
+						await context.Publish(new MrDOrderDeclinedFailed()
+						{
+							OrderId = message.OrderId,
+							StoreId = message.StoreId,
+							Error = s
+						});
+					}
 				).ConfigureAwait(false);
 		}
 	}

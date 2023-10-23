@@ -1,5 +1,5 @@
 ﻿using System;
-using AggregatorIntegrator.Contracts.Events;
+using Azure.Data.AppConfiguration;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
@@ -10,8 +10,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
-//using PoS.Contracts.Events;
-using UberEats.Contracts.Commands;
 
 namespace UberEatsHost
 {
@@ -33,7 +31,8 @@ namespace UberEatsHost
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
-					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.UberEatsProcessor.ToLower()}delay");
+					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.UberEatsProcessor.ToLower()}delays");
+					
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
@@ -49,8 +48,6 @@ namespace UberEatsHost
 					{
 						settings.NumberOfRetries(2);
 					});
-
-					transport.Routing().RouteToEndpoint(typeof(UberPlaceOrder).Assembly, Constants.Endpoints.UberEatsProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
