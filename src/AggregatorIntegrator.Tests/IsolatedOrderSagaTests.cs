@@ -51,7 +51,7 @@ namespace AggregatorIntegrator.Tests
 			Assert.IsType<MrD.Contracts.Events.MrDOrderDeclined>(context.PublishedMessages[0].Message);
 		}
 
-		[Fact]
+		[Fact(Skip = "Need a simulated environment to test retries")]
 		public async Task ShouldPublishOrderDeclinedFailed()
 		{
 			var mockService = new Mock<MrDService>();
