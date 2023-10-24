@@ -102,8 +102,8 @@ resource senderEndpoint 'Microsoft.Storage/storageAccounts/blobServices/containe
 }
 
 
-resource uberEatsProcessorDelayBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
-  name: 'ubereatsprocessordelay'
+resource uberEatsProcessorDelaysBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'ubereatsprocessordelays'
   parent: storageAccountBlobService
 }
 
@@ -132,7 +132,7 @@ resource mrdOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableSer
 }
 
 resource uberEatsOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
-  name: 'ubereatsprocessordelay'
+  name: 'ubereatsprocessordelays'
   parent: storageAccountTables
 }
 
