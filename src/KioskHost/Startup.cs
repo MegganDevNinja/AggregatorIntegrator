@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System;
 using Microsoft.ApplicationInsights.Extensibility;
+using Kiosk;
 
 namespace KioskHost
 {
@@ -34,7 +35,7 @@ namespace KioskHost
 			{
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.KioskApiSettings)}:{nameof(Settings.MrDApiSettings.ApiEndpoint)}"]);
 			});
-			//services.AddTransient<MrDService>();
+			services.AddTransient<KioskService>();
 		}
 
 		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -48,7 +49,7 @@ namespace KioskHost
 			}
 
 			var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
-			builder.UseAdaptiveSampling(10, "Event;Trace");
+			builder.UseAdaptiveSampling(15, "Event;Trace");
 			builder.Build();
 
 			app.UseHttpsRedirection();

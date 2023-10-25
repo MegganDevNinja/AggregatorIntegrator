@@ -33,7 +33,7 @@ namespace UberEats.Extensions
 			var order = AggregatorIntegrator.Contracts.Order.CreateUberOrder(
 				response.id,
 				response.display_id,
-				response.type,
+				nameof(OrderType.Delivery),
 				response.store.external_reference_id,
 				items,
 				OrderStatus.Received,

@@ -54,11 +54,11 @@ namespace PoS
 		public async Task<Result<Storelist[]>> GetStoresAvailability(OrderAggregator orderAggregator) =>
 			await StartSession(orderAggregator)
 			.TapError(result => _logger.LogError(result))
-			.Finally(result => StoreSearch(result.Value));
+			.Finally(result => StoreSearch(result.Value, nameof(OrderType.Delivery)));
 
 		public virtual async Task<Result<(string sessionId, float basketTotal, int paymentOptionsId, string orderId)>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
 			await StartSession(order.Aggregator)
-			.Check(session => StoreSearch(session))
+			.Check(session => StoreSearch(session, order.OrderType))
 			.Check(session => ResetSessionOrderDetails(session))
 			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
 			.Check(session => GetStoreOrderOptions(session, order.StoreId))
@@ -471,14 +471,14 @@ namespace PoS
 			return getCategoryResponse;
 		}
 
-		private async Task<Result<Storelist[]>> StoreSearch(Session session)
+		private async Task<Result<Storelist[]>> StoreSearch(Session session, string orderType)
 		{
 			var request = new StoreSearchRequest
 			{
 				session = CreateNextSession(session.SessionId, Endpoints.StoreSearch),
 				request = new StoreSearchRequest.Request
 				{
-					ClientOrderType = 129,
+					ClientOrderType = GetOrderType(orderType),
 					OrderTime = DateTime.UtcNow,
 					Address = new Address
 					{
@@ -707,9 +707,23 @@ namespace PoS
 					_applicationId = _settings.OheicsSettings.UberApplicationId;
 					_accessKey = _settings.OheicsSettings.UberAccessKey;
 					break;
+				case OrderAggregator.Kiosk:
+					_applicationId = "8f4888dc-a50f-3217-e053-332854644906";
+					_accessKey = "kDRHvwStkCfSI0T2WHz4vE/tSA8axhbbM8c/jdsw0q4XkVzOphghCA==";
+					break;
 				default:
 					break;
 			}
+		}
+
+		private int GetOrderType(string orderType)
+		{
+			return orderType switch
+			{
+				nameof(OrderType.Delivery) => (int)ClientOrderTypeId.Delivery,
+				nameof(OrderType.Collection) => (int)ClientOrderTypeId.Collection,
+				_ => throw new NotImplementedException($"Unsupported order type: {orderType}")
+			};
 		}
 	}
 }

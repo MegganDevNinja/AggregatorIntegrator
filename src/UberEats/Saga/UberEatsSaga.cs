@@ -68,7 +68,7 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
 		{
-			await context.SendLocal(new AbortOrder() { OrderId = message.OrderId });
+			await context.Send(new AbortOrder() { OrderId = message.OrderId });
 		}
 
 		public async Task Handle(UberOrderConfirmed message, IMessageHandlerContext context)

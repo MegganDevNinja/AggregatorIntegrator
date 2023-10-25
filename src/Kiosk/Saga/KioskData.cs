@@ -1,7 +1,7 @@
 ﻿using System;
 using NServiceBus;
 
-namespace MrD.Saga
+namespace Kiosk.Saga
 {
     public class KioskData : ContainSagaData
     {

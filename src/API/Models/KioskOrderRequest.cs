@@ -36,8 +36,5 @@ namespace API.Models
 
 		[JsonPropertyName("total")]
         public decimal Total { get; set; }
-
-        [JsonPropertyName("notification_endpoint")]
-        public Uri NotificationEndpoint { get; set; } = default!;
 	}
 }

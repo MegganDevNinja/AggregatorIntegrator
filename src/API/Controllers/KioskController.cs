@@ -62,7 +62,6 @@ namespace API.Controllers
 				   OrderId = result.Id,
 				   StoreId = result.StoreId,
 				   Aggregator = OrderAggregator.Kiosk,
-				   NotificationEndpoint = request.NotificationEndpoint
 			   }))
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));

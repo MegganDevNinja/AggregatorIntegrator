@@ -1,4 +1,5 @@
 ﻿using System;
+using AggregatorIntegrator.Contracts.Commands;
 using Azure.Data.AppConfiguration;
 using Azure.Data.Tables;
 using Azure.Identity;
@@ -48,6 +49,8 @@ namespace UberEatsHost
 					{
 						settings.NumberOfRetries(2);
 					});
+
+					transport.Routing().RouteToEndpoint(typeof(AbortOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

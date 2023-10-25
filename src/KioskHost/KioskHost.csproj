@@ -32,7 +32,9 @@
 
 
 	<ItemGroup>
-	  <ProjectReference Include="..\Common\Common.csproj" />
+	  <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
+	  <ProjectReference Include="..\Kiosk.Contracts\Kiosk.Contracts.csproj" />
+	  <ProjectReference Include="..\Kiosk\Kiosk.csproj" />
 	</ItemGroup>
 
 </Project>

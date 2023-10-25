@@ -14,7 +14,7 @@ namespace API.Models.Extensions
 		{
 			var order = Order.CreateOrder(
 				request.Id,
-				request.Type,
+				nameof(OrderType.Delivery),
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
@@ -50,7 +50,7 @@ namespace API.Models.Extensions
 			{
 				return Order.InitializeOrder(
 					request.Metadata.ResourceId,
-					request.EventType,
+					nameof(OrderType.Delivery),
 					OrderStatus.Received,
 					OrderAggregator.UberEats);
 			}
@@ -64,14 +64,12 @@ namespace API.Models.Extensions
 		{
 			var order = Order.CreateOrder(
 				request.Id,
-				request.Type,
+				nameof(OrderType.Collection),
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
-					OrderStatus.Received, OrderAggregator.MrD);
-
-			order.AggregatorEndpoint = request.NotificationEndpoint;
+					OrderStatus.Received, OrderAggregator.Kiosk);
 
 			return order;
 		}
