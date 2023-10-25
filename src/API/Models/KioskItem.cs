@@ -14,6 +14,6 @@ namespace API.Models
         public string Sku { get; set; } = default!;
 
 		[JsonPropertyName("modifiers")]
-		public MrDItem[]? Modifiers { get; set; }
+		public KioskItem[]? Modifiers { get; set; }
 	}
 }
