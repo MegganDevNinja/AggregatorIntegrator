@@ -1,17 +1,18 @@
-﻿using API.Authentication;
+﻿using System;
+using API.Authentication;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
-using Microsoft.ApplicationInsights.Extensibility.Implementation;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi.Models;
 using Persistence;
+using PoS;
+using Utilities;
 
 namespace API
 {
@@ -26,18 +27,28 @@ namespace API
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public virtual void ConfigureServices(IServiceCollection services)
-        {
+		{
 
-            services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
-            services.AddApplicationInsightsTelemetry(options =>
+			services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
+			services.Configure<MenuGenerationSettings>(Configuration.GetSection("MenuGenerationSettings"));
+			services.AddApplicationInsightsTelemetry(options =>
             {
 	            options.EnableAdaptiveSampling = false;
                 options.EnableRequestTrackingTelemetryModule = true;
             });
 
-			services.AddScoped<Repository>();
+			services.AddHttpClient(Common.Constants.OHEICSClient, config =>
+			{
+				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
+			});
 
-            services.AddControllers();
+
+			services.AddScoped<Repository>();
+			services.AddTransient<KioskMenuGenerator>();
+			services.AddTransient<OHEICSService>();
+			services.AddTransient<BlobStorageClient>();
+
+			services.AddControllers();
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
 

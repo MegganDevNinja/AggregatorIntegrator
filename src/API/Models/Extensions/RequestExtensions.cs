@@ -14,7 +14,7 @@ namespace API.Models.Extensions
 		{
 			var order = Order.CreateOrder(
 				request.Id,
-				request.Type,
+				nameof(OrderType.Delivery),
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
@@ -50,7 +50,7 @@ namespace API.Models.Extensions
 			{
 				return Order.InitializeOrder(
 					request.Metadata.ResourceId,
-					request.EventType,
+					nameof(OrderType.Delivery),
 					OrderStatus.Received,
 					OrderAggregator.UberEats);
 			}
@@ -58,6 +58,29 @@ namespace API.Models.Extensions
 			{
 				return Result.Failure<Order>(exception.Message);
 			}
+		}
+
+		public static Result<Order> AsOrder(this KioskOrderRequest request)
+		{
+			var order = Order.CreateOrder(
+				request.Id,
+				nameof(OrderType.Collection),
+				request.StoreId,
+				request.Items.Select(x => x.Sku.Contains(SkuSplit)
+					? AppendMainItemToOrder(x)
+					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
+					OrderStatus.Received, OrderAggregator.Kiosk);
+
+			return order;
+		}
+
+		private static Order.Item AppendMainItemToOrder(KioskItem meal)
+		{
+			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
+
+			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)

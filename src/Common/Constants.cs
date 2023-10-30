@@ -9,8 +9,9 @@
 			public const string UberEatsProcessor = "UberEatsProcessor";
 		    public const string SenderEndpointName = "API";
 			public const string Tracing = "TracingProcessor";
-			
-	    }
+			public const string KioskProcessor = "KioskProcessor";
+
+		}
 
 		public const string OrdersTableName = "orders";
 		public const string NServiceBusOrdersTable = "norders";
@@ -21,10 +22,12 @@
         public const string AuditQueueName = "aggint-audit";
         public const string MrDClient = "MrD";
         public const string MrDRSSPClient = "MrDRSSP";
-        public const string UberEatsLogin = "UberEatsLogin";
+		public const string MrDRSSPMenuClient = "MrDRSSPMenu";
+		public const string UberEatsLogin = "UberEatsLogin";
         public const string UberEatsClient = "UberEats";
         public const string OHEICSClient = "OHEICS";
         public const string ApiKey = "ApiKey";
         public const string BoltClient = "Bolt";
-    }
+		public const string KioskClient = "Kiosk";
+	}
 }

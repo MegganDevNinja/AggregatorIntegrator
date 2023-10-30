@@ -36,5 +36,12 @@ namespace Utilities
 			"Chicken Wings",
 			"Crispy Chicken Wings"
 		};
+
+		public static List<string> HotBeveragesAndDessert { get; set; } = new List<string>
+		{
+			"Hot Beverages",
+			"Barista Hot Beverages",
+			"Desserts"
+		};
 	}
 }

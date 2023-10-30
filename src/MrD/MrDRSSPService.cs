@@ -17,12 +17,14 @@ namespace MrD
 	{
 		private readonly MenuGenerationSettings _settings;
 		private readonly HttpClient _httpClient;
+		private readonly HttpClient _httpGetMenuClient;
 		private readonly ILogger<MrDRSSPService> _logger;
 
 		public MrDRSSPService(ILogger<MrDRSSPService> logger ,IOptions<MenuGenerationSettings> menuSettings, IHttpClientFactory clientFactory)
 		{
 			_settings = menuSettings.Value;
 			_httpClient = clientFactory.CreateClient(Constants.MrDRSSPClient);
+			_httpGetMenuClient = clientFactory.CreateClient(Constants.MrDRSSPMenuClient);
 			_logger = logger;
 		}
 
@@ -34,11 +36,7 @@ namespace MrD
 				});
 
 		public async Task<Result<MrDMenu>> GetMenu(string menuId) =>
-			await GetToken()
-				.Finally(async _ =>
-				{
-					return await SendRequest<MrDMenu>(CreateHttpRequest(new GetMenuRequest(), HttpMethod.Get, $"/menu/{menuId}"));
-				});
+			await SendMenuRequest<MrDMenu>(CreateHttpRequest(new GetMenuRequest(), HttpMethod.Get, $"/menus/{menuId}?flattened={false}"));
 
 		private async Task<Result<UploadMenuResponse>> Upload(MrDMenu menu) =>
 			await SendRequest<UploadMenuResponse>(CreateHttpRequest(
@@ -65,6 +63,29 @@ namespace MrD
 			where TResponseType : class
 		{
 			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			_logger.LogDebug($"Response:{httpResponse.StatusCode}");
+			_logger.LogTrace($"Response from:{request.RequestUri} = {body}");
+
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				return Result.Failure<TResponseType>($"{httpResponse.ReasonPhrase} - {body}");
+			}
+
+			var response = JsonConvert.DeserializeObject<TResponseType>(body);
+
+			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
+		}
+
+		private async Task<Result<TResponseType>> SendMenuRequest<TResponseType>(HttpRequestMessage request)
+			where TResponseType : class
+		{
+			request.Headers.Add("X-API-Key", _settings.MrD.Api.XApiKey);
+			request.Headers.Authorization = new AuthenticationHeaderValue("Basic", _settings.MrD.Api.AuthenticationHeader);
+			
+			var httpResponse = await _httpGetMenuClient.SendAsync(request).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 

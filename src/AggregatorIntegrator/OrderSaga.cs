@@ -4,6 +4,7 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
 using Bolt.Contracts.Commands;
+using Kiosk.Contracts.Commands;
 using MrD.Contracts.Commands;
 using NServiceBus;
 using PoS.Contracts.Commands;
@@ -52,8 +53,10 @@ namespace AggregatorIntegrator
 				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, DisplayId = displayId, StoreId = storeId },
+				OrderAggregator.Kiosk => new KioskConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				_ => throw new NotImplementedException()
 			};
+
 
 		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string displayId = "") =>
 			aggregator switch
@@ -61,6 +64,7 @@ namespace AggregatorIntegrator
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, DisplayId = displayId, StoreId = detail.storeId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
+				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
 			};
 		
@@ -89,6 +93,13 @@ namespace AggregatorIntegrator
 					break;
 				case OrderAggregator.Bolt:
 					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
+					break;
+				case OrderAggregator.Kiosk:
+					await context.Send(new KioskPlaceOrder()
+					{
+						OrderId = message.OrderId,
+						StoreId = message.StoreId
+					});
 					break;
 			}
 		}

@@ -21,6 +21,9 @@ var uberEatsHost = {
 var tracingHost = {
   name: 'wa-${SystemName}-Tracing-${EnvName}'
 }
+var kioskHost = {
+  name: 'wa-${SystemName}-Kiosk-${EnvName}'
+}
 var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
@@ -253,6 +256,23 @@ module tracingHostSite 'Websites.bicep' = {
   }
 }
 
+module kioskHostSite 'Websites.bicep' = {
+  name:kioskHost.name
+  params:{
+    serverFarmId:hostingPlan.id
+    siteName:kioskHost.name
+    defaultLocation: webAppsLocation.location
+    siteSecurity:{
+      accessibleVnetId: managementSubnet.id
+      vnetName: managementSubnet.name
+    }
+    connectionStrings:{
+      AppInsights: AppInsights.properties.ConnectionString
+      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
+    }
+  }
+}
+
 resource apiCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
   name: apiSite.name
 }
@@ -271,6 +291,10 @@ resource uberEatsHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
 
 resource tracingHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: tracingHost.name
+}
+
+resource kioskHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
+  name: kioskHost.name
 }
 
 module applicationGateway 'ApplicationGateway.bicep' = {
@@ -359,6 +383,16 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       }
       {
         objectId: tracingHostCreatedSite.identity.principalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+        }
+      }
+      {
+        objectId: kioskHostCreatedSite.identity.principalId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
@@ -490,6 +524,7 @@ output workflowHostName string = workflowHostSite.name
 output mrDHostName string = mrDHostSite.name
 output uberEatsHostName string = uberEatsHostSite.name
 output tracingHostName string = tracingHostSite.name
+output kioskHostName string = kioskHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken

@@ -53,6 +53,8 @@ namespace Utilities
 				"Large", 
 				"Medium", 
 				"Small",
+				"Short",
+				"Tall",
 				" - Pomegranate",
 				" - Seville Orange",
 				" Orange",
@@ -65,7 +67,7 @@ namespace Utilities
 				"Berry"
 			};
 
-			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements.OrderByDescending(x => x.Key.Length).ToDictionary(x => x.Key, x => x.Value), mealExlusions), exludePredicate, orderAggregator);
+			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018", "2978" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements.OrderByDescending(x => x.Key.Length).ToDictionary(x => x.Key, x => x.Value), mealExlusions), exludePredicate, orderAggregator);
 			var drinkProducts = GetAllowedGroupedProducts(storeId, new() { "2981" }, ReplaceProductTitleToGroupItems(new Dictionary<string, string>(), drinkExlusions), exludePredicate, orderAggregator);
 
 			var meals = await mealProducts;
@@ -107,16 +109,20 @@ namespace Utilities
 					});
 				};
 
-				var categories = _cachedMenu[storeId].Categories.Where(c => rootCategories.Contains(c.Categoryid));
+				var initialCategories = _cachedMenu[storeId].Categories.Where(c => rootCategories.Contains(c.Categoryid)).ToList();
+				var categories = new List<Category>();
 
-				if (!categories.Any())
+				if (!initialCategories.Any())
 				{
 					categories = _cachedMenu[storeId].Categories.SelectMany(x => x.Categories)
-						.Where(c => rootCategories.Contains(c.Categoryid));
+						.Where(c => rootCategories.Contains(c.Categoryid)).ToList();
 				}
 				else
 				{
-					categories = categories.SelectMany(x => x.Categories);
+					if (initialCategories.Any(x => !x.Categories.Any()))
+						categories.AddRange(initialCategories.Where(x => !x.Categories.Any()));
+
+					categories.AddRange(initialCategories.SelectMany(x => x.Categories));
 				}
 
 				return Result.Success(categories.SelectMany(x => x.Products, (category, product) => product.With(category))

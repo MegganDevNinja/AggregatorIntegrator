@@ -192,7 +192,7 @@ namespace Utilities
 				menu_type = menuType
 			};
 
-			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any()))
+			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains)))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
