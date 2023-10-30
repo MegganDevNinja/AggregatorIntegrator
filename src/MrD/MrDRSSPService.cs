@@ -82,8 +82,8 @@ namespace MrD
 		private async Task<Result<TResponseType>> SendMenuRequest<TResponseType>(HttpRequestMessage request)
 			where TResponseType : class
 		{
-			request.Headers.Add("X-API-Key", "ADMIN_APP");
-			request.Headers.Authorization = new AuthenticationHeaderValue("Basic", "YWoubWVydHNAdGFrZWFsb3QuY29tOnBhc3N3b3Jk");
+			request.Headers.Add("X-API-Key", _settings.MrD.Api.XApiKey);
+			request.Headers.Authorization = new AuthenticationHeaderValue("Basic", _settings.MrD.Api.AuthenticationHeader);
 			
 			var httpResponse = await _httpGetMenuClient.SendAsync(request).ConfigureAwait(false);
 

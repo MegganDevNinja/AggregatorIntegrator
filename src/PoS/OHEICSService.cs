@@ -708,8 +708,8 @@ namespace PoS
 					_accessKey = _settings.OheicsSettings.UberAccessKey;
 					break;
 				case OrderAggregator.Kiosk:
-					_applicationId = "8f4888dc-a50f-3217-e053-332854644906";
-					_accessKey = "kDRHvwStkCfSI0T2WHz4vE/tSA8axhbbM8c/jdsw0q4XkVzOphghCA==";
+					_applicationId = _settings.OheicsSettings.KioskApplicationId;
+					_accessKey = _settings.OheicsSettings.KioskAccessKey;
 					break;
 				default:
 					break;

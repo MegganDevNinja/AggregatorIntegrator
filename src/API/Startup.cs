@@ -37,27 +37,6 @@ namespace API
                 options.EnableRequestTrackingTelemetryModule = true;
             });
 
-			services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
-			{
-				var settings = new MenuGenerationSettings();
-				Configuration.Bind(nameof(MenuGenerationSettings), settings);
-				config.BaseAddress = new Uri(settings.MrD.Api.ApiEndpoint);
-			});
-
-			services.AddHttpClient(Common.Constants.MrDRSSPMenuClient, config =>
-			{
-				config.BaseAddress = new Uri("https://api.pp.mrd.com");
-			});
-
-			services.AddHttpClient(Common.Constants.UberEatsClient, config =>
-			{
-				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsApiSettings)}:{nameof(Settings.UberEatsApiSettings.ApiEndpoint)}"]);
-			});
-			services.AddHttpClient(Common.Constants.UberEatsLogin, config =>
-			{
-				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsLoginSettings)}:{nameof(Settings.UberEatsLoginSettings.ApiEndpoint)}"]);
-			});
-
 			services.AddHttpClient(Common.Constants.OHEICSClient, config =>
 			{
 				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");

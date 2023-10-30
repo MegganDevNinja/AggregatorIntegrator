@@ -64,6 +64,10 @@ void ConfigureServices(IServiceCollection services)
 	{
 		config.BaseAddress = new Uri("https://login.uber.com");
 	});
+	services.AddHttpClient(Common.Constants.MrDRSSPMenuClient, config =>
+	{
+		config.BaseAddress = new Uri("https://api.pp.mrd.com");
+	});
 
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<UberService>();

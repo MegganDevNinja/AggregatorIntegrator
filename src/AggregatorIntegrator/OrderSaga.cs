@@ -47,7 +47,6 @@ namespace AggregatorIntegrator
 				.ToMessage<OrderTimedOut>(message => message.OrderId);
 		}
 
-		//TODO:Stefan Add Confirm Kiosk Aggregator
 		private static ICommand ConfirmOrderWithAggregator(string orderId, string displayId, string storeId, OrderAggregator aggregator) =>
 			aggregator switch
 			{
@@ -59,7 +58,6 @@ namespace AggregatorIntegrator
 			};
 
 
-		//TODO:Stefan Add Decline Kiosk Aggregator
 		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string displayId = "") =>
 			aggregator switch
 			{

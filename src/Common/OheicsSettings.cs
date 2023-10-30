@@ -11,5 +11,7 @@
 		public string BoltAccessKey { get; set; } = default!;
 		public string BoltApplicationId { get; set; } = default!;
 		public string ContactEmail { get; set; } = default!;
+		public string KioskApplicationId { get; set; } = default!;
+		public string KioskAccessKey { get; set; } = default!;	
 	}
 }
