@@ -10,9 +10,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi.Models;
-using MrD;
 using Persistence;
-using UberEats;
+using PoS;
+using Utilities;
 
 namespace API
 {
@@ -58,12 +58,18 @@ namespace API
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsLoginSettings)}:{nameof(Settings.UberEatsLoginSettings.ApiEndpoint)}"]);
 			});
 
+			services.AddHttpClient(Common.Constants.OHEICSClient, config =>
+			{
+				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
+			});
+
 
 			services.AddScoped<Repository>();
-			services.AddTransient<UberService>();
-			services.AddTransient<MrDRSSPService>();
+			services.AddTransient<KioskMenuGenerator>();
+			services.AddTransient<OHEICSService>();
+			services.AddTransient<BlobStorageClient>();
 
-            services.AddControllers();
+			services.AddControllers();
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
 

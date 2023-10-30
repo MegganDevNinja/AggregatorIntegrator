@@ -30,6 +30,7 @@
     <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\UberEats\UberEats.csproj" />
+    <ProjectReference Include="..\Utilities\Utilities.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -7,10 +7,9 @@ using CSharpFunctionalExtensions;
 using Microsoft.ApplicationInsights;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using MrD;
 using NServiceBus;
 using Persistence;
-using UberEats;
+using Utilities;
 
 namespace API.Controllers
 {
@@ -18,36 +17,22 @@ namespace API.Controllers
 	public class KioskController : BaseController
     {
         private readonly Repository _repository;
-		private readonly UberService _uberService;
-		private readonly MrDRSSPService _mrDService;
+		private readonly KioskMenuGenerator _kioskMenuGenerator;
 
-        public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, UberService uberService, MrDRSSPService mrDService) : 
+        public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, KioskMenuGenerator kioskMenuGenerator) : 
 			base(logger, messageSession, telemetryClient)
         {
             _repository = repository;
-			_uberService = uberService;
-			_mrDService = mrDService;
+			_kioskMenuGenerator = kioskMenuGenerator;
         }
 
 		[HttpGet]
-		public async Task<IActionResult> GetMenu(GetMenuRequest request)
+		public async Task<IActionResult> GetMenu()
 		{
-			Result<object> menu; 
-			
-			switch (request.Aggregator)
-			{
-				case 0:
-					menu = await _uberService.GetMenu(request.UberStoreId);
-					break;
-				case 1:
-					menu = await _mrDService.GetMenu(request.MrDMenuId);
-					break;
-				default:
-					return BadRequest("Unsupported aggregator");
-			}
+			var menu = await _kioskMenuGenerator.GetKioskMenus();
 
 			if (menu.IsFailure)
-				return BadRequest($"Error retrieving menu: {menu.Error}");
+				return BadRequest($"Error generating menu: {menu.Error}");
 
 			return Ok(menu.Value);
 		}

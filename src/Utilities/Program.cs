@@ -77,6 +77,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<BlobStorageClient>();
 	services.AddTransient<MenuExporter>();
 	services.AddTransient<Repository>();
+	services.AddTransient<KioskMenuGenerator>();
 
 }
 
@@ -94,6 +95,7 @@ void PrintMenu()
 	Console.WriteLine("8 = Get negative items");
 	Console.WriteLine("9 = Bolt Menu upload");
 	Console.WriteLine("0 = Uber Menu upload");
+	Console.WriteLine("k = Kiosk Menu Generate");
 }
 
 var serviceCollection = new ServiceCollection();
@@ -197,6 +199,12 @@ do
 				{
 					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
 					await menuGenerator.CreateUberEatsMenu().ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.K:
+				{
+					var menuGenerator = services.GetRequiredService<KioskMenuGenerator>();
+					await menuGenerator.GetKioskMenus().ConfigureAwait(false);
 				}
 				break;
 			default:
