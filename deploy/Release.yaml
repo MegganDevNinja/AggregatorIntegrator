@@ -58,6 +58,13 @@ stages:
                 publishWebProjects: false
                 projects: '$(Build.SourcesDirectory)/src/TracingHost/TracingHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/TracingHost'
+            - task: DotNetCoreCLI@2
+              name: BuildKiosk
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/KioskHost/KioskHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/KioskHost/'
             - publish: $(Build.SourcesDirectory)/deploy/environment/
               artifact: environment
             - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/
@@ -68,6 +75,8 @@ stages:
               artifact: UberEatsHost
             - publish: $(Build.ArtifactStagingDirectory)/TracingHost/
               artifact: tracinghost
+            - publish: $(Build.ArtifactStagingDirectory)/KioskHost/
+              artifact: KioskHost
             - publish: $(Build.ArtifactStagingDirectory)/Api/
               artifact: api
             - publish: $(Build.ArtifactStagingDirectory)/Automation/

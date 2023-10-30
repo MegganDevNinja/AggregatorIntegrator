@@ -81,6 +81,11 @@ resource uberEatsProcessor 'Microsoft.Storage/storageAccounts/queueServices/queu
   parent: storageAccountQueues
 }
 
+resource kioskProcessor 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: 'kioskprocessor'
+  parent: storageAccountQueues
+}
+
 resource PoisonQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
   name: 'poisonqueue'
   parent: storageAccountQueues
@@ -104,6 +109,11 @@ resource senderEndpoint 'Microsoft.Storage/storageAccounts/blobServices/containe
 
 resource uberEatsProcessorDelaysBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
   name: 'ubereatsprocessordelays'
+  parent: storageAccountBlobService
+}
+
+resource kioskProcessorDelaysBlob 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
+  name: 'kioskprocessordelay'
   parent: storageAccountBlobService
 }
 
