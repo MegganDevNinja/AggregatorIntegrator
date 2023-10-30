@@ -27,15 +27,4 @@
     <ProjectReference Include="..\UberEats\UberEats.csproj" />
   </ItemGroup>
 
-	<ItemGroup>
-		<None Update="appsettings.json" Condition="'$(MSBuildProjectName)'=='Utilities'">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</None>
-		<None Update="appsettings.json" Condition="'$(MSBuildProjectName)'!='Utilities'">
-			<CopyToOutputDirectory>Never</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
-
-
-
 </Project>
