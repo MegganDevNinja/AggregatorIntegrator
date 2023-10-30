@@ -65,6 +65,29 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
         ]
       }
       {
+        name: 'allowKiosk'
+        priority: 12
+        ruleType: 'MatchRule'
+        action: 'Allow'
+        matchConditions: [
+          {
+            matchVariables: [
+              {
+                variableName: 'RequestUri'
+              }
+            ]
+            operator: 'Contains'
+            negationConditon: false
+            matchValues: [
+              'kiosk'
+            ]
+            transforms: [
+              'Lowercase'
+            ]
+          }
+        ]
+      }
+      {
         name: 'BlockAllOthers'
         priority: 50
         ruleType: 'MatchRule'
