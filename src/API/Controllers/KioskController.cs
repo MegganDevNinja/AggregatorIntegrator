@@ -15,21 +15,21 @@ namespace API.Controllers
 {
 	//[Authorize]
 	public class KioskController : BaseController
-    {
-        private readonly Repository _repository;
+	{
+		private readonly Repository _repository;
 		private readonly KioskMenuGenerator _kioskMenuGenerator;
 
-        public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, KioskMenuGenerator kioskMenuGenerator) : 
+		public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, KioskMenuGenerator kioskMenuGenerator) :
 			base(logger, messageSession, telemetryClient)
-        {
-            _repository = repository;
-			_kioskMenuGenerator = kioskMenuGenerator;
-        }
-
-		[HttpGet]
-		public async Task<IActionResult> GetMenu()
 		{
-			var menu = await _kioskMenuGenerator.GetKioskMenus();
+			_repository = repository;
+			_kioskMenuGenerator = kioskMenuGenerator;
+		}
+
+		[HttpGet("{storeId}")]
+		public async Task<IActionResult> GetMenu(string storeId)
+		{
+			var menu = await _kioskMenuGenerator.GetKioskMenus(storeId);
 
 			if (menu.IsFailure)
 				return BadRequest($"Error generating menu: {menu.Error}");
@@ -49,7 +49,7 @@ namespace API.Controllers
 				   Aggregator = OrderAggregator.Kiosk,
 			   }))
 			   .TapError(error => _logger.LogError(error))
-			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
+			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
 	}
 

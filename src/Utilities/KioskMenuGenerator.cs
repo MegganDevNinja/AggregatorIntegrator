@@ -26,11 +26,12 @@ namespace Utilities
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-		public async Task<Result<string>> GetKioskMenus()
+		public async Task<Result<string>> GetKioskMenus(string storeId)
 		{
 			var menudetail = new MenuDetail
 			{
-				StoreId = "2787",
+				//StoreId = "2787",
+				StoreId = storeId,
 				Exlusions = new List<string>(),
 				MenuType = "Classic"
 			};

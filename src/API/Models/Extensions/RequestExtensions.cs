@@ -62,14 +62,16 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
-			var order = Order.CreateOrder(
+			var order = Order.CreateKioskOrder(
 				request.Id,
 				nameof(OrderType.Collection),
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
-					OrderStatus.Received, OrderAggregator.Kiosk);
+				OrderStatus.Received, 
+				OrderAggregator.Kiosk,
+				request.Reference);
 
 			return order;
 		}

@@ -2,21 +2,26 @@
 using Kiosk.Contracts.Commands;
 using Kiosk.Contracts.Events;
 using NServiceBus;
+using Persistence;
 
 namespace Kiosk.Handlers
 {
 	public class DeclineOrderHandler : IHandleMessages<DeclineOrder>
 	{
 		private readonly KioskService _kioskService;
+		private readonly Repository _repository;
 
-		public DeclineOrderHandler(KioskService kioskService)
+		public DeclineOrderHandler(KioskService kioskService, Repository repository)
 		{
 			_kioskService = kioskService;
+			_repository = repository;
 		}
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
-			await _kioskService.OrderFailed()
+			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
+			
+			await _kioskService.OrderFailed(message.OrderId, order.Reference)
 				.Match(
 					async () => await context.Publish(new KioskOrderDeclined()
 					{
