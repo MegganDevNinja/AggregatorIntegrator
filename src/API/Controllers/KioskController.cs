@@ -5,6 +5,7 @@ using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
 using Microsoft.ApplicationInsights;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
@@ -13,7 +14,7 @@ using Utilities;
 
 namespace API.Controllers
 {
-	//[Authorize]
+	[Authorize]
 	public class KioskController : BaseController
 	{
 		private readonly Repository _repository;
