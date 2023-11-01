@@ -1,9 +1,9 @@
 ﻿using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
+using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
@@ -30,17 +30,15 @@ namespace Utilities
 		{
 			var menudetail = new MenuDetail
 			{
-				//StoreId = "2787",
 				StoreId = storeId,
 				Exlusions = new List<string>(),
 				MenuType = "Classic"
 			};
 
-			var menu = await GenerateKioskMenu(menudetail, OrderAggregator.Kiosk);
-			return JsonConvert.SerializeObject(menu);
+			return JsonConvert.SerializeObject(await GenerateKioskMenu(menudetail, OrderAggregator.Kiosk));
 		}
 
-		private async Task<Result<MrDMenu>> GenerateKioskMenu(MenuDetail menuDetail, OrderAggregator orderAggregator)
+		private async Task<Result<KioskMenu>> GenerateKioskMenu(MenuDetail menuDetail, OrderAggregator orderAggregator)
 		{
 			var menuItems = await MenuItems(menuDetail.StoreId,
 											orderAggregator,
@@ -55,14 +53,6 @@ namespace Utilities
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 
 			return GetKioskMenu(menuItems.Value, availableFiles, menuDetail.MenuType);
-		}
-
-		public async Task WriteOHEICSMenu(string storeId, OrderAggregator orderAggregator)
-		{
-			var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
-
-			using var writer = System.IO.File.CreateText("oheicsmenu.json");
-			await writer.WriteAsync(JsonConvert.SerializeObject(menu.Value)).ConfigureAwait(false);
 		}
 
 		/// <summary>
@@ -92,9 +82,9 @@ namespace Utilities
 		private Func<string?, string> CreateImageUrl =>
 			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
-		MrD.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
+		Kiosk.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{
-			var variant = new MrD.Menu.Variant()
+			var variant = new Kiosk.Menu.Variant()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
@@ -166,9 +156,9 @@ namespace Utilities
 			return meal;
 		}
 
-		public MrDMenu GetKioskMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType)
+		public KioskMenu GetKioskMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType)
 		{
-			var mrdMenu = new MrDMenu
+			var kioskMenu = new KioskMenu
 			{
 				name = MenuName,
 				menu_type = menuType
@@ -196,21 +186,21 @@ namespace Utilities
 				menuSection.items.AddRange(section.Items.Join(filteredProducts,
 															(item) => item,
 															(product) => product.Key,
-															(section, productGroup) => CreateMeal((p) => CreateItem(p, fileNames), (m) => mrdMenu.options.Add(m), productGroup)));
+															(section, productGroup) => CreateMeal((p) => CreateItem(p, fileNames), (m) => kioskMenu.options.Add(m), productGroup)));
 
 				if (menuSection.items.Any())
 				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					kioskMenu.sections.Add(menuSection);
+					kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 			}
 
 			var addOnSection = CreateAddOnSection();
-			mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, products));
-			var skuToVariantIds = PopulateSkuToVariantId(mrdMenu);
-			PopulateAddOnGroupAndItems(mrdMenu, products, skuToVariantIds);
+			kioskMenu.sections.Add(PopulateItemForAddOn(addOnSection, kioskMenu, products));
+			var skuToVariantIds = PopulateSkuToVariantId(kioskMenu);
+			PopulateAddOnGroupAndItems(kioskMenu, products, skuToVariantIds);
 
-			return mrdMenu;
+			return kioskMenu;
 		}
 
 		private Section CreateAddOnSection()
@@ -237,10 +227,10 @@ namespace Utilities
 			return relatedProducts.Where(x => mainItemsDisplayOrder.Contains(x.DisplayOrder));
 		}
 
-		private Section PopulateItemForAddOn(Section addOnSection, MrDMenu mrdMenu, IEnumerable<IGrouping<string, Product>> products)
+		private Section PopulateItemForAddOn(Section addOnSection, KioskMenu kioskMenu, IEnumerable<IGrouping<string, Product>> products)
 		{
 
-			foreach (var section in mrdMenu.sections)
+			foreach (var section in kioskMenu.sections)
 			{
 				if (section.name == "Family Meals")
 				{
@@ -252,7 +242,7 @@ namespace Utilities
 						{
 							foreach (var relatedProduct in addOnItem.RelatedProducts)
 							{
-								addOnSection.items.Add(CreateItemForAddOn(relatedProduct, mrdMenu));
+								addOnSection.items.Add(CreateItemForAddOn(relatedProduct, kioskMenu));
 							}
 						}
 					}
@@ -261,10 +251,10 @@ namespace Utilities
 			return addOnSection;
 		}
 
-		private Dictionary<string, int> PopulateSkuToVariantId(MrDMenu mrdMenu)
+		private Dictionary<string, int> PopulateSkuToVariantId(KioskMenu kioskMenu)
 		{
 			var menuSkuToVariantId = new Dictionary<string, int>();
-			foreach (var section in mrdMenu.sections)
+			foreach (var section in kioskMenu.sections)
 			{
 				foreach (var item in section.items)
 				{
@@ -280,10 +270,10 @@ namespace Utilities
 			return menuSkuToVariantId;
 		}
 
-		private void PopulateAddOnGroupAndItems(MrDMenu mrdMenu, IEnumerable<IGrouping<string, Product>> products, Dictionary<string, int> menuSkuToVariantIds)
+		private void PopulateAddOnGroupAndItems(KioskMenu kioskMenu, IEnumerable<IGrouping<string, Product>> products, Dictionary<string, int> menuSkuToVariantIds)
 		{
 
-			foreach (var section in mrdMenu.sections)
+			foreach (var section in kioskMenu.sections)
 			{
 				if (section.name == "Family Meals")
 				{
@@ -301,13 +291,19 @@ namespace Utilities
 									var variantId = menuSkuToVariantIds[product.ProductId];
 									if (variantId != 0)
 									{
-										addOnGroup.items.Add(CreateAddOnItems(variantId, product, addOnItem));
+										var items = CreateAddOnItems(variantId, product, addOnItem);
+										addOnGroup.items.Add(items);
+										items.options = new List<Option>();
+										foreach (var relatedProduct in product.RelatedProducts)
+										{
+											items.options.AddRange(CreateOption(relatedProduct));
+										}
 									}
 								}
 							}
 							if (addOnGroup.items.Count > 0)
 							{
-								mrdMenu.addons.Add(addOnGroup);
+								kioskMenu.addons.Add(addOnGroup);
 								foreach (var variant in meal.variants)
 									variant.addons.Add(new AddOnReference(addOnGroup));
 							}
@@ -331,7 +327,7 @@ namespace Utilities
 			};
 		}
 
-		private Item CreateItemForAddOn(RelatedProduct product, MrDMenu menu)
+		private Item CreateItemForAddOn(RelatedProduct product, KioskMenu menu)
 		{
 			var item = new Item()
 			{
@@ -340,9 +336,9 @@ namespace Utilities
 				name = product.Title,
 				description = product.MarketingDescription,
 				visible = true,
-				variants = new List<MrD.Menu.Variant>
+				variants = new List<Kiosk.Menu.Variant>
 				{
-					new MrD.Menu.Variant
+					new Kiosk.Menu.Variant
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name= product.Title,
@@ -389,28 +385,6 @@ namespace Utilities
 					_logger.LogWarning($"		ObjectNumber:{product.FirstOrDefault()?.ObjectNumber}");
 				}
 			}
-		}
-
-		private List<Option> CreateOptionForMainItem(RelatedProduct relatedProduct)
-		{
-			var optionCategoryList = new List<Option>();
-
-			var optionCategory = new Option()
-			{
-				id = _uniqueNumberGenerator.Next(),
-				name = relatedProduct.Title,
-				label = relatedProduct.MarketingDescription,
-				minimum_select = relatedProduct.IsMandatory ? 1 : 0,
-				maximum_select = relatedProduct.Quantity,
-				sku = relatedProduct.ProductId,
-				orderindex = relatedProduct.DisplayOrder
-			};
-
-			var relatedProducts = relatedProduct.RelatedProducts;
-			CreateOptionItem(optionCategory, relatedProducts);
-			optionCategoryList.Add(optionCategory);
-
-			return optionCategoryList;
 		}
 
 		private List<Option> CreateOption(RelatedProduct relatedProduct)

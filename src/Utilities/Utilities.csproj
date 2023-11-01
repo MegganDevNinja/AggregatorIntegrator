@@ -22,9 +22,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Bolt\Bolt.csproj" />
+    <ProjectReference Include="..\Kiosk\Kiosk.csproj" />
     <ProjectReference Include="..\MrD\MrD.csproj" />
     <ProjectReference Include="..\PoS\PoS.csproj" />
     <ProjectReference Include="..\UberEats\UberEats.csproj" />
   </ItemGroup>
-
+	<ItemGroup>
+		<None Update="appsettings.json">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 </Project>
