@@ -5,9 +5,10 @@ using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using Persistence;
 using PoS;
 using PoS.OHEICS.Order;
-
+using static Utilities.Enums;
 
 namespace Utilities
 {
@@ -17,42 +18,43 @@ namespace Utilities
 		private readonly ILogger<KioskMenuGenerator> _logger;
 		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
+		private readonly Repository _repository;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
-		public KioskMenuGenerator(ILogger<KioskMenuGenerator> logger, OHEICSService service, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public KioskMenuGenerator(ILogger<KioskMenuGenerator> logger, OHEICSService service, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, menuGenerationSettings)
 		{
 			_logger = logger;
 			_blobStorageClient = blobStorageClient;
 			_menuGenerationSettings = menuGenerationSettings.Value;
+			_repository = repository;
 		}
 
 		public async Task<Result<string>> GetKioskMenus(string storeId)
 		{
-			var menudetail = new MenuDetail
-			{
-				StoreId = storeId,
-				Exlusions = new List<string>(),
-				MenuType = "Classic"
-			};
+			var oheicsStores = await _repository.GetStores();
+			var storeMenu = oheicsStores.Where(x => x.PartitionKey == storeId).FirstOrDefault();
 
-			return JsonConvert.SerializeObject(await GenerateKioskMenu(menudetail, OrderAggregator.Kiosk));
+			if (storeMenu is null)
+				return Result.Failure<string>($"Store with store id: {storeId} could not be found");
+
+			return JsonConvert.SerializeObject(await GenerateKioskMenu(storeMenu, OrderAggregator.Kiosk));
 		}
 
-		private async Task<Result<KioskMenu>> GenerateKioskMenu(MenuDetail menuDetail, OrderAggregator orderAggregator)
+		private async Task<Result<KioskMenu>> GenerateKioskMenu(OheicsStore storeMenu, OrderAggregator orderAggregator)
 		{
-			var menuItems = await MenuItems(menuDetail.StoreId,
+			var menuItems = await MenuItems(storeMenu.PartitionKey,
 											orderAggregator,
 											(p) => {
-												if (menuDetail.Exlusions.Any())
+												if (storeMenu.MenuType.Any() && storeMenu.MenuType == MenuType.Halaal.ToString())
 												{
-													return !menuDetail.Exlusions.Any(x => p.Title.Contains(x, StringComparison.InvariantCultureIgnoreCase));
+													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
 												}
 												return true;
 											});
 
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 
-			return GetKioskMenu(menuItems.Value, availableFiles, menuDetail.MenuType);
+			return GetKioskMenu(menuItems.Value, availableFiles, storeMenu.MenuType, storeMenu.CoffeeType);
 		}
 
 		/// <summary>
@@ -156,7 +158,7 @@ namespace Utilities
 			return meal;
 		}
 
-		public KioskMenu GetKioskMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType)
+		public KioskMenu GetKioskMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType, string coffeeType)
 		{
 			var kioskMenu = new KioskMenu
 			{
@@ -168,20 +170,10 @@ namespace Utilities
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
-				var filteredProducts = section.Title switch
-				{
-					"Hot Beverages" => products
-						.SelectMany(group => group.Where(p => !p.Description.Contains("SR"))
-						.Select(product => new { Key = group.Key, Product = product }))
-						.GroupBy(item => item.Key, item => item.Product),
+				var filteredProducts = GetFilteredProducts(section.Title, coffeeType, products);
 
-					"Barista Hot Beverages" => products
-						.SelectMany(group => group.Where(p => p.Description.Contains("SR"))
-						.Select(product => new { Key = group.Key, Product = product }))
-						.GroupBy(item => item.Key, item => item.Product),
-
-					_ => products
-				};
+				if (!filteredProducts.Any())
+					continue;
 
 				menuSection.items.AddRange(section.Items.Join(filteredProducts,
 															(item) => item,
@@ -201,6 +193,24 @@ namespace Utilities
 			PopulateAddOnGroupAndItems(kioskMenu, products, skuToVariantIds);
 
 			return kioskMenu;
+		}
+
+		private IEnumerable<IGrouping<string, Product>> GetFilteredProducts(string sectionTitle, string coffeeType, IEnumerable<IGrouping<string, Product>> products)
+		{
+			return sectionTitle switch
+			{
+				Constants.HotBeverages => !coffeeType.Any() ? products
+					.SelectMany(group => group.Where(p => !p.Description.Contains(Constants.SanRemo))
+					.Select(product => new { Key = group.Key, Product = product }))
+					.GroupBy(item => item.Key, item => item.Product) : new List<IGrouping<string, Product>>(),
+
+				Constants.BaristaHotBeverages => coffeeType.Any() ? products
+					.SelectMany(group => group.Where(p => p.Description.Contains(Constants.SanRemo))
+					.Select(product => new { Key = group.Key, Product = product }))
+					.GroupBy(item => item.Key, item => item.Product) : new List<IGrouping<string, Product>>(),
+
+				_ => products
+			};
 		}
 
 		private Section CreateAddOnSection()

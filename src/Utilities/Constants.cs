@@ -10,8 +10,10 @@ namespace Utilities
 	{
 		public const string PlantBasedBurger = "Plant Based";
 		public const int DisplayOrderKingSizeComboNuggets = 4;
-		public const string BeveragesCategory = "Beverages";
-		public const string Drinks = "Drinks";
+		public const string HotBeverages = "Hot Beverages";
+		public const string BaristaHotBeverages = "Barista Hot Beverages";
+		public const string SanRemo = "SR";
+
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
 			"burger",
