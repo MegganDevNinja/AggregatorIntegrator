@@ -20,7 +20,7 @@ void ConfigureServices(IServiceCollection services)
 {
 	configuration = new ConfigurationBuilder()
 		.SetBasePath(Directory.GetCurrentDirectory())
-		.AddJsonFile("appsettings.json", optional: false)
+		.AddJsonFile("appsettings.json", optional: true)
 		.AddEnvironmentVariables()
 		.AddAzureAppConfiguration(options =>
 		{
