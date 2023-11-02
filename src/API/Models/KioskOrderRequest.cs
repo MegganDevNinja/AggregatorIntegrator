@@ -22,6 +22,9 @@ namespace API.Models
 			}
 		}
 
+		[JsonPropertyName("reference")]
+		public string Reference { get; set; } = default!;
+
 		[JsonPropertyName("type")]
         public string Type { get; set; } = default!;
 

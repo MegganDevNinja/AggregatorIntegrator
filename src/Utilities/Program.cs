@@ -208,7 +208,7 @@ do
 			case ConsoleKey.K:
 				{
 					var menuGenerator = services.GetRequiredService<KioskMenuGenerator>();
-					await menuGenerator.GetKioskMenus().ConfigureAwait(false);
+					await menuGenerator.GetKioskMenus("2787").ConfigureAwait(false);
 				}
 				break;
 			default:

@@ -16,6 +16,9 @@ namespace AggregatorIntegrator.Contracts
 		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, displayId, orderType, storeId, items, status, aggregator);
 
+		public static Order CreateKioskOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
+			new(id, orderType, storeId, items, status, aggregator, reference);
+
 		private Order() { }
 
 		private Order(string id, string orderType, OrderStatus status, OrderAggregator aggregator)
@@ -78,6 +81,17 @@ namespace AggregatorIntegrator.Contracts
 			Aggregator = aggregator;
 		}
 
+		public Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference)
+		{
+			Id = id;
+			Reference = reference;
+			OrderType = orderType;
+			StoreId = storeId;
+			Items = items.ToList(); ;
+			Status = status.ToString();
+			Aggregator = aggregator;
+		}
+
 		public string Id { get; init; } = default!;
 
 		public string OrderType { get; init; } = default!; // Delivery or Collection
@@ -96,6 +110,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public string Status { get; set; }
 		public string DisplayId { get; }
+		public string Reference { get; set; }
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>());
 
