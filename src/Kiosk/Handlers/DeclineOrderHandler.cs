@@ -10,7 +10,7 @@ namespace Kiosk.Handlers
 	{
 		private readonly KioskService _kioskService;
 
-		public DeclineOrderHandler(KioskService kioskService, Repository repository)
+		public DeclineOrderHandler(KioskService kioskService)
 		{
 			_kioskService = kioskService;
 		}
