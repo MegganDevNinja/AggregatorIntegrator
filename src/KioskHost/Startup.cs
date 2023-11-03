@@ -34,10 +34,9 @@ namespace KioskHost
 			services.AddControllers();
 			services.AddHttpClient(Constants.KioskClient, config =>
 			{
-				config.BaseAddress = new Uri("https://bk-sst.nfinityx.com");
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.KioskApiSettings)}:{nameof(Settings.KioskApiSettings.ApiEndpoint)}"]);
 			});
 			services.AddTransient<KioskService>();
-			services.AddSingleton<Repository>();
 		}
 
 		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
