@@ -47,6 +47,7 @@ namespace API.Controllers
 			   {
 				   OrderId = result.Id,
 				   StoreId = result.StoreId,
+				   Reference = request.Reference,
 				   Aggregator = OrderAggregator.Kiosk,
 			   }))
 			   .TapError(error => _logger.LogError(error))

@@ -9,19 +9,16 @@ namespace Kiosk.Handlers
 	public class DeclineOrderHandler : IHandleMessages<DeclineOrder>
 	{
 		private readonly KioskService _kioskService;
-		private readonly Repository _repository;
 
 		public DeclineOrderHandler(KioskService kioskService, Repository repository)
 		{
 			_kioskService = kioskService;
-			_repository = repository;
 		}
 
 		public async Task Handle(DeclineOrder message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 			
-			await _kioskService.OrderFailed(message.OrderId, order.Reference)
+			await _kioskService.OrderFailed(message.OrderId, message.Reference)
 				.Match(
 					async () => await context.Publish(new KioskOrderDeclined()
 					{

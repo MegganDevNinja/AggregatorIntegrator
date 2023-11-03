@@ -34,7 +34,7 @@ namespace Kiosk.Saga
 
 		public async Task Handle(KioskConfirmOrder message, IMessageHandlerContext context)
 		{
-			await context.SendLocal(new ConfirmOrder { OrderId = message.OrderId, StoreId = message.StoreId });
+			await context.SendLocal(new ConfirmOrder { OrderId = message.OrderId, Reference = message.Reference, StoreId = message.StoreId });
 		}
 
 		public async Task Handle(KioskOrderConfirmed message, IMessageHandlerContext context)
@@ -59,6 +59,7 @@ namespace Kiosk.Saga
 			await context.SendLocal(new DeclineOrder()
 			{
 				OrderId = message.OrderId,
+				Reference = message.Reference,
 				StoreId = message.StoreId
 			});
 		}
