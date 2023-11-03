@@ -47,24 +47,24 @@ namespace AggregatorIntegrator
 				.ToMessage<OrderTimedOut>(message => message.OrderId);
 		}
 
-		private static ICommand ConfirmOrderWithAggregator(string orderId, string displayId, string storeId, OrderAggregator aggregator) =>
+		private static ICommand ConfirmOrderWithAggregator(string orderId, string displayId, string storeId, string reference, OrderAggregator aggregator) =>
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, DisplayId = displayId, StoreId = storeId },
-				OrderAggregator.Kiosk => new KioskConfirmOrder() { OrderId = orderId, StoreId = storeId },
+				OrderAggregator.Kiosk => new KioskConfirmOrder() { OrderId = orderId, Reference = reference, StoreId = storeId },
 				_ => throw new NotImplementedException()
 			};
 
 
-		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string displayId = "") =>
+		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string reference, string displayId) =>
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, DisplayId = displayId, StoreId = detail.storeId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
-				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
+				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
 			};
 		
@@ -77,6 +77,7 @@ namespace AggregatorIntegrator
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
 			Data.OrderId = message.OrderId;
+			Data.Reference = message.Reference;
 
 			switch(message.Aggregator)
 			{
@@ -106,6 +107,7 @@ namespace AggregatorIntegrator
 
 		public async Task Handle(AggregatorOrderPlaced message, IMessageHandlerContext context)
 		{
+			Data.DisplayId = message.DisplayId;
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PreparingOrder, message.Aggregator, nameof(AggregatorOrderPlaced), context);
 			await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId});
 		}
@@ -137,13 +139,14 @@ namespace AggregatorIntegrator
 				message.OrderId,
 				message.DisplayId,
 				message.StoreId,
+				Data.Reference,
 				Data.Aggregator));
 		}
 
 		public async Task Handle(OrderAbandoned message, IMessageHandlerContext context)
 		{
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.FailedSentToPoS, Data.Aggregator, nameof(OrderAbandoned), context);
-			await context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator, message.DisplayId));
+			await context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), Data.Aggregator, Data.Reference, message.DisplayId));
 		}
 
 		public async Task Handle(OrderConfirmed message, IMessageHandlerContext context)
@@ -180,13 +183,13 @@ namespace AggregatorIntegrator
 				state.StoreId = Data.StoreId;
 
 				await Trace(new OrderIdData(Data.OrderId), state, OrderStatus.TimedOut, Data.Aggregator, nameof(OrderTimedOut), context);
-				await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
+				await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator, Data.Reference, Data.DisplayId));
 			}
 		}
 
 		public async Task Handle(AbortOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator));
+			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator, Data.Reference, Data.DisplayId));
 		}
 
 		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
