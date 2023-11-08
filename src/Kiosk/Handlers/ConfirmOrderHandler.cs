@@ -2,8 +2,8 @@
 using Kiosk.Contracts.Commands;
 using Kiosk.Contracts.Events;
 using Kiosk.Exceptions;
+using Microsoft.Extensions.Logging;
 using NServiceBus;
-using Persistence;
 
 namespace Kiosk.Handlers
 {
@@ -19,7 +19,6 @@ namespace Kiosk.Handlers
 		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
 		{
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
-			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 
 			await _kioskService.OrderPlaced(message.OrderId, message.Reference)
 				.Match(

@@ -19,7 +19,6 @@ namespace Kiosk
 
 		public async Task<Result> OrderPlaced(string orderId, string reference)
 		{
-			//throw new Exception();
 			return await OrderConfirmed(orderId, reference)
 				.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
@@ -84,9 +83,9 @@ namespace Kiosk
 			catch(Exception requestException)
 			{
 				_logger.LogTrace("Kiosk Notification Response Exception: {requestException}", requestException.Message);
-				return Result.Failure<T>("Error");
+				return Result.Failure<T>($"Exception Thrown {nameof(request)}");
 			}
-
+			
 			if (!httpResponse.IsSuccessStatusCode)
 			{
 				_logger.LogTrace("Error trying to reach Kiosk: {httpResponse}", httpResponse);
@@ -98,7 +97,6 @@ namespace Kiosk
 
 			var response = JsonConvert.DeserializeObject<T>(body);
 
-			//TODO: Stefan Check the reponse body to see if we can remove warning
 			return Result.Success<T>(response);
 		}
 
