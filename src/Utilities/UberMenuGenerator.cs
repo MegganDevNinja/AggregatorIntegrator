@@ -65,6 +65,7 @@ namespace Utilities
 				{ menus[3].Item2, menus[3].Item1 }
 			};
 
+
 			//Loop through stores and upload menu per store
 			await Task.WhenAll(uberStores.Value.stores
 				.Join(
@@ -78,7 +79,7 @@ namespace Utilities
 
 					try
 					{
-						if (menuMappings.TryGetValue(x.oheicsUberStore.MenuType, out var selectedMenu))
+						if (menuMappings.TryGetValue($"{x.oheicsUberStore.MenuType}{x.oheicsUberStore.PricingGroup}", out var selectedMenu))
 						{
 							await UploadUberMenu(x.uberStore, selectedMenu);
 						}

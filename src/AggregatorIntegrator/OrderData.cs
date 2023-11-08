@@ -10,5 +10,7 @@ namespace AggregatorIntegrator
 		public string StoreId { get; set; } = default!;
 		public bool HasOrderTimedOut { get; set; }
 		public bool PlacingOrder { get; set; }
+		public string Reference { get; set; } = default!;
+		public string DisplayId { get; set; } = default!;
     }
 }

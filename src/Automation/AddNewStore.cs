@@ -37,6 +37,7 @@ namespace Automation
 				0 => OrderAggregator.UberEats,
 				1 => OrderAggregator.MrD,
 				2 => OrderAggregator.Bolt,
+				3 => OrderAggregator.Kiosk,
 				_ => throw new NotImplementedException("Unsupported aggregatorId")
 			};
 			
@@ -53,8 +54,10 @@ namespace Automation
 				{
 					PartitionKey = newStore.StoreId.ToString(),
 					RowKey = aggregator.ToString(),
-					MenuType = int.Parse(menuId.Value) == (int)MenuTypeId.Classic ? MenuType.Classic.ToString() + req.Query["pricingTier"] : MenuType.Halaal.ToString() + req.Query["pricingTier"],
-					StoreName = newStore.StoreName.Split(":")[0].Trim()
+					MenuType = int.Parse(menuId.Value) == (int)MenuTypeId.Classic ? MenuType.Classic.ToString() : MenuType.Halaal.ToString(),
+					StoreName = newStore.StoreName.Split(":")[0].Trim(),
+					PricingGroup = req.Query["pricingTier"],
+					CoffeeType = req.Query["coffeeType"]
 				};
 
 				var response = await _repository.AddStore(storeToAdd);

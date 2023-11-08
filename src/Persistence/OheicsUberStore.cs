@@ -10,6 +10,8 @@ namespace Persistence
 		public string RowKey { get; set; }
 		public string MenuType { get; set; } = default!;
 		public string StoreName { get; set; } = default!;
+		public string PricingGroup { get; set; } = default!;
+		public string CoffeeType { get; set; } = default!;
 		public DateTimeOffset? Timestamp { get; set; }
 		public ETag ETag { get; set; }
 	}

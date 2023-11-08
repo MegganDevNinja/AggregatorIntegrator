@@ -10,12 +10,10 @@ namespace Kiosk.Handlers
 	public class ConfirmOrderHandler : IHandleMessages<ConfirmOrder>
 	{
 		private readonly KioskService _kioskService;
-		private readonly Repository _repository;
 
-		public ConfirmOrderHandler(KioskService kioskService, Repository repository)
+		public ConfirmOrderHandler(KioskService kioskService)
 		{
 			_kioskService = kioskService;
-			_repository = repository;
 		}
 
 		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
@@ -23,7 +21,7 @@ namespace Kiosk.Handlers
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 
-			await _kioskService.OrderPlaced(message.OrderId, order.Reference)
+			await _kioskService.OrderPlaced(message.OrderId, message.Reference)
 				.Match(
 					() => context.Publish(new KioskOrderConfirmed()
 					{
