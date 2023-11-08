@@ -41,6 +41,7 @@ var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
+var stefObjectId = 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -413,6 +414,23 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       }
       {
         objectId: devopsServicePrincipalId
+        tenantId: subscription().tenantId
+        permissions: {
+          secrets: [
+            'get'
+            'list'
+          ]
+          certificates: [
+            'get'
+            'list'
+            'update'
+            'create'
+            'import'
+          ]
+        }
+      }
+      {
+        objectId: stefObjectId
         tenantId: subscription().tenantId
         permissions: {
           secrets: [
