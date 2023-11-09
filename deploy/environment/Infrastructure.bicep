@@ -41,8 +41,6 @@ var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
-var accessPolicies = yaml('./BicepVariables/InfrastructureVariables.bicep')
-var envAccessPolicies = EnvName == 'dev' ? accessPolicies.DevAccessPolicies : accessPolicies.ProdAccessPolicies
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -318,6 +316,23 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
     name: appConfigurationStoreSettings.skuName
   }
 }
+
+module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
+  name: 'accessPolicies'
+  params:{
+    managedIdentity : managedIdentity
+    apiCreatedSite: apiCreatedSite
+    automationFunctionApps: automationFunctionApps
+    devopsServicePrincipalId: devopsServicePrincipalId
+    kioskHostCreatedSite: kioskHostCreatedSite
+    mrDHostCreatedSite: mrDHostCreatedSite
+    tracingHostCreatedSite: tracingHostCreatedSite
+    uberEatsHostCreatedSite: uberEatsHostCreatedSite
+    workflowHostCreatedSite: workflowHostCreatedSite
+    stefObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
+  }
+}
+var envAccessPolicies = EnvName == 'dev' ? accessPolicies.outputs.DevAccessPolicies : accessPolicies.outputs.ProdAccessPolicies
 
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
   name: keyvaultSettings.name

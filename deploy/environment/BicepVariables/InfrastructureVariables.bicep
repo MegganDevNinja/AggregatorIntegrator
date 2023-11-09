@@ -1,3 +1,15 @@
+param managedIdentity object
+param apiCreatedSite object
+param workflowHostCreatedSite object
+param mrDHostCreatedSite object
+param uberEatsHostCreatedSite object
+param tracingHostCreatedSite object
+param kioskHostCreatedSite object
+param automationFunctionApps object
+param devopsServicePrincipalId string
+param stefObjectId string
+
+
 var DevAccessPolicies = [
   {
     objectId: managedIdentity.properties.principalId
