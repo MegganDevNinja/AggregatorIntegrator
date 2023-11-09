@@ -10,7 +10,7 @@ param devopsServicePrincipalId string
 param stefObjectId string
 
 
-var DevAccessPolicies = [
+output  DevAccessPolicies array = [
   {
     objectId: managedIdentity.properties.principalId
     tenantId: subscription().tenantId
@@ -132,7 +132,7 @@ var DevAccessPolicies = [
 ]
 
 
-var ProdAccessPolicies = [
+output  ProdAccessPolicies array = [
   {
     objectId: managedIdentity.properties.principalId
     tenantId: subscription().tenantId

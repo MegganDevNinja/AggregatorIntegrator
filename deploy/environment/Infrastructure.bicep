@@ -330,6 +330,7 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     uberEatsHostCreatedSite: uberEatsHostCreatedSite
     workflowHostCreatedSite: workflowHostCreatedSite
     stefObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
+
   }
 }
 
