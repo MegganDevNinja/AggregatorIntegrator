@@ -332,7 +332,6 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     stefObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
   }
 }
-var envAccessPolicies = EnvName == 'dev' ? accessPolicies.outputs.DevAccessPolicies : accessPolicies.outputs.ProdAccessPolicies
 
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
   name: keyvaultSettings.name
@@ -343,7 +342,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: accessPolicies
+    accessPolicies: EnvName == 'dev' ? accessPolicies.outputs.DevAccessPolicies : accessPolicies.outputs.ProdAccessPolicies
   }
 }
 
