@@ -1,0 +1,225 @@
+var DevAccessPolicies = [
+  {
+    objectId: managedIdentity.properties.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      certificates: [
+        'get'
+        'list'
+      ]
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: apiCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: workflowHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: mrDHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: uberEatsHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: tracingHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: kioskHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: automationFunctionApps.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: devopsServicePrincipalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: stefObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+]
+
+
+var ProdAccessPolicies = [
+  {
+    objectId: managedIdentity.properties.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      certificates: [
+        'get'
+        'list'
+      ]
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: apiCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: workflowHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: mrDHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: uberEatsHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: tracingHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: kioskHostCreatedSite.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: automationFunctionApps.identity.principalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+    }
+  }
+  {
+    objectId: devopsServicePrincipalId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+]
