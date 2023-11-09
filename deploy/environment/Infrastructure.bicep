@@ -317,6 +317,23 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
   }
 }
 
+module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
+  name: 'accessPolicies'
+  params:{
+    managedIdentity : managedIdentity
+    apiCreatedSite: apiCreatedSite
+    automationFunctionApps: automationFunctionApps
+    devopsServicePrincipalId: devopsServicePrincipalId
+    kioskHostCreatedSite: kioskHostCreatedSite
+    mrDHostCreatedSite: mrDHostCreatedSite
+    tracingHostCreatedSite: tracingHostCreatedSite
+    uberEatsHostCreatedSite: uberEatsHostCreatedSite
+    workflowHostCreatedSite: workflowHostCreatedSite
+    stefanObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
+
+  }
+}
+
 resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
   name: keyvaultSettings.name
   location: defaultLocation
@@ -326,109 +343,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: [
-      {
-        objectId: managedIdentity.properties.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          certificates: [
-            'get'
-            'list'
-          ]
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: apiCreatedSite.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: workflowHostCreatedSite.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: mrDHostCreatedSite.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: uberEatsHostCreatedSite.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: tracingHostCreatedSite.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: kioskHostCreatedSite.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: automationFunctionApps.identity.principalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-        }
-      }
-      {
-        objectId: devopsServicePrincipalId
-        tenantId: subscription().tenantId
-        permissions: {
-          secrets: [
-            'get'
-            'list'
-          ]
-          certificates: [
-            'get'
-            'list'
-            'update'
-            'create'
-            'import'
-          ]
-        }
-      }
-    ]
+    accessPolicies: EnvName == 'dev' ? accessPolicies.outputs.DevAccessPolicies : accessPolicies.outputs.ProdAccessPolicies
   }
 }
 
