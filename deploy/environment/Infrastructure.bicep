@@ -41,7 +41,7 @@ var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
-var accessPolicies = yaml('./BicepVariables/variables.bicep')
+var accessPolicies = yaml('./BicepVariables/InfrastructureVariables.bicep')
 var envAccessPolicies = EnvName == 'dev' ? accessPolicies.DevAccessPolicies : accessPolicies.ProdAccessPolicies
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
