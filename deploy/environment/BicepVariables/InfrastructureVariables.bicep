@@ -7,7 +7,7 @@ param tracingHostCreatedSite object
 param kioskHostCreatedSite object
 param automationFunctionApps object
 param devopsServicePrincipalId string
-param stefObjectId string
+param stefanObjectId string
 
 
 output  DevAccessPolicies array = [
@@ -113,7 +113,7 @@ output  DevAccessPolicies array = [
     }
   }
   {
-    objectId: stefObjectId
+    objectId: stefanObjectId
     tenantId: subscription().tenantId
     permissions: {
       secrets: [
