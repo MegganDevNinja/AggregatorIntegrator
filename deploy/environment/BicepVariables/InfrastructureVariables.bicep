@@ -8,6 +8,8 @@ param kioskHostCreatedSite object
 param automationFunctionApps object
 param devopsServicePrincipalId string
 param stefanObjectId string
+param megganObjectId string
+param johanObjectId string
 
 
 output  DevAccessPolicies array = [
@@ -114,6 +116,40 @@ output  DevAccessPolicies array = [
   }
   {
     objectId: stefanObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: megganObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: johanObjectId
     tenantId: subscription().tenantId
     permissions: {
       secrets: [
