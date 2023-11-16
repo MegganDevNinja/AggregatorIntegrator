@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 
 namespace API.Attributes
 {
@@ -41,6 +42,7 @@ namespace API.Attributes
 			public void OnActionExecuting(ActionExecutingContext context)
 			{
 				var req = context.HttpContext.Request;
+				_logger.LogInformation($"Uber Request Headers: {JsonConvert.SerializeObject(req.Headers)}");
 				if (req.Headers.Any() && req.Headers.Any(x => x.Key == _signatureHeader))
 				{
 					var incomingBase64Signature = req.Headers.FirstOrDefault(x => x.Key == _signatureHeader).Value.ToString();
@@ -71,6 +73,7 @@ namespace API.Attributes
 			{
 				try
 				{
+
 					req.Body.Seek(0, SeekOrigin.Begin);
 
 					using var reader = new StreamReader(req.Body, Encoding.UTF8);
