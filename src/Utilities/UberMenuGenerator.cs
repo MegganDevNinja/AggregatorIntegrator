@@ -53,17 +53,16 @@ namespace Utilities
 			var semaphore = new SemaphoreSlim(10);
 
 			//Cache menus
-			var menuMappings = new Dictionary<string, UberEatsMenu>
-			{
-				//Classic
-				{ menus[0].Item2, menus[0].Item1 },
-				//Halaal
-				{ menus[1].Item2, menus[1].Item1},
-				//ClassicTest
-				{ menus[2].Item2, menus[2].Item1 },
-				//HalaalTest
-				{ menus[3].Item2, menus[3].Item1 }
-			};
+			var menuMappings = new Dictionary<string, UberEatsMenu>();
+
+			//Classic
+			if (menus.Count > 0) menuMappings[menus[0].Item2] = menus[0].Item1;
+			//Halaal
+			if (menus.Count > 1) menuMappings[menus[1].Item2] = menus[1].Item1;
+			//ClassicTest
+			if (menus.Count > 2) menuMappings[menus[2].Item2] = menus[2].Item1;
+			//HalaalTest
+			if (menus.Count > 3) menuMappings[menus[3].Item2] = menus[3].Item1;
 
 
 			//Loop through stores and upload menu per store
