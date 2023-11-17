@@ -44,7 +44,7 @@ namespace API.Attributes
 			{
 				var req = context.HttpContext.Request;
 				_logger.LogInformation($"Uber Request Headers: {JsonConvert.SerializeObject(req.Headers)}");
-				_logger.LogInformation($"Uber Request Body: {JsonConvert.SerializeObject(req.Body)}");
+
 				if (req.Headers.Any() && req.Headers.Any(x => x.Key == _signatureHeader))
 				{
 					var incomingBase64Signature = req.Headers.FirstOrDefault(x => x.Key == _signatureHeader).Value.ToString();
