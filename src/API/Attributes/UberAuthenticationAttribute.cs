@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace API.Attributes
 {
@@ -43,10 +44,11 @@ namespace API.Attributes
 			{
 				var req = context.HttpContext.Request;
 				_logger.LogInformation($"Uber Request Headers: {JsonConvert.SerializeObject(req.Headers)}");
+				_logger.LogInformation($"Uber Request Body: {JsonConvert.SerializeObject(req.Body)}");
 				if (req.Headers.Any() && req.Headers.Any(x => x.Key == _signatureHeader))
 				{
 					var incomingBase64Signature = req.Headers.FirstOrDefault(x => x.Key == _signatureHeader).Value.ToString();
-
+					_logger.LogInformation($"Uber Request Base 64 Signature: {incomingBase64Signature}");
 					if (incomingBase64Signature != null)
 					{
 						var isValid = IsValidRequest(req, incomingBase64Signature);
@@ -56,16 +58,19 @@ namespace API.Attributes
 						}
 						else
 						{
+							_logger.LogInformation($"Uber Request IsValidRequest Result UnAuth");
 							context.Result = new UnauthorizedResult();
 						}
 					}
 					else
 					{
+						_logger.LogInformation($"Uber Request IsValidRequest Result incomingBase64Signature is null ");
 						context.Result = new UnauthorizedResult();
 					}
 				}
 				else
 				{
+					_logger.LogInformation($"Uber Request IsValidRequest Result Header does not contain Signature ");
 					context.Result = new UnauthorizedResult();
 				}
 			}
@@ -80,15 +85,20 @@ namespace API.Attributes
 
 					var body = await reader.ReadToEndAsync().ConfigureAwait(false);
 					body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
+					_logger.LogInformation($"Uber Request Body IsValidMethod: {body}");
 					var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberEatsLoginSettings.Secret);
+					_logger.LogInformation($"Uber Request Secret Vlaue: {_settings.UberEatsLoginSettings.Secret}");
 					using var hmac = new HMACSHA256(secretKeyBytes);
 					var bodyHash = hmac.ComputeHash(Encoding.ASCII.GetBytes(body));
 					var signature = Convert.FromHexString(incomingBase64Signature);
 
-					return bodyHash.SequenceEqual(signature);
+					var test = bodyHash.SequenceEqual(signature);
+					_logger.LogInformation($"Uber Request IsValidRequest Result: {test}");
+					return test;
 				}
 				catch(Exception ex)
 				{
+					_logger.LogInformation($"Threw Exception {ex}");
 					_logger.LogError(ex.Message);
 					_logger.LogError(incomingBase64Signature);
 					return false;
