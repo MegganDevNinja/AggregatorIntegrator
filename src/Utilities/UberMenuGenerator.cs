@@ -492,7 +492,7 @@ namespace Utilities
 					day_of_week = day.DayOfWeek.ToLower(),
 					time_periods = new List<Time_Periods>
 					{
-						new Time_Periods { start_time = "00:00", end_time = "23:59" }
+						new Time_Periods { start_time = "08:00", end_time = "22:00" }
 					}
 				};
 				serviceAvailability.Add(availability);
