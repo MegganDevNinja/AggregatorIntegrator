@@ -209,7 +209,7 @@ namespace Utilities
 				title = new Title().CreateTitle(productGroup.Key),
 				description = new Description().CreateDescription(productGroup.OrderBy(x => x.Description.Length).Last().Description),
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
-				external_data = productGroup.Select(x => x.ProductId).FirstOrDefault(),
+				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(MainItemPricing(productGroup))
@@ -238,25 +238,67 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = productGroup.Where(x => x.Price != 0).Select(x => x.PriceInRandsAndCents).Min();
+				price = MainMealDefaultPrice(productGroup);
 			}
 			return price;
+		}
+
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup)
+		{
+			// Local function to encapsulate common selection logic
+			double SelectDefaultPriceForTitle(string titleCriteria)
+			{
+				var product = productGroup.FirstOrDefault(x => x.Title.Contains(titleCriteria));
+				return product?.RelatedProducts.SelectMany(rp => rp.RelatedProducts)
+						   .Where(rp => rp.IsDefault)
+						   .Sum(rp => rp.PriceInRandsAndCents) ?? 0;
+			}
+
+			// Check for Six Piece Side and return the corresponding price
+			if (Constants.SixPieceSides.Any(productGroup.Key.Contains))
+			{
+				return SelectDefaultPriceForTitle(Constants.SixPieceMedium);
+			}
+
+			// Check for Nine Piece Side and return the corresponding price
+			if (productGroup.Key.Contains(Constants.NinePieceSide))
+			{
+				return SelectDefaultPriceForTitle(Constants.NinePieceMedium);
+			}
+
+			// Check for Medium products with related products
+			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
+			{
+				return SelectDefaultPriceForTitle(Constants.Medium);
+			}
+
+			// Check for Medium products without related products
+			if (productGroup.Any(x => x.Title.Contains(Constants.Medium)))
+			{
+				return productGroup.First(x => x.Title.Contains(Constants.Medium)).PriceInRandsAndCents;
+			}
+
+			// Default return when none of the above conditions are met
+			return productGroup.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
 		}
 
 		public double VariantPricing(Product product, Item mainMeal)
 		{
 			double price = 0;
 			var aLaCarte = product.Price != 0 && !Constants.Exclusions.Any(product.Title.Contains);
-			var meal = aLaCarte ? product.RelatedProducts
-				: product.RelatedProducts.SelectMany(x => x.RelatedProducts).Any() && product.MainRelatedItem is not null ?
+			var meal =
+				product.RelatedProducts.SelectMany(x => x.RelatedProducts).Any() && product.MainRelatedItem is not null ?
 				product.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Concat(product.MainRelatedItem.RelatedProducts.Where(x => !x.IsDefault)) 
 				: null;
 			
-			price = aLaCarte || product.MealNoVariants || product.IsFamilyMeal ? 0 
-				: meal is null ? (product.PriceInRandsAndCents) - mainMeal.price_info.price
+			var truncatedPrice = (int)Math.Truncate(product.PriceInRandsAndCents);
+			
+			price = product.MealNoVariants || product.IsFamilyMeal ? 0
+				: aLaCarte ? product.PriceInRandsAndCents - mainMeal.price_info.price
+				: meal is null ? Math.Round((double)truncatedPrice - mainMeal.price_info.price, 0)
 				: meal.Sum(x => x.PriceInRandsAndCents) - mainMeal.price_info.price;
 			
-			return price;
+			return Math.Round(price, 0, MidpointRounding.AwayFromZero);
 		}
 
 		private IEnumerable<Variant> CreateVariants(IGrouping<string, Product> mainMenuItem, Item meal)
@@ -450,7 +492,7 @@ namespace Utilities
 					day_of_week = day.DayOfWeek.ToLower(),
 					time_periods = new List<Time_Periods>
 					{
-						new Time_Periods { start_time = "00:00", end_time = "23:59" }
+						new Time_Periods { start_time = "08:00", end_time = "22:00" }
 					}
 				};
 				serviceAvailability.Add(availability);

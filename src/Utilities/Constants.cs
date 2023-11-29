@@ -13,7 +13,10 @@ namespace Utilities
 		public const string HotBeverages = "Hot Beverages";
 		public const string BaristaHotBeverages = "Barista Hot Beverages";
 		public const string SanRemo = "SR";
-
+		public const string Medium = "Medium";
+		public const string NinePieceSide = "Onion Rings";
+		public const string SixPieceMedium = "6 Piece Meal Medium";
+		public const string NinePieceMedium = "9 Piece Meal Medium";
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
 			"burger",
@@ -44,6 +47,12 @@ namespace Utilities
 			"Hot Beverages",
 			"Barista Hot Beverages",
 			"Desserts"
+		};
+
+		public static List<string> SixPieceSides { get; set; } = new()
+		{
+			"Chicken Wings",
+			"Chilli Cheese Bites"
 		};
 	}
 }
