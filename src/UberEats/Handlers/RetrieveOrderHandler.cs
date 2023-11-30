@@ -1,14 +1,15 @@
-﻿using CSharpFunctionalExtensions;
+﻿using System;
+using System.Threading.Tasks;
+using CSharpFunctionalExtensions;
 using NServiceBus;
 using Persistence;
-using System.Threading.Tasks;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
 using UberEats.Extensions;
 
 namespace UberEats.Handlers
 {
-    public class RetrieveOrderHandler : IHandleMessages<RetrieveOrder>
+	public class RetrieveOrderHandler : IHandleMessages<RetrieveOrder>
     {
         private readonly UberService _uberEatsService;
         private readonly Repository _repository;
@@ -25,14 +26,23 @@ namespace UberEats.Handlers
 				.Tap(
 					async s =>
 					{
-						await _repository.Update(s.AsOrder());
-
-						await context.Publish(new UberOrderRetrieved
+						try
 						{
-							OrderId = message.Id,
-							StoreId = s.store.merchant_store_id,
-							DisplayId = s.display_id
-						});
+							await _repository.Update(s.AsOrder());
+							await context.Publish(new UberOrderRetrieved
+							{
+								OrderId = message.Id,
+								StoreId = s.store.merchant_store_id,
+								DisplayId = s.display_id
+							});
+						}
+						catch(Exception ex)
+						{
+							await context.Publish(new UberOrderRetrievalFailed
+							{
+								OrderId = message.Id
+							});
+						}
 					})
 				.TapError(
 					async () =>
