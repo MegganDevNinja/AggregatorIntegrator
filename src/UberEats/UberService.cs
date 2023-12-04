@@ -99,6 +99,8 @@ namespace UberEats
 
             var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
+			_logger.LogTrace($"Uber Get Order Details Response: {httpResponse}");
+
 			if (!httpResponse.IsSuccessStatusCode)
 				return Result.Failure<GetDetailsResponse>(httpResponse.StatusCode.ToString());
 
