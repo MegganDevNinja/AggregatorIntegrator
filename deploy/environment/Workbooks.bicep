@@ -259,6 +259,7 @@ var workbookContentOperations = {
         query: orderByAggregatorQuery
         size: 1
         title: 'Order Breakdown by Aggregator'
+        timeContextFromParameter: 'timeRange'
         noDataMessage: 'No Data for time period'
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
@@ -272,6 +273,7 @@ var workbookContentOperations = {
         query: successAndFailureOverviewQuery
         size: 0
         title: 'Order Overview By Count'
+        timeContextFromParameter: 'timeRange'
         noDataMessage: 'No Orders for time period'
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
@@ -297,6 +299,7 @@ var workbookContentOperations = {
         query: successAndFailureOverTimeQuery
         size: 0
         title: 'Order Overview By Time'
+        timeContextFromParameter: 'timeRange'
         noDataMessage: 'No Orders for time period'
         queryType: 0
         resourceType: 'microsoft.operationalinsights/workspaces'
@@ -322,6 +325,7 @@ var workbookContentOperations = {
           query: format(orderFailureByStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Order Failure by Store'
+          timeContextFromParameter: 'timeRange'
           noDataMessage: 'No failed orders for time period'
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
@@ -335,6 +339,7 @@ var workbookContentOperations = {
           query: format(failedOrderDetailsQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Failed Order Details'
+          timeContextFromParameter: 'timeRange'
           noDataMessage: 'No failed orders for time period'
           showExportToExcel: true
           queryType: 0
@@ -352,6 +357,7 @@ var workbookContentOperations = {
           query: format(busiestStoreQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Busiest Stores'
+          timeContextFromParameter: 'timeRange'
           noDataMessage: 'No orders for time period'
           queryType: 0
           resourceType: 'microsoft.operationalinsights/workspaces'
@@ -365,6 +371,7 @@ var workbookContentOperations = {
           query: format(latestOrdersQuery,storageAccount.properties.primaryEndpoints.blob,storageAccount.listServiceSas(storageAccount.apiVersion, sasConfig).serviceSasToken,'{timeRange}')
           size: 0
           title: 'Latest Orders'
+          timeContextFromParameter: 'timeRange'
           noDataMessage: 'No items for time period'
           showExportToExcel: true
           queryType: 0
