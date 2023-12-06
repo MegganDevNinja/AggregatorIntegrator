@@ -5,6 +5,7 @@ using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Persistence;
+using Persistence.Entities;
 using PoS;
 using PoS.OHEICS.Order;
 using UberEats;
@@ -474,27 +475,22 @@ namespace Utilities
 
 		private async Task<List<Service_Availability>> GetStoreAvailibility(string storeId)
 		{
+
 			var serviceAvailability = new UberEats.Menu.Menu().service_availability;
+			var allStoresHours = await _repository.Get<StoreHours>();
+			var storeHours = allStoresHours.Value.Where(x => x.RowKey == storeId).FirstOrDefault();
 
-			var storesAvailability = await _service.GetStoresAvailability(_aggregator);
-
-			if (storesAvailability.IsFailure)
-				return new List<Service_Availability>();
-
-			var store = storesAvailability.Value.Where(x => x.StoreId.ToString() == storeId);
-			var storeTradingDays = store.SelectMany(x => x.OpeningHours);
-			var storeTradingHours = storeTradingDays.SelectMany(x => x.OpeningPeriods);
-
-			foreach (var (day, hour) in storeTradingDays.Zip(storeTradingHours))
+			foreach (var storeHoursData in storeHours.StoreHoursData)
 			{
 				var availability = new Service_Availability
 				{
-					day_of_week = day.DayOfWeek.ToLower(),
+					day_of_week = storeHoursData.Key,
 					time_periods = new List<Time_Periods>
 					{
-						new Time_Periods { start_time = "08:00", end_time = "22:00" }
+						new Time_Periods { start_time = storeHoursData.Value.Split("-")[0], end_time = storeHoursData.Value.Split("-")[1] }
 					}
 				};
+
 				serviceAvailability.Add(availability);
 			}
 

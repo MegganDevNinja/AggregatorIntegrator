@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Persistence;
+using Persistence.Entities;
 using PoS;
 using PoS.OHEICS.Order;
 using static Utilities.Enums;
