@@ -316,6 +316,7 @@ namespace PoS
 
 		private async Task<Result<PaymentMethodsAvailable>> GetPaymentOptions(Session session)
 		{
+			
 			var endpointSetting = Endpoints.GetPaymentOptions;
 			var request = new GetPaymentOptionsRequest
 			{

@@ -71,6 +71,7 @@ namespace API.Models.Extensions
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 				OrderStatus.Received, 
 				OrderAggregator.Kiosk,
+				request.OrderPaymentOption,
 				request.Reference);
 
 			return order;

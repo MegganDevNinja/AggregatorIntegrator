@@ -16,8 +16,8 @@ namespace AggregatorIntegrator.Contracts
 		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, displayId, orderType, storeId, items, status, aggregator);
 
-		public static Order CreateKioskOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
-			new(id, orderType, storeId, items, status, aggregator, reference);
+		public static Order CreateKioskOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, OrderPaymentOption paymentOption, string reference) =>
+			new(id, orderType, storeId, items, status, aggregator, paymentOption, reference);
 
 		private Order() { }
 
@@ -81,7 +81,7 @@ namespace AggregatorIntegrator.Contracts
 			Aggregator = aggregator;
 		}
 
-		public Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference)
+		public Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, OrderPaymentOption paymentOption, string reference)
 		{
 			Id = id;
 			Reference = reference;
@@ -90,6 +90,7 @@ namespace AggregatorIntegrator.Contracts
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;
+			OrderPaymentOption = paymentOption;
 		}
 
 		public string Id { get; init; } = default!;
@@ -105,6 +106,8 @@ namespace AggregatorIntegrator.Contracts
 		public decimal Total => Items.Sum(x => x.Price * x.Quantity);
 
 		public OrderAggregator Aggregator { get; set; }
+
+		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Cash;
 
 		public Uri AggregatorEndpoint { get; set; } = default!;
 

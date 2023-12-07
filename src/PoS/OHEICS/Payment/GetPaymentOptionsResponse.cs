@@ -16,7 +16,7 @@ namespace PoS.OHEICS.Payment
 				_body = value;
 				this.Body = new ResponseBase<PaymentMethodsAvailable>.ResponseBody
 				{
-					Data = value.PaymentMethodsAvailable[0],
+					Data = value.PaymentMethodsAvailable,
 					ErrorMessage = value.ErrorMessage,
 					IsSuccess = value.IsSuccess
 				};
@@ -28,7 +28,7 @@ namespace PoS.OHEICS.Payment
 			public string __type { get; set; } = default!;
 			public bool IsSuccess { get; set; }
 			public string ErrorMessage { get; set; } = default!;
-			public PaymentMethodsAvailable[] PaymentMethodsAvailable { get; set; } = default!;
+			public PaymentMethodsAvailable PaymentMethodsAvailable { get; set; } = default!;
 		}
 	}
 	public class PaymentMethodsAvailable
