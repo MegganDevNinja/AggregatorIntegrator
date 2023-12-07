@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using Azure.Data.Tables;
+using Common;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -31,6 +32,10 @@ namespace TracingHost
 			services.AddHealthChecks()
 				.AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
 			services.AddControllers();
+			services.AddSingleton<TableServiceClient>(client =>
+			{
+				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
+			});
 			services.AddSingleton<Repository>();
 		}
 

@@ -83,7 +83,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<MenuExporter>();
 	services.AddTransient<Repository>();
 	services.AddTransient<KioskMenuGenerator>();
-	services.AddTransient<TableServiceClient>(client =>
+	services.AddSingleton<TableServiceClient>(client =>
 	{
 		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
 	});
