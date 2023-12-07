@@ -484,7 +484,7 @@ namespace Utilities
 			{
 				var availability = new Service_Availability
 				{
-					day_of_week = storeHoursData.Key,
+					day_of_week = storeHoursData.Key.ToLower(),
 					time_periods = new List<Time_Periods>
 					{
 						new Time_Periods { start_time = storeHoursData.Value.Split("-")[0], end_time = storeHoursData.Value.Split("-")[1] }
