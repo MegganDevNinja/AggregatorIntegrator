@@ -55,7 +55,7 @@ namespace Utilities
 
 			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
 
-			return GetKioskMenu(menuItems.Value, availableFiles, storeMenu.MenuType, storeMenu.CoffeeType);
+			return GetKioskMenu(menuItems.Value, availableFiles, $"{storeMenu.MenuType}_{storeMenu.PricingGroup}", storeMenu.CoffeeType);
 		}
 
 		/// <summary>
