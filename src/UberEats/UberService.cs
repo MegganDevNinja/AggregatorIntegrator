@@ -147,6 +147,7 @@ namespace UberEats
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
+				_logger.LogTrace($"Uber Get Access Token Response: {httpResponse.StatusCode} - {httpResponse.ReasonPhrase}");
 				return Result.Failure(httpResponse.StatusCode.ToString());
 			}
 
@@ -167,8 +168,6 @@ namespace UberEats
 			};
 			
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
-
-			_logger.LogTrace("Uber Notification Response: {httpResponse}", httpResponse);
 
             if (!httpResponse.IsSuccessStatusCode)
 			{
