@@ -106,8 +106,6 @@ namespace AggregatorIntegrator.Contracts
 
 		public OrderAggregator Aggregator { get; set; }
 
-		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Cash;
-
 		public Uri AggregatorEndpoint { get; set; } = default!;
 
 		public string Status { get; set; }
