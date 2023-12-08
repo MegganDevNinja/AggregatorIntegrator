@@ -82,7 +82,7 @@ namespace PoS
 				var paymentOption = GetPaymentOption(order.Aggregator, orderPaymentOption, availablePaymentOptions.Value);
 
 				var orderId = OrderExtensions.GetOrderId(order.Id, order.DisplayId);
-				return (session.SessionId, basket.Value.BasketTotal, availablePaymentOptions.Value[0].ChannelPaymentMethodId, orderId);
+				return (session.SessionId, basket.Value.BasketTotal, paymentOption, orderId);
 			})
 			.TapError(result => _logger.LogError(result))
 			.MapTry(result => (sessionId: result.Value.Item1, basketTotal: result.Value.Item2, paymentOptionsId: result.Value.Item3, orderId: result.Value.Item4));
@@ -342,7 +342,7 @@ namespace PoS
 		{
 			return orderAggregator switch
 			{
-				OrderAggregator.Kiosk => orderPaymentOption == OrderPaymentOption.Card ? availablePaymentOptions.FirstOrDefault(x => x.ChannelPaymentMethodId == Constants.KioskCashPaymentOption).ChannelPaymentMethodId
+				OrderAggregator.Kiosk => orderPaymentOption == OrderPaymentOption.Cash ? availablePaymentOptions.FirstOrDefault(x => x.ChannelPaymentMethodId == Constants.KioskCashPaymentOption).ChannelPaymentMethodId
 																: availablePaymentOptions[0].ChannelPaymentMethodId,
 				_ => availablePaymentOptions[0].ChannelPaymentMethodId,
 			};

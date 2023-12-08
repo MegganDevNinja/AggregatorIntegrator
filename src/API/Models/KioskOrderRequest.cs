@@ -41,6 +41,6 @@ namespace API.Models
 		public decimal Total { get; set; }
 
 		[JsonPropertyName("OrderPaymentOption")]
-		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Cash;
+		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Card;
 	}
 }
