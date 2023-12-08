@@ -29,5 +29,7 @@
         public const string ApiKey = "ApiKey";
         public const string BoltClient = "Bolt";
 		public const string KioskClient = "Kiosk";
+
+		public const int KioskCashPaymentOption = 420;
 	}
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Mime;
@@ -56,7 +57,7 @@ namespace PoS
 			.TapError(result => _logger.LogError(result))
 			.Finally(result => StoreSearch(result.Value, nameof(OrderType.Delivery)));
 
-		public virtual async Task<Result<(string sessionId, float basketTotal, int paymentOptionsId, string orderId)>> CreateOrder(AggregatorIntegrator.Contracts.Order order) =>
+		public virtual async Task<Result<(string sessionId, float basketTotal, int paymentOptionsId, string orderId)>> CreateOrder(AggregatorIntegrator.Contracts.Order order, OrderPaymentOption orderPaymentOption = OrderPaymentOption.Cash) =>
 			await StartSession(order.Aggregator)
 			.Check(session => StoreSearch(session, order.OrderType))
 			.Check(session => ResetSessionOrderDetails(session))
@@ -71,20 +72,20 @@ namespace PoS
 					return Result.Failure<(string, float, int, string)>(basket.Error);
 				}
 
-				var paymentOptions = await GetPaymentOptions(session);
-				if(paymentOptions.IsFailure)
+				var availablePaymentOptions = await GetAvailablePaymentOptions(session);
+				if(availablePaymentOptions.IsFailure)
 				{
-					_logger.LogError(paymentOptions.Error);
-					return Result.Failure<(string, float, int, string)>(paymentOptions.Error);
+					_logger.LogError(availablePaymentOptions.Error);
+					return Result.Failure<(string, float, int, string)>(availablePaymentOptions.Error);
 				}
 
+				var paymentOption = GetPaymentOption(order.Aggregator, orderPaymentOption, availablePaymentOptions.Value);
+
 				var orderId = OrderExtensions.GetOrderId(order.Id, order.DisplayId);
-				return (session.SessionId, basket.Value.BasketTotal, paymentOptions.Value.ChannelPaymentMethodId, orderId);
+				return (session.SessionId, basket.Value.BasketTotal, paymentOption, orderId);
 			})
 			.TapError(result => _logger.LogError(result))
 			.MapTry(result => (sessionId: result.Value.Item1, basketTotal: result.Value.Item2, paymentOptionsId: result.Value.Item3, orderId: result.Value.Item4));
-
-
 
 		public async Task<Result<PlaceOrderResponse>> PlaceOrder(string sessionId, float basketTotal, string orderNumber, int paymentOptionsId, OrderAggregator aggregator)
 		{
@@ -314,8 +315,9 @@ namespace PoS
 			};
 		}
 
-		private async Task<Result<PaymentMethodsAvailable>> GetPaymentOptions(Session session)
+		private async Task<Result<List<PaymentMethodsAvailable>>> GetAvailablePaymentOptions(Session session)
 		{
+			
 			var endpointSetting = Endpoints.GetPaymentOptions;
 			var request = new GetPaymentOptionsRequest
 			{
@@ -326,14 +328,24 @@ namespace PoS
 				}
 			};
 
-			var paymentOptionsResponse = await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, PaymentMethodsAvailable>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
+			var paymentOptionsResponse = await SendRequest<GetPaymentOptionsRequest, GetPaymentOptionsResponse, List<PaymentMethodsAvailable>>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 			if (!paymentOptionsResponse.IsSuccess)
 			{
-				return Result.Failure<PaymentMethodsAvailable>("Failed to retrieve payment options.");
+				return Result.Failure<List<PaymentMethodsAvailable>>("Failed to retrieve payment options.");
 			}
 
 			return paymentOptionsResponse;
+		}
+
+		private int GetPaymentOption(OrderAggregator orderAggregator, OrderPaymentOption orderPaymentOption, List<PaymentMethodsAvailable> availablePaymentOptions)
+		{
+			return orderAggregator switch
+			{
+				OrderAggregator.Kiosk => orderPaymentOption == OrderPaymentOption.Cash ? availablePaymentOptions.FirstOrDefault(x => x.ChannelPaymentMethodId == Constants.KioskCashPaymentOption).ChannelPaymentMethodId
+																: availablePaymentOptions[0].ChannelPaymentMethodId,
+				_ => availablePaymentOptions[0].ChannelPaymentMethodId,
+			};
 		}
 		private async Task<Result<Basket>> GetBasket(Session session)
 		{
