@@ -169,7 +169,12 @@ namespace Utilities
 
 			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any()))
 			{
-				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
+				var menuSection = new Section() 
+				{ 
+					name = section.Title, 
+					sku = _uniqueNumberGenerator.Next().ToString(),
+					image_url = CreateImageUrl(fileNames.Where(x => x.Split(".")[0] == section.Title).FirstOrDefault())
+				};
 
 				var filteredProducts = GetFilteredProducts(section.Title, coffeeType, products);
 
