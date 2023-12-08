@@ -81,6 +81,7 @@ namespace Utilities
 					{
 						if (menuMappings.TryGetValue($"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}", out var selectedMenu))
 						{
+							selectedMenu.menus.ForEach(async y => y.service_availability = await GetStoreAvailibility(x.uberStore.merchant_store_id));
 							await UploadUberMenu(x.uberStore, selectedMenu);
 						}
 					}
@@ -126,10 +127,10 @@ namespace Utilities
 
 			var availableImageFiles = await _blobStorageClient.FileNames().ToListAsync();
 
-			return (await PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
+			return (PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
 		}
 
-		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType)
+		private UberEatsMenu PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType)
 		{
 
 			var uberMenu = new UberEatsMenu()
@@ -143,9 +144,7 @@ namespace Utilities
 			var menu = new UberEats.Menu.Menu
 			{
 				title = new Title { translations = new Dictionary<string, string> { { "en_us", $"{MenuName} - {menuType}" } } },
-				id = "burgerKingMenu",
-				service_availability = await GetStoreAvailibility(storeId),
-
+				id = "burgerKingMenu"
 			};
 
 			uberMenu.menus.Add(menu);
