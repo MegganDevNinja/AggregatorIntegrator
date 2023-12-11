@@ -30,7 +30,13 @@ namespace UberEats.Handlers
 					if (retryCount < 2)
 						throw new ForceRetryException();
 
-					await context.Publish(new UberOrderConfirmedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId, });
+					await context.Publish(new UberOrderConfirmedFailed() 
+					{ 
+						OrderId = message.OrderId, 
+						DisplayId = message.DisplayId, 
+						StoreId = message.StoreId,
+						Error = s
+					});
 				}
 			).ConfigureAwait(false);
 		}
