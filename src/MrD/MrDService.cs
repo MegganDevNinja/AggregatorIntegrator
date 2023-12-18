@@ -33,6 +33,7 @@ namespace MrD
 			await Login()
 				.Check(_ => UpdateNotification(notificationEndPoint,
 					new UpdateNotificationRequest { response_code = "200", response_description = "Success" }))
+				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
 
 
@@ -40,6 +41,7 @@ namespace MrD
 			await Login()
 				.Check(_ => UpdateNotification(notificationEndPoint,
 					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
+				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
 
 
@@ -51,10 +53,8 @@ namespace MrD
 			if (updateNotificationResponse.IsFailure)
 			{
 				_logger.LogTrace("Error trying to reach Mr D: {updateNotificationResponse}", updateNotificationResponse);
-				return Result.Failure("Could not reach Mr D at this time");
+				return Result.Failure($"Could not reach Mr D at this time: {updateNotificationResponse}");
 			}
-
-			_logger.LogTrace("Notification Response: {updateNotificationResponse}", updateNotificationResponse);
 
 			return updateNotificationResponse;
 		}
@@ -80,25 +80,24 @@ namespace MrD
 			where TResponseType : class
 		{
 			HttpResponseMessage httpResponse;
+			TResponseType? response;
 			try
 			{
 				httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+
+				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				if (!httpResponse.IsSuccessStatusCode)
+				{
+					return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
+				}
+
+				response = JsonConvert.DeserializeObject<TResponseType>(body);
 			}
 			catch (Exception requestException)
 			{
 				return Result.Failure<TResponseType>(requestException.Message);
 			}
-			//catch(WebException webError)
-			//catch(TaskCanceledException taskCanceledException)
-
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-			
-			if (!httpResponse.IsSuccessStatusCode)
-			{
-				return Result.Failure<TResponseType>(httpResponse.ReasonPhrase);
-			}
-
-			var response = JsonConvert.DeserializeObject<TResponseType>(body);
 
 			return response != null ? Result.Success(response) : Result.Failure<TResponseType>("Serialization error");
 		}
