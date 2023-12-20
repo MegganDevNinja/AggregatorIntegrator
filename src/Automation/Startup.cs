@@ -1,5 +1,6 @@
 ﻿using System;
 using Automation;
+using Azure.Data.Tables;
 using Azure.Identity;
 using Common;
 using Microsoft.Azure.Functions.Extensions.DependencyInjection;
@@ -45,6 +46,10 @@ namespace Automation
 			builder.Services.AddOptions<Settings>().Configure<IConfiguration>((options, configuration) =>
 			{
 				configuration.GetSection(nameof(Settings)).Bind(options);
+			});
+			builder.Services.AddSingleton<TableServiceClient>(client =>
+			{
+				return new TableServiceClient(builder.GetContext().Configuration["Settings:StorageConnectionString"]);
 			});
 
 			builder.Services.AddAzureAppConfiguration();

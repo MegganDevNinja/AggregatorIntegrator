@@ -1,4 +1,5 @@
 ﻿using AggregatorIntegrator.Contracts;
+using Azure.Data.Tables;
 using Azure.Identity;
 using Common;
 using Microsoft.ApplicationInsights;
@@ -82,6 +83,10 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<MenuExporter>();
 	services.AddTransient<Repository>();
 	services.AddTransient<KioskMenuGenerator>();
+	services.AddSingleton<TableServiceClient>(client =>
+	{
+		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
+	});
 
 }
 

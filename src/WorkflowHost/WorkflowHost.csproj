@@ -7,7 +7,7 @@
 	<UserSecretsId>5f409168-5e07-438f-adce-0489d67db43e</UserSecretsId>
   </PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="Azure.Data.Tables" Version="12.7.1" />
+		<PackageReference Include="Azure.Data.Tables" Version="12.8.2" />
 		<PackageReference Include="Azure.Identity" Version="1.8.0" />
     <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" Version="6.1.1" />
     <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.21.0" />

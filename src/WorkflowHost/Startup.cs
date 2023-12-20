@@ -1,4 +1,5 @@
 ﻿using System;
+using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Builder;
@@ -40,7 +41,11 @@ namespace WorkflowHost
 			});
 			services.AddSingleton<ITelemetryInitializer, OperationCorrelationTelemetryInitializer>();
 			services.AddTransient<OHEICSService>();
-            services.AddSingleton<Repository>();
+			services.AddSingleton<TableServiceClient>(client =>
+			{
+				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
+			});
+			services.AddSingleton<Repository>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

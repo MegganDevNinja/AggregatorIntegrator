@@ -12,5 +12,6 @@ namespace AggregatorIntegrator
 		public bool PlacingOrder { get; set; }
 		public string Reference { get; set; } = default!;
 		public string DisplayId { get; set; } = default!;
+		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Cash;
     }
 }

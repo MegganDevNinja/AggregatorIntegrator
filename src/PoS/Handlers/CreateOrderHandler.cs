@@ -45,8 +45,8 @@ namespace PoS.Handlers
 			}
 
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-			
-			await _service.CreateOrder(order)
+
+			await _service.CreateOrder(order, message.PaymentOption)
 				.Match(
 				async (submittedOrder) =>
 				{

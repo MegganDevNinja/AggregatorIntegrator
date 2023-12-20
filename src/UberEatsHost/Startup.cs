@@ -1,4 +1,5 @@
 ﻿using System;
+using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Builder;
@@ -40,7 +41,10 @@ namespace UberEatsHost
 			{
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.UberEatsLoginSettings)}:{nameof(Settings.UberEatsLoginSettings.ApiEndpoint)}"]);
 			});
-
+			services.AddSingleton<TableServiceClient>(client =>
+			{
+				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
+			});
 			services.AddTransient<UberService>();
 			services.AddSingleton<Repository>();
 		}

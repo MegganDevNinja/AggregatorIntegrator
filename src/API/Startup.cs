@@ -1,5 +1,6 @@
 ﻿using System;
 using API.Authentication;
+using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Authentication;
@@ -42,7 +43,10 @@ namespace API
 				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
 			});
 
-
+			services.AddSingleton<TableServiceClient>(client =>
+			{
+				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
+			});
 			services.AddScoped<Repository>();
 			services.AddTransient<KioskMenuGenerator>();
 			services.AddTransient<OHEICSService>();

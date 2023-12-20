@@ -188,7 +188,7 @@ namespace Utilities
 		{
 			var mrdMenu = new MrDMenu
 			{
-				name = MenuName,
+				name = $"{MenuName} - {menuType}",
 				menu_type = menuType
 			};
 

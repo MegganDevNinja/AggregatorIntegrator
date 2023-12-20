@@ -114,6 +114,7 @@ namespace Kiosk.Menu
 	public class Section
 	{
 		public string name { get; set; }
+		public string image_url { get; set; }
 		public List<Item> items { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }

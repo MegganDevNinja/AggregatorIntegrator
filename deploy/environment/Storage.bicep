@@ -36,6 +36,11 @@ resource storesCloudTable 'Microsoft.Storage/storageAccounts/tableServices/table
   parent: storageAccountTables
 }
 
+resource storeHoursCloudTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' = {
+  name: 'storehours'
+  parent: storageAccountTables
+}
+
 resource nOrdersCloudTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2021-06-01' = {
   name: 'nOrders'
   parent: storageAccountTables

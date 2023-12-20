@@ -2,7 +2,7 @@
 using Azure;
 using Azure.Data.Tables;
 
-namespace Persistence
+namespace Persistence.Entities
 {
 	public class OheicsStore : ITableEntity
 	{
