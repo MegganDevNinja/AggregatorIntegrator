@@ -159,7 +159,7 @@ namespace AggregatorIntegrator
 		public async Task Handle(OrderConfirmedFailed message, IMessageHandlerContext context)
 		{
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.ConfirmationFailed, message.Aggregator, nameof(OrderConfirmedFailed), context);
-			await context.Publish(new OrderCompleted() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = Data.StoreId, Aggregator = Data.Aggregator });
+			await context.Publish(new OrderCompleted() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId, Aggregator = Data.Aggregator });
 		}
 
 		public async Task Handle(OrderDeclined message, IMessageHandlerContext context)

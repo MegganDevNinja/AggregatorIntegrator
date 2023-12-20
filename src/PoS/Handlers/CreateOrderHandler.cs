@@ -74,7 +74,7 @@ namespace PoS.Handlers
 						{
 							OrderId = message.OrderId,
 							StoreId = order.StoreId,
-							DisplayId = order.DisplayId,
+							DisplayId = message.DisplayId,
 							Error = error
 						});
 					}

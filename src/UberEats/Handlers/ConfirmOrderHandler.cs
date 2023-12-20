@@ -24,7 +24,13 @@ namespace UberEats.Handlers
 				() => context.Publish(new UberOrderConfirmed() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId}),
 				async s =>
 				{
-					await context.Publish(new UberOrderConfirmedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId });
+					await context.Publish(new UberOrderConfirmedFailed() 
+					{ 
+						OrderId = message.OrderId, 
+						DisplayId = message.DisplayId, 
+						StoreId = message.StoreId,
+						Error = s
+					});
 				}
 			).ConfigureAwait(false);
 		}

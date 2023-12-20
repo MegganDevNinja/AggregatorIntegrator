@@ -79,7 +79,7 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new OrderConfirmedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId, Aggregator = OrderAggregator.UberEats });
+			await context.Publish(new OrderConfirmedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId, Aggregator = OrderAggregator.UberEats, StoreId = message.StoreId, Error = message.Error});
 			MarkAsComplete();
 		}
 
@@ -91,7 +91,7 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new OrderDeclinedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId, Aggregator = OrderAggregator.UberEats });
+			await context.Publish(new OrderDeclinedFailed() { OrderId = message.OrderId, DisplayId = message.DisplayId, Aggregator = OrderAggregator.UberEats, StoreId = message.StoreId, Error = message.Error});
 			MarkAsComplete();
 		}
 

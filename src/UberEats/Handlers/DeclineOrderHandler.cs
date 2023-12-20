@@ -31,7 +31,9 @@ namespace UberEats.Handlers
 					await context.Publish(new UberOrderDeclinedFailed()
 					{
 						OrderId = message.OrderId,
-						DisplayId = message.DisplayId
+						DisplayId = message.DisplayId,
+						StoreId = message.StoreId,
+						Error = s
 					});
 				}
 			).ConfigureAwait(false);
