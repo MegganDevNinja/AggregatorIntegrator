@@ -44,11 +44,12 @@ namespace Utilities
 
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = await Task.WhenAll(_menuGenerationSettings.UberEats.MenuDetail.Select(x => MenuGenerator(x)));
+			var allStoresHours = await _repository.Get<StoreHours>();
 
-			await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList());
+			await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
 		}
 
-		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus)
+		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
 		{
 			//Use semaphore slim to not overload the uber eats endpoint with too many requests and try to optimize performance
 			var semaphore = new SemaphoreSlim(10);
@@ -81,7 +82,7 @@ namespace Utilities
 					{
 						if (menuMappings.TryGetValue($"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}", out var selectedMenu))
 						{
-							selectedMenu.menus.ForEach(async y => y.service_availability = await GetStoreAvailibility(x.uberStore.merchant_store_id));
+							selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
 							await UploadUberMenu(x.uberStore, selectedMenu);
 						}
 					}
@@ -472,12 +473,11 @@ namespace Utilities
 		.Concat(_menuGenerationSettings.ImageSynonyms)
 		.FirstOrDefault(x => products.Any(y => x.Value.Contains(y.ProductId))).Value;
 
-		private async Task<List<Service_Availability>> GetStoreAvailibility(string storeId)
+		private List<Service_Availability> GetStoreAvailibility(string storeId, List<StoreHours> allStoresHours)
 		{
 
 			var serviceAvailability = new UberEats.Menu.Menu().service_availability;
-			var allStoresHours = await _repository.Get<StoreHours>();
-			var storeHours = allStoresHours.Value.Where(x => x.RowKey == storeId).FirstOrDefault();
+			var storeHours = allStoresHours.FirstOrDefault(x => x.RowKey == storeId);
 
 			foreach (var storeHoursData in storeHours.StoreHoursData)
 			{
