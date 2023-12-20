@@ -68,7 +68,7 @@ namespace MrD.Saga
 
 		public async Task Handle(MrDOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.MrD, Error = message.Error });
 			MarkAsComplete();
 		}
 
@@ -80,7 +80,7 @@ namespace MrD.Saga
 
 		public async Task Handle(MrDOrderDeclinedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderDeclinedFailed() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.MrD, Error = message.Error });
 			MarkAsComplete();
 		}
 	}

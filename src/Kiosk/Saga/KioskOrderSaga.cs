@@ -50,7 +50,7 @@ namespace Kiosk.Saga
 
 		public async Task Handle(KioskOrderConfirmedFailed message, IMessageHandlerContext context)
 		{
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.Kiosk });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmedFailed() { OrderId = message.OrderId, Aggregator = OrderAggregator.Kiosk, Error = message.Error });
 			MarkAsComplete();
 		}
 
