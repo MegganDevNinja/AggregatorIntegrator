@@ -44,7 +44,12 @@ namespace Utilities
 			var uberStores = await _uberService.GetAllStores();
 
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
-			var generatedMenus = await Task.WhenAll(_menuGenerationSettings.UberEats.MenuDetail.Select(x => MenuGenerator(x)));
+			var generatedMenus = new List<(UberEatsMenu, string)>();
+			foreach(var detail in _menuGenerationSettings.UberEats.MenuDetail)
+			{
+				generatedMenus.Add(await MenuGenerator(detail));
+			}
+
 			var allStoresHours = await _repository.Get<StoreHours>();
 
 			await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
@@ -134,7 +139,7 @@ namespace Utilities
 
 		private UberEatsMenu PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType)
 		{
-
+			menuItemId = 1;
 			var uberMenu = new UberEatsMenu()
 			{
 				display_options = new Display_Options()
@@ -341,18 +346,18 @@ namespace Utilities
 					if (product.IsFamilyMeal)
 					{
 						//Burgers for King Size combos
-						var mainItems = VariantModifierItems(relatedProduct, product.Title, string.Empty);
+						var mainItems = VariantModifierItems(relatedProduct, product.Title);
 						variantModifierItems.AddRange(mainItems);
-						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, mainItems));
+						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, mainItems, product.Title));
 						
 						//Burger modifiers
 						foreach (var mainItem in relatedProduct.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 						{
 							foreach (var modifier in mainItem.RelatedProducts)
 							{
-								var items = VariantModifierItems(modifier, product.Title, mainItem.Title);
+								var items = VariantModifierItems(modifier, product.Title);
 								variantModifierItems.AddRange(items);
-								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items));
+								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 								
 								mainItems.Where(x => x.title.translations.FirstOrDefault().Value == mainItem.Title).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
 									.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MarketingDescription)
@@ -366,9 +371,9 @@ namespace Utilities
 						foreach (var modifier in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 						{
 							//Burger modifiers
-							var items = VariantModifierItems(modifier, product.Title, string.Empty);
+							var items = VariantModifierItems(modifier, product.Title);
 							variantModifierItems.AddRange(items);
-							variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items));
+							variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 						}
 					}
 			
@@ -377,10 +382,10 @@ namespace Utilities
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any() && !Constants.MainItems.Any(relatedProduct.RelatedProducts[0].Title.ToLower().Contains))
 				{
 					//Large chips, Large Pepsi
-					var items = VariantModifierItems(relatedProduct, product.Title, string.Empty);
+					var items = VariantModifierItems(relatedProduct, product.Title);
 					variantModifierItems.AddRange(items);
 					//Large Sides, large drinks
-					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items));
+					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items, product.Title));
 				}
 			}
 			
@@ -402,7 +407,7 @@ namespace Utilities
 
 		}
 
-		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle, string mainItemTitle)
+		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle)
 		{
 			var variantModifierItems = new List<Item>();
 
@@ -417,8 +422,7 @@ namespace Utilities
 				var price = item.PriceInRandsAndCents;
 				variantModifierItems.Add(new Item
 				{
-					id = !string.IsNullOrEmpty(mainItemTitle) ? $"{productTitle} - {mainItemTitle} - {item.Title} - {menuItemId++}" 
-					: $"{productTitle}-{item.Title}-{menuItemId++}",
+					id = $"{productTitle} - {item.Title} - {menuItemId++}",
 					title = new Title().CreateTitle(item.Title),
 					external_data = item.ProductId,
 					price_info = new Price_Info
@@ -448,11 +452,11 @@ namespace Utilities
 			modifier_options = variants.AsModifierOptions().ToList(),
 		};
 
-		private Modifier_Groups CreateVariantModifierGroup(RelatedProduct relatedProduct, List<Item> variantModifierItems)
+		private Modifier_Groups CreateVariantModifierGroup(RelatedProduct relatedProduct, List<Item> variantModifierItems, string productTitle)
 		{
 			return new Modifier_Groups()
 			{
-				id = $"{variantModifierItems.FirstOrDefault().id} - {relatedProduct.Title} - {menuItemId++}",
+				id = $"{productTitle} - {relatedProduct.Title} - {menuItemId++}",
 				title = new Title { translations = new Dictionary<string, string>() { { "Title", relatedProduct.MarketingDescription } } },
 				quantity_info = new Quantity_Info1()
 				{
