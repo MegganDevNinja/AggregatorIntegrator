@@ -420,9 +420,10 @@ namespace Utilities
 			foreach (var item in items)
 			{
 				var price = item.PriceInRandsAndCents;
+				var id = $"{productTitle} - {item.Title} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
-					id = $"{productTitle} - {item.Title} - {menuItemId++}",
+					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.Title),
 					external_data = item.ProductId,
 					price_info = new Price_Info
@@ -454,9 +455,10 @@ namespace Utilities
 
 		private Modifier_Groups CreateVariantModifierGroup(RelatedProduct relatedProduct, List<Item> variantModifierItems, string productTitle)
 		{
+			var id = $"{productTitle} - {relatedProduct.Title} - {menuItemId++}";
 			return new Modifier_Groups()
 			{
-				id = $"{productTitle} - {relatedProduct.Title} - {menuItemId++}",
+				id = id.Length < 255 ? id : id.Substring(0, 255),
 				title = new Title { translations = new Dictionary<string, string>() { { "Title", relatedProduct.MarketingDescription } } },
 				quantity_info = new Quantity_Info1()
 				{
