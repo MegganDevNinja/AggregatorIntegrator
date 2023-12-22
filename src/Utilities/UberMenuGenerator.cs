@@ -26,6 +26,7 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private const OrderAggregator _aggregator = OrderAggregator.UberEats;
+		private int menuItemId = 1;
 
 		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, menuGenerationSettings)
 		{
@@ -206,7 +207,7 @@ namespace Utilities
 		{
 			return new Item
 			{
-				id = _uniqueNumberGenerator.Next().ToString(),
+				id = productGroup.Key,
 				title = new Title().CreateTitle(productGroup.Key),
 				description = new Description().CreateDescription(productGroup.OrderBy(x => x.Description.Length).Last().Description),
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
@@ -320,7 +321,7 @@ namespace Utilities
 
 			var item = new Item()
 			{
-				id = _uniqueNumberGenerator.Next().ToString(),
+				id = $"{product.Title}-{product.ProductId}",
 				title = new Title().CreateTitle(product.Title),
 				external_data = product.RelatedProducts.Where(x => x.DisplayOrder == 0).Any(x => x.RelatedProducts.Any()) ? 
 				$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}" 
@@ -340,7 +341,7 @@ namespace Utilities
 					if (product.IsFamilyMeal)
 					{
 						//Burgers for King Size combos
-						var mainItems = VariantModifierItems(relatedProduct);
+						var mainItems = VariantModifierItems(relatedProduct, product.Title, string.Empty);
 						variantModifierItems.AddRange(mainItems);
 						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, mainItems));
 						
@@ -349,7 +350,7 @@ namespace Utilities
 						{
 							foreach (var modifier in mainItem.RelatedProducts)
 							{
-								var items = VariantModifierItems(modifier);
+								var items = VariantModifierItems(modifier, product.Title, mainItem.Title);
 								variantModifierItems.AddRange(items);
 								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items));
 								
@@ -365,7 +366,7 @@ namespace Utilities
 						foreach (var modifier in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 						{
 							//Burger modifiers
-							var items = VariantModifierItems(modifier);
+							var items = VariantModifierItems(modifier, product.Title, string.Empty);
 							variantModifierItems.AddRange(items);
 							variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items));
 						}
@@ -376,7 +377,7 @@ namespace Utilities
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any() && !Constants.MainItems.Any(relatedProduct.RelatedProducts[0].Title.ToLower().Contains))
 				{
 					//Large chips, Large Pepsi
-					var items = VariantModifierItems(relatedProduct);
+					var items = VariantModifierItems(relatedProduct, product.Title, string.Empty);
 					variantModifierItems.AddRange(items);
 					//Large Sides, large drinks
 					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items));
@@ -401,7 +402,7 @@ namespace Utilities
 
 		}
 
-		private List<Item> VariantModifierItems(RelatedProduct variantGroup)
+		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle, string mainItemTitle)
 		{
 			var variantModifierItems = new List<Item>();
 
@@ -416,7 +417,8 @@ namespace Utilities
 				var price = item.PriceInRandsAndCents;
 				variantModifierItems.Add(new Item
 				{
-					id = _uniqueNumberGenerator.Next().ToString(),
+					id = !string.IsNullOrEmpty(mainItemTitle) ? $"{productTitle} - {mainItemTitle} - {item.Title} - {menuItemId++}" 
+					: $"{productTitle}-{item.Title}-{menuItemId++}",
 					title = new Title().CreateTitle(item.Title),
 					external_data = item.ProductId,
 					price_info = new Price_Info
@@ -450,7 +452,7 @@ namespace Utilities
 		{
 			return new Modifier_Groups()
 			{
-				id = _uniqueNumberGenerator.Next().ToString(),
+				id = $"{variantModifierItems.FirstOrDefault().id} - {relatedProduct.Title} - {menuItemId++}",
 				title = new Title { translations = new Dictionary<string, string>() { { "Title", relatedProduct.MarketingDescription } } },
 				quantity_info = new Quantity_Info1()
 				{
