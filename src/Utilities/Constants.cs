@@ -49,6 +49,15 @@ namespace Utilities
 			"Desserts"
 		};
 
+		public static List<string> OnlineAggregatorExclusions { get; set; } = new List<string>
+		{
+			"Whopper® King Box",
+			"Big King King Box",
+			"Extra Long Chilli Cheeseburger King Box",
+			"Big King Chicken King Box",
+			"Original Chicken Chilli Cheese King Box"
+		};
+
 		public static List<string> SixPieceSides { get; set; } = new()
 		{
 			"Chicken Wings",
