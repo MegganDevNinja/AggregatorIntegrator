@@ -159,6 +159,9 @@ namespace Utilities
 
 			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => !Constants.HotBeveragesAndDessert.Any(x.Title.Contains)))
 			{
+				//Remove OnlineAggregatorExclusions from sections items
+				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
+
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config
 				var sourceItems = products.Join(  //from
