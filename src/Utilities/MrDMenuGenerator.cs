@@ -192,9 +192,12 @@ namespace Utilities
 				menu_type = menuType
 			};
 
-			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains) && !Constants.OnlineAggregatorExclusions.Any(x.Title.Contains)))
+			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains) ))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
+
+				//Remove OnlineAggregatorExclusions from sections items
+				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
 
 				menuSection.items.AddRange(section.Items.Join(products,
 															(item) => item,
