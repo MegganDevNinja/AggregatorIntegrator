@@ -51,7 +51,7 @@ namespace API
 			services.AddTransient<KioskMenuGenerator>();
 			services.AddTransient<OHEICSService>();
 			services.AddTransient<BlobStorageClient>();
-			services.AddSingleton<ICacheService>();
+			
 
 			services.AddControllers();
             services.AddHealthChecks()
