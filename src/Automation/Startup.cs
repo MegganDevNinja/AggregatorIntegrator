@@ -33,6 +33,8 @@ namespace Automation
 			builder.Services.AddTransient<MrDMenuGenerator>();
 			builder.Services.AddTransient<UberMenuGenerator>();
 			builder.Services.AddTransient<Repository>();
+			builder.Services.AddMemoryCache();
+			builder.Services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 			builder.Services.AddTransient<UberService>();
 			builder.Services.AddTransient<MrDRSSPService>();
 			builder.Services.AddTransient<BlobStorageClient>();

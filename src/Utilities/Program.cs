@@ -71,6 +71,8 @@ void ConfigureServices(IServiceCollection services)
 	});
 
 	services.AddTransient<OHEICSService>();
+	services.AddMemoryCache();
+	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddSingleton<MrDMenuGenerator>();
