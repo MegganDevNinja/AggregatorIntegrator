@@ -53,7 +53,7 @@ namespace Utilities
 												return true;
 											});
 
-			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
+			var availableFiles = await _blobStorageClient.FileNames(OrderAggregator.Kiosk).ToListAsync();
 
 			return GetKioskMenu(menuItems.Value, availableFiles, $"{storeMenu.MenuType}_{storeMenu.PricingGroup}", storeMenu.CoffeeType);
 		}
@@ -79,11 +79,10 @@ namespace Utilities
 		private Func<IEnumerable<Product>, IEnumerable<string>, string?> FindMatchingFileName =>
 			(products, fileNames) => fileNames
 				.ToDictionary(x => x, y => y)
-				.Concat(_menuGenerationSettings.ImageSynonyms)
 				.FirstOrDefault(x => products.Any(y => x.Key.Contains(y.ProductId))).Value;
 
 		private Func<string?, string> CreateImageUrl =>
-			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
+			fileName => fileName is not null ? $"{_menuGenerationSettings.KioskBaseImageUrl}/{fileName}" : String.Empty;
 
 		Kiosk.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{

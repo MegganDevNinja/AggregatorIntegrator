@@ -70,7 +70,7 @@ namespace Utilities
 												 return true;
 											});
 
-			var availableFiles = await _blobStorageClient.FileNames().ToListAsync();
+			var availableFiles = await _blobStorageClient.FileNames(OrderAggregator.MrD).ToListAsync();
 
 			return GetMrDMenu(menuItems.Value, availableFiles,menuDetail.MenuType);
 		}
