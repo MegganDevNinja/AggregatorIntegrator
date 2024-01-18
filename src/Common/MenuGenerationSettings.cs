@@ -5,6 +5,7 @@ namespace Common
 	public class MenuGenerationSettings
 	{
 		public string BaseImageUrl { get; set; }
+		public string KioskBaseImageUrl { get; set; }
 		public string Exclusion { get; set; }
 
 		public Dictionary<string, string> ImageSynonyms { get; set; }

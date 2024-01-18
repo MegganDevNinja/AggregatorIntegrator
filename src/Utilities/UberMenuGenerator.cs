@@ -132,7 +132,7 @@ namespace Utilities
 												return true;
 											});
 
-			var availableImageFiles = await _blobStorageClient.FileNames().ToListAsync();
+			var availableImageFiles = await _blobStorageClient.FileNames(OrderAggregator.UberEats).ToListAsync();
 
 			return (PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
 		}
