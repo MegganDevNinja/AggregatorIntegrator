@@ -9,7 +9,6 @@ using Microsoft.Azure.WebJobs.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using Persistence;
 using UberEats;
-using Utilities;
 
 namespace Automation
 {
