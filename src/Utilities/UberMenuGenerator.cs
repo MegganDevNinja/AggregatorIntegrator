@@ -415,8 +415,8 @@ namespace Utilities
 			var variantModifierItems = new List<Item>();
 
 			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
-				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
-				: variantGroup.RelatedProducts;
+				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsSaleable)
+				: variantGroup.RelatedProducts.Where(x => x.IsSaleable);
 
 			var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 

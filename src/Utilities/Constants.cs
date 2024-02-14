@@ -21,6 +21,7 @@ namespace Utilities
 		{
 			"burger",
 			"whopper® jr",
+			"1 piece king's chicken",
 			"2 piece king's chicken",
 			"3 piece king's chicken",
 			"mozzarella sticks 4 piece",

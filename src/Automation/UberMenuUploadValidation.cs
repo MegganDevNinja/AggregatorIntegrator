@@ -32,43 +32,63 @@ namespace Automation
 
 			var stores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
-			var menuUploadedCount = 0;
+			var uberEatsStores = stores.Where(x => x.RowKey.Trim() == nameof(OrderAggregator.UberEats));
+			var menuUploadedCount = 0; 
 
-			foreach (var store in stores.Where(x => x.RowKey.Trim() == nameof(OrderAggregator.UberEats)))
+			var validationTasks = uberEatsStores.Select(async store =>
 			{
 				var uberStore = uberStores.Value.stores.FirstOrDefault(x => x.merchant_store_id == store.PartitionKey);
+				if (uberStore is not null)
+				{
+					await ValidateMenu(uberStore, store.MenuType, store.PricingGroup);
+					menuUploadedCount++;
 
-				if (uberStore is null)
-					continue;
+				}
+			});
 
-				await ValidateMenu(uberStore, store.MenuType, store.PricingGroup);
-				menuUploadedCount++;
-			}
-			Console.WriteLine($"{menuUploadedCount} menus for UberEats has been uploaded successfully");
+			await Task.WhenAll(validationTasks);
+
+			Console.WriteLine($"{menuUploadedCount} menus for UberEats have been uploaded successfully");
 			return new OkResult();
 
 		}
 
 		private async Task ValidateMenu(UberEats.Order.Store uberStore, string menuType, string pricingGroup)
 		{
-			var menu = await _uberService.GetMenu(uberStore.store_id);
-			var modifierIds = menu.Value.items.SelectMany(x => x.modifier_group_ids.ids);
+			try
+			{
+				var menu = await _uberService.GetMenu(uberStore.store_id);
 
+				if (!menu.IsSuccess)
+					Console.WriteLine($"{uberStore.name}: {menu.Error}");
+
+				var modifierIds = menu.Value.items.SelectMany(x => x.modifier_group_ids.ids);
+
+				Validations(uberStore, menuType, pricingGroup, menu, modifierIds);
+			}
+			catch (Exception ex)
+			{
+				Console.WriteLine($"{uberStore.name}: {ex.Message}");
+			}
+		}
+
+		private void Validations(UberEats.Order.Store uberStore, string menuType, string pricingGroup, CSharpFunctionalExtensions.Result<UberEats.Menu.UberEatsMenu> menu, System.Collections.Generic.IEnumerable<string> modifierIds)
+		{
 			if (modifierIds.Any(string.IsNullOrEmpty))
 			{
 				_logger.LogError($"Menu for store {uberStore.name} has empty modifier group ids");
 				Console.WriteLine($"Menu for store {uberStore.name} has empty modifier group ids");
 			}
-			
+
 			menu.Value.menus[0].title.translations.TryGetValue("en", out var menuTitle);
-			
-			if (!menuTitle.Contains(DateTime.Now.Date.ToString("M/dd/yyyy")))
+
+			if (!menuTitle.Contains(DateTime.Now.Date.ToString("yyyy/MM/dd")))
 			{
 				_logger.LogError($"Menu for store {uberStore.name} was not uploaded");
 				Console.WriteLine($"Menu for store {uberStore.name} was not uploaded");
 			}
 
-			if(!menuTitle.Contains($"{menuType}_{pricingGroup}"))
+			if (!menuTitle.Contains($"{menuType}_{pricingGroup}"))
 			{
 				Console.WriteLine($"{uberStore.name} pricing group should be {menuType}_{pricingGroup}");
 			}
