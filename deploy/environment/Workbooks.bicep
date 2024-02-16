@@ -110,11 +110,11 @@ AppEvents
 | extend error = tostring(parse_json(tostring(Properties.Data)).Error)
 | extend reason = tostring(Properties.State)  
 | extend orderId = tostring(Properties.OrderId)
-| where state == "FailedSentToPoS" or state == "ConfirmationFailed" or state == "DeclineFailed" or state == "TimedOut"
+| where state == "FailedSentToPoS" or state == "TimedOut"
 | distinct orderId, state, storeId
-| summarize Count = count() by storeId, state
+| summarize Count = count() by storeId
 | join kind=leftouter(storeNames) on $left.storeId == $right.storeId
-| project Store = iff(isempty(name), storeId, name), ['Failed Orders'] = Count, Status = state
+| project Store = iff(isempty(name), storeId, name), ['Failed Orders'] = Count
 | sort by ['Failed Orders'] desc
 '''
 
