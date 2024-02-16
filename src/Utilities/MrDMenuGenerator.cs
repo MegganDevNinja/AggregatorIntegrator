@@ -8,7 +8,7 @@ using MrD.Menu;
 using Newtonsoft.Json;
 using PoS;
 using PoS.OHEICS.Order;
-
+using Utilities.Models;
 
 namespace Utilities
 {
@@ -29,33 +29,46 @@ namespace Utilities
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-		public async Task UpdateMrDMenus()
+		public async Task<List<MenuResponseModel>> UpdateMrDMenus()
 		{
+			var menuResponseList = new List<MenuResponseModel>();
 			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
-				.Select(
-					async menuType => await GenerateMrDMenu(menuType, OrderAggregator.MrD)
-					.Check(async menu => await UploadMenu(menu))
-					);
+				.Select(async menuType =>
+				{
+					var menu = await GenerateMrDMenu(menuType, OrderAggregator.MrD);
+					var result = await UploadMenu(menu.Value, menuResponseList);
+				});
 
 			foreach (var task in menuTypeGenerations)
 			{
 				await task.ConfigureAwait(false);
 			}
+			return menuResponseList;
 		}
 
 
-		private async Task<Result> UploadMenu(MrDMenu menu)
+		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{
 				_logger.LogError(menuResult.Error);
+				menuResponseList.Add(new MenuResponseModel
+				{
+					MenuType = menu.menu_type,
+					Error = menuResult.Error
+				});
 			}
 			else
 			{
+				menuResponseList.Add(new MenuResponseModel
+				{
+					MenuType = menu.menu_type,
+					MenuId = menuResult.Value.ToString()
+				});
 				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} uploaded");
 			}
-			return menuResult;
+			return (menuResult, menuResponseList);
 		}
 
 		private async Task<Result<MrDMenu>> GenerateMrDMenu(MenuDetail menuDetail, OrderAggregator orderAggregator)

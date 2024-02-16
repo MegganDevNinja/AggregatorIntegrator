@@ -10,6 +10,7 @@ using PoS;
 using PoS.OHEICS.Order;
 using UberEats;
 using UberEats.Menu;
+using Utilities.Models;
 using static Utilities.Enums;
 using UberEatsStore = UberEats.Order;
 
@@ -38,7 +39,7 @@ namespace Utilities
 			_repository = repository;
 		}
 
-		public async Task CreateUberEatsMenu()
+		public async Task<List<MenuResponseModel>> CreateUberEatsMenu()
 		{
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
@@ -52,11 +53,13 @@ namespace Utilities
 
 			var allStoresHours = await _repository.Get<StoreHours>();
 
-			await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
+			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
+			return menuResponseList;
 		}
 
-		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
+		private async Task<List<MenuResponseModel>> HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
 		{
+			var menuResponseModelList = new List<MenuResponseModel>();
 			//Use semaphore slim to not overload the uber eats endpoint with too many requests and try to optimize performance
 			var semaphore = new SemaphoreSlim(10);
 
@@ -83,13 +86,13 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-
+					var menuType = $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try
 					{
-						if (menuMappings.TryGetValue($"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}", out var selectedMenu))
+						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
 						{
 							selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
-							await UploadUberMenu(x.uberStore, selectedMenu);
+							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuType);
 						}
 					}
 					finally
@@ -97,10 +100,11 @@ namespace Utilities
 						semaphore.Release();
 					}
 				}));
+			return menuResponseModelList;
 		}
 
 
-		public async Task UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu)
+		public async Task<List<MenuResponseModel>> UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu, List<MenuResponseModel> menuResponseModels, string menuType)
 		{
 			try
 			{
@@ -108,15 +112,32 @@ namespace Utilities
 
 				//Log to console
 				var logAction = uploadMenu.IsSuccess
-						? new Action<string>(message => _logger.LogInformation(message))
-						: new Action<string>(message => _logger.LogError(uploadMenu.Error));
+						? new Action<string>(message =>
+						{
+							menuResponseModels.Add(new MenuResponseModel
+							{
+								Message = $"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded"
+							});
+							_logger.LogInformation(message);
+						})
+						: new Action<string>(message =>
+						{
+							menuResponseModels.Add(
+							new MenuResponseModel
+							{
+								Error = uploadMenu.Error
+							});
+							_logger.LogError(uploadMenu.Error);
+						});
 
 				logAction($"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
+				
 			}
 			catch (Exception ex)
 			{
 				_logger.LogError(ex, $"An error occurred while processing menu for {uberStore.name} with store id: {uberStore.merchant_store_id}");
 			}
+			return menuResponseModels;
 		}
 
 		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
