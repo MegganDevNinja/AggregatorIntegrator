@@ -9,6 +9,7 @@ using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using PoS.Exceptions;
 using PoS.Extensions;
+using PoS.OHEICS;
 
 namespace PoS.Handlers
 {
@@ -40,36 +41,49 @@ namespace PoS.Handlers
 				_logger.LogInformation("{orderId} attempting retry: {retryCount}", OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), retryCount);
 			}
 
-			await _service.PlaceOrder(message.SessionId, message.BasketTotal, OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), message.PaymentOptionsId, message.Aggregator)
-				.Match(
-				async (submittedOrder) =>
-				{
-					await context.Publish(new OrderPlaced
+			try
+			{
+				await _service.PlaceOrder(message.SessionId, message.BasketTotal, OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), message.PaymentOptionsId, message.Aggregator)
+					.Match(
+					async (submittedOrder) =>
 					{
-						OrderId = message.OrderId,
-						StoreId = message.StoreId,
-						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber,
-						DisplayId = message.DisplayId
-					});
-				},
-				async error =>
-				{
-					if (ShouldRetry(error, retryCount))
-					{
-						throw new ForceRetryException();
-					}
-					else
-					{
-						await context.Publish(new OrderAbandoned
+						await context.Publish(new OrderPlaced
 						{
 							OrderId = message.OrderId,
 							StoreId = message.StoreId,
-							DisplayId = message.DisplayId,
-							Error = error
+							ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber,
+							DisplayId = message.DisplayId
 						});
-					}
+					},
+					async error =>
+					{
+						if (ShouldRetry(error, retryCount))
+						{
+							throw new ForceRetryException();
+						}
+						else
+						{
+							await context.Publish(new OrderAbandoned
+							{
+								OrderId = message.OrderId,
+								StoreId = message.StoreId,
+								DisplayId = message.DisplayId,
+								Error = error
+							});
+						}
 
-				}).ConfigureAwait(false);
+					}).ConfigureAwait(false);
+			}
+			catch(Exception ex)
+			{
+				await context.Publish(new OrderAbandoned
+				{
+					OrderId = message.OrderId,
+					StoreId = message.StoreId,
+					DisplayId = message.DisplayId,
+					Error = ex.Message
+				});
+			}
 		}
 
 		private bool ShouldRetry(string error, int retryCount)
