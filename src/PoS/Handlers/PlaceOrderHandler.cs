@@ -41,49 +41,37 @@ namespace PoS.Handlers
 				_logger.LogInformation("{orderId} attempting retry: {retryCount}", OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), retryCount);
 			}
 
-			try
-			{
-				await _service.PlaceOrder(message.SessionId, message.BasketTotal, OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), message.PaymentOptionsId, message.Aggregator)
-					.Match(
-					async (submittedOrder) =>
+			await _service.PlaceOrder(message.SessionId, message.BasketTotal, OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), message.PaymentOptionsId, message.Aggregator)
+				.Match(
+				async (submittedOrder) =>
+				{
+					await context.Publish(new OrderPlaced
 					{
-						await context.Publish(new OrderPlaced
+						OrderId = message.OrderId,
+						StoreId = message.StoreId,
+						ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber,
+						DisplayId = message.DisplayId
+					});
+				},
+				async error =>
+				{
+					if (ShouldRetry(error, retryCount))
+					{
+						throw new ForceRetryException();
+					}
+					else
+					{
+						await context.Publish(new OrderAbandoned
 						{
 							OrderId = message.OrderId,
 							StoreId = message.StoreId,
-							ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber,
-							DisplayId = message.DisplayId
+							DisplayId = message.DisplayId,
+							Error = error
 						});
-					},
-					async error =>
-					{
-						if (ShouldRetry(error, retryCount))
-						{
-							throw new ForceRetryException();
-						}
-						else
-						{
-							await context.Publish(new OrderAbandoned
-							{
-								OrderId = message.OrderId,
-								StoreId = message.StoreId,
-								DisplayId = message.DisplayId,
-								Error = error
-							});
-						}
+					}
 
-					}).ConfigureAwait(false);
-			}
-			catch(Exception ex)
-			{
-				await context.Publish(new OrderAbandoned
-				{
-					OrderId = message.OrderId,
-					StoreId = message.StoreId,
-					DisplayId = message.DisplayId,
-					Error = ex.Message
-				});
-			}
+				}).ConfigureAwait(false);
+			
 		}
 
 		private bool ShouldRetry(string error, int retryCount)

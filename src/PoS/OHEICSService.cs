@@ -579,7 +579,6 @@ namespace PoS
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
-
 				_logger.LogDebug("Response:{httpResponse.StatusCode}", t.StatusCode);
 				_logger.LogTrace("Response from:{request.RequestUri} = {body}", request.RequestUri.ToString(), body);
 
@@ -593,6 +592,11 @@ namespace PoS
 				catch(JsonException ex)
 				{
 					_logger.LogTrace($"Error trying to deserialize response: {ex.Message}");
+					return Result.Failure<TResponseType>(body);
+				}
+				catch(Exception ex)
+				{
+					_logger.LogTrace($"Exception placing order:{ex.Message}");
 					return Result.Failure<TResponseType>(body);
 				}
 			});
