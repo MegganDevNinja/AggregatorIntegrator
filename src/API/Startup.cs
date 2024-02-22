@@ -1,5 +1,7 @@
 ﻿using System;
+using AggregatorIntegrator.Contracts;
 using API.Authentication;
+using API.OrderRouting;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -51,7 +53,10 @@ namespace API
 			services.AddTransient<KioskMenuGenerator>();
 			services.AddTransient<OHEICSService>();
 			services.AddTransient<BlobStorageClient>();
-			
+			services.AddScoped<OheicsProcess>();
+			services.AddScoped<TS2Process>();
+			services.AddScoped<OrderProcessSelector>();
+
 
 			services.AddControllers();
             services.AddHealthChecks()
