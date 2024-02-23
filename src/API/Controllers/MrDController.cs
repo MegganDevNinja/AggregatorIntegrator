@@ -2,12 +2,12 @@
 using AggregatorIntegrator.Contracts;
 using API.Models;
 using API.Models.Extensions;
-using API.OrderRouting;
 using CSharpFunctionalExtensions;
 using Microsoft.ApplicationInsights;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
+using OrderRouting;
 using Persistence;
 
 namespace API.Controllers

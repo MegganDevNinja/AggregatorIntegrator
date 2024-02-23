@@ -1,7 +1,7 @@
 ﻿using System;
 using AggregatorIntegrator.Contracts;
 using API.Authentication;
-using API.OrderRouting;
+using OrderRouting;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
