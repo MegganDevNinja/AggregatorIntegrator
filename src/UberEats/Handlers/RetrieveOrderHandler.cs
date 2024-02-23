@@ -1,9 +1,8 @@
 ﻿using System;
 using System.Threading.Tasks;
-using API.OrderRouting;
-using Azure.Core;
 using CSharpFunctionalExtensions;
 using NServiceBus;
+using OrderRouting;
 using Persistence;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
