@@ -55,7 +55,7 @@ namespace API
 			services.AddTransient<BlobStorageClient>();
 			services.AddScoped<OheicsProcess>();
 			services.AddScoped<TS2Process>();
-			services.AddScoped<OrderProcessSelector>();
+			services.AddScoped<OrderProcessOrchestrator>();
 
 
 			services.AddControllers();

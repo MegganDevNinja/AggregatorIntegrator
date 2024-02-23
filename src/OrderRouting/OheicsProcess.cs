@@ -1,14 +1,14 @@
-﻿using System;
-using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts;
+﻿using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using NServiceBus;
+using UberEats.Contracts.Events;
 
-namespace API.OrderRouting
+namespace OrderRouting
 {
 	public class OheicsProcess : IOrderProcessService
 	{
 		private readonly IMessageSession _messageSession;
+
 		public OheicsProcess(IMessageSession messageSession)
 		{
 			_messageSession = messageSession;
@@ -21,6 +21,16 @@ namespace API.OrderRouting
 				StoreId = order.StoreId,	
 				Aggregator = OrderAggregator.MrD,
 				NotificationEndpoint = notificationEndpoint
+			});
+		}
+
+		public async Task ProcessOrder(string messageId, string storeId, string displayId, IMessageHandlerContext context)
+		{
+			await context.Publish(new UberOrderRetrieved
+			{
+				OrderId = messageId,
+				StoreId = storeId,
+				DisplayId = displayId
 			});
 		}
 	}

@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
+using API.OrderRouting;
+using Azure.Core;
 using CSharpFunctionalExtensions;
 using NServiceBus;
 using Persistence;
@@ -13,11 +15,13 @@ namespace UberEats.Handlers
     {
         private readonly UberService _uberEatsService;
         private readonly Repository _repository;
+		private readonly OrderProcessOrchestrator _processOrchestrator;
 
-        public RetrieveOrderHandler(UberService uberEatsService, Repository repository)
+        public RetrieveOrderHandler(UberService uberEatsService, Repository repository, OrderProcessOrchestrator processOrchestrator)
         {
             _uberEatsService = uberEatsService;
             _repository = repository;
+			_processOrchestrator = processOrchestrator;
         }
 
         public async Task Handle(RetrieveOrder message, IMessageHandlerContext context)
@@ -29,12 +33,8 @@ namespace UberEats.Handlers
 						try
 						{
 							await _repository.Update(s.AsOrder());
-							await context.Publish(new UberOrderRetrieved
-							{
-								OrderId = message.Id,
-								StoreId = s.store.merchant_store_id,
-								DisplayId = s.display_id
-							});
+							var process = await _processOrchestrator.SelectOrderProcess(s.store.merchant_store_id);
+							await process.Value.ProcessOrder(message.Id, s.store.merchant_store_id, s.display_id, context);
 						}
 						catch(Exception ex)
 						{

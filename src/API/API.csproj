@@ -5,6 +5,7 @@
 	<Nullable>enable</Nullable>
 	<UserSecretsId>ccf945dd-f6d8-4186-b9e0-9b796f65490a</UserSecretsId>
   </PropertyGroup>
+
 	
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" Version="6.1.1" />
@@ -26,6 +27,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator\AggregatorIntegrator.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\OrderRouting\OrderRouting.csproj" />
     <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\Utilities\Utilities.csproj" />
