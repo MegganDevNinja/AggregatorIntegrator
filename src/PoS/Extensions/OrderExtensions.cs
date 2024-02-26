@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CSharpFunctionalExtensions;
 using PoS.Contracts;
 using PoS.OHEICS.Order;
 
@@ -18,21 +19,28 @@ namespace PoS.Extensions
 			}).ToArray();
 		}
 
-		public static Order AsPoSOrder(this AggregatorIntegrator.Contracts.Order order)
+		public static Result<Order> AsPoSOrder(this AggregatorIntegrator.Contracts.Order order)
 		{
-			var posOrder = new Order
+			try
 			{
-				StoreId = order.StoreId,
-				AggregatorOrderId = order.Id,
-				Items = order.Items.Select(x => new Order.Item()
+				var posOrder = new Order
 				{
-					Quantity = x.Quantity,
-					ProductId = Convert.ToInt32(x.Sku),
-					Modifiers = x.Modifiers.AsModifiers().ToList()
-				}).ToList()
-			};
+					StoreId = order.StoreId,
+					AggregatorOrderId = order.Id,
+					Items = order.Items.Select(x => new Order.Item()
+					{
+						Quantity = x.Quantity,
+						ProductId = Convert.ToInt32(x.Sku),
+						Modifiers = x.Modifiers.AsModifiers().ToList()
+					}).ToList()
+				};
 
-			return posOrder;
+				return posOrder;
+			}
+			catch(Exception ex)
+			{
+				return Result.Failure<Order>($"Error populating Pos Order: {order}");
+			}
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this IEnumerable<AggregatorIntegrator.Contracts.Order.Item> items)

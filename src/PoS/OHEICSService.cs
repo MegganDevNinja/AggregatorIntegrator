@@ -61,11 +61,11 @@ namespace PoS
 			await StartSession(order.Aggregator)
 			.Check(session => StoreSearch(session, order.OrderType))
 			.Check(session => ResetSessionOrderDetails(session))
-			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
+			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder().Value, session))
 			.Check(session => GetStoreOrderOptions(session, order.StoreId))
 			.Map(async session => 
 			{
-				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder(), session);
+				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder().Value, session);
 				if(basket.IsFailure)
 				{
 					_logger.LogError(basket.Error);
