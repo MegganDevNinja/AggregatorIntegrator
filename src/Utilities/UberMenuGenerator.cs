@@ -198,7 +198,7 @@ namespace Utilities
 
 				foreach (var sourceItem in sourceItems)
 				{
-					if (section.Title == "Promos")
+					if (section.Title == Constants.Promos)
 					{
 						var mediumMeal = sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
 						var promoItem = new Item

@@ -72,7 +72,7 @@ namespace AggregatorIntegrator
 		{
 
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
-			await RequestTimeout<OrderTimedOut>(context, TimeSpan.FromMinutes(15));
+			await RequestTimeout<OrderTimedOut>(context, TimeSpan.FromMinutes(10));
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
