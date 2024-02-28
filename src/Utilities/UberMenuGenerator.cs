@@ -419,7 +419,7 @@ namespace Utilities
 					if (product.IsFamilyMeal)
 					{
 						//Burgers for King Size combos
-						var mainItems = VariantModifierItems(relatedProduct, product.Title);
+						var mainItems = VariantModifierItems(relatedProduct, product.Title, false);
 						variantModifierItems.AddRange(mainItems);
 						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, mainItems, product.Title));
 						
@@ -428,7 +428,7 @@ namespace Utilities
 						{
 							foreach (var modifier in mainItem.RelatedProducts)
 							{
-								var items = VariantModifierItems(modifier, product.Title);
+								var items = VariantModifierItems(modifier, product.Title, false);
 								variantModifierItems.AddRange(items);
 								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 								
@@ -444,7 +444,7 @@ namespace Utilities
 						foreach (var modifier in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 						{
 							//Burger modifiers
-							var items = VariantModifierItems(modifier, product.Title);
+							var items = VariantModifierItems(modifier, product.Title, product.IsPromo);
 							variantModifierItems.AddRange(items);
 							variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 						}
@@ -455,7 +455,7 @@ namespace Utilities
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any() && !Constants.MainItems.Any(relatedProduct.RelatedProducts[0].Title.ToLower().Contains))
 				{
 					//Large chips, Large Pepsi
-					var items = VariantModifierItems(relatedProduct, product.Title);
+					var items = VariantModifierItems(relatedProduct, product.Title, product.IsPromo);
 					variantModifierItems.AddRange(items);
 					//Large Sides, large drinks
 					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items, product.Title));
@@ -480,11 +480,14 @@ namespace Utilities
 
 		}
 
-		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle)
+		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle, bool isPromo)
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
+			var items =
+				 isPromo
+				? variantGroup.RelatedProducts.Where(x => x.IsDefault && x.IsSaleable)
+				: variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
 				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsSaleable)
 				: variantGroup.RelatedProducts.Where(x => x.IsSaleable);
 
