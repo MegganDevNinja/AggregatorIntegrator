@@ -2,14 +2,16 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
+using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
 using PoS.Exceptions;
 using PoS.Extensions;
-using PoS.OHEICS;
+using PoS.Orders;
 
 namespace PoS.Handlers
 {
@@ -17,10 +19,12 @@ namespace PoS.Handlers
 	{
 		private readonly OHEICSService _service;
 		private readonly ILogger _logger;
-		public PlaceOrderHandler(OHEICSService service, ILogger<PlaceOrderHandler> logger)
+		private readonly Repository _repository;
+		public PlaceOrderHandler(OHEICSService service, ILogger<PlaceOrderHandler> logger, Repository repository)
 		{
 			_service = service;
 			_logger = logger;
+			_repository = repository;
 		}
 
 		private readonly List<string> _retryScenarios = new List<string>
@@ -36,12 +40,26 @@ namespace PoS.Handlers
 
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 
+			var orderData = new OrderData();
+
 			if (retryCount > 0)
 			{
 				_logger.LogInformation("{orderId} attempting retry: {retryCount}", OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), retryCount);
-			}
 
-			await _service.PlaceOrder(message.SessionId, message.BasketTotal, OrderExtensions.GetOrderId(message.OrderId, message.DisplayId), message.PaymentOptionsId, message.Aggregator)
+				orderData = await SetupOrder(message, orderData, context, retryCount).ConfigureAwait(false);
+
+				if(retryCount < 2 && orderData.IsEmpty())
+					throw new ForceRetryException();
+				
+				if(retryCount == 2 && orderData.IsEmpty())
+					return;
+			}
+			else
+			{
+				orderData = PopulateOrderData(message.SessionId, message.BasketTotal, message.OrderId, message.DisplayId, message.PaymentOptionsId, message.Aggregator);
+			}
+			
+			await _service.PlaceOrder(orderData.SessionId, orderData.BasketTotal, OrderExtensions.GetOrderId(orderData.OrderId, orderData.DisplayId), orderData.PaymentOptionsId, orderData.Aggregator)
 				.Match(
 				async (submittedOrder) =>
 				{
@@ -72,6 +90,44 @@ namespace PoS.Handlers
 
 				}).ConfigureAwait(false);
 			
+		}
+
+		private async Task<OrderData> SetupOrder(PlaceOrder message, OrderData orderData, IMessageHandlerContext context, int retryCount)
+		{
+			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
+			await _service.CreateOrder(order)
+				.Match(
+				submittedOrder => {
+					orderData = PopulateOrderData(submittedOrder.sessionId, submittedOrder.basketTotal, message.OrderId, message.DisplayId, message.PaymentOptionsId, message.Aggregator);
+				},
+				async error =>
+				{
+					if (retryCount == 2)
+					{
+						await context.Publish(new OrderAbandoned
+						{
+							OrderId = message.OrderId,
+							StoreId = message.StoreId,
+							DisplayId = message.DisplayId,
+							Error = error
+						});
+					}
+					
+				}).ConfigureAwait(false);
+			return orderData;
+		}
+
+		private OrderData PopulateOrderData(string sessionId, float basketTotal, string orderId, string displayId, int paymentOptionsId, OrderAggregator aggregator)
+		{
+			return new OrderData
+			{
+				SessionId = sessionId,
+				BasketTotal = basketTotal,
+				OrderId = orderId,
+				DisplayId = displayId,
+				PaymentOptionsId = paymentOptionsId,
+				Aggregator = aggregator
+			};
 		}
 
 		private bool ShouldRetry(string error, int retryCount)

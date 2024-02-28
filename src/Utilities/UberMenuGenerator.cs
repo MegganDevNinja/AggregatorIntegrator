@@ -198,27 +198,76 @@ namespace Utilities
 
 				foreach (var sourceItem in sourceItems)
 				{
-					//i.e. Whopper
-					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
+					if (section.Title == "Promos")
+					{
+						var mediumMeal = sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
+						var promoItem = new Item
+						{
+							id = $"{mediumMeal.Title} - Promo",
+							title = new Title().CreateTitle($"{mediumMeal.Title} (Promo)"),
+							description = new Description().CreateDescription(mediumMeal.Description),
+							image_url = CreateImageUrl(FindMatchingFileName(sourceItem, availableImageFiles)),
+							external_data = $"{mediumMeal.ProductId} - Promo",
+							price_info = new Price_Info
+							{
+								price = (int)Math.Truncate(MainItemPricing(sourceItem))
+							}
+						};
+						mediumMeal.IsPromo = true;
+						var variant = CreateVariant(mediumMeal, promoItem);
+						var modifierGroup = new Modifier_Groups
+						{
+							id = _uniqueNumberGenerator.Next().ToString(),
+							title = new Title().CreateTitle("Select"),
+							quantity_info = new Quantity_Info1()
+							{
+								quantity = new Quantity1()
+								{
+									min_permitted = 1,
+									max_permitted = 1,
+								}
+							},
+							modifier_options = new List<Modifier_Options>
+							{
+								new Modifier_Options
+								{
+									id = variant.Item.id,
+									type = "ITEM"
+								}
+							}
+						};
+						promoItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
+						uberMenu.items.Add(promoItem);
+						uberMenu.items.Add(variant.Item);
+						uberMenu.items.AddRange(variant.ModifierItems);
+						entities.Add(promoItem.AsEntity());
+					}
+					else
+					{
+						//i.e. Whopper
+						var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
-					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem, mainItem);
+						//Large, medium, A la carte
+						var variants = CreateVariants(sourceItem, mainItem);
 
-					//Main modifier group i.e. Select Meal Type
-					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+						//Main modifier group i.e. Select Meal Type
+						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
 
-					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-					uberMenu.modifier_groups.Add(modifierGroup);
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
 
-					uberMenu.items.Add(mainItem);
-					uberMenu.items.AddRange(variants.Select(x => x.Item));
-					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-					entities.Add(mainItem.AsEntity());
+						uberMenu.items.Add(mainItem);
+						uberMenu.items.AddRange(variants.Select(x => x.Item));
+						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+						entities.Add(mainItem.AsEntity());
+					}
 				}
 
-
+					
 				categories.Add(new UberEats.Menu.Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
@@ -228,7 +277,7 @@ namespace Utilities
 			}
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
-
+				
 			return uberMenu;
 		}
 
@@ -350,7 +399,7 @@ namespace Utilities
 
 			var item = new Item()
 			{
-				id = $"{product.Title}-{product.ProductId}",
+				id = product.IsPromo ? $"{product.Title}-{product.ProductId} - Promo" : $"{product.Title}-{product.ProductId}",
 				title = new Title().CreateTitle(product.Title),
 				external_data = product.RelatedProducts.Where(x => x.DisplayOrder == 0).Any(x => x.RelatedProducts.Any()) ? 
 				$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}" 

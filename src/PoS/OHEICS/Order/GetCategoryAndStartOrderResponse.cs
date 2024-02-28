@@ -32,6 +32,7 @@ namespace PoS.OHEICS.Order
 		public double Price { get; set; }
 		public string Description { get; set; }
 		public string MarketingDescription { get; set; }
+		public bool IsPromo { get; set; }
 		
 		private RelatedProduct[] _relatedProducts = new RelatedProduct[0];
 		public RelatedProduct[] RelatedProducts 
