@@ -252,14 +252,23 @@ namespace PoS
 		private async Task<Result> ResetSessionOrderDetails(Session session)
 		{
 			var endpointSettings = Endpoints.ResetSessionOrderDetails;
-			var request = new ResetSessionOrderDetailsRequest()
+			var request = new ResetSessionOrderDetailsRequest();
+
+			try
 			{
-				session = CreateNextSession(session.SessionId, endpointSettings),
-				request = new ResetSessionOrderDetailsRequest.RequestBody()
+				request = new ResetSessionOrderDetailsRequest()
 				{
-					Context = null
-				}
-			};
+					session = CreateNextSession(session.SessionId, endpointSettings),
+					request = new ResetSessionOrderDetailsRequest.RequestBody()
+					{
+						Context = null
+					}
+				};
+			}
+			catch(Exception ex)
+			{
+				return Result.Failure($"Error creating ResetSessionOrderDetails:{ex.Message}");
+			}
 
 			return await SendRequest<ResetSessionOrderDetailsRequest, ResetSessionOrderDetailsResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
 
@@ -464,20 +473,28 @@ namespace PoS
 		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
 		{
 			var endpointSetting = Endpoints.GetCategoryAndStartOrder;
-
-			var request = new GetCategoryAndStartOrderRequest
+			var request = new GetCategoryAndStartOrderRequest();
+			try
 			{
-				session = CreateNextSession(session.SessionId, endpointSetting),
-				request = new GetCategoryAndStartOrderRequest.RequestBody
+				request = new GetCategoryAndStartOrderRequest
 				{
-					CurrentMenuId = 0,
-					FulfillmentTimeType = 1,
-					OrderClass = 2,
-					OrderTime = DateTime.UtcNow,
-					StoreId = int.Parse(order.StoreId),
-					RemoveEmptyCategory = null
-				}
-			};
+					session = CreateNextSession(session.SessionId, endpointSetting),
+					request = new GetCategoryAndStartOrderRequest.RequestBody
+					{
+						CurrentMenuId = 0,
+						FulfillmentTimeType = 1,
+						OrderClass = 2,
+						OrderTime = DateTime.UtcNow,
+						StoreId = int.Parse(order.StoreId),
+						RemoveEmptyCategory = null
+					}
+				};
+			}
+			catch(Exception ex)
+			{
+				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} storeId: {order.StoreId}");
+			}
+
 			var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 			return getCategoryResponse;
