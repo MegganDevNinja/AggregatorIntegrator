@@ -10,6 +10,7 @@ using PoS;
 using PoS.OHEICS.Order;
 using UberEats;
 using UberEats.Menu;
+using Utilities.Models;
 using static Utilities.Enums;
 using UberEatsStore = UberEats.Order;
 
@@ -38,7 +39,7 @@ namespace Utilities
 			_repository = repository;
 		}
 
-		public async Task CreateUberEatsMenu()
+		public async Task<List<MenuResponseModel>> CreateUberEatsMenu()
 		{
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
@@ -52,11 +53,13 @@ namespace Utilities
 
 			var allStoresHours = await _repository.Get<StoreHours>();
 
-			await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
+			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
+			return menuResponseList;
 		}
 
-		private async Task HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
+		private async Task<List<MenuResponseModel>> HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
 		{
+			var menuResponseModelList = new List<MenuResponseModel>();
 			//Use semaphore slim to not overload the uber eats endpoint with too many requests and try to optimize performance
 			var semaphore = new SemaphoreSlim(10);
 
@@ -83,13 +86,13 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-
+					var menuType = $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try
 					{
-						if (menuMappings.TryGetValue($"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}", out var selectedMenu))
+						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
 						{
 							selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
-							await UploadUberMenu(x.uberStore, selectedMenu);
+							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuType);
 						}
 					}
 					finally
@@ -97,10 +100,11 @@ namespace Utilities
 						semaphore.Release();
 					}
 				}));
+			return menuResponseModelList;
 		}
 
 
-		public async Task UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu)
+		public async Task<List<MenuResponseModel>> UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu, List<MenuResponseModel> menuResponseModels, string menuType)
 		{
 			try
 			{
@@ -108,15 +112,32 @@ namespace Utilities
 
 				//Log to console
 				var logAction = uploadMenu.IsSuccess
-						? new Action<string>(message => _logger.LogInformation(message))
-						: new Action<string>(message => _logger.LogError(uploadMenu.Error));
+						? new Action<string>(message =>
+						{
+							menuResponseModels.Add(new MenuResponseModel
+							{
+								Message = $"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded"
+							});
+							_logger.LogInformation(message);
+						})
+						: new Action<string>(message =>
+						{
+							menuResponseModels.Add(
+							new MenuResponseModel
+							{
+								Error = uploadMenu.Error
+							});
+							_logger.LogError(uploadMenu.Error);
+						});
 
 				logAction($"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
+				
 			}
 			catch (Exception ex)
 			{
 				_logger.LogError(ex, $"An error occurred while processing menu for {uberStore.name} with store id: {uberStore.merchant_store_id}");
 			}
+			return menuResponseModels;
 		}
 
 		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
@@ -132,7 +153,7 @@ namespace Utilities
 												return true;
 											});
 
-			var availableImageFiles = await _blobStorageClient.FileNames().ToListAsync();
+			var availableImageFiles = await _blobStorageClient.FileNames(OrderAggregator.UberEats).ToListAsync();
 
 			return (PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
 		}
@@ -177,27 +198,76 @@ namespace Utilities
 
 				foreach (var sourceItem in sourceItems)
 				{
-					//i.e. Whopper
-					var mainItem = CreateMainItem(sourceItem, availableImageFiles);
+					if (section.Title == Constants.Promos)
+					{
+						var mediumMeal = sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
+						var promoItem = new Item
+						{
+							id = $"{mediumMeal.Title} - Promo",
+							title = new Title().CreateTitle($"{mediumMeal.Title} (Promo)"),
+							description = new Description().CreateDescription(mediumMeal.Description),
+							image_url = CreateImageUrl(FindMatchingFileName(sourceItem, availableImageFiles)),
+							external_data = $"{mediumMeal.ProductId} - Promo",
+							price_info = new Price_Info
+							{
+								price = (int)Math.Truncate(MainItemPricing(sourceItem))
+							}
+						};
+						mediumMeal.IsPromo = true;
+						var variant = CreateVariant(mediumMeal, promoItem);
+						var modifierGroup = new Modifier_Groups
+						{
+							id = _uniqueNumberGenerator.Next().ToString(),
+							title = new Title().CreateTitle("Select"),
+							quantity_info = new Quantity_Info1()
+							{
+								quantity = new Quantity1()
+								{
+									min_permitted = 1,
+									max_permitted = 1,
+								}
+							},
+							modifier_options = new List<Modifier_Options>
+							{
+								new Modifier_Options
+								{
+									id = variant.Item.id,
+									type = "ITEM"
+								}
+							}
+						};
+						promoItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
+						uberMenu.items.Add(promoItem);
+						uberMenu.items.Add(variant.Item);
+						uberMenu.items.AddRange(variant.ModifierItems);
+						entities.Add(promoItem.AsEntity());
+					}
+					else
+					{
+						//i.e. Whopper
+						var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
-					//Large, medium, A la carte
-					var variants = CreateVariants(sourceItem, mainItem);
+						//Large, medium, A la carte
+						var variants = CreateVariants(sourceItem, mainItem);
 
-					//Main modifier group i.e. Select Meal Type
-					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+						//Main modifier group i.e. Select Meal Type
+						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
 
-					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-					uberMenu.modifier_groups.Add(modifierGroup);
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
 
-					uberMenu.items.Add(mainItem);
-					uberMenu.items.AddRange(variants.Select(x => x.Item));
-					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-					entities.Add(mainItem.AsEntity());
+						uberMenu.items.Add(mainItem);
+						uberMenu.items.AddRange(variants.Select(x => x.Item));
+						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+						entities.Add(mainItem.AsEntity());
+					}
 				}
 
-
+					
 				categories.Add(new UberEats.Menu.Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
@@ -207,7 +277,7 @@ namespace Utilities
 			}
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
-
+				
 			return uberMenu;
 		}
 
@@ -329,7 +399,7 @@ namespace Utilities
 
 			var item = new Item()
 			{
-				id = $"{product.Title}-{product.ProductId}",
+				id = product.IsPromo ? $"{product.Title}-{product.ProductId} - Promo" : $"{product.Title}-{product.ProductId}",
 				title = new Title().CreateTitle(product.Title),
 				external_data = product.RelatedProducts.Where(x => x.DisplayOrder == 0).Any(x => x.RelatedProducts.Any()) ? 
 				$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}" 
@@ -349,7 +419,7 @@ namespace Utilities
 					if (product.IsFamilyMeal)
 					{
 						//Burgers for King Size combos
-						var mainItems = VariantModifierItems(relatedProduct, product.Title);
+						var mainItems = VariantModifierItems(relatedProduct, product.Title, false);
 						variantModifierItems.AddRange(mainItems);
 						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, mainItems, product.Title));
 						
@@ -358,7 +428,7 @@ namespace Utilities
 						{
 							foreach (var modifier in mainItem.RelatedProducts)
 							{
-								var items = VariantModifierItems(modifier, product.Title);
+								var items = VariantModifierItems(modifier, product.Title, false);
 								variantModifierItems.AddRange(items);
 								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 								
@@ -374,7 +444,7 @@ namespace Utilities
 						foreach (var modifier in relatedProduct.MainRelatedItem.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 						{
 							//Burger modifiers
-							var items = VariantModifierItems(modifier, product.Title);
+							var items = VariantModifierItems(modifier, product.Title, product.IsPromo);
 							variantModifierItems.AddRange(items);
 							variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 						}
@@ -385,7 +455,7 @@ namespace Utilities
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any() && !Constants.MainItems.Any(relatedProduct.RelatedProducts[0].Title.ToLower().Contains))
 				{
 					//Large chips, Large Pepsi
-					var items = VariantModifierItems(relatedProduct, product.Title);
+					var items = VariantModifierItems(relatedProduct, product.Title, product.IsPromo);
 					variantModifierItems.AddRange(items);
 					//Large Sides, large drinks
 					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items, product.Title));
@@ -410,13 +480,16 @@ namespace Utilities
 
 		}
 
-		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle)
+		private List<Item> VariantModifierItems(RelatedProduct variantGroup, string productTitle, bool isPromo)
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
-				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts)
-				: variantGroup.RelatedProducts;
+			var items =
+				 isPromo
+				? variantGroup.RelatedProducts.Where(x => x.IsDefault && x.IsSaleable)
+				: variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
+				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsSaleable)
+				: variantGroup.RelatedProducts.Where(x => x.IsSaleable);
 
 			var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 

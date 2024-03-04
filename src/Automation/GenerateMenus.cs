@@ -26,11 +26,11 @@ namespace Automation
             ILogger log)
         {
 
-			await _mrDMenuGenerator.UpdateMrDMenus();
+			var menuGenerateResponse = await _mrDMenuGenerator.UpdateMrDMenus();
 
 			_logger.LogInformation("Completed MrD Menu Generation");
 
-            return new OkResult();
+            return new OkObjectResult(menuGenerateResponse);
         }
     }
 }

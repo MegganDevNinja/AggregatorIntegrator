@@ -61,11 +61,11 @@ namespace PoS
 			await StartSession(order.Aggregator)
 			.Check(session => StoreSearch(session, order.OrderType))
 			.Check(session => ResetSessionOrderDetails(session))
-			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder(), session))
+			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder().Value, session))
 			.Check(session => GetStoreOrderOptions(session, order.StoreId))
 			.Map(async session => 
 			{
-				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder(), session);
+				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder().Value, session);
 				if(basket.IsFailure)
 				{
 					_logger.LogError(basket.Error);
@@ -252,14 +252,23 @@ namespace PoS
 		private async Task<Result> ResetSessionOrderDetails(Session session)
 		{
 			var endpointSettings = Endpoints.ResetSessionOrderDetails;
-			var request = new ResetSessionOrderDetailsRequest()
+			var request = new ResetSessionOrderDetailsRequest();
+
+			try
 			{
-				session = CreateNextSession(session.SessionId, endpointSettings),
-				request = new ResetSessionOrderDetailsRequest.RequestBody()
+				request = new ResetSessionOrderDetailsRequest()
 				{
-					Context = null
-				}
-			};
+					session = CreateNextSession(session.SessionId, endpointSettings),
+					request = new ResetSessionOrderDetailsRequest.RequestBody()
+					{
+						Context = null
+					}
+				};
+			}
+			catch(Exception ex)
+			{
+				return Result.Failure($"Error creating ResetSessionOrderDetails:{ex.Message}");
+			}
 
 			return await SendRequest<ResetSessionOrderDetailsRequest, ResetSessionOrderDetailsResponse, ResponseBody>(request, endpointSettings.UrlSuffix).ConfigureAwait(false);
 
@@ -464,20 +473,28 @@ namespace PoS
 		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
 		{
 			var endpointSetting = Endpoints.GetCategoryAndStartOrder;
-
-			var request = new GetCategoryAndStartOrderRequest
+			var request = new GetCategoryAndStartOrderRequest();
+			try
 			{
-				session = CreateNextSession(session.SessionId, endpointSetting),
-				request = new GetCategoryAndStartOrderRequest.RequestBody
+				request = new GetCategoryAndStartOrderRequest
 				{
-					CurrentMenuId = 0,
-					FulfillmentTimeType = 1,
-					OrderClass = 2,
-					OrderTime = DateTime.UtcNow,
-					StoreId = int.Parse(order.StoreId),
-					RemoveEmptyCategory = null
-				}
-			};
+					session = CreateNextSession(session.SessionId, endpointSetting),
+					request = new GetCategoryAndStartOrderRequest.RequestBody
+					{
+						CurrentMenuId = 0,
+						FulfillmentTimeType = 1,
+						OrderClass = 2,
+						OrderTime = DateTime.UtcNow,
+						StoreId = int.Parse(order.StoreId),
+						RemoveEmptyCategory = null
+					}
+				};
+			}
+			catch(Exception ex)
+			{
+				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} storeId: {order.StoreId}");
+			}
+
 			var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
 			return getCategoryResponse;
@@ -579,7 +596,6 @@ namespace PoS
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
-
 				_logger.LogDebug("Response:{httpResponse.StatusCode}", t.StatusCode);
 				_logger.LogTrace("Response from:{request.RequestUri} = {body}", request.RequestUri.ToString(), body);
 
@@ -593,6 +609,11 @@ namespace PoS
 				catch(JsonException ex)
 				{
 					_logger.LogTrace($"Error trying to deserialize response: {ex.Message}");
+					return Result.Failure<TResponseType>(body);
+				}
+				catch(Exception ex)
+				{
+					_logger.LogTrace($"Exception placing order:{ex.Message}");
 					return Result.Failure<TResponseType>(body);
 				}
 			});

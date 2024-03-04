@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -7,9 +8,11 @@ using System.Text;
 using System.Threading.Tasks;
 using Common;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using Persistence;
 using UberEats.Auth;
 using UberEats.Menu;
 using UberEats.Order;
@@ -22,41 +25,44 @@ namespace UberEats
 		private readonly HttpClient _httpLoginClient;
         private readonly HttpClient _httpClient;
         private readonly Settings _settings;
+		private readonly ICacheService _cacheService;
+		
         
-        public UberService(ILogger<UberService> logger, IHttpClientFactory clientFactory, IOptions<Settings> options)
+        public UberService(ILogger<UberService> logger, IHttpClientFactory clientFactory, IOptions<Settings> options, ICacheService cacheService)
         {
             _httpLoginClient = clientFactory.CreateClient(Constants.UberEatsLogin);
             _httpClient = clientFactory.CreateClient(Constants.UberEatsClient);
             _settings = options.Value;
 			_logger = logger;
+			_cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         }
 
 		public async Task<Result<GetDetailsResponse>> GetOrderDetails(string orderId) =>
-			await GetAccessToken()
+			await GetAccessToken(orderId)
 					.Bind(() => GetOrder(orderId))
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
         public async Task<Result> OrderPlaced(string orderId) =>
-            await GetAccessToken()
+            await GetAccessToken(orderId)
                     .Bind(() => AcceptOrder(orderId))
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
         public async Task<Result> OrderFailed(string orderId) =>
-            await GetAccessToken()
+            await GetAccessToken(orderId)
                     .Bind(() => DenyOrder(orderId))
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
 		public async Task<Result<UberEatsMenu>> GetMenu(string storeId) =>
-			await GetAccessToken()
+			await GetAccessToken(storeId)
 					.Bind(async () => await GetMenuCall(storeId))
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
 		public async Task<Result> UploadMenu(UberEatsMenu menu, string uberStoreId) =>
-			await GetAccessToken()
+			await GetAccessToken(uberStoreId)
 					.Bind(async () =>
 					{
 						var r = await SendMenuUploadRequest<string>(menu, $"v2/eats/stores/{uberStoreId}/menus", HttpMethod.Put);
@@ -66,7 +72,7 @@ namespace UberEats
 					.Finally(result => result);
 
 		public async Task<Result<GetStoresResponse>> GetAllStores() =>
-			await GetAccessToken()
+			await GetAccessToken("All Stores")
 				.Bind(async () => await GetStores())
 				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);	
@@ -135,28 +141,36 @@ namespace UberEats
 
 		}
 
-		private async Task<Result> GetAccessToken()
+		private async Task<Result> GetAccessToken(string transactionIdentifier)
         {
-            var request = new TokenRequest
-            {
-                scope = "eats.order eats.store eats.store.orders.cancel eats.store.orders.read eats.store.status.write",
-                grant_type = "client_credentials",
-                client_id = _settings.UberEatsApiSettings.Id,
-                client_secret = _settings.UberEatsApiSettings.Secret
-            };
-			var httpResponse = await _httpLoginClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, Urls.Auth)).ConfigureAwait(false);
-
-			if (!httpResponse.IsSuccessStatusCode)
+			var token = _cacheService.Get(AggregatorIntegrator.Contracts.OrderAggregator.UberEats);
+			if (token is null)
 			{
-				_logger.LogTrace($"Uber Get Access Token Response: {httpResponse.StatusCode} - {httpResponse.ReasonPhrase}");
-				return Result.Failure(httpResponse.StatusCode.ToString());
+				var request = new TokenRequest
+				{
+					scope = "eats.order eats.store eats.store.orders.cancel eats.store.orders.read eats.store.status.write",
+					grant_type = "client_credentials",
+					client_id = _settings.UberEatsApiSettings.Id,
+					client_secret = _settings.UberEatsApiSettings.Secret
+				};
+				var httpResponse = await _httpLoginClient.SendAsync(CreateHttpRequest(request, HttpMethod.Post, Urls.Auth)).ConfigureAwait(false);
+
+				if (!httpResponse.IsSuccessStatusCode)
+				{
+					_logger.LogTrace($"Uber Get Access Token Response: {httpResponse.StatusCode} - {httpResponse.ReasonPhrase} : TransactionIdentifier : {transactionIdentifier}");
+					return Result.Failure(httpResponse.StatusCode.ToString());
+				}
+
+				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				var response = JsonConvert.DeserializeObject<TokenResponse>(body);
+
+				_cacheService.Set(AggregatorIntegrator.Contracts.OrderAggregator.UberEats, response.access_token);
+
+				token = response.access_token;
 			}
-
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
-            var response = JsonConvert.DeserializeObject<TokenResponse>(body);
-
-            _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", response.access_token);
+            
+            _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
             return Result.Success();
         }

@@ -17,10 +17,12 @@ namespace Utilities
 		public const string NinePieceSide = "Onion Rings";
 		public const string SixPieceMedium = "6 Piece Meal Medium";
 		public const string NinePieceMedium = "9 Piece Meal Medium";
+		public const string Promos = "Promos";
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
 			"burger",
 			"whopper® jr",
+			"1 piece king's chicken",
 			"2 piece king's chicken",
 			"3 piece king's chicken",
 			"mozzarella sticks 4 piece",

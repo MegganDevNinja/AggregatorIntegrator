@@ -357,7 +357,7 @@ resource logAnalyticalWorkspace 'Microsoft.OperationalInsights/workspaces@2021-0
       name: 'PerGB2018'
     }
     workspaceCapping: {
-      dailyQuotaGb: 2
+      dailyQuotaGb: 4
     }
   }
 }
