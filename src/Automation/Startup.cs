@@ -40,6 +40,7 @@ namespace Automation
 			builder.Services.AddTransient<BlobStorageClient>();
 			builder.Services.AddTransient<MenuExporter>();
 			builder.Services.AddTransient<SharepointImageUploader>();
+			builder.Services.AddTransient(typeof(IQueueLengthService), typeof(QueueLengthService));
 
 			builder.Services.AddOptions<MenuGenerationSettings>().Configure<IConfiguration>((options, configuration) =>
 			{
