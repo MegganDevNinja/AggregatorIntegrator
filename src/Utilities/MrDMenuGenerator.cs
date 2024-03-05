@@ -46,6 +46,24 @@ namespace Utilities
 			return menuResponseList;
 		}
 
+		public async Task<Result<string>> GetMrDMenuJson()
+		{
+			var menuList = new List<MrDMenu>();
+			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
+				.Select(async menuType =>
+				{
+					var menu = await GenerateMrDMenu(menuType, OrderAggregator.MrD);
+					menuList.Add(menu.Value);
+				});
+
+			foreach (var task in menuTypeGenerations)
+			{
+				await task.ConfigureAwait(false);
+			}
+
+			return JsonConvert.SerializeObject(menuList);
+		}
+
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{

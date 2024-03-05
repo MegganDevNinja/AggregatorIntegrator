@@ -4,6 +4,7 @@ using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
 using PoS;
@@ -55,6 +56,17 @@ namespace Utilities
 
 			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
 			return menuResponseList;
+		}
+
+		public async Task<Result<string>> GetUberMenuJson()
+		{
+			var generatedMenus = new List<(UberEatsMenu, string)>();
+			foreach (var detail in _menuGenerationSettings.UberEats.MenuDetail)
+			{
+				generatedMenus.Add(await MenuGenerator(detail));
+			}
+
+			return JsonConvert.SerializeObject(generatedMenus);
 		}
 
 		private async Task<List<MenuResponseModel>> HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
