@@ -4,15 +4,13 @@ using AggregatorIntegrator.Contracts.Commands;
 using API.Attributes;
 using API.Models;
 using API.Models.Extensions;
-using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.ApplicationInsights;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
 using Persistence;
-using UberEats;
 using Utilities;
 
 namespace API.Controllers
@@ -40,7 +38,7 @@ namespace API.Controllers
 				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
 
 		[HttpGet]
-		[UberAuthentication]
+		[Authorize]
 		public async Task<IActionResult> GetMenu()
 		{
 			var menu = await _menuGenerator.GetUberMenuJson();
