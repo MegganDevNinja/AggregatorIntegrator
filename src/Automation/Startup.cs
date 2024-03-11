@@ -41,6 +41,7 @@ namespace Automation
 			builder.Services.AddTransient<MenuExporter>();
 			builder.Services.AddTransient<SharepointImageUploader>();
 			builder.Services.AddTransient(typeof(IQueueLengthService), typeof(QueueLengthService));
+			builder.Services.AddTransient(typeof(IAutoScaleService), typeof(AutoScaleService));
 
 			builder.Services.AddOptions<MenuGenerationSettings>().Configure<IConfiguration>((options, configuration) =>
 			{

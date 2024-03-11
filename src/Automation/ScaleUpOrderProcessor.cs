@@ -17,11 +17,12 @@ namespace Automation
 		private readonly Settings _settings;
 		private readonly AzureCredentials _azureCredentials;
 
-		public ScaleUpOrderProcessor(ILogger<ScaleUpOrderProcessor> logger, IQueueLengthService queueLengthService, IOptions<Settings> configuration,IOptions<AzureCredentials> azCredentials)
+		public ScaleUpOrderProcessor(ILogger<ScaleUpOrderProcessor> logger, IQueueLengthService queueLengthService,IAutoScaleService autoScaleService, IOptions<Settings> configuration,IOptions<AzureCredentials> azCredentials)
 		{
 
 			_logger = logger;
 			_queueLengthService = queueLengthService;
+			_autoScaleService = autoScaleService;
 			_settings = configuration.Value;
 			_azureCredentials = azCredentials.Value;
 
@@ -29,8 +30,7 @@ namespace Automation
 		[FunctionName("ScaleUpOrderProcessor")]
         public async Task Run([TimerTrigger("0 */5 * * * *")]TimerInfo myTimer)
         {
-			//_settings.QueueConnectionString = "DefaultEndpointsProtocol=https;AccountName=staggintprod;AccountKey=QcNG1gcvRgrfS7eW1MLP0RoAYyxJ90CO5RnsIAy9Ot3kHYD3q0ZXw5AHued0ERTRBDiH1CqPNL/liup4JIXBHw==;EndpointSuffix=core.windows.net";
-			var queueLength = await _queueLengthService.GetQueueLength(_settings.QueueConnectionString, Constants.Endpoints.OrderProcessor);
+			var queueLength = await _queueLengthService.GetQueueLength(_settings.StorageConnectionString, Constants.Endpoints.OrderProcessor.ToLower());
 
 			//Retrieve queue length scaling property from table storage
 			var maxQueueLengthProp = await _queueLengthService.GetMaxQueueLengthProperty();
