@@ -8,6 +8,6 @@ namespace Common
 {
 	public interface IAutoScaleService
 	{
-		Task<bool> ScaleUpAppServicePlan(AzureCredentials credentials);
+		Task<(bool, int)> ScaleUpAppServicePlan(AzureCredentials credentials);
 	}
 }
