@@ -7,12 +7,15 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi.Models;
+using MrD;
 using Persistence;
 using PoS;
+using UberEats;
 using Utilities;
 
 namespace API
@@ -51,7 +54,12 @@ namespace API
 			services.AddTransient<KioskMenuGenerator>();
 			services.AddTransient<OHEICSService>();
 			services.AddTransient<BlobStorageClient>();
-			
+			services.AddTransient<UberMenuGenerator>();
+			services.AddTransient<UberService>();
+			services.AddTransient<ICacheService, CacheService>();
+			services.AddTransient<IMemoryCache, MemoryCache>();
+			services.AddTransient<MrDMenuGenerator>();
+			services.AddTransient<MrDRSSPService>();
 
 			services.AddControllers();
             services.AddHealthChecks()

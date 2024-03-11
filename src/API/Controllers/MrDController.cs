@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
 using Persistence;
+using Utilities;
 
 namespace API.Controllers
 {
@@ -17,11 +18,14 @@ namespace API.Controllers
     public class MrDController : BaseController
     {
         private readonly Repository _repository;
+		private readonly MrDMenuGenerator _menuGenerator;
 
-        public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient) : 
+
+        public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, MrDMenuGenerator menuGenerator) : 
 			base(logger, messageSession, telemetryClient)
         {
             _repository = repository;
+			_menuGenerator = menuGenerator;
         }
 
         [HttpPost]
@@ -38,5 +42,16 @@ namespace API.Controllers
 				}))
                 .TapError(error => _logger.LogError(error))
 				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
-    }
+
+		[HttpGet]
+		public async Task<IActionResult> GetMenu()
+		{
+			var menu = await _menuGenerator.GetMrDMenuJson();
+
+			if (menu.IsFailure)
+				return BadRequest($"Error generating menu for Mr D: {menu.Error}");
+
+			return Ok(menu.Value);
+		}
+	}
 }
