@@ -212,21 +212,21 @@ namespace Utilities
 				{
 					if (section.Title == Constants.Promos)
 					{
-						var mediumMeal = sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
+						var item = sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large));
+						item.IsPromo = true;
 						var promoItem = new Item
 						{
-							id = $"{mediumMeal.Title} - Promo",
-							title = new Title().CreateTitle($"{mediumMeal.Title} (Promo)"),
-							description = new Description().CreateDescription(mediumMeal.Description),
-							image_url = CreateImageUrl(FindMatchingFileName(sourceItem, availableImageFiles)),
-							external_data = $"{mediumMeal.ProductId} - Promo",
+							id = $"{item.Title} - Promo",
+							title = new Title().CreateTitle($"{item.MarketingDescription} (Promo)"),
+							description = new Description().CreateDescription(item.Description),
+							image_url = $"{CreateImageUrl("Promo.jpg")}",
+							external_data = $"{item.ProductId} - Promo",
 							price_info = new Price_Info
 							{
-								price = (int)Math.Truncate(MainItemPricing(sourceItem))
+								price = (int)Math.Truncate(MainItemPricing(sourceItem, item.IsPromo))
 							}
 						};
-						mediumMeal.IsPromo = true;
-						var variant = CreateVariant(mediumMeal, promoItem);
+						var variant = CreateVariant(item, promoItem);
 						var modifierGroup = new Modifier_Groups
 						{
 							id = _uniqueNumberGenerator.Next().ToString(),
@@ -304,12 +304,12 @@ namespace Utilities
 				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(productGroup))
+					price = (int)Math.Truncate(MainItemPricing(productGroup, false))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Product> productGroup)
+		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo)
 		{
 			double price = 0;
 			
@@ -330,12 +330,12 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = MainMealDefaultPrice(productGroup);
+				price = MainMealDefaultPrice(productGroup, isPromo);
 			}
 			return price;
 		}
 
-		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup)
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isPromo)
 		{
 			// Local function to encapsulate common selection logic
 			double SelectDefaultPriceForTitle(string titleCriteria)
@@ -361,7 +361,10 @@ namespace Utilities
 			// Check for Medium products with related products
 			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
 			{
-				return SelectDefaultPriceForTitle(Constants.Medium);
+				if (isPromo)
+					return productGroup.First(x => x.MarketingDescription.Contains(Constants.SandwichOnly)).PriceInRandsAndCents;
+				else
+					return SelectDefaultPriceForTitle(Constants.Medium);
 			}
 
 			// Check for Medium products without related products
