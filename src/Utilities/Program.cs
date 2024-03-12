@@ -6,10 +6,12 @@ using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MrD;
 using Persistence;
 using PoS;
+using TransactionServices;
 using UberEats;
 using Utilities;
 
@@ -69,8 +71,19 @@ void ConfigureServices(IServiceCollection services)
 	{
 		config.BaseAddress = new Uri("https://api.pp.mrd.com");
 	});
+	services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
+	{
+		config.BaseAddress = new Uri(configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
+	});
+
+	services.AddHttpClient(Common.Constants.TransationServiceAuthClient, config =>
+	{
+		config.BaseAddress = new Uri(configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
+	});
 
 	services.AddTransient<OHEICSService>();
+	services.AddTransient<TransactionService>();
+	services.AddHostedService<SignInHostedService>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 	services.AddTransient<UberService>();
@@ -85,11 +98,11 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<MenuExporter>();
 	services.AddTransient<Repository>();
 	services.AddTransient<KioskMenuGenerator>();
+	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddSingleton<TableServiceClient>(client =>
 	{
 		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
 	});
-
 }
 
 
@@ -107,6 +120,7 @@ void PrintMenu()
 	Console.WriteLine("9 = Bolt Menu upload");
 	Console.WriteLine("0 = Uber Menu upload");
 	Console.WriteLine("k = Kiosk Menu Generate");
+	Console.WriteLine("t = Transaction Services Menu");
 }
 
 var serviceCollection = new ServiceCollection();
@@ -216,6 +230,12 @@ do
 				{
 					var menuGenerator = services.GetRequiredService<KioskMenuGenerator>();
 					await menuGenerator.GetKioskMenus("2787").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.T:
+				{
+					var menuGenerator = services.GetRequiredService<TransactionServicesMenuGenerator>();
+					await menuGenerator.MenuGenerator().ConfigureAwait(false);
 				}
 				break;
 			default:

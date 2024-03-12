@@ -13,7 +13,7 @@ namespace Utilities
 		BoltService _boltService;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public BoltMenuGenerator(ILogger<BoltMenuGenerator> logger, OHEICSService service, BoltService boltService, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public BoltMenuGenerator(ILogger<BoltMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BoltService boltService, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			this.service = service;
 			_boltService = boltService;

@@ -23,7 +23,7 @@ namespace Utilities
 		private readonly ILogger<SharepointImageUploader> _logger;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public SharepointImageUploader(ILogger<SharepointImageUploader> logger, OHEICSService service, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public SharepointImageUploader(ILogger<SharepointImageUploader> logger, OHEICSService service, TransactionService transactionService, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "images");

@@ -22,6 +22,8 @@ namespace Common
 		public ApiClientSettings BoltApiSettings { get; set; } = default!;
 
 		public ApiClientSettings KioskApiSettings { get; set; } = default!;
+		public ApiClientSettings TSApiSettings { get; set; } = default!;
+		public ApiClientSettings TSAuthApiSettings { get; set; } = default!;
 
 	}
 }

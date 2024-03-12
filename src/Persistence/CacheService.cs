@@ -13,6 +13,15 @@ namespace Persistence
 			_memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
 		}
 
+		public string? Get()
+		{
+			if (_memoryCache.TryGetValue("refresh_token", out string refreshToken))
+			{
+				return refreshToken;
+			}
+			return null;
+		}
+
 		public string? Get(OrderAggregator aggregator)
 		{
 			if(_memoryCache.TryGetValue(aggregator, out string token))
@@ -30,6 +39,16 @@ namespace Persistence
 			};
 
 			_memoryCache.Set(aggregator, token, cacheEntryOptions);
+		}
+
+		public void Set(string refreshToken)
+		{
+			var cacheEntryOptions = new MemoryCacheEntryOptions
+			{
+				AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(14),
+			};
+
+			_memoryCache.Set("refresh_token", refreshToken, cacheEntryOptions);
 		}
 	}
 }

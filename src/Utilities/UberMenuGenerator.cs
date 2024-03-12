@@ -30,7 +30,7 @@ namespace Utilities
 		private const OrderAggregator _aggregator = OrderAggregator.UberEats;
 		private int menuItemId = 1;
 
-		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, menuGenerationSettings)
+		public UberMenuGenerator(ILogger<UberMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_uberService = uberService;
 			_blobStorageClient = blobStorageClient;

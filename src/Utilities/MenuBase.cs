@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PoS;
 using PoS.OHEICS.Order;
+using PoS.TransactionServices.Menus;
 using Product = PoS.OHEICS.Order.Product;
 namespace Utilities
 {
@@ -15,13 +16,15 @@ namespace Utilities
 
 		private readonly ILogger<MenuBase> _logger;
 		protected readonly OHEICSService _service;
+		protected readonly TransactionService _transactionService;
 		private static readonly ConcurrentDictionary<string, MenuRootCategory> _cachedMenu = new ConcurrentDictionary<string, MenuRootCategory>();
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public MenuBase(ILogger<MenuBase> logger, OHEICSService service, IOptions<MenuGenerationSettings> menuGenerationSettings)
+		public MenuBase(ILogger<MenuBase> logger, OHEICSService service, TransactionService transactionService, IOptions<MenuGenerationSettings> menuGenerationSettings)
 		{
 			_logger = logger;
 			_service = service;
+			_transactionService = transactionService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
@@ -221,6 +224,15 @@ namespace Utilities
 				{
 					await WriteRelatedProducts(related, writer, indent, currentIds);
 				}
+			}
+
+			protected async Task<Result<MenuResponse>> GetTransactionServicesMenu()
+			{
+				var menuSummaries = await _transactionService.GetMenuSummaries();
+				var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
+					menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
+				
+				return Result.Success(menu.Value);
 			}
 
 		}

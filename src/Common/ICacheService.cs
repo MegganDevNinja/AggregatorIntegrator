@@ -9,7 +9,9 @@ namespace Common
 {
 	public interface ICacheService
 	{
+		string? Get();
 		string? Get(OrderAggregator aggregator);
 		void Set(OrderAggregator aggregator, string token);
+		void Set(string refreshToken);
 	}
 }

@@ -7,5 +7,12 @@
 		public string ApiEndpoint { get; set; }
 		public string XApiKey { get; set; }
 		public string AuthenticationHeader { get; set; }
+		public string ClientId { get; set; }
+		public string Username { get; set; }
+		public string Password { get; set; }
+		public string CodeVerifier { get; set; }
+		public string CodeChallenge { get; set; }
+		public string OrgShortName { get; set; }
+
 	}
 }
