@@ -15,12 +15,12 @@ namespace PoS.TransactionServices.Menus
 		public string menuId { get; set; }
 		public string name { get; set; }
 		public string description { get; set; }
-		public MenuItem[] menuItems { get; set; }
-		public ComboMeal[] comboMeals { get; set; }
-		public CondimentItem[] condimentItems { get; set; }
-		public CondimentGroup[] condimentGroups { get; set; }
-		public FamilyGroup[] familyGroups { get; set; }
-		public Allergen[] allergens { get; set; }
+		public List<MenuItem> menuItems { get; set; }
+		public List<ComboMeal> comboMeals { get; set; }
+		public List<CondimentItem> condimentItems { get; set; }
+		public List<CondimentGroup> condimentGroups { get; set; }
+		public List<FamilyGroup> familyGroups { get; set; }
+		public List<Allergen> allergens { get; set; }
 		public string title { get; set; }
 		public string status { get; set; }
 		public string detail { get; set; }
@@ -31,10 +31,10 @@ namespace PoS.TransactionServices.Menus
 		public Dictionary<string, string> name { get; set; }
 		public int menuItemId { get; set; }
 		public int familyGroupRef { get; set; }
-		public Definition[] definitions { get; set; }
-		public string[] dietaryInformation { get; set; }
-		public string[] tags { get; set; }
-		public TagGroup[] tagGroups { get; set; }
+		public List<Definition> definitions { get; set; }
+		public List<string> dietaryInformation { get; set; }
+		public List<string> tags { get; set; }
+		public List<TagGroup> tagGroups { get; set; }
 	}
 
 	public class Definition
@@ -42,20 +42,20 @@ namespace PoS.TransactionServices.Menus
 		public int definitionSequence { get; set; }
 		public Dictionary<string, string> name { get; set; }
 		public Dictionary<string, string> name2 { get; set; }
-		public Slu[] slus { get; set; }
+		public List<Slu> slus { get; set; }
 		public int taxClassRef { get; set; }
-		public Price[] prices { get; set; }
-		public DefaultCondiment[] defaultCondiments { get; set; }
-		public CondimentGroupRule[] condimentGroupRules { get; set; }
+		public List<Price> prices { get; set; }
+		public List<DefaultCondiment> defaultCondiments { get; set; }
+		public List<CondimentGroupRule> condimentGroupRules { get; set; }
 		public Dictionary<string, string> consumerName { get; set; }
 		public Dictionary<string, string> consumerDescription { get; set; }
-		public Image[] images { get; set; }
+		public List<Image> images { get; set; }
 		public Dictionary<string, string> consumerAdvisoryText { get; set; }
-		public string[] allergens { get; set; }
-		public NutritionalData[] nutritionalData { get; set; }
-		public string[] options { get; set; }
-		public string[] tags { get; set; }
-		public TagGroup[] tagGroups { get; set; }
+		public List<string> allergens { get; set; }
+		public List<NutritionalData> nutritionalData { get; set; }
+		public List<string> options { get; set; }
+		public List<string> tags { get; set; }
+		public List<TagGroup> tagGroups { get; set; }
 		public Dictionary<string, string> extensions { get; set; }
 	}
 
@@ -64,7 +64,7 @@ namespace PoS.TransactionServices.Menus
 		public int sluNumber { get; set; }
 		public int sluId { get; set; }
 		public Dictionary<string, string> name { get; set; }
-		public Image[] images { get; set; }
+		public List<Image> images { get; set; }
 	}
 
 	public class Image
@@ -108,7 +108,7 @@ namespace PoS.TransactionServices.Menus
 	public class TagGroup
 	{
 		public string id { get; set; }
-		public string[] tags { get; set; }
+		public List<string> tags { get; set; }
 	}
 
 	public class ComboMeal
@@ -116,7 +116,7 @@ namespace PoS.TransactionServices.Menus
 		public int comboMealId { get; set; }
 		public string name { get; set; }
 		public int menuItemRef { get; set; }
-		public ComboGroup[] comboGroups { get; set; }
+		public List<ComboGroup> comboGroups { get; set; }
 	}
 
 	public class ComboGroup
@@ -125,8 +125,8 @@ namespace PoS.TransactionServices.Menus
 		public string name { get; set; }
 		public int count { get; set; }
 		public bool isMainGroup { get; set; }
-		public Price[] prices { get; set; }
-		public MenuItem[] menuItems { get; set; }
+		public List<Price> prices { get; set; }
+		public List<MenuItem> menuItems { get; set; }
 	}
 
 	public class CondimentItem
@@ -134,20 +134,20 @@ namespace PoS.TransactionServices.Menus
 		public Dictionary<string, string> name { get; set; }
 		public int condimentId { get; set; }
 		public int familyGroupRef { get; set; }
-		public Definition[] definitions { get; set; }
-		public string[] dietaryInformation { get; set; }
-		public string[] tags { get; set; }
-		public TagGroup[] tagGroups { get; set; }
+		public List<Definition> definitions { get; set; }
+		public List<string> dietaryInformation { get; set; }
+		public List<string> tags { get; set; }
+		public List<TagGroup> tagGroups { get; set; }
 	}
 
 	public class CondimentGroup
 	{
 		public int condimentGroupId { get; set; }
 		public Dictionary<string, string> name { get; set; }
-		public int[] condimentItemRefs { get; set; }
+		public List<int> condimentItemRefs { get; set; }
 		public Dictionary<string, string> consumerName { get; set; }
 		public Dictionary<string, string> consumerDescription { get; set; }
-		public Image[] images { get; set; }
+		public List<Image> images { get; set; }
 	}
 
 	public class FamilyGroup
@@ -156,7 +156,7 @@ namespace PoS.TransactionServices.Menus
 		public Dictionary<string, string> name { get; set; }
 		public Dictionary<string, string> consumerName { get; set; }
 		public Dictionary<string, string> consumerDescription { get; set; }
-		public Image[] images { get; set; }
+		public List<Image> images { get; set; }
 	}
 
 	public class Allergen

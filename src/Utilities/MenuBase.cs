@@ -226,14 +226,7 @@ namespace Utilities
 				}
 			}
 
-			protected async Task<Result<MenuResponse>> GetTransactionServicesMenu()
-			{
-				var menuSummaries = await _transactionService.GetMenuSummaries();
-				var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
-					menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
-				
-				return Result.Success(menu.Value);
-			}
+			
 
 		}
 

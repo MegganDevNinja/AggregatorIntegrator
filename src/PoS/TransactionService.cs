@@ -226,8 +226,8 @@ namespace PoS
 			var request = new MenuSummariesRequest
 			{
 				OrgShortName = _settings.TSApiSettings.OrgShortName,
-				LocRef = "101005",
-				RvcRef = "301"
+				LocRef = "101005", //StoreId
+				RvcRef = "301" //Aggregator
 			};
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuSummaryRequest(request, HttpMethod.Get, Urls.MenuSummary)).ConfigureAwait(false);
