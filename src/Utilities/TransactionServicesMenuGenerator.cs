@@ -36,16 +36,6 @@ namespace Utilities
 
 			var menu = await GetTransactionServicesMenu();
 
-			var tsMenu = new TSMenu
-			{
-				Section = new List<Section>()
-			};
-
-			foreach (var item in menu.Value.menuItems)
-			{
-				var tag = item.tags.FirstOrDefault();
-				tsMenu.Section.Add(new Section { Title = tag});
-			}
 		}
 	}
 }
