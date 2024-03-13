@@ -15,6 +15,6 @@ namespace PoS.TransactionServices.DTO
 	public class Section
 	{
 		public string Title { get; set; } = default!;
-		public List<string> ItemName { get; set; } = new();
+		public List<string> ItemNames { get; set; } = new();
 	}
 }

@@ -37,22 +37,17 @@ namespace Utilities
 
 			var tsMenu = new TSMenu();
 
-			var itemName = new List<string>();
-
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.name.FirstOrDefault().Value }) // Project the first tag
-					.Where(tag => tag != null) 
-					.Distinct()
+					.Where(tag => tag.tag != null)
+					.GroupBy(x => x.tag)
 					.ToList()
-					.ForEach(tag => {
-
-						itemName.Add(tag.name);
-
+					.ForEach(item =>
+					{
 						tsMenu.Section.Add(new Section
 						{
-							Title = tag.tag,
-							ItemName = itemName
-
+							Title = item.Key,
+							ItemNames = item.Select(x => x.name).ToList()
 						});
 					});
 
