@@ -10,11 +10,38 @@ namespace PoS.TransactionServices.DTO
 	public class TSMenu
 	{
 		public List<Section> Section { get; set; } = new();
+		public List<ComboMeals> ComboMeals { get; set; } = new();
+		
 	}
 
 	public class Section
 	{
 		public string Title { get; set; } = default!;
 		public List<string> ItemNames { get; set; } = new();
+	}
+
+	public class ComboMeals
+	{
+		public string Name { get; set; } = default!;
+		public List<ComboGroups> ComboGroups { get; set; } = new();
+	}
+
+	public class ComboGroups
+	{
+		public string Name { get; set; } = default!;
+		public List<ComboMealItems> ComboMealItems { get; set; } = new();
+	}
+
+	public class ComboMealItems
+	{
+		public int MenuRefId { get; set; }
+		public int Count { get; set; }
+		public List<Prices> Prices { get; set; } = new();
+	}
+
+	public class Prices
+	{
+		public int PricingTier { get; set; }
+		public decimal Price { get; set; }
 	}
 }

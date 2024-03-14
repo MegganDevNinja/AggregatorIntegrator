@@ -51,6 +51,55 @@ namespace Utilities
 						});
 					});
 
+			menu.Value.comboMeals
+						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, ComboGroups = x.comboGroups })
+						.ToList()
+						.ForEach(meal =>
+						{
+							tsMenu.ComboMeals.Add(new ComboMeals
+							{
+								Name = meal.Name,
+								ComboGroups = meal.ComboGroups.Select(comboGroup => new ComboGroups
+								{
+									Name = comboGroup.name,
+									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
+									{
+										MenuRefId = menuItem.menuItemRef,
+										Count = menuItem.count 
+									}).ToList()
+								}).ToList()
+							});
+						});
+
+			//Don't think we need this
+			var joinedData = tsMenu.Section
+							.SelectMany(section => section.ItemNames, (section, itemName) => new { section, itemName })
+							.Join(tsMenu.ComboMeals,
+								  sectionItem => sectionItem.itemName,
+								  comboMeal => comboMeal.Name,
+								  (sectionItem, comboMeal) => new
+								  {
+									  SectionName = sectionItem.section.Title,
+									  MealName = comboMeal.Name,
+									  MealItems = comboMeal.ComboGroups
+													.SelectMany(cg => cg.ComboMealItems) 
+													.ToList()
+								  })
+							.ToList();
+
+
+			//var result = menu.Value.menuItems
+			//		.Join(
+			//			tsMenu.ComboMeals.SelectMany(comboMeal =>
+			//				comboMeal.ComboGroups.SelectMany(group => group.ComboMealItems)),
+			//			menuItem => menuItem.menuItemId,
+			//			comboMealItem => comboMealItem.MenuRefId,
+			//			(menuItem, comboMealItem) => menuItem
+			//		);
+
+
+
+
 			return Result.Success(tsMenu);
 		}
 	}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using PoS.TransactionServices.DTO;
 
 namespace PoS.TransactionServices.Menus
 {
@@ -28,8 +29,11 @@ namespace PoS.TransactionServices.Menus
 
 	public class MenuItem
 	{
+		public string menuItemId { get; set; }
 		public Dictionary<string, string> name { get; set; }
-		public int menuItemId { get; set; }
+		public int menuItemRef { get; set; }
+		public int count { get; set; }
+		public List<Price> prices { get; set; }
 		public int familyGroupRef { get; set; }
 		public List<Definition> definitions { get; set; }
 		public List<string> dietaryInformation { get; set; }
@@ -81,7 +85,6 @@ namespace PoS.TransactionServices.Menus
 	{
 		public int priceSequence { get; set; }
 		public decimal price { get; set; }
-		public string name { get; set; }
 	}
 
 	public class DefaultCondiment
