@@ -71,33 +71,45 @@ namespace Utilities
 							});
 						});
 
-			//Don't think we need this
-			var joinedData = tsMenu.Section
-							.SelectMany(section => section.ItemNames, (section, itemName) => new { section, itemName })
-							.Join(tsMenu.ComboMeals,
-								  sectionItem => sectionItem.itemName,
-								  comboMeal => comboMeal.Name,
-								  (sectionItem, comboMeal) => new
-								  {
-									  SectionName = sectionItem.section.Title,
-									  MealName = comboMeal.Name,
-									  MealItems = comboMeal.ComboGroups
-													.SelectMany(cg => cg.ComboMealItems) 
-													.ToList()
-								  })
-							.ToList();
+
+			var test = menu.Value.menuItems
+				.Join(tsMenu.ComboMeals.SelectMany(x => x.ComboGroups.SelectMany(x => x.ComboMealItems)),
+				menuItem => menuItem.menuItemId,
+				mealItem => mealItem.MenuRefId.ToString(),
+				(menuItem, mealItem) => menuItem).DistinctBy(x => x.name.FirstOrDefault().Value);
 
 
-			//var result = menu.Value.menuItems
-			//		.Join(
-			//			tsMenu.ComboMeals.SelectMany(comboMeal =>
-			//				comboMeal.ComboGroups.SelectMany(group => group.ComboMealItems)),
-			//			menuItem => menuItem.menuItemId,
-			//			comboMealItem => comboMealItem.MenuRefId,
-			//			(menuItem, comboMealItem) => menuItem
-			//		);
+			foreach (var item in test)
+			{
+				foreach (var definition in item.definitions)
+				{
+					var meal = new Meal
+					{
+						Name = item.name.FirstOrDefault().Value,
+						Description = definition.consumerAdvisoryText.FirstOrDefault().Value,
+						Price = new Prices
+						{
+							Price = definition.prices.Select(x => x.price).FirstOrDefault(),
+							PricingTier = definition.prices.Select(x => x.priceSequence).FirstOrDefault()
+						},
+						Condiments = new Condiments
+						{
+							CondimentRefs = definition.condimentGroupRules.Select(x => x.condimentGroupRef).ToList()
+						}
+					};
+				}
+			}
 
+			foreach (var section in tsMenu.Section)
+			{
+				var groupedComboMeals = tsMenu.ComboMeals
+						.SelectMany(cm => cm.ComboGroups.Select(cg => new { cm.Name, cg }))
+						.Where(x => section.ItemNames.Contains(x.Name))
+						.GroupBy(x => x.Name)
+						.ToLookup(g => g.Key, g => g.Select(x => x.cg).ToList());
+						
 
+			}
 
 
 			return Result.Success(tsMenu);

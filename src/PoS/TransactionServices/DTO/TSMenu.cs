@@ -37,11 +37,25 @@ namespace PoS.TransactionServices.DTO
 		public int MenuRefId { get; set; }
 		public int Count { get; set; }
 		public List<Prices> Prices { get; set; } = new();
+		public Meal Meal { get; set; } = new();
 	}
 
 	public class Prices
 	{
 		public int PricingTier { get; set; }
 		public decimal Price { get; set; }
+	}
+
+	public class Meal
+	{
+		public string Name { get; set; } = default!;
+		public string Description { get; set; } = default!;
+		public Prices Price { get; set; } = new();
+		public Condiments Condiments { get; set; } = new();
+	}
+
+	public class Condiments
+	{
+		public List<int> CondimentRefs { get; set; } = new();
 	}
 }
