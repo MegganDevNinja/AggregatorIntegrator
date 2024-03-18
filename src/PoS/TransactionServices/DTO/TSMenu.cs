@@ -63,14 +63,20 @@ namespace PoS.TransactionServices.DTO
 
 	public class Condiments
 	{
-		public int? CondimentRefId { get; set; }
-		public List<CondimentItems> CondimentItems { get; set; } = new();
+		public int? CondimentGroupRefId { get; set; }
+		public List<CondimentRefItems> CondimentRefItems { get; set; } = new();
 
 
 	}
-	public class CondimentItems
+	public class CondimentRefItems
 	{
 		public string Name { get; set; }
-		public List<Prices> Price { get; set; } = new();
+		public List<CondimentItem> CondimentItems { get; set; }
+	}
+
+	public class CondimentItem
+	{
+		public string Name { get; set; }
+		public List<Prices> Prices { get; set; } = new();
 	}
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using PoS.TransactionServices.DTO;
 using System.Security.Cryptography.X509Certificates;
 using static PoS.TransactionServices.Menus.MenuSummariesResponse;
+using PnP.Framework.Entities;
 
 namespace Utilities
 {
@@ -75,7 +76,25 @@ namespace Utilities
 											}).ToList(),
 									
 										CondimentsGroups = new CondimentsGroups { 
-											Condiments = menu.Value.menuItems.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x => new Condiments {CondimentRefId = x?.condimentGroupRef }).ToList()
+											Condiments = menu.Value.menuItems.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x => 
+											new Condiments {
+												CondimentGroupRefId = x?.condimentGroupRef,
+												CondimentRefItems = new List<CondimentRefItems>
+												{
+													menu.Value.condimentGroups.Where(y => x.condimentGroupRef == y.condimentGroupId).Select(x => new CondimentRefItems
+													{
+														Name = x.name.FirstOrDefault().Value,
+														CondimentItems = x.condimentItemRefs.Select(c =>
+														{
+															new PoS.TransactionServices.DTO.CondimentItem
+															{
+																Name = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == c).name.FirstOrDefault().Value
+															}
+														})
+
+													}).ToList()
+												}
+											}).ToList()
 										},
 									}).ToList()
 								}).ToList()
