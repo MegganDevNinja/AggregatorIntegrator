@@ -65,7 +65,18 @@ namespace Utilities
 									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 									{
 										MenuRefId = menuItem.menuItemRef,
-										Count = menuItem.count 
+										MenuItemName = menu.Value.menuItems.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name.FirstOrDefault().Value,
+										Count = menuItem.count,
+										Prices = menuItem.prices.Select(price =>
+											new Prices
+											{
+												Price = price.price,
+												PricingTier = price.priceSequence
+											}).ToList(),
+									
+										CondimentsGroups = new CondimentsGroups { 
+											Condiments = menu.Value.menuItems.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x => new Condiments {CondimentRefId = x?.condimentGroupRef }).ToList()
+										},
 									}).ToList()
 								}).ToList()
 							});
@@ -92,10 +103,10 @@ namespace Utilities
 							Price = definition.prices.Select(x => x.price).FirstOrDefault(),
 							PricingTier = definition.prices.Select(x => x.priceSequence).FirstOrDefault()
 						},
-						Condiments = new Condiments
-						{
-							CondimentRefs = definition.condimentGroupRules.Select(x => x.condimentGroupRef).ToList()
-						}
+						//Condiments = new Condiments
+						//{
+						//	CondimentRefId = definition.condimentGroupRules.Select(x => x.condimentGroupRef).ToList()
+						//}
 					};
 				}
 			}
@@ -107,7 +118,7 @@ namespace Utilities
 						.Where(x => section.ItemNames.Contains(x.Name))
 						.GroupBy(x => x.Name)
 						.ToLookup(g => g.Key, g => g.Select(x => x.cg).ToList());
-						
+
 
 			}
 

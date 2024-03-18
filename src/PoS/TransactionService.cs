@@ -252,7 +252,7 @@ namespace PoS
 			var httpResponse = await _httpClient.SendAsync(CreateMenuRequest(menuId, orgShortName, locRef, rvcRef, HttpMethod.Get, Urls.Menu)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
+			   
 			var response = JsonConvert.DeserializeObject<MenuResponse>(body);
 
 			if (!httpResponse.IsSuccessStatusCode)

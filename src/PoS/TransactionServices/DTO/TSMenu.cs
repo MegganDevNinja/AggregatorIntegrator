@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Metadata.Ecma335;
+using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -35,9 +36,10 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMealItems
 	{
 		public int MenuRefId { get; set; }
+		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
 		public List<Prices> Prices { get; set; } = new();
-		public Meal Meal { get; set; } = new();
+		public CondimentsGroups CondimentsGroups { get; set; }
 	}
 
 	public class Prices
@@ -51,11 +53,24 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string Description { get; set; } = default!;
 		public Prices Price { get; set; } = new();
-		public Condiments Condiments { get; set; } = new();
+		//public Condiments Condiments { get; set; } = new();
+	}
+
+	public class CondimentsGroups
+	{
+		public List<Condiments> Condiments { get; set; } = new();
 	}
 
 	public class Condiments
 	{
-		public List<int> CondimentRefs { get; set; } = new();
+		public int? CondimentRefId { get; set; }
+		public List<CondimentItems> CondimentItems { get; set; } = new();
+
+
+	}
+	public class CondimentItems
+	{
+		public string Name { get; set; }
+		public List<Prices> Price { get; set; } = new();
 	}
 }
