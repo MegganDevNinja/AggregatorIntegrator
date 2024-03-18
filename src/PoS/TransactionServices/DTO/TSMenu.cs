@@ -64,7 +64,7 @@ namespace PoS.TransactionServices.DTO
 	public class Condiments
 	{
 		public int? CondimentGroupRefId { get; set; }
-		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; } = new();
+		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
 
 
 	}
