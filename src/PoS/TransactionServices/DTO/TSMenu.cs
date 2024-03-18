@@ -18,19 +18,19 @@ namespace PoS.TransactionServices.DTO
 	public class Section
 	{
 		public string Title { get; set; } = default!;
-		public List<string> ItemNames { get; set; } = new();
+		public IEnumerable<string> ItemNames { get; set; }
 	}
 
 	public class ComboMeals
 	{
 		public string Name { get; set; } = default!;
-		public List<ComboGroups> ComboGroups { get; set; } = new();
+		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 	}
 
 	public class ComboGroups
 	{
 		public string Name { get; set; } = default!;
-		public List<ComboMealItems> ComboMealItems { get; set; } = new();
+		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 	}
 
 	public class ComboMealItems
@@ -38,7 +38,7 @@ namespace PoS.TransactionServices.DTO
 		public int MenuRefId { get; set; }
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
-		public List<Prices> Prices { get; set; } = new();
+		public IEnumerable<Prices> Prices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
 	}
 
@@ -58,25 +58,25 @@ namespace PoS.TransactionServices.DTO
 
 	public class CondimentsGroups
 	{
-		public List<Condiments> Condiments { get; set; } = new();
+		public IEnumerable<Condiments> Condiments { get; set; }
 	}
 
 	public class Condiments
 	{
 		public int? CondimentGroupRefId { get; set; }
-		public List<CondimentRefItems> CondimentRefItems { get; set; } = new();
+		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; } = new();
 
 
 	}
 	public class CondimentRefItems
 	{
 		public string Name { get; set; }
-		public List<CondimentItem> CondimentItems { get; set; }
+		public IEnumerable<CondimentItem> CondimentItems { get; set; }
 	}
 
 	public class CondimentItem
 	{
 		public string Name { get; set; }
-		public List<Prices> Prices { get; set; } = new();
+		public IEnumerable<Prices> Prices { get; set; }
 	}
 }

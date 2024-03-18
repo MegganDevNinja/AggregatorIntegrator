@@ -66,69 +66,43 @@ namespace Utilities
 									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 									{
 										MenuRefId = menuItem.menuItemRef,
-										MenuItemName = menu.Value.menuItems.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name.FirstOrDefault().Value,
+										MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 										Count = menuItem.count,
 										Prices = menuItem.prices.Select(price =>
 											new Prices
 											{
 												Price = price.price,
 												PricingTier = price.priceSequence
-											}).ToList(),
-									
-										CondimentsGroups = new CondimentsGroups { 
-											Condiments = menu.Value.menuItems.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x => 
-											new Condiments {
+											}),
+
+										CondimentsGroups = new CondimentsGroups
+										{
+											Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x =>
+											new Condiments
+											{
 												CondimentGroupRefId = x?.condimentGroupRef,
-												CondimentRefItems = new List<CondimentRefItems>
-												{
-													menu.Value.condimentGroups.Where(y => x.condimentGroupRef == y.condimentGroupId).Select(x => new CondimentRefItems
+												CondimentRefItems =
+													menu.Value.condimentGroups?.Where(y => x.condimentGroupRef == y.condimentGroupId).Select(x => new CondimentRefItems
 													{
 														Name = x.name.FirstOrDefault().Value,
-														CondimentItems = x.condimentItemRefs.Select(c =>
+														CondimentItems = menu.Value.condimentItems.Where(ci => x.condimentItemRefs.Contains(ci.condimentId)).Select(ci =>
+														new PoS.TransactionServices.DTO.CondimentItem
 														{
-															new PoS.TransactionServices.DTO.CondimentItem
+															Name = ci.name.FirstOrDefault().Value,
+															Prices = ci.definitions?.FirstOrDefault().prices.Select(price =>
+															new Prices
 															{
-																Name = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == c).name.FirstOrDefault().Value
-															}
+																Price = price.price,
+																PricingTier = price.priceSequence
+															}),
 														})
-
-													}).ToList()
-												}
-											}).ToList()
+													})
+											})
 										},
-									}).ToList()
-								}).ToList()
+									})
+								})
 							});
 						});
-
-
-			var test = menu.Value.menuItems
-				.Join(tsMenu.ComboMeals.SelectMany(x => x.ComboGroups.SelectMany(x => x.ComboMealItems)),
-				menuItem => menuItem.menuItemId,
-				mealItem => mealItem.MenuRefId.ToString(),
-				(menuItem, mealItem) => menuItem).DistinctBy(x => x.name.FirstOrDefault().Value);
-
-
-			foreach (var item in test)
-			{
-				foreach (var definition in item.definitions)
-				{
-					var meal = new Meal
-					{
-						Name = item.name.FirstOrDefault().Value,
-						Description = definition.consumerAdvisoryText.FirstOrDefault().Value,
-						Price = new Prices
-						{
-							Price = definition.prices.Select(x => x.price).FirstOrDefault(),
-							PricingTier = definition.prices.Select(x => x.priceSequence).FirstOrDefault()
-						},
-						//Condiments = new Condiments
-						//{
-						//	CondimentRefId = definition.condimentGroupRules.Select(x => x.condimentGroupRef).ToList()
-						//}
-					};
-				}
-			}
 
 			foreach (var section in tsMenu.Section)
 			{
