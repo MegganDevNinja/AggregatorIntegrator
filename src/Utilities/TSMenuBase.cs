@@ -94,10 +94,10 @@ namespace Utilities
 															{
 																Price = price.price,
 																PricingTier = price.priceSequence
-															}),
+															}) ?? new List<Prices>(),
 														})
-													})
-											})
+													}) ?? new List<CondimentRefItems>()
+											}) ?? new List<Condiments>()
 										},
 									})
 								})
