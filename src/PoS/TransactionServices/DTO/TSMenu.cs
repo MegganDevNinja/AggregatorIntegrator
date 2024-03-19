@@ -71,12 +71,6 @@ namespace PoS.TransactionServices.DTO
 	public class CondimentRefItems
 	{
 		public string Name { get; set; }
-		public IEnumerable<CondimentItem> CondimentItems { get; set; }
-	}
-
-	public class CondimentItem
-	{
-		public string Name { get; set; }
 		public IEnumerable<Prices> Prices { get; set; }
 	}
 }

@@ -1,13 +1,9 @@
 ﻿using Common;
-using Microsoft.Extensions.Logging;
-using PoS;
 using CSharpFunctionalExtensions;
-using PoS.TransactionServices.Menus;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PoS;
 using PoS.TransactionServices.DTO;
-using System.Security.Cryptography.X509Certificates;
-using static PoS.TransactionServices.Menus.MenuSummariesResponse;
-using PnP.Framework.Entities;
 
 namespace Utilities
 {
@@ -81,27 +77,28 @@ namespace Utilities
 											new Condiments
 											{
 												CondimentGroupRefId = x?.condimentGroupRef,
-												CondimentRefItems =
-													menu.Value.condimentGroups?.Where(y => x.condimentGroupRef == y.condimentGroupId).Select(x => new CondimentRefItems
-													{
-														Name = x.name.FirstOrDefault().Value,
-														CondimentItems = menu.Value.condimentItems.Where(ci => x.condimentItemRefs.Contains(ci.condimentId)).Select(ci =>
-														new PoS.TransactionServices.DTO.CondimentItem
-														{
-															Name = ci.name.FirstOrDefault().Value,
-															Prices = ci.definitions?.FirstOrDefault().prices.Select(price =>
-															new Prices
-															{
-																Price = price.price,
-																PricingTier = price.priceSequence
-															}),
-														})
-													})
-											})
+												CondimentRefItems = menu.Value.condimentGroups
+																	.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
+																	.SelectMany(cg => cg.condimentItemRefs
+																	.Select(cir =>
+																	{
+																		var ci = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == cir);
+																		return new CondimentRefItems
+																		{
+																			Name = ci.name.FirstOrDefault().Value,
+																			Prices = ci.definitions.FirstOrDefault().prices.Select(price => 
+																			new Prices
+																			{
+																				Price = price.price,
+																				PricingTier = price.priceSequence
+																			}) ?? new List<Prices>()
+																		};
+																	})) ?? new List<CondimentRefItems>()
+											}).ToList() ?? new List<Condiments>()
 										},
-									})
+									}).ToList()
 								})
-							});
+							}) ;
 						});
 
 			foreach (var section in tsMenu.Section)
