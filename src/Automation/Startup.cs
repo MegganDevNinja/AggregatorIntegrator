@@ -2,6 +2,7 @@
 using Automation;
 using Azure.Data.Tables;
 using Azure.Identity;
+using Azure.ResourceManager;
 using Common;
 using Microsoft.Azure.Functions.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -40,6 +41,23 @@ namespace Automation
 			builder.Services.AddTransient<BlobStorageClient>();
 			builder.Services.AddTransient<MenuExporter>();
 			builder.Services.AddTransient<SharepointImageUploader>();
+
+
+			builder.Services.AddSingleton(serviceProvider =>
+			{
+				return new ArmClient(new DefaultAzureCredential(new DefaultAzureCredentialOptions
+				{
+					ExcludeAzureCliCredential = false,
+					ExcludeManagedIdentityCredential = false,
+
+					ExcludeEnvironmentCredential = true,
+					ExcludeVisualStudioCredential = true,
+					ExcludeAzurePowerShellCredential = true,
+					ExcludeInteractiveBrowserCredential = true,
+					ExcludeVisualStudioCodeCredential = true
+				}));
+			});
+
 			builder.Services.AddTransient(typeof(IQueueLengthService), typeof(QueueLengthService));
 			builder.Services.AddTransient(typeof(IAutoScaleService), typeof(AutoScaleService));
 
@@ -54,6 +72,10 @@ namespace Automation
 			builder.Services.AddSingleton<TableServiceClient>(client =>
 			{
 				return new TableServiceClient(builder.GetContext().Configuration["Settings:StorageConnectionString"]);
+			});
+			builder.Services.AddOptions<AzureCredentials>().Configure<IConfiguration>((options, configuration) =>
+			{
+				configuration.GetSection(nameof(AzureCredentials)).Bind(options);
 			});
 
 			builder.Services.AddAzureAppConfiguration();

@@ -1,6 +1,5 @@
 ﻿using Azure.ResourceManager;
 using Common;
-using Azure.Identity;
 using Azure.ResourceManager.AppService;
 using Azure.ResourceManager.Resources;
 
@@ -10,9 +9,9 @@ namespace Utilities
 	{
 		private readonly ArmClient _armClient;
 
-		public AutoScaleService()
+		public AutoScaleService(ArmClient armClient)
 		{
-			_armClient = new ArmClient(new DefaultAzureCredential());
+			_armClient = armClient;
 		}
 
 		public async Task<(bool, int)> ScaleUpAppServicePlan(AzureCredentials credentials)
@@ -20,21 +19,24 @@ namespace Utilities
 			var resourceGroup = await GetResourceGroupAsync(credentials);
 			var appServicePlan = await GetAppServicePlanAsync(resourceGroup, credentials.AppServicePlanName);
 
-			if (appServicePlan.Data.Sku.Capacity < 2)
-			{
-				appServicePlan.Data.Sku.Capacity += 1;
+			appServicePlan.Data.Sku.Capacity += 1;
 
-				var result =
-					await resourceGroup.GetAppServicePlans().CreateOrUpdateAsync(
-					waitUntil: Azure.WaitUntil.Completed,
-					name: credentials.AppServicePlanName,
-					data: appServicePlan.Data
-				);
+			var result =
+				await resourceGroup.GetAppServicePlans().CreateOrUpdateAsync(
+				waitUntil: Azure.WaitUntil.Completed,
+				name: credentials.AppServicePlanName,
+				data: appServicePlan.Data
+			);
 
+			return (result.HasCompleted, (int)appServicePlan.Data.Sku.Capacity);
+		}
 
-				return (result.HasCompleted, (int)appServicePlan.Data.Sku.Capacity);
-			}
-			return (true, (int)appServicePlan.Data.Sku.Capacity);
+		public async Task<bool> CanScaleAppServicePlanUp(AzureCredentials credentials)
+		{
+			var resourceGroup = await GetResourceGroupAsync(credentials);
+			var appServicePlan = await GetAppServicePlanAsync(resourceGroup, credentials.AppServicePlanName);
+
+			return appServicePlan.Data.Sku.Capacity >= 2;
 		}
 
 		public async Task<bool> CanScaleAppServicePlanDown(AzureCredentials credentials)
@@ -42,12 +44,7 @@ namespace Utilities
 			var resourceGroup = await GetResourceGroupAsync(credentials);
 			var appServicePlan = await GetAppServicePlanAsync(resourceGroup, credentials.AppServicePlanName);
 
-			if (appServicePlan.Data.Sku.Capacity > 1)
-			{
-				return true;
-			}
-
-			return false;
+			return !(appServicePlan.Data.Sku.Capacity > 1);
 		}
 
 		public async Task<(bool, int)> ScaleDownAppServicePlan(AzureCredentials credentials)
@@ -67,7 +64,6 @@ namespace Utilities
 
 
 			return (result.HasCompleted, (int)appServicePlan.Data.Sku.Capacity);
-
 
 		}
 

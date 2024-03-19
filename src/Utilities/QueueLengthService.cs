@@ -1,11 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Azure.Storage.Queues;
+﻿using Azure.Storage.Queues;
 using Common;
-using Microsoft.Extensions.Logging;
 using Persistence;
 using Persistence.Entities;
 
@@ -13,11 +7,9 @@ namespace Utilities
 {
 	public class QueueLengthService : IQueueLengthService
 	{
-		private readonly ILogger<QueueLengthService> _logger;
 		private readonly Repository _repository;
-		public QueueLengthService(Logger<QueueLengthService> logger, Repository repository)
+		public QueueLengthService(Repository repository)
 		{
-			_logger = logger;
 			_repository= repository;
 		}
 		public async Task<int> GetQueueLength(string connectionString, string queueName)

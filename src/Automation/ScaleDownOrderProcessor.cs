@@ -25,15 +25,21 @@ namespace Automation
 			_azureCredentials = azCredentials.Value;
 
 		}
-		[FunctionName("ScaleDownOrderProcessor")]
-        public async Task Run([TimerTrigger("5 0 * * *")]TimerInfo myTimer)
+		//[FunctionName("ScaleDownOrderProcessor")]
+		public async Task Run([TimerTrigger("%ScaleDownCronExpression%")]TimerInfo myTimer)
         {
-			//Check if App Service has scaled before downscaling
-			if(await _autoScaleService.CanScaleAppServicePlanDown(_azureCredentials))
+			try
 			{
-				var autoScaleResult = await _autoScaleService.ScaleDownAppServicePlan(_azureCredentials);
-				_logger.LogInformation($"AutoScalling Down on queue {Constants.Endpoints.OrderProcessor} : IsSuccess: {autoScaleResult.Item1} : Instance Count:{autoScaleResult.Item2}");
+				if (await _autoScaleService.CanScaleAppServicePlanDown(_azureCredentials))
+				{
+					var autoScaleResult = await _autoScaleService.ScaleDownAppServicePlan(_azureCredentials);
+					_logger.LogInformation($"AutoScalling Down on queue {Constants.Endpoints.OrderProcessor} : IsSuccess: {autoScaleResult.Item1} : Instance Count:{autoScaleResult.Item2}");
+				}
 			}
-        }
+			catch (Exception ex)
+			{
+				_logger.LogError($"AutoScalling Down on queue {Constants.Endpoints.OrderProcessor} : Exception: {ex.Message}",ex);
+			}
+}
     }
 }

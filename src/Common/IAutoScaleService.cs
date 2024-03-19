@@ -10,7 +10,7 @@ namespace Common
 	{
 		Task<(bool, int)> ScaleUpAppServicePlan(AzureCredentials credentials);
 		Task<bool> CanScaleAppServicePlanDown(AzureCredentials credentials);
-
+		Task<bool> CanScaleAppServicePlanUp(AzureCredentials credentials);
 		Task<(bool, int)> ScaleDownAppServicePlan(AzureCredentials credentials);
 	}
 }
