@@ -101,6 +101,100 @@ namespace Utilities
 							}) ;
 						});
 
+			var mediumSidesList = new List<string>
+			{
+				"Med Fries",
+				"Onion Rings 6 Piece",
+				"Nacho Cheese Loaded Fries",
+				"Bacon Loaded Fries",
+				"Peri-Peri Loaded Fries"
+			};
+
+			var largeSidesList = new List<string>
+			{
+				"Lrg Fries",
+				"Onion Rings 9 Piece",
+				"Nacho Cheese Loaded Fries",
+				"Bacon Loaded Fries",
+				"Peri-Peri Loaded Fries"
+			};
+
+			foreach(var item in tsMenu.ComboMeals.Select(x => x.ComboGroups))
+			{
+				if (item.Any())
+				{
+					
+					var sides = item.Where(x => x.Name == "Sides").Select(x => x.ComboMealItems);
+					var drinks = item.Where(x => x.Name == "Drinks").Select(x => x.ComboMealItems);
+					var mediumDrinks = drinks.SelectMany(drinks => drinks.Where(drink => drink.MenuItemName.Contains("Med")));
+					var largeDrinks = drinks.SelectMany(drinks => drinks.Where(drink => drink.MenuItemName.Contains("Lrg")));
+					var burger = item.FirstOrDefault().ComboMealItems.FirstOrDefault();
+					
+					if (burger is not null)
+					{
+						var aLaCarte = new Meal
+						{
+							ALaCarte = new ALaCarte
+							{
+								Name = burger.MenuItemName,
+								Condiments = burger.CondimentsGroups,
+								Prices = burger.Prices.ToList()
+							}
+
+						};
+
+						var mediumMeal = new Meal
+						{
+							ALaCarte = new ALaCarte
+							{
+								Name = burger.MenuItemName,
+								Condiments = burger.CondimentsGroups,
+								Prices = burger.Prices.ToList()
+							},
+							Sides = sides.Select(sides => sides.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+							new Sides
+							{
+								Name = x.MenuItemName,
+								Prices = x.Prices.ToList()
+							})).ToList(),
+							Drinks = mediumDrinks.Select(x =>
+							new Drinks
+							{
+								Name = x.MenuItemName,
+								Prices = x.Prices.ToList()
+							}).ToList()
+
+						};
+
+						var largeMeal = new Meal
+						{
+							ALaCarte = new ALaCarte
+							{
+								Name = burger.MenuItemName,
+								Condiments = burger.CondimentsGroups,
+								Prices = burger.Prices.ToList()
+							},
+							Sides = sides.Select(sides => sides.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+							new Sides
+							{
+								Name = x.MenuItemName,
+								Prices = x.Prices.ToList()
+							})).ToList(),
+							Drinks = largeDrinks.Select(x =>
+							new Drinks
+							{
+								Name = x.MenuItemName,
+								Prices = x.Prices.ToList()
+							}).ToList()
+
+						};
+
+						
+
+					}
+				}
+			}
+
 			foreach (var section in tsMenu.Section)
 			{
 				var groupedComboMeals = tsMenu.ComboMeals
