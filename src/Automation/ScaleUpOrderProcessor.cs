@@ -35,7 +35,7 @@ namespace Automation
 				var queueLength = await _queueLengthService.GetQueueLength(_settings.StorageConnectionString, Constants.Endpoints.OrderProcessor.ToLower());
 
 				var maxQueueLengthProp = await _queueLengthService.GetMaxQueueLengthProperty();
-				if ((queueLength > maxQueueLengthProp) && (await _autoScaleService.CanScaleAppServicePlanUp(_azureCredentials)))
+				if ((queueLength >= maxQueueLengthProp) && (await _autoScaleService.CanScaleAppServicePlanUp(_azureCredentials)))
 				{
 					var autoScaleResult = await _autoScaleService.ScaleUpAppServicePlan(_azureCredentials);
 					_logger.LogInformation($"AutoScalling on queue {Constants.Endpoints.OrderProcessor} : IsSuccess: {autoScaleResult.Item1} : Instance Count:{autoScaleResult.Item2}");
