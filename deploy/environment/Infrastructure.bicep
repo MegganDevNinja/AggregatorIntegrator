@@ -3,6 +3,8 @@ param EnvName string = 'dev'
 param AppServicePlan string = 'B1'
 param WorkflowAppServicePlan string = 'B1'
 param DeployWorkflowAppServicePlan bool
+param ScaleUpCronExpression string = '0 */5 * * * *'
+param ScaleDownCronExpression string = '5 0 * * *'
 var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var workflowHostingPlanName = 'plan-${SystemName}-workflowhost-${EnvName}'
@@ -165,6 +167,14 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
         {
           name: 'AzureWebJobsStorage'
           value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage};AccountKey=${listKeys(storageAccount.id, storageAccount.apiVersion).keys[0].value}'
+        }
+        {
+          name: 'ScaleUpCronExpression'
+          value: ScaleUpCronExpression
+        }
+        {
+          name: 'ScaleDownCronExpression'
+          value: ScaleDownCronExpression
         }
       ]
     }
