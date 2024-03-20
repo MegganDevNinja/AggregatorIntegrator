@@ -25,7 +25,7 @@ namespace Automation
 			_azureCredentials = azCredentials.Value;
 
 		}
-		[FunctionName("ScaleDownOrderProcessor")]
+		//[FunctionName("ScaleDownOrderProcessor")]
 		public async Task Run([TimerTrigger("%ScaleDownCronExpression%")]TimerInfo myTimer)
         {
 			try
@@ -38,7 +38,7 @@ namespace Automation
 			}
 			catch (Exception ex)
 			{
-				_logger.LogError($"AutoScalling Down on queue {Constants.Endpoints.OrderProcessor} : Exception: {ex.Message}",ex);
+				_logger.LogError($"AutoScalling Down on queue {Constants.Endpoints.OrderProcessor} : Exception: {ex.Message}, Exception {ex}");
 			}
 }
     }

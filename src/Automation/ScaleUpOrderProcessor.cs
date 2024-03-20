@@ -43,7 +43,7 @@ namespace Automation
 			}
 			catch (Exception ex)
 			{
-				_logger.LogError($"AutoScalling Up on queue {Constants.Endpoints.OrderProcessor} : Exception: {ex.Message}",ex);
+				_logger.LogError($"AutoScalling Up on queue {Constants.Endpoints.OrderProcessor} : Exception: {ex.Message}, Exception {ex}");
 			}
 		}
 	}
