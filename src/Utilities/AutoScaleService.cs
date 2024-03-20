@@ -36,7 +36,7 @@ namespace Utilities
 			var resourceGroup = await GetResourceGroupAsync(credentials);
 			var appServicePlan = await GetAppServicePlanAsync(resourceGroup, credentials.AppServicePlanName);
 
-			return appServicePlan.Data.Sku.Capacity >= 2;
+			return appServicePlan.Data.Sku.Capacity < 2 ? true : false;
 		}
 
 		public async Task<bool> CanScaleAppServicePlanDown(AzureCredentials credentials)
@@ -44,7 +44,7 @@ namespace Utilities
 			var resourceGroup = await GetResourceGroupAsync(credentials);
 			var appServicePlan = await GetAppServicePlanAsync(resourceGroup, credentials.AppServicePlanName);
 
-			return !(appServicePlan.Data.Sku.Capacity > 1);
+			return appServicePlan.Data.Sku.Capacity > 1 ? true: false;
 		}
 
 		public async Task<(bool, int)> ScaleDownAppServicePlan(AzureCredentials credentials)
