@@ -25,7 +25,7 @@ namespace Automation
 			_azureCredentials = azCredentials.Value;
 
 		}
-		//[FunctionName("ScaleDownOrderProcessor")]
+		[FunctionName("ScaleDownOrderProcessor")]
 		public async Task Run([TimerTrigger("%ScaleDownCronExpression%")]TimerInfo myTimer)
         {
 			try
