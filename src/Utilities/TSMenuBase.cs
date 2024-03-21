@@ -119,21 +119,23 @@ namespace Utilities
 				"Peri-Peri Loaded Fries"
 			};
 
-			foreach(var item in tsMenu.ComboMeals.Select(x => x.ComboGroups))
+			foreach(var item in tsMenu.ComboMeals)
 			{
-				if (item.Any())
+				if (item.ComboGroups.Any())
 				{
-					
-					var sides = item.Where(x => x.Name == "Sides").Select(x => x.ComboMealItems);
-					var drinks = item.Where(x => x.Name == "Drinks").Select(x => x.ComboMealItems);
-					var mediumDrinks = drinks.SelectMany(drinks => drinks.Where(drink => drink.MenuItemName.Contains("Med")));
-					var largeDrinks = drinks.SelectMany(drinks => drinks.Where(drink => drink.MenuItemName.Contains("Lrg")));
-					var burger = item.FirstOrDefault().ComboMealItems.FirstOrDefault();
+
+					var sides = item.ComboGroups.Where(x => x.Name == "Sides").Select(x => x.ComboMealItems).ToList();
+					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks").Select(x => x.ComboMealItems).ToList();
+					var mediumDrinks = drinks.SelectMany(x => x.Where(y => y.MenuItemName.Contains("Med")));
+					var largeDrinks = drinks.SelectMany(x => x.Where(y => y.MenuItemName.Contains("Lrg")));
+					var burger = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault();
+					var description = menu.Value.menuItems.Select(x => x.definitions.Where(x => x.name.FirstOrDefault().Value == item.Name).Select(x => x.consumerAdvisoryText.FirstOrDefault().Value)).FirstOrDefault();
 					
 					if (burger is not null)
 					{
 						var aLaCarte = new Meal
 						{
+							Name = "Sandwich Only",
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
@@ -145,6 +147,7 @@ namespace Utilities
 
 						var mediumMeal = new Meal
 						{
+							Name = "Medium Meal",
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
@@ -168,6 +171,7 @@ namespace Utilities
 
 						var largeMeal = new Meal
 						{
+							Name = "Large Meal",
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
@@ -189,8 +193,9 @@ namespace Utilities
 
 						};
 
-						
-
+						item.ALaCarte = aLaCarte;
+						item.MediumMeal = mediumMeal;
+						item.LargeMeal = largeMeal;
 					}
 				}
 			}
@@ -198,12 +203,13 @@ namespace Utilities
 			foreach (var section in tsMenu.Section)
 			{
 				var groupedComboMeals = tsMenu.ComboMeals
-						.SelectMany(cm => cm.ComboGroups.Select(cg => new { cm.Name, cg }))
-						.Where(x => section.ItemNames.Contains(x.Name))
-						.GroupBy(x => x.Name)
-						.ToLookup(g => g.Key, g => g.Select(x => x.cg).ToList());
-
-
+						.Where(x => section.ItemNames.Contains(x.Name)) 
+						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+									 (x, meal) => new { x.Name, Meal = meal }) 
+						.ToLookup(
+							x => x.Name, 
+							x => x.Meal 
+						);
 			}
 
 

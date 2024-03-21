@@ -27,6 +27,9 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public List<Variants> MealVariants { get; set; } = new();
+		public Meal ALaCarte { get; set; } = new();
+		public Meal MediumMeal { get; set; } = new();
+		public Meal LargeMeal { get; set; } = new();
 	}
 
 	public class ComboGroups
@@ -34,7 +37,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 
-		public Variants MealVariants { get; set; } = new();
+		public List<Variants> MealVariants { get; set; } = new();
 	}
 
 	public class Variants
@@ -61,6 +64,7 @@ namespace PoS.TransactionServices.DTO
 
 	public class Meal
 	{
+		public string Name { get; set; } = default!;
 		public ALaCarte ALaCarte { get; set; }
 		public List<Sides> Sides { get; set; }
 		public List<Drinks> Drinks { get; set; }
