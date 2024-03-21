@@ -99,6 +99,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<Repository>();
 	services.AddTransient<KioskMenuGenerator>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
+	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddSingleton<TableServiceClient>(client =>
 	{
 		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
@@ -120,7 +121,8 @@ void PrintMenu()
 	Console.WriteLine("9 = Bolt Menu upload");
 	Console.WriteLine("0 = Uber Menu upload");
 	Console.WriteLine("k = Kiosk Menu Generate");
-	Console.WriteLine("t = Transaction Services Menu");
+	Console.WriteLine("t = Transaction Services Menu"); 
+	Console.WriteLine("d = Transaction Services MrD Menu");
 }
 
 var serviceCollection = new ServiceCollection();
@@ -235,6 +237,12 @@ do
 			case ConsoleKey.T:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMenuGenerator>();
+					await menuGenerator.MenuGenerator().ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D:
+				{
+					var menuGenerator = services.GetRequiredService<TransactionServicesMrDMenuGenerator>();
 					await menuGenerator.MenuGenerator().ConfigureAwait(false);
 				}
 				break;

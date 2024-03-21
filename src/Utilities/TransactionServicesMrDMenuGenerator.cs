@@ -1,0 +1,336 @@
+﻿
+using Common;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using MrD;
+using MrD.Menu;
+using Newtonsoft.Json;
+using Persistence;
+using PoS;
+using PoS.OHEICS.Order;
+using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
+using TransactionServices;
+using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
+using static PoS.TransactionServices.Menus.MenuSummariesResponse;
+using static Utilities.Enums;
+using Section = MrD.Menu.Section;
+
+namespace Utilities
+{
+	public class TransactionServicesMrDMenuGenerator : TSMenuBase
+	{
+		private readonly MrDRSSPService _mrdService;
+		private readonly BlobStorageClient _blobStorageClient;
+		private readonly MenuGenerationSettings _menuGenerationSettings;
+		private readonly TransactionService _service;
+		private readonly Repository _repository;
+		private readonly ILogger _logger;
+		private readonly UniqueId _uniqueNumberGenerator = new();
+		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
+		private int menuItemId = 1;
+		private List<string> _excludedSections = new List<string>
+		{
+			"Promotions",
+			"Desserts",
+			"Hot Beverages",
+			"Espresso Beverages"
+		};
+		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
+		{
+			_mrdService = mrdService;
+			_blobStorageClient = blobStorageClient;
+			_menuGenerationSettings = menuGenerationSettings.Value;
+			_service = transactionService;
+			_logger = logger;
+			_repository = repository;
+		}
+
+		public async Task MenuGenerator()
+		{
+			var signIn = new SignInHostedService(_service);
+			await signIn.StartAsync(CancellationToken.None);
+
+			var tsMenu = await GetTransactionServicesMenu();
+
+			var menu = PopulateMrDMenu(tsMenu.Value);
+			//menu.menus.ForEach(y => y.service_availability = new List<Service_Availability>
+			//{
+			//	new Service_Availability
+			//	{
+			//		day_of_week = "monday",
+			//		time_periods = new List<Time_Periods>
+			//		{
+			//			new Time_Periods
+			//			{
+			//				start_time = "08:00",
+			//				end_time = "22:00"
+			//			}
+			//		}
+			//	}
+			//});
+			//var test = JsonConvert.SerializeObject(menu);
+			//var uploadMenu = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
+
+			//if (uploadMenu.IsSuccess)
+			//	Console.WriteLine("Uber menu uploaded");
+
+		}
+
+		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
+		{
+			menuItemId = 1;
+			var mrdMenu = new MrDMenu
+			{
+				name = $"{MenuName} - {menuType}",
+				menu_type = menuType
+			};
+
+
+			foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
+			{
+				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
+
+
+				var groupedComboMeals = tsMenu.ComboMeals
+						.Where(x => section.ItemNames.Contains(x.Name) && !x.FamilyCombos.Any())
+						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+									 (x, meal) => new { x.Name, Meal = meal })
+						.ToLookup(
+							x => x.Name,
+							x => x.Meal
+						);
+
+				foreach( var meal in groupedComboMeals)
+				{
+					menuSection.items.Add(new Item
+					{
+						name  = meal.Key,
+						variants = meal.Select(x => new MrD.Menu.Variant { 
+							name = x.Name,
+						}).ToList()
+					});
+				}
+
+				if (menuSection.items.Any())
+				{
+					mrdMenu.sections.Add(menuSection);
+					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				}
+			}
+
+			return mrdMenu;
+		}
+
+		//private Item CreateMainItem(IGrouping<string, Meal> meal)
+		//{
+		//	return new Item
+		//	{
+		//		id = meal.Key,
+		//		title = new Title().CreateTitle(meal.Key),
+		//		//description = new Description().CreateDescription(meal.OrderBy(x => x.Description.Length).Last().Description),
+		//		//image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
+		//		//external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
+		//		price_info = new Price_Info
+		//		{
+		//			price = (int)Math.Truncate(MainItemPricing(meal))
+		//		}
+		//	};
+		//}
+
+		public double MainItemPricing(IGrouping<string, Meal> meal)
+		{
+			var burger = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.ALaCarte.Prices.Select(x => x.Price)).Sum();
+			var sides = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+			var drinks = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+			return (double)burger + (double)sides + (double)drinks;
+		}
+
+		//private IEnumerable<Variant> CreateVariants(IGrouping<string, Meal> mainMenuItem, Item meal)
+		//{
+		//	var variants = new List<Variant>();
+		//	foreach (var variation in mainMenuItem)
+		//	{
+		//		variants.Add(CreateVariant(variation, meal));
+		//		if(variants is null)
+		//			continue;
+
+		//	}
+
+		//	return variants;
+		//}
+
+		//private Variant CreateVariant(Meal meal, Item mainMealItem)
+		//{
+		//	var variantModifierGroups = new List<Modifier_Groups>();
+		//	var variantModifierItems = new List<Item>();
+
+		//	if (meal.ALaCarte is null)
+		//		return null;
+
+
+		//	var item = new Item()
+		//	{
+		//		id = meal.IsPromo ? $"{meal.ALaCarte.Name} {meal.Name}-{meal.Id} - Promo" : $"{meal.ALaCarte.Name} {meal.Name}-{menuItemId++}",
+		//		title = new Title().CreateTitle($"{meal.ALaCarte.Name} {meal.Name}"),
+		//		external_data = $"{menuItemId++}",
+		//		//$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}"
+		//		//: product.ProductId,
+		//		price_info = new Price_Info
+		//		{
+		//			price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
+		//		}
+		//	};
+		//	//burger modifiers
+		//	if (meal.Name.Contains("Sandwich Only"))
+		//	{
+		//		var burgerModifiers = BurgerModifierItems(meal.ALaCarte.Condiments, meal.Name, item, meal.IsPromo);
+		//		variantModifierItems.AddRange(burgerModifiers);
+		//		variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+		//	}
+
+		//	if(!meal.Name.Contains("Sandwich Only"))
+		//	{
+		//		//burger modifiers
+		//		var burgerModifiers = BurgerModifierItems(meal.ALaCarte.Condiments, meal.Name, item, meal.IsPromo);
+		//		var sides = SideModifierItems(meal.Sides, meal.Name, item, meal.IsPromo);
+		//		var drinks = DrinkModifierItems(meal.Drinks, meal.Name, item, meal.IsPromo);
+		//		variantModifierItems.AddRange(burgerModifiers);
+		//		variantModifierItems.AddRange(sides);
+		//		variantModifierItems.AddRange(drinks);
+		//		variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, meal.Name));
+		//		variantModifierGroups.Add(CreateVariantModifierGroup(meal, sides, meal.Name));
+		//		variantModifierGroups.Add(CreateVariantModifierGroup(meal, drinks, meal.Name));
+		//	}
+
+		//	item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
+		//	return new Variant()
+		//	{
+		//		Item = item,
+		//		ModifierGroups = variantModifierGroups,
+		//		ModifierItems = variantModifierItems
+		//	};
+		//}
+
+		//public double VariantPricing(Meal product, Item mainMeal)
+		//{
+		//	double price = 0;
+		//	//var aLaCarte = product.Price != 0 && !Constants.Exclusions.Any(product.Title.Contains);
+		//	//var meal =
+		//	//	product.RelatedProducts.SelectMany(x => x.RelatedProducts).Any() && product.MainRelatedItem is not null ?
+		//	//	product.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Concat(product.MainRelatedItem.RelatedProducts.Where(x => !x.IsDefault))
+		//	//	: null;
+
+		//	//var truncatedPrice = (int)Math.Truncate(product.PriceInRandsAndCents);
+
+		//	//price = product.MealNoVariants || product.IsFamilyMeal ? 0
+		//	//	: aLaCarte ? product.PriceInRandsAndCents - mainMeal.price_info.price
+		//	//	: meal is null ? Math.Round((double)truncatedPrice - mainMeal.price_info.price, 0)
+		//	//	: meal.Sum(x => x.PriceInRandsAndCents) - mainMeal.price_info.price;
+
+		//	return Math.Round(price, 0, MidpointRounding.AwayFromZero);
+		//}
+
+		//private List<Item> BurgerModifierItems(CondimentsGroups condiments, string mealName, Item mainItem, bool isPromo)
+		//{
+		//	var variantModifierItems = new List<Item>();
+
+		//	var items = condiments.Condiments.SelectMany(x => x.CondimentRefItems);
+
+		//	foreach (var item in items)
+		//	{
+		//		var price = item.Prices.Select(x => x.Price).FirstOrDefault();
+		//		var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
+		//		variantModifierItems.Add(new Item
+		//		{
+		//			id = id.Length < 255 ? id : id.Substring(0, 255),
+		//			title = new Title().CreateTitle(item.Name),
+		//			external_data = item.Id,
+		//			price_info = new Price_Info
+		//			{
+		//				price = (int)Math.Round(price)
+		//			}
+		//		});
+		//	}
+		//	return variantModifierItems;
+		//}
+
+		//private List<Item> SideModifierItems(List<Sides> sides, string mealName, Item mainItem, bool isPromo)
+		//{
+		//	var variantModifierItems = new List<Item>();
+
+		//	foreach (var side in sides)
+		//	{
+		//		var price = side.Prices.Select(x => x.Price).FirstOrDefault();
+		//		var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
+		//		variantModifierItems.Add(new Item
+		//		{
+		//			id = id.Length < 255 ? id : id.Substring(0, 255),
+		//			title = new Title().CreateTitle(side.Name),
+		//			external_data = side.Id,
+		//			price_info = new Price_Info
+		//			{
+		//				price = (int)Math.Round(price)
+		//			}
+		//		});
+		//	}
+		//	return variantModifierItems;
+		//}
+
+		//private List<Item> DrinkModifierItems(List<Drinks> drinks, string mealName, Item mainItem, bool isPromo)
+		//{
+		//	var variantModifierItems = new List<Item>();
+
+		//	foreach (var drink in drinks)
+		//	{
+		//		var price = drink.Prices.Select(x => x.Price).FirstOrDefault();
+		//		var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
+		//		variantModifierItems.Add(new Item
+		//		{
+		//			id = id.Length < 255 ? id : id.Substring(0, 255),
+		//			title = new Title().CreateTitle(drink.Name),
+		//			external_data = drink.Id,
+		//			price_info = new Price_Info
+		//			{
+		//				price = (int)Math.Round(price)
+		//			}
+		//		});
+		//	}
+		//	return variantModifierItems;
+		//}
+
+		//private Modifier_Groups CreateVariantModifierGroup(Meal relatedProduct, List<Item> variantModifierItems, string productTitle)
+		//{
+		//	var id = $"{productTitle} - {relatedProduct.Name} - {menuItemId++}";
+		//	return new Modifier_Groups()
+		//	{
+		//		id = id.Length < 255 ? id : id.Substring(0, 255),
+		//		title = new Title { translations = new Dictionary<string, string>() { { "Title", $"{productTitle}-{menuItemId++}" } } },
+		//		quantity_info = new Quantity_Info1()
+		//		{
+		//			quantity = new Quantity1()
+		//			{
+		//				min_permitted = 1,
+		//				max_permitted = 1
+		//			}
+		//		},
+		//		modifier_options = variantModifierItems.AsModifierOptions().ToList()
+		//	};
+		//}
+
+		//private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
+		//{
+		//	id = _uniqueNumberGenerator.Next().ToString(),
+		//	title = new Title().CreateTitle("Select"),
+		//	quantity_info = new Quantity_Info1()
+		//	{
+		//		quantity = new Quantity1()
+		//		{
+		//			min_permitted = 1,
+		//			max_permitted = 1,
+		//		}
+		//	},
+		//	modifier_options = variants.AsModifierOptions().ToList(),
+		//};
+	}
+}

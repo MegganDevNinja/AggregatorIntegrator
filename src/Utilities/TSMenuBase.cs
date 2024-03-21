@@ -121,7 +121,8 @@ namespace Utilities
 
 			var smallSidesList = new List<string>
 			{
-				"Sml Fries"
+				"Sml Fries",
+				"Small Fries"
 			};
 
 			var familyMealsList = new List<string>
@@ -252,7 +253,7 @@ namespace Utilities
 							x => x.Meal
 						);
 			}
-
+			var kiddies = tsMenu.ComboMeals.Where(x => x.Name == "Burger Meal King Jr");
 			return Result.Success(tsMenu);
 		}
 	}
