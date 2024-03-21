@@ -24,7 +24,7 @@ namespace Automation
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-        //[FunctionName("RefreshLookupData")]
+        [FunctionName("RefreshLookupData")]
         public async Task Run([TimerTrigger("0 0 2 * * *")]TimerInfo myTimer, ILogger log)
         {
 			_logger.LogInformation($"Started {nameof(RefreshLookupData)}");
