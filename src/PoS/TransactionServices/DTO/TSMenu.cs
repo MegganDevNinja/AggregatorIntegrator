@@ -30,6 +30,8 @@ namespace PoS.TransactionServices.DTO
 		public Meal ALaCarte { get; set; } = new();
 		public Meal MediumMeal { get; set; } = new();
 		public Meal LargeMeal { get; set; } = new();
+		public Meal SmallMeal { get; set; } = new();
+		public List<ComboGroups> FamilyCombos { get; set; } = new();
 	}
 
 	public class ComboGroups

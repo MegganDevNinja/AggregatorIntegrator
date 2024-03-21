@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using System.Linq;
+using Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Persistence;
@@ -83,9 +84,19 @@ namespace Utilities
 			foreach (var section in tsMenu.Section)
 			{
 				var entities = new List<UberEats.Menu.Entity>();
+				
 				var groupedComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Contains(x.Name))
+						.Where(x => section.ItemNames.Contains(x.Name) && !x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+									 (x, meal) => new { x.Name, Meal = meal })
+						.ToLookup(
+							x => x.Name,
+							x => x.Meal
+						);
+
+				var groupedFamilyComboMeals = tsMenu.ComboMeals
+						.Where(x => section.ItemNames.Select(x => x.ToLower()).Contains(x.Name.ToLower()) && x.FamilyCombos.Any())
+						.SelectMany(x => new[] {x.FamilyCombos },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
 							x => x.Name,
@@ -96,6 +107,13 @@ namespace Utilities
 				{
 					var mainItem = CreateMainItem(meal);
 					var variants = CreateVariants(meal, mainItem);
+					entities.Add(mainItem.AsEntity());
+					uberMenu.items.Add(mainItem);
+				}
+				foreach (var meal in groupedFamilyComboMeals)
+				{
+					var mainItem = CreateFamilyMainItem(meal);
+					//var variants = CreateVariants(meal, mainItem);
 					entities.Add(mainItem.AsEntity());
 					uberMenu.items.Add(mainItem);
 				}
@@ -123,6 +141,22 @@ namespace Utilities
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(MainItemPricing(meal))
+				}
+			};
+		}
+
+		private Item CreateFamilyMainItem(IGrouping<string, List<ComboGroups>> meal)
+		{
+			return new Item
+			{
+				id = meal.Key,
+				title = new Title().CreateTitle(meal.Key),
+				//description = new Description().CreateDescription(meal.OrderBy(x => x.Description.Length).Last().Description),
+				//image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
+				//external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
+				price_info = new Price_Info
+				{
+					//price = (int)Math.Truncate(MainItemPricing(meal))
 				}
 			};
 		}
