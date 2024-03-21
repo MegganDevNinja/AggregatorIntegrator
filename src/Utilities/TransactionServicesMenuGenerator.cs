@@ -34,6 +34,11 @@ namespace Utilities
 			"Hot Beverages",
 			"Espresso Beverages"
 		};
+		private List<string> _includedSections = new List<string>
+		{
+			"Whoppers",
+			"Beef Burgers"
+		};
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
 			_uberService = uberService;
@@ -95,7 +100,8 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
 
-			foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
+			//foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Section.Where(x => _includedSections.Any(y => x.Title.Contains(y))))
 			{
 				var entities = new List<UberEats.Menu.Entity>();
 				var groupedComboMeals = tsMenu.ComboMeals
