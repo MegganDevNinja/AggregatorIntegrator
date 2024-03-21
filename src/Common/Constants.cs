@@ -20,7 +20,7 @@
         public const string MetricsQueueName = "aggint-monitoring";
         public const string ErrorQueueName = "aggint-error";
         public const string AuditQueueName = "aggint-audit";
-        public const string MrDClient = "MrD";
+		public const string MrDClient = "MrD";
         public const string MrDRSSPClient = "MrDRSSP";
 		public const string MrDRSSPMenuClient = "MrDRSSPMenu";
 		public const string UberEatsLogin = "UberEatsLogin";
