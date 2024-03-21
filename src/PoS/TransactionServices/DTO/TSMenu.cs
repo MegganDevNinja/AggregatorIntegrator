@@ -67,9 +67,11 @@ namespace PoS.TransactionServices.DTO
 	public class Meal
 	{
 		public string Name { get; set; } = default!;
+		public string Id { get; set; } = default!;
 		public ALaCarte ALaCarte { get; set; }
 		public List<Sides> Sides { get; set; }
 		public List<Drinks> Drinks { get; set; }
+		public bool IsPromo { get; set; }
 		
 
 	}
@@ -83,18 +85,21 @@ namespace PoS.TransactionServices.DTO
 
 	public class Sides
 	{
+		public string Id { get; set; }
 		public string Name { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
 	public class Drinks
 	{
+		public string Id { get; set; }
 		public string Name { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
 	public class CondimentsGroups
 	{
+		public string Name { get; set; }
 		public IEnumerable<Condiments> Condiments { get; set; }
 	}
 
@@ -108,6 +113,7 @@ namespace PoS.TransactionServices.DTO
 	public class CondimentRefItems
 	{
 		public string Name { get; set; }
+		public string Id { get; set; }
 		public IEnumerable<Prices> Prices { get; set; }
 	}
 }
