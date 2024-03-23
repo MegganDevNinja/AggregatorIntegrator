@@ -11,12 +11,12 @@ namespace Automation
     public class ScaleDownOrderProcessor
     {
 
-		private readonly ILogger<ScaleUpOrderProcessor> _logger;
+		private readonly ILogger<ScaleDownOrderProcessor> _logger;
 		private readonly IAutoScaleService _autoScaleService;
 		private readonly Settings _settings;
 		private readonly AzureCredentials _azureCredentials;
 
-		public ScaleDownOrderProcessor(ILogger<ScaleUpOrderProcessor> logger,IAutoScaleService autoScaleService, IOptions<Settings> configuration,IOptions<AzureCredentials> azCredentials)
+		public ScaleDownOrderProcessor(ILogger<ScaleDownOrderProcessor> logger,IAutoScaleService autoScaleService, IOptions<Settings> configuration,IOptions<AzureCredentials> azCredentials)
 		{
 
 			_logger = logger;
