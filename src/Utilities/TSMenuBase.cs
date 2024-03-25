@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PoS;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
 
 namespace Utilities
 {
@@ -73,7 +74,8 @@ namespace Utilities
 
 										CondimentsGroups = new CondimentsGroups
 										{
-											Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x =>
+											Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
+											.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252).Select(x =>
 											new Condiments
 											{
 												CondimentGroupRefId = x?.condimentGroupRef,
@@ -100,6 +102,7 @@ namespace Utilities
 								})
 							});
 						});
+
 
 			var mediumSidesList = new List<string>
 			{

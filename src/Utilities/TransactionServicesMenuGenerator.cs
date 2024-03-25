@@ -37,7 +37,8 @@ namespace Utilities
 		private List<string> _includedSections = new List<string>
 		{
 			"Whoppers",
-			"Beef Burgers"
+			"Beef Burgers",
+			"Family Meals"
 		};
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -240,22 +241,30 @@ namespace Utilities
 			//burger modifiers
 			if (meal.Name.Contains("Sandwich Only"))
 			{
-				var burgerModifiers = BurgerModifierItems(meal.ALaCarte.Condiments, meal.Name, item, meal.IsPromo);
-				variantModifierItems.AddRange(burgerModifiers);
-				variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+				foreach (var condimentGroup in meal.ALaCarte.Condiments.Condiments)
+				{
+					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
+					variantModifierItems.AddRange(burgerModifiers);
+					variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+				}
 			}
 
 			if(!meal.Name.Contains("Sandwich Only"))
 			{
-				//burger modifiers
-				var burgerModifiers = BurgerModifierItems(meal.ALaCarte.Condiments, meal.Name, item, meal.IsPromo);
+				foreach (var condimentGroup in meal.ALaCarte.Condiments.Condiments)
+				{
+					//burger modifiers
+					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
+					variantModifierItems.AddRange(burgerModifiers);
+					variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, meal.Name));
+				}
+				
 				var sides = SideModifierItems(meal.Sides, meal.Name, item, meal.IsPromo);
-				var drinks = DrinkModifierItems(meal.Drinks, meal.Name, item, meal.IsPromo);
-				variantModifierItems.AddRange(burgerModifiers);
 				variantModifierItems.AddRange(sides);
-				variantModifierItems.AddRange(drinks);
-				variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, meal.Name));
 				variantModifierGroups.Add(CreateVariantModifierGroup(meal, sides, meal.Name));
+
+				var drinks = DrinkModifierItems(meal.Drinks, meal.Name, item, meal.IsPromo);
+				variantModifierItems.AddRange(drinks);
 				variantModifierGroups.Add(CreateVariantModifierGroup(meal, drinks, meal.Name));
 			}
 
@@ -287,14 +296,12 @@ namespace Utilities
 			return Math.Round(price, 0, MidpointRounding.AwayFromZero);
 		}
 
-		private List<Item> BurgerModifierItems(CondimentsGroups condiments, string mealName, Item mainItem, bool isPromo)
+		private List<Item> BurgerModifierItems(Condiments condiments, string mealName, Item mainItem, bool isPromo)
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = condiments.Condiments.SelectMany(x => x.CondimentRefItems);
-
-			foreach (var item in items)
-			{
+			foreach (var item in condiments.CondimentRefItems)
+			{	
 				var price = item.Prices.Select(x => x.Price).FirstOrDefault();
 				var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
 				variantModifierItems.Add(new Item
@@ -307,6 +314,7 @@ namespace Utilities
 						price = (int)Math.Round(price)
 					}
 				});
+				
 			}
 			return variantModifierItems;
 		}
