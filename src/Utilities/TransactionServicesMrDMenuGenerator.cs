@@ -100,7 +100,7 @@ namespace Utilities
 							price = (x.ALaCarte != null && x.ALaCarte.Prices.Any()) ? (float)x.ALaCarte?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
 							sku = x.ALaCarte?.MenuItemRefId ?? "Null Item", //[TODO]: Need to look into this ID
 							//Options: Modiefier Groups
-							//options = 
+							options = CreateVarientOption(x)
 						}).ToList()
 					});
 				}
@@ -115,6 +115,50 @@ namespace Utilities
 			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
 
 			return mrdMenu;
+		}
+
+		private List<OptionReference> CreateVarientOption(Meal meal, Action<Option> addOptionToMenu)
+		{		
+			var optionList = new List<OptionReference>();
+			return optionList;
+
+		}
+
+		private List<Option> MainItemOptions(CondimentsGroups condimentsGroups, bool isFamilyMeal = false)
+		{
+			List<Option> options = new List<Option>();
+
+			foreach (var condiments in condimentsGroups.Condiments)
+			{
+				foreach (var condimentItem in condiments.CondimentRefItems) {
+					Option category = new Option()
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = condimentItem.Name,
+						maximum_select = 1, // [TODO] : Flesh out logic
+						minimum_select = 0,  // [TODO] : Flesh out logic
+						sku = condimentItem.Id, //[TODO] : Fleshout SKU name for Family Meal
+						label = "Test"
+					};
+
+					foreach (var option in relatedProducts.Where(x => x.IsSaleable).OrderBy(x => x.DisplayOrder))
+					{
+						category.items.Add(new Item()
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = option.Title,
+							sku = option.ProductId,
+							_default = option.IsDefault,
+							price = (float)option.Price
+						});
+					}
+					options.Add(category);
+				}
+
+				
+			}
+
+			return options;
 		}
 
 		//private Item CreateMainItem(IGrouping<string, Meal> meal)
