@@ -54,21 +54,7 @@ namespace Utilities
 			var tsMenu = await GetTransactionServicesMenu();
 
 			var menu = PopulateMrDMenu(tsMenu.Value);
-			//menu.menus.ForEach(y => y.service_availability = new List<Service_Availability>
-			//{
-			//	new Service_Availability
-			//	{
-			//		day_of_week = "monday",
-			//		time_periods = new List<Time_Periods>
-			//		{
-			//			new Time_Periods
-			//			{
-			//				start_time = "08:00",
-			//				end_time = "22:00"
-			//			}
-			//		}
-			//	}
-			//});
+			
 			//var test = JsonConvert.SerializeObject(menu);
 			//var uploadMenu = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 
@@ -106,8 +92,15 @@ namespace Utilities
 					menuSection.items.Add(new Item
 					{
 						name  = meal.Key,
+						id = _uniqueNumberGenerator.Next(),
+						sku = _uniqueNumberGenerator.Next().ToString(),
 						variants = meal.Select(x => new MrD.Menu.Variant { 
-							name = x.Name,
+							name = $"{meal.Key} {x.Name}",
+							id = _uniqueNumberGenerator.Next(),
+							price = (x.ALaCarte != null && x.ALaCarte.Prices.Any()) ? (float)x.ALaCarte?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
+							sku = x.ALaCarte?.MenuItemRefId ?? "Null Item", //[TODO]: Need to look into this ID
+							//Options: Modiefier Groups
+							//options = 
 						}).ToList()
 					});
 				}
@@ -118,6 +111,8 @@ namespace Utilities
 					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 			}
+
+			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
 
 			return mrdMenu;
 		}

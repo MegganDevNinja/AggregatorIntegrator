@@ -135,7 +135,6 @@ namespace Utilities
 			{
 				if (item.ComboGroups.Any())
 				{
-
 					var sides = item.ComboGroups.Where(x => x.Name == "Sides").Select(x => x.ComboMealItems).ToList();
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks").Select(x => x.ComboMealItems).ToList();
 					var smallDrinks = drinks.SelectMany(x => x.Where(y => y.MenuItemName.Contains("Sml")));
@@ -153,7 +152,8 @@ namespace Utilities
 							{
 								Name = burger.MenuItemName,
 								Condiments = burger.CondimentsGroups,
-								Prices = burger.Prices.ToList()
+								Prices = burger.Prices.ToList(),
+								MenuItemRefId = burger.MenuRefId.ToString()
 							}
 
 						};
@@ -165,7 +165,8 @@ namespace Utilities
 							{
 								Name = burger.MenuItemName,
 								Condiments = burger.CondimentsGroups,
-								Prices = burger.Prices.ToList()
+								Prices = burger.Prices.ToList(),
+								MenuItemRefId = burger.MenuRefId.ToString()
 							},
 							Sides = sides.Select(sides => sides.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
 							new Sides
@@ -189,7 +190,8 @@ namespace Utilities
 							{
 								Name = burger.MenuItemName,
 								Condiments = burger.CondimentsGroups,
-								Prices = burger.Prices.ToList()
+								Prices = burger.Prices.ToList(),
+								MenuItemRefId = burger.MenuRefId.ToString()
 							},
 							Sides = sides.Select(sides => sides.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
 							new Sides

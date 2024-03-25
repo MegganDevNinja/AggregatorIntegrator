@@ -79,6 +79,7 @@ namespace PoS.TransactionServices.DTO
 	public class ALaCarte
 	{
 		public string Name { get; set; } = default!;
+		public string MenuItemRefId { get; set; } = default!;
 		public CondimentsGroups Condiments { get; set; }
 		public List<Prices> Prices { get; set; }
 	}

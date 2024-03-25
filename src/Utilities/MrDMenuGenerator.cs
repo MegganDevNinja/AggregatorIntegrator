@@ -248,6 +248,8 @@ namespace Utilities
 			var skuToVariantIds = PopulateSkuToVariantId(mrdMenu);
 			PopulateAddOnGroupAndItems(mrdMenu, products, skuToVariantIds);
 
+			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+
 			return mrdMenu;
 		}
 
