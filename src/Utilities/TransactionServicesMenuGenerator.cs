@@ -37,7 +37,6 @@ namespace Utilities
 		private List<string> _includedSections = new List<string>
 		{
 			"Whoppers",
-			"Beef Burgers",
 			"Family Meals"
 		};
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
@@ -104,7 +103,7 @@ namespace Utilities
 			//foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
 			foreach (var section in tsMenu.Section.Where(x => _includedSections.Any(y => x.Title.Contains(y))))
 			{
-				var entities = new List<UberEats.Menu.Entity>();
+				var entities = new List<Entity>();
 				
 				var groupedComboMeals = tsMenu.ComboMeals
 						.Where(x => section.ItemNames.Contains(x.Name) && !x.FamilyCombos.Any())
@@ -124,14 +123,32 @@ namespace Utilities
 							x => x.Meal
 						);
 
-				foreach (var meal in groupedComboMeals)
+				if (!groupedFamilyComboMeals.Any())
 				{
-					var mainItem = CreateMainItem(meal);
-					//Large, medium, A la carte
-					var variants = CreateVariants(meal, mainItem);
-					if (variants.FirstOrDefault() is null)
-						continue;
-					//Main modifier group i.e. Select Meal Type
+					foreach (var meal in groupedComboMeals)
+					{
+						var mainItem = CreateMainItem(meal);
+						//Large, medium, A la carte
+						var variants = CreateVariants(meal, mainItem);
+						if (variants.FirstOrDefault() is null)
+							continue;
+						//Main modifier group i.e. Select Meal Type
+						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+
+						uberMenu.items.Add(mainItem);
+						uberMenu.items.AddRange(variants.Select(x => x.Item));
+						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+						entities.Add(mainItem.AsEntity());
+					}
+				}
+				foreach (var meal in groupedFamilyComboMeals)
+				{
+					var mainItem = CreateFamilyMainItem(meal);
+					var variants = CreateFamilyMealVariants(meal, mainItem);
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
 					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
@@ -142,13 +159,6 @@ namespace Utilities
 					uberMenu.items.AddRange(variants.Select(x => x.Item));
 					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 					entities.Add(mainItem.AsEntity());
-				}
-				foreach (var meal in groupedFamilyComboMeals)
-				{
-					var mainItem = CreateFamilyMainItem(meal);
-					//var variants = CreateVariants(meal, mainItem);
-					entities.Add(mainItem.AsEntity());
-					uberMenu.items.Add(mainItem);
 				}
 				categories.Add(new UberEats.Menu.Category
 				{
@@ -190,6 +200,7 @@ namespace Utilities
 				//external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
+					price = 285
 					//price = (int)Math.Truncate(MainItemPricing(meal))
 				}
 			};
@@ -203,12 +214,12 @@ namespace Utilities
 			return (double)burger + (double)sides + (double)drinks;
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Meal> mainMenuItem, Item meal)
+		private IEnumerable<Variant> CreateVariants(IGrouping<string, Meal> meals, Item mainMenuItem)
 		{
 			var variants = new List<Variant>();
-			foreach (var variation in mainMenuItem)
+			foreach (var variation in meals)
 			{
-				variants.Add(CreateVariant(variation, meal));
+				variants.Add(CreateVariant(variation, mainMenuItem));
 				if(variants is null)
 					continue;
 
@@ -245,7 +256,7 @@ namespace Utilities
 				{
 					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
 					variantModifierItems.AddRange(burgerModifiers);
-					variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+					variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, burgerModifiers, item.title.translations.FirstOrDefault().Value));
 				}
 			}
 
@@ -256,16 +267,22 @@ namespace Utilities
 					//burger modifiers
 					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
 					variantModifierItems.AddRange(burgerModifiers);
-					variantModifierGroups.Add(CreateVariantModifierGroup(meal, burgerModifiers, meal.Name));
+					variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, burgerModifiers, meal.Name));
 				}
-				
-				var sides = SideModifierItems(meal.Sides, meal.Name, item, meal.IsPromo);
-				variantModifierItems.AddRange(sides);
-				variantModifierGroups.Add(CreateVariantModifierGroup(meal, sides, meal.Name));
 
-				var drinks = DrinkModifierItems(meal.Drinks, meal.Name, item, meal.IsPromo);
-				variantModifierItems.AddRange(drinks);
-				variantModifierGroups.Add(CreateVariantModifierGroup(meal, drinks, meal.Name));
+				if (meal.Sides.Any())
+				{
+					var sides = SideModifierItems(meal.Sides, meal.Name, item, meal.IsPromo);
+					variantModifierItems.AddRange(sides);
+					variantModifierGroups.Add(CreateVariantModifierGroup(meal.Sides.FirstOrDefault().GroupName, sides, meal.Name));
+				}
+
+				if (meal.Drinks.Any())
+				{
+					var drinks = DrinkModifierItems(meal.Drinks, meal.Name, item, meal.IsPromo);
+					variantModifierItems.AddRange(drinks);
+					variantModifierGroups.Add(CreateVariantModifierGroup(meal.Drinks.FirstOrDefault().GroupName ?? string.Empty, drinks, meal.Name));
+				}
 			}
 
 			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
@@ -363,13 +380,13 @@ namespace Utilities
 			return variantModifierItems;
 		}
 
-		private Modifier_Groups CreateVariantModifierGroup(Meal relatedProduct, List<Item> variantModifierItems, string productTitle)
+		private Modifier_Groups CreateVariantModifierGroup(string relatedProduct, List<Item> variantModifierItems, string productTitle)
 		{
-			var id = $"{productTitle} - {relatedProduct.Name} - {menuItemId++}";
+			var id = $"{productTitle} - {relatedProduct} - {menuItemId++}";
 			return new Modifier_Groups()
 			{
 				id = id.Length < 255 ? id : id.Substring(0, 255),
-				title = new Title { translations = new Dictionary<string, string>() { { "Title", $"{productTitle}-{menuItemId++}" } } },
+				title = new Title { translations = new Dictionary<string, string>() { { "Title", $"{relatedProduct}" } } },
 				quantity_info = new Quantity_Info1()
 				{
 					quantity = new Quantity1()
@@ -396,5 +413,89 @@ namespace Utilities
 			},
 			modifier_options = variants.AsModifierOptions().ToList(),
 		};
+
+		private List<Variant> CreateFamilyMealVariants(IGrouping<string, List<ComboGroups>> comboGroups, Item mainMenuItem)
+		{
+			var variantModifierGroups = new List<Modifier_Groups>();
+			var variantModifierItems = new List<Item>();
+			var variants = new List<Variant>();
+			var item = new Item()
+			{
+				id = $"{mainMenuItem.title.translations.FirstOrDefault().Value} - {menuItemId++}",
+				title = new Title().CreateTitle(mainMenuItem.title.translations.FirstOrDefault().Value),
+				external_data = $"{menuItemId++}",
+				//$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}"
+				//: product.ProductId,
+				price_info = new Price_Info
+				{
+					price = 0
+					//price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
+				}
+			};
+			foreach (var group in comboGroups.SelectMany(x => x))
+			{
+				//Burgers
+				var burgers = VariantModifierItems(group);
+				variantModifierItems.AddRange(burgers);
+				variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, burgers, item.title.translations.FirstOrDefault().Value));
+
+				foreach (var modifier in group.ComboMealItems)
+				{
+					foreach (var condiment in modifier.CondimentsGroups.Condiments)
+					{
+						var burgerModifiers = BurgerModifierItems(condiment, mainMenuItem.title.translations.FirstOrDefault().Value, mainMenuItem, false);
+						variantModifierItems.AddRange(burgerModifiers);
+						variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+
+						burgers.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MenuItemName).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
+									.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == condiment.Name)
+									.Select(x => x.id).FirstOrDefault());
+					}
+				}
+			}
+
+			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 3 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+
+			var variant = new Variant()
+			{
+				Item = item,
+				ModifierGroups = variantModifierGroups,
+				ModifierItems = variantModifierItems
+			};
+			variants.Add(variant);
+			return variants;
+		}
+
+		private List<Item> VariantModifierItems(ComboGroups variantGroup)
+		{
+			var variantModifierItems = new List<Item>();
+
+			var items = variantGroup.ComboMealItems;
+
+			//var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+
+			foreach (var item in items)
+			{
+				var price = item.Prices.Select(x => x.Price).FirstOrDefault();
+				var id = $"{variantGroup.Name} - {menuItemId++}";
+				variantModifierItems.Add(new Item
+				{
+					id = id.Length < 255 ? id : id.Substring(0, 255),
+					title = new Title().CreateTitle(item.MenuItemName),
+					//external_data = item.ProductId,
+					price_info = new Price_Info
+					{
+						price = 0
+						//price = item.IsDefault || price - defaultPrice < 0
+						//? 0
+						//: (int)Math.Round(price - defaultPrice)
+					}
+				});
+				
+			}
+			return variantModifierItems;
+		}
+
+
 	}
 }
