@@ -100,13 +100,15 @@ namespace PoS.TransactionServices.DTO
 
 	public class CondimentsGroups
 	{
-		public string Name { get; set; }
+		public List<string> Name { get; set; } = new();
+		public string Id { get; set; }
 		public IEnumerable<Condiments> Condiments { get; set; }
 	}
 
 	public class Condiments
 	{
 		public int? CondimentGroupRefId { get; set; }
+		public string CondimentGroupRefName { get; set; }
 		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
 
 

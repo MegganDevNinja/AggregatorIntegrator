@@ -49,7 +49,7 @@ namespace Utilities
 					});
 
 			menu.Value.comboMeals
-						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, ComboGroups = x.comboGroups })
+						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, ComboGroups = x.comboGroups})
 						.ToList()
 						.ForEach(meal =>
 						{
@@ -73,10 +73,13 @@ namespace Utilities
 
 										CondimentsGroups = new CondimentsGroups
 										{
+											//Id = menu.Value.condimentGroups.Where(x => x.condimentGroupId == menuItem.definitions?.FirstOrDefault().condimentGroupRules?.Select(y => y.condimentGroupRef)),
 											Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?.Select(x =>
 											new Condiments
 											{
 												CondimentGroupRefId = x?.condimentGroupRef,
+												CondimentGroupRefName = menu.Value.condimentGroups
+																		.Where(cg => cg.condimentGroupId == x?.condimentGroupRef)?.FirstOrDefault()?.name.FirstOrDefault().Value ?? "",
 												CondimentRefItems = menu.Value.condimentGroups
 																	.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
 																	.SelectMany(cg => cg.condimentItemRefs
@@ -86,6 +89,7 @@ namespace Utilities
 																		return new CondimentRefItems
 																		{
 																			Name = ci.name.FirstOrDefault().Value,
+																			Id = ci.condimentId.ToString(),
 																			Prices = ci.definitions.FirstOrDefault().prices.Select(price =>
 																			new Prices
 																			{
