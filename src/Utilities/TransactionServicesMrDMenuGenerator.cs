@@ -1,5 +1,7 @@
 ﻿
+using AggregatorIntegrator.Contracts;
 using Common;
+using CSharpFunctionalExtensions;
 using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,9 +16,11 @@ using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
 using TransactionServices;
 using UberEats.Menu;
+using Utilities.Models;
 using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
 using static PoS.TransactionServices.Menus.MenuSummariesResponse;
 using static Utilities.Enums;
+using Availability = MrD.Menu.Availability;
 using Item = MrD.Menu.Item;
 using Option = MrD.Menu.Option;
 using Section = MrD.Menu.Section;
@@ -56,16 +60,44 @@ namespace Utilities
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
-			var tsMenu = await GetTransactionServicesMenu();
+			var menuResponseList = new List<MenuResponseModel>();
 
-			var menu = PopulateMrDMenu(tsMenu.Value);
-			
-			//var test = JsonConvert.SerializeObject(menu);
-			//var uploadMenu = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
+			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
+				.Select(async menuType =>
+				{
+					var tsMenu = await GetTransactionServicesMenu(); // Map StoreId in config to Store Idin MenuSumarry call
+					var menu = PopulateMrDMenu(tsMenu.Value);
+					//var result = await UploadMenu(menu, menuResponseList);
+				});
 
-			//if (uploadMenu.IsSuccess)
-			//	Console.WriteLine("Uber menu uploaded");
+			foreach (var task in menuTypeGenerations)
+			{
+				await task.ConfigureAwait(false);
+			}
+		}
 
+		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
+		{
+			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
+			if (!menuResult.IsSuccess)
+			{
+				_logger.LogError(menuResult.Error);
+				menuResponseList.Add(new MenuResponseModel
+				{
+					MenuType = menu.menu_type,
+					Error = menuResult.Error
+				});
+			}
+			else
+			{
+				menuResponseList.Add(new MenuResponseModel
+				{
+					MenuType = menu.menu_type,
+					MenuId = menuResult.Value.ToString()
+				});
+				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} uploaded");
+			}
+			return (menuResult, menuResponseList);
 		}
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
@@ -117,9 +149,61 @@ namespace Utilities
 				}
 			}
 
+			//Family Meals Logic
+			var addOnSection = CreateAddOnSection();
+			mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, tsMenu));
+
 			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
 
 			return mrdMenu;
+		}
+
+		private Section CreateAddOnSection()
+		{
+			return new Section
+			{
+				id = _uniqueNumberGenerator.Next(),
+				sku = "No Sku",
+				items = new List<Item>(),
+				name = "AddOns For King Size Combo",
+				availability = new Availability
+				{
+					status = "hidden"
+				}
+			};
+		}
+
+		private Item PopulateMainItemsForAddOns(Item meal)
+		{
+			var mainItemsDisplayOrder = meal.variants.FirstOrDefault().options.Count > 5 ? new List<int> { 0, 1, 2, 3 } : new List<int> { 0, 1, 2, 3, 4 };
+			//var meals = condimentGroups.condimentGroupId.Where(x => x.Key == meal.name).FirstOrDefault();
+			//var relatedProducts = meals.Select(x => x.RelatedProducts).FirstOrDefault();
+
+			return meal;
+		}
+
+		private Section PopulateItemForAddOn(Section addOnSection, MrDMenu mrdMenu, TSMenu tS)
+		{
+
+			foreach (var section in mrdMenu.sections)
+			{
+				if (section.name == "Family Meals")
+				{
+					foreach (var meal in section.items)
+					{
+						var mainAddOnItems = PopulateMainItemsForAddOns(meal);
+
+						//foreach (var addOnItem in mainAddOnItems)
+						//{
+						//	foreach (var relatedProduct in addOnItem.RelatedProducts)
+						//	{
+						//		//addOnSection.items.Add(CreateItemForAddOn(relatedProduct, mrdMenu));
+						//	}
+						//}
+					}
+				}
+			}
+			return addOnSection;
 		}
 
 		private List<MrD.Menu.OptionReference> CreateVarientOption(Meal meal, Action<MrD.Menu.Option> addOptionToMenu)
@@ -160,7 +244,7 @@ namespace Utilities
 						name = condimentItem?.Name,
 						sku = condimentItem?.Id,
 						//_default = option.IsDefault,
-						//price = (float)option.Price
+						price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
 					}) ;
 					
 				}
@@ -225,22 +309,6 @@ namespace Utilities
 
 			return options;
 		}
-
-		//private Item CreateMainItem(IGrouping<string, Meal> meal)
-		//{
-		//	return new Item
-		//	{
-		//		id = meal.Key,
-		//		title = new Title().CreateTitle(meal.Key),
-		//		//description = new Description().CreateDescription(meal.OrderBy(x => x.Description.Length).Last().Description),
-		//		//image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
-		//		//external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
-		//		price_info = new Price_Info
-		//		{
-		//			price = (int)Math.Truncate(MainItemPricing(meal))
-		//		}
-		//	};
-		//}
 
 		public double MainItemPricing(IGrouping<string, Meal> meal)
 		{
