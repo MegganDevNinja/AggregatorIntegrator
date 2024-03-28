@@ -67,7 +67,7 @@ namespace Utilities
 				{
 					var tsMenu = await GetTransactionServicesMenu(); // Map StoreId in config to Store Idin MenuSumarry call
 					var menu = PopulateMrDMenu(tsMenu.Value);
-					//var result = await UploadMenu(menu, menuResponseList);
+					var result = await UploadMenu(menu, menuResponseList);
 				});
 
 			foreach (var task in menuTypeGenerations)
@@ -109,7 +109,6 @@ namespace Utilities
 				menu_type = menuType
 			};
 
-
 			foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
@@ -124,19 +123,28 @@ namespace Utilities
 							x => x.Meal
 						);
 
-				foreach( var meal in groupedComboMeals)
+				var groupedFamilyComboMeals = tsMenu.ComboMeals
+						.Where(x => section.ItemNames.Select(x => x.ToLower()).Contains(x.Name.ToLower()) && x.FamilyCombos.Any())
+						.SelectMany(x => new[] { x.FamilyCombos },
+									 (x, meal) => new { x.Name, Meal = meal })
+						.ToLookup(
+							x => x.Name,
+							x => x.Meal
+						);
+
+				foreach (var meal in groupedComboMeals)
 				{
 					menuSection.items.Add(new Item
 					{
-						name  = meal.Key,
+						name = meal.Key,
 						id = _uniqueNumberGenerator.Next(),
 						sku = _uniqueNumberGenerator.Next().ToString(),
-						variants = meal.Select(x => new MrD.Menu.Variant { 
+						variants = meal.Select(x => new MrD.Menu.Variant {
 							name = $"{meal.Key} {x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = (x.ALaCarte != null && x.ALaCarte.Prices.Any()) ? (float)x.ALaCarte?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
-							sku = x.ALaCarte?.MenuItemRefId ?? "Null Item", //[TODO]: Need to look into this ID
-							//Options: Modiefier Groups
+							sku = x.ALaCarte?.MenuItemRefId, //[TODO]: Need to look into this ID
+															 //Options: Modiefier Groups
 							options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
@@ -147,14 +155,26 @@ namespace Utilities
 					mrdMenu.sections.Add(menuSection);
 					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
+
+				//if (groupedFamilyComboMeals.Any())
+				//{
+				//	//Family Meals Logic
+				//	var addOnSection = CreateAddOnSection();
+				//	mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, groupedFamilyComboMeals));
+				//}
 			}
 
-			//Family Meals Logic
-			var addOnSection = CreateAddOnSection();
-			mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, tsMenu));
+
 
 			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
 
+			foreach (var option in mrdMenu.options) {
+				if (!option.items.Any())
+				{
+					Console.WriteLine($"Option: {option} item is empty");
+				}
+			}
+			Console.WriteLine(jsonObject);
 			return mrdMenu;
 		}
 
@@ -173,16 +193,16 @@ namespace Utilities
 			};
 		}
 
-		private Item PopulateMainItemsForAddOns(Item meal)
+		private Item PopulateMainItemsForAddOns(Item meal, ILookup<string, List<ComboGroups>> familyComboGroup)
 		{
 			var mainItemsDisplayOrder = meal.variants.FirstOrDefault().options.Count > 5 ? new List<int> { 0, 1, 2, 3 } : new List<int> { 0, 1, 2, 3, 4 };
-			//var meals = condimentGroups.condimentGroupId.Where(x => x.Key == meal.name).FirstOrDefault();
+			var meals = familyComboGroup.Where(x => x.Key == meal.name).FirstOrDefault();
 			//var relatedProducts = meals.Select(x => x.RelatedProducts).FirstOrDefault();
 
 			return meal;
 		}
 
-		private Section PopulateItemForAddOn(Section addOnSection, MrDMenu mrdMenu, TSMenu tS)
+		private Section PopulateItemForAddOn(Section addOnSection, MrDMenu mrdMenu, ILookup<string, List<ComboGroups>> familyComboGroup)
 		{
 
 			foreach (var section in mrdMenu.sections)
@@ -191,7 +211,7 @@ namespace Utilities
 				{
 					foreach (var meal in section.items)
 					{
-						var mainAddOnItems = PopulateMainItemsForAddOns(meal);
+						var mainAddOnItems = PopulateMainItemsForAddOns(meal, familyComboGroup);
 
 						//foreach (var addOnItem in mainAddOnItems)
 						//{
@@ -207,7 +227,7 @@ namespace Utilities
 		}
 
 		private List<MrD.Menu.OptionReference> CreateVarientOption(Meal meal, Action<MrD.Menu.Option> addOptionToMenu)
-		{		
+		{
 			var optionList = new List<MrD.Menu.OptionReference>();
 			var mainItemOptions = meal.ALaCarte != null ? MainItemOptions(meal.ALaCarte.Condiments, meal.Sides, meal.Drinks, meal.Name) : new List<Option>();
 			mainItemOptions.ForEach(option => addOptionToMenu(option));
@@ -222,7 +242,7 @@ namespace Utilities
 
 			foreach (var condiments in condimentsGroups.Condiments)
 			{
-				if(string.IsNullOrEmpty(condiments.CondimentGroupRefName))
+				if (string.IsNullOrEmpty(condiments.CondimentGroupRefName))
 				{
 					continue;
 				}
@@ -245,13 +265,13 @@ namespace Utilities
 						sku = condimentItem?.Id,
 						//_default = option.IsDefault,
 						price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
-					}) ;
-					
+					});
+
 				}
 				options.Add(category);
 
 			}
-			if (sides is not null) 
+			if (sides is not null && sides.Any()) 
 			{
 
 				MrD.Menu.Option sideOption = new MrD.Menu.Option()
@@ -260,7 +280,7 @@ namespace Utilities
 					name = $"Standard Sides {mealName}",
 					maximum_select = 1, // [TODO] : Flesh out logic
 					minimum_select = 0,  // [TODO] : Flesh out logic
-					sku = "Test Sku", //[TODO] : Fleshout SKU name for Family Meal
+					sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 					label = "Test"
 				};
 
@@ -270,7 +290,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = side?.Name,
-						sku = side?.Id,
+						sku = side?.Id ?? _uniqueNumberGenerator.Next().ToString(),
 						//_default = option.IsDefault,
 						//price = (float)option.Price
 					});
@@ -279,7 +299,7 @@ namespace Utilities
 				options.Add(sideOption);
 			}
 
-			if (drinks is not null)
+			if (drinks is not null && drinks.Any())
 			{
 
 				MrD.Menu.Option drinkOption = new MrD.Menu.Option()
@@ -288,7 +308,7 @@ namespace Utilities
 					name = $"Standard Drinks {mealName}",
 					maximum_select = 1, // [TODO] : Flesh out logic
 					minimum_select = 0,  // [TODO] : Flesh out logic
-					sku = "Test Sku", //[TODO] : Fleshout SKU name for Family Meal
+					sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 					label = "Test"
 				};
 
@@ -298,7 +318,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
-						sku = drink?.Id,
+						sku = drink?.Id ?? _uniqueNumberGenerator.Next().ToString(),
 						//_default = option.IsDefault,
 						//price = (float)option.Price
 					});
