@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Metadata.Ecma335;
-using System.Security.Principal;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
+using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
 {
@@ -37,6 +32,7 @@ namespace PoS.TransactionServices.DTO
 	public class ComboGroups
 	{
 		public string Name { get; set; } = default!;
+		public string Description { get; set; } = default!;
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 
 		public List<Variants> MealVariants { get; set; } = new();
@@ -62,6 +58,8 @@ namespace PoS.TransactionServices.DTO
 	{
 		public int PricingTier { get; set; }
 		public decimal Price { get; set; }
+
+		public double PriceInRandsAndCents => (double)Price * 100;
 	}
 
 	public class Meal
@@ -80,7 +78,9 @@ namespace PoS.TransactionServices.DTO
 	public class ALaCarte
 	{
 		public string Name { get; set; } = default!;
-		public CondimentsGroups Condiments { get; set; }
+		public string Description { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
+		public CondimentsGroups CondimentGroups { get; set; }
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -120,4 +120,5 @@ namespace PoS.TransactionServices.DTO
 		public string Id { get; set; }
 		public IEnumerable<Prices> Prices { get; set; }
 	}
+
 }
