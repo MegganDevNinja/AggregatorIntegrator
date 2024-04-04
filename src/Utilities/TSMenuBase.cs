@@ -67,7 +67,7 @@ namespace Utilities
 									Name = comboGroup.name,
 									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 									{
-										MenuRefId = menuItem.menuItemRef,
+										MenuRefId = menuItem.menuItemRef.ToString(),
 										MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 										Count = menuItem.count,
 										Prices = menuItem.prices.Select(price =>
@@ -160,6 +160,7 @@ namespace Utilities
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId = burger.MenuRefId,
 								Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 								ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 								CondimentGroups = burger.CondimentsGroups,
@@ -174,6 +175,7 @@ namespace Utilities
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId = burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -182,6 +184,7 @@ namespace Utilities
 							{
 								GroupName = sides.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							})).ToList(),
 							Drinks = mediumDrinks.Select(x =>
@@ -189,6 +192,7 @@ namespace Utilities
 							{
 								GroupName = drinks.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							}).ToList()
 
@@ -200,6 +204,7 @@ namespace Utilities
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId= burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -208,6 +213,7 @@ namespace Utilities
 							{
 								GroupName = sides.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							})).ToList(),
 							Drinks = largeDrinks.Select(x =>
@@ -215,6 +221,7 @@ namespace Utilities
 							{
 								GroupName = drinks.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							}).ToList()
 
@@ -226,6 +233,7 @@ namespace Utilities
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId = burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -233,12 +241,14 @@ namespace Utilities
 							new Sides
 							{
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							})).ToList(),
 							Drinks = smallDrinks.Select(x =>
 							new Drinks
 							{
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							}).ToList()
 

@@ -47,7 +47,7 @@ namespace PoS.TransactionServices.DTO
 
 	public class ComboMealItems
 	{
-		public int MenuRefId { get; set; }
+		public string MenuRefId { get; set; } = default!;
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
 		public IEnumerable<Prices> Prices { get; set; }
@@ -79,6 +79,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public string Name { get; set; } = default!;
 		public string Description { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
 		public CondimentsGroups CondimentGroups { get; set; }
 		public List<Prices> Prices { get; set; }
@@ -89,6 +90,7 @@ namespace PoS.TransactionServices.DTO
 		public string Id { get; set; }
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -97,6 +99,7 @@ namespace PoS.TransactionServices.DTO
 		public string Id { get; set; }
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
