@@ -289,5 +289,36 @@ namespace PoS
 			return httpRequestMessage;
 		}
 
+		public async Task<Result<MenuResponse>> PostCheck(string menuId, string orgShortName, string locRef, string rvcRef)
+		{
+			await GetAccessToken();
+
+			var httpResponse = await _httpClient.SendAsync(CreatePostCheckRequest(menuId, orgShortName, locRef, rvcRef, HttpMethod.Post, Urls.Checks)).ConfigureAwait(false);
+
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			var response = JsonConvert.DeserializeObject<MenuResponse>(body);
+
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				_logger.LogTrace($"Error getting menu:{response} - {response.title} - {response.status} - {response.detail}");
+				return Result.Failure<MenuResponse>($"{response}");
+			}
+
+			return Result.Success(response);
+
+		}
+
+		private HttpRequestMessage CreatePostCheckRequest(string menuId, string orgShortName, string locRef, string rvcRef, HttpMethod method, string url)
+		{
+			var httpRequestMessage = new HttpRequestMessage(method, $"{_httpClient.BaseAddress}{url}");
+
+			httpRequestMessage.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
+			httpRequestMessage.Headers.Add(Constants.SimphonyLocRef, locRef);
+			httpRequestMessage.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
+
+			return httpRequestMessage;
+		}
+
 	}
 }
