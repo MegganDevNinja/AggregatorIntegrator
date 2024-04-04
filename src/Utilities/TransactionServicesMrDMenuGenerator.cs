@@ -117,16 +117,16 @@ namespace Utilities
 
 
 				var groupedComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Contains(x.Name) && x.Name != "Family Meal" && !x.FamilyCombos.Any()) //[TODO: Stefan remove magic strings]
+						.Where(x => x != null && section.ItemNames.Contains(x?.Name) && x?.Name != "Family Meal" && !x.FamilyCombos.Any()) //[TODO: Stefan remove magic strings]
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
-							x => x.Name,
+							x => x?.Name,
 							x => x.Meal
 						);
 
 				var groupedFamilyComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x.ToLower()).Contains(x.Name.ToLower()) && x.FamilyCombos.Any())
+						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x.Name?.ToLower()) && x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.FamilyCombos },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -146,7 +146,7 @@ namespace Utilities
 							name = $"{meal.Key} {x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = (x.ALaCarte != null && x.ALaCarte.Prices.Any()) ? (float)x.ALaCarte?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
-							sku = x.ALaCarte?.MenuItemRefId, //[TODO]: Need to look into this ID
+							sku = x.ALaCarte?.MenuItemId, //[TODO]: Need to look into this ID
 															 //Options: Modiefier Groups
 							options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
@@ -192,30 +192,37 @@ namespace Utilities
 						{
 							var variantID = _uniqueNumberGenerator.Next();
 
-							testDictionary.Add(meal.Name, variantID);
+							
 							addOnSection.items.Add(new Item
 							{
 								name = meal.Name,
 								id = _uniqueNumberGenerator.Next(),
 								sku = _uniqueNumberGenerator.Next().ToString(),
-								variants = meal.ComboMealItems.Select(x => new MrD.Menu.Variant
+								variants = meal.ComboMealItems.Select(x => 
 								{
-									name = meal.Name,
-									id = variantID,
-									price = (x != null && x.Prices.Any()) ? (float)x?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
-									sku = x?.MenuRefId.ToString(), //[TODO]: Need to look into this ID
-																   //Options: Modiefier Groups
-									options = CreateAddOnVarientOption(x, (m) => mrdMenu.options.Add(m))
-								}).ToList()
+									testDictionary.TryAdd(x.MenuRefId, variantID);
+									return new MrD.Menu.Variant
+									{
+										name = meal.Name,
+										id = variantID,
+										price = (x != null && x.Prices.Any()) ? (float)x?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
+										sku = x?.MenuRefId.ToString(), //[TODO]: Need to look into this ID
+																	   //Options: Modiefier Groups
+										options = CreateAddOnVarientOption(x, (m) => mrdMenu.options.Add(m)),
+
+									};
+								}
+								).ToList()
+
 							});
 						}
 
-						//mrdMenu.addons.ForEach(x =>
-						//{
-						//	testDictionary.TryGetValue(x.name, out var newValue) ? item.variant_id = newValue : item.id
-						//	x.items?.Select(item =>  );
-
-						//});
+						mrdMenu.addons.ForEach(x =>
+						{
+							//x.items.ForEach(x => { testDictionary.TryGetValue(x., out var newValue) ? item.variant_id = newValue : 0 });
+							x.items.Select(item => testDictionary.TryGetValue(x.sku, out var newValue) ? item.variant_id = newValue : 0);
+							
+						});
 					}
 
 					if (menuSection.items.Any())
@@ -282,7 +289,7 @@ namespace Utilities
 		private List<MrD.Menu.OptionReference> CreateVarientOption(Meal meal, Action<MrD.Menu.Option> addOptionToMenu)
 		{
 			var optionList = new List<MrD.Menu.OptionReference>();
-			var mainItemOptions = meal.ALaCarte != null ? MainItemOptions(meal.ALaCarte.Condiments, meal.Sides, meal.Drinks, meal.Name) : new List<Option>();
+			var mainItemOptions = meal.ALaCarte != null ? MainItemOptions(meal.ALaCarte.CondimentGroups, meal.Sides, meal.Drinks, meal.Name) : new List<Option>();
 			mainItemOptions.ForEach(option => addOptionToMenu(option));
 			optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
 			return optionList;

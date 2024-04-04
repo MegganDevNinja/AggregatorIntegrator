@@ -2,9 +2,12 @@
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MrD.Menu;
+using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
+using Section = PoS.TransactionServices.DTO.Section;
 
 namespace Utilities
 {
@@ -30,7 +33,6 @@ namespace Utilities
 			var menuSummaries = await _transactionService.GetMenuSummaries();
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
-
 			var sections = new List<string>
 			{
 				"Whoppers",
@@ -65,7 +67,8 @@ namespace Utilities
 								ComboGroups = meal.ComboGroups.Select(comboGroup => new ComboGroups
 								{
 									Name = comboGroup.name,
-									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
+									ComboMealItems = comboGroup.menuItems.Select(menuItem => 
+									new ComboMealItems
 									{
 										MenuRefId = menuItem.menuItemRef.ToString(),
 										MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
