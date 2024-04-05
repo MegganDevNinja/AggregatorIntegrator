@@ -219,7 +219,6 @@ namespace Utilities
 
 						mrdMenu.addons.ForEach(x =>
 						{
-							//x.items.ForEach(x => { testDictionary.TryGetValue(x., out var newValue) ? item.variant_id = newValue : 0 });
 							x.items.Select(item => testDictionary.TryGetValue(x.sku, out var newValue) ? item.variant_id = newValue : 0);
 							
 						});
