@@ -27,15 +27,24 @@ namespace PoS.TransactionServices.DTO
 		public Meal LargeMeal { get; set; } = new();
 		public Meal SmallMeal { get; set; } = new();
 		public List<ComboGroups> FamilyCombos { get; set; } = new();
+		public List<ComboGroups> KidsJuniorMeals { get; set; } = new();
+		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
 	{
 		public string Name { get; set; } = default!;
+		public string ComboMealId { get; set; } = default!;
 		public string Description { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 
 		public List<Variants> MealVariants { get; set; } = new();
+		public bool IsMainItem => Name.ToLower().Contains("burger") 
+			|| Name.ToLower().Contains("nuggets") 
+			|| Name.ToLower().Contains("whopper")
+			|| Name.ToLower().Contains("king peri crispy chicken");
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
 	}
 
 	public class Variants
@@ -120,7 +129,7 @@ namespace PoS.TransactionServices.DTO
 	public class CondimentRefItems
 	{
 		public string Name { get; set; }
-		public string Id { get; set; }
+		public string CondimentId { get; set; }
 		public IEnumerable<Prices> Prices { get; set; }
 	}
 

@@ -33,12 +33,12 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Whoppers",
-				"Beef Burgers",
-				"Family Meals"
+				"King's Chicken"
 			};
 
 			var tsMenu = new TSMenu();
+
+
 
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value })
@@ -55,7 +55,7 @@ namespace Utilities
 					});
 
 			menu.Value.comboMeals
-						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, ComboGroups = x.comboGroups })
+						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
 						.ToList()
 						.ForEach(meal =>
 						{
@@ -65,6 +65,7 @@ namespace Utilities
 								ComboGroups = meal.ComboGroups.Select(comboGroup => new ComboGroups
 								{
 									Name = comboGroup.name,
+									ComboMealId = meal.comboMealId.ToString(),
 									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 									{
 										MenuRefId = menuItem.menuItemRef.ToString(),
@@ -95,6 +96,7 @@ namespace Utilities
 																		return new CondimentRefItems
 																		{
 																			Name = ci.name.FirstOrDefault().Value,
+																			CondimentId = ci.condimentId.ToString(),
 																			Prices = ci.definitions.FirstOrDefault().prices.Select(price =>
 																			new Prices
 																			{
@@ -139,11 +141,31 @@ namespace Utilities
 				"king size combo 4",
 			};
 
+			var kidsJuniorMealsList = new List<string>
+			{
+				"King Jr Burger Meal",
+				"King Jr Cheeseburger Meal",
+				"King Jr 4pc Chicken Nugget Meal",
+				"King Jr 6pc Chicken Nugget Meal",
+				"King Jr Double Cheeseburger Meal",
+				"King Jr Chicken Burger Meal",
+				"King Jr Whopper Meal"
+			};
+
+			var kingBoxMealsList = new List<string>
+			{
+				"KingBox Peri Crispy Chicken",
+				"KingBox Peri Crispy Chicken Cheese",
+				"King Box Peri Original Chicken",
+				"King Box Peri Original Chicken Cheese",
+				"King Box Peri-Peri Crispy Chicken with Chicken Wings"
+			};
+
+
 			foreach (var item in tsMenu.ComboMeals)
 			{
 				if (item.ComboGroups.Any())
 				{
-					
 					var sides = item.ComboGroups.Where(x => x.Name == "Sides");
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
 					var smallDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Sml")));
@@ -156,7 +178,7 @@ namespace Utilities
 					{
 						var aLaCarte = new Meal
 						{
-							Name = "Sandwich Only",
+							Name = "Only",
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
@@ -258,10 +280,24 @@ namespace Utilities
 						item.SmallMeal = smallMeal;
 						item.MediumMeal = mediumMeal;
 						item.LargeMeal = largeMeal;
+						
 						if (familyMealsList.Contains(item?.Name?.ToLower()))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+						}
+
+						if(kidsJuniorMealsList.Contains(item?.Name))
+						{
+							item.KidsJuniorMeals.AddRange(item.ComboGroups);
+							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+						}
+
+						if(kingBoxMealsList.Contains(item?.Name))
+						{
+							item.KingBoxMeals.AddRange(item.ComboGroups);
+							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
 						}
 					}
 				}
