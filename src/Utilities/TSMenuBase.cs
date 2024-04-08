@@ -33,7 +33,7 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"King's Chicken"
+				"Whoppers"
 			};
 
 			var tsMenu = new TSMenu();
@@ -81,7 +81,7 @@ namespace Utilities
 										CondimentsGroups = new CondimentsGroups
 										{
 											Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
-											.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252).Select(x =>
+											.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
 											new Condiments
 											{
 												Name = menu.Value.condimentGroups
@@ -111,7 +111,6 @@ namespace Utilities
 								})
 							});
 						});
-
 
 			var mediumSidesList = new List<string>
 			{
@@ -194,6 +193,7 @@ namespace Utilities
 						var mediumMeal = new Meal
 						{
 							Name = "Medium Meal",
+							Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
@@ -223,6 +223,7 @@ namespace Utilities
 						var largeMeal = new Meal
 						{
 							Name = "Large Meal",
+							Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,

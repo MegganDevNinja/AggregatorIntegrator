@@ -36,7 +36,7 @@ namespace Utilities
 		};
 		private List<string> _includedSections = new List<string>
 		{
-			"King's Chicken"
+			"Whoppers"
 		};
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -307,7 +307,7 @@ namespace Utilities
 			{
 				id = meal.IsPromo ? $"{meal.ALaCarte.Name} {meal.Name}-{meal.Id} - Promo" : $"{meal.ALaCarte.Name} {meal.Name}-{menuItemId++}",
 				title = new Title().CreateTitle($"{meal.ALaCarte.Name} {meal.Name}"),
-				external_data = meal.ALaCarte.MenuItemId,
+				external_data = string.IsNullOrEmpty(meal.Id) ? meal.ALaCarte.MenuItemId : $"{meal.Id} - {meal.ALaCarte.MenuItemId}",
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
