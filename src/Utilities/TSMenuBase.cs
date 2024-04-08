@@ -33,12 +33,12 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Whoppers",
-				"Beef Burgers",
-				"Family Meals"
+				"Whoppers"
 			};
 
 			var tsMenu = new TSMenu();
+
+
 
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value })
@@ -55,7 +55,7 @@ namespace Utilities
 					});
 
 			menu.Value.comboMeals
-						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, ComboGroups = x.comboGroups })
+						.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
 						.ToList()
 						.ForEach(meal =>
 						{
@@ -65,9 +65,10 @@ namespace Utilities
 								ComboGroups = meal.ComboGroups.Select(comboGroup => new ComboGroups
 								{
 									Name = comboGroup.name,
+									ComboMealId = meal.comboMealId.ToString(),
 									ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 									{
-										MenuRefId = menuItem.menuItemRef,
+										MenuRefId = menuItem.menuItemRef.ToString(),
 										MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 										Count = menuItem.count,
 										Prices = menuItem.prices.Select(price =>
@@ -80,7 +81,7 @@ namespace Utilities
 										CondimentsGroups = new CondimentsGroups
 										{
 											Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
-											.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252).Select(x =>
+											.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
 											new Condiments
 											{
 												Name = menu.Value.condimentGroups
@@ -95,6 +96,7 @@ namespace Utilities
 																		return new CondimentRefItems
 																		{
 																			Name = ci.name.FirstOrDefault().Value,
+																			CondimentId = ci.condimentId.ToString(),
 																			Prices = ci.definitions.FirstOrDefault().prices.Select(price =>
 																			new Prices
 																			{
@@ -109,7 +111,6 @@ namespace Utilities
 								})
 							});
 						});
-
 
 			var mediumSidesList = new List<string>
 			{
@@ -139,11 +140,31 @@ namespace Utilities
 				"king size combo 4",
 			};
 
+			var kidsJuniorMealsList = new List<string>
+			{
+				"King Jr Burger Meal",
+				"King Jr Cheeseburger Meal",
+				"King Jr 4pc Chicken Nugget Meal",
+				"King Jr 6pc Chicken Nugget Meal",
+				"King Jr Double Cheeseburger Meal",
+				"King Jr Chicken Burger Meal",
+				"King Jr Whopper Meal"
+			};
+
+			var kingBoxMealsList = new List<string>
+			{
+				"KingBox Peri Crispy Chicken",
+				"KingBox Peri Crispy Chicken Cheese",
+				"King Box Peri Original Chicken",
+				"King Box Peri Original Chicken Cheese",
+				"King Box Peri-Peri Crispy Chicken with Chicken Wings"
+			};
+
+
 			foreach (var item in tsMenu.ComboMeals)
 			{
 				if (item.ComboGroups.Any())
 				{
-					
 					var sides = item.ComboGroups.Where(x => x.Name == "Sides");
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
 					var smallDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Sml")));
@@ -156,10 +177,11 @@ namespace Utilities
 					{
 						var aLaCarte = new Meal
 						{
-							Name = "Sandwich Only",
+							Name = "Only",
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId = burger.MenuRefId,
 								Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 								ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 								CondimentGroups = burger.CondimentsGroups,
@@ -171,9 +193,11 @@ namespace Utilities
 						var mediumMeal = new Meal
 						{
 							Name = "Medium Meal",
+							Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId = burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -182,6 +206,7 @@ namespace Utilities
 							{
 								GroupName = sides.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							})).ToList(),
 							Drinks = mediumDrinks.Select(x =>
@@ -189,6 +214,7 @@ namespace Utilities
 							{
 								GroupName = drinks.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							}).ToList()
 
@@ -197,9 +223,11 @@ namespace Utilities
 						var largeMeal = new Meal
 						{
 							Name = "Large Meal",
+							Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId= burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -208,6 +236,7 @@ namespace Utilities
 							{
 								GroupName = sides.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							})).ToList(),
 							Drinks = largeDrinks.Select(x =>
@@ -215,6 +244,7 @@ namespace Utilities
 							{
 								GroupName = drinks.FirstOrDefault().Name,
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							}).ToList()
 
@@ -226,6 +256,7 @@ namespace Utilities
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
+								MenuItemId = burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -233,12 +264,14 @@ namespace Utilities
 							new Sides
 							{
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							})).ToList(),
 							Drinks = smallDrinks.Select(x =>
 							new Drinks
 							{
 								Name = x.MenuItemName,
+								MenuItemId = x.MenuRefId,
 								Prices = x.Prices.ToList()
 							}).ToList()
 
@@ -248,10 +281,24 @@ namespace Utilities
 						item.SmallMeal = smallMeal;
 						item.MediumMeal = mediumMeal;
 						item.LargeMeal = largeMeal;
+						
 						if (familyMealsList.Contains(item?.Name?.ToLower()))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+						}
+
+						if(kidsJuniorMealsList.Contains(item?.Name))
+						{
+							item.KidsJuniorMeals.AddRange(item.ComboGroups);
+							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+						}
+
+						if(kingBoxMealsList.Contains(item?.Name))
+						{
+							item.KingBoxMeals.AddRange(item.ComboGroups);
+							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
 						}
 					}
 				}
