@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Threading.Tasks;
 using Common;
-using Microsoft.Azure.WebJobs;
-using Microsoft.Azure.WebJobs.Host;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Azure.Functions.Worker;
 
 namespace Automation
 {
@@ -27,7 +26,7 @@ namespace Automation
 			_azureCredentials = azCredentials.Value;
 
 		}
-		[FunctionName("ScaleUpOrderProcessor")]
+		[Function("ScaleUpOrderProcessor")]
 		public async Task Run([TimerTrigger("%ScaleUpCronExpression%")] TimerInfo myTimer)
 		{
 			try
