@@ -46,8 +46,9 @@ namespace Utilities
 		private List<string> _includeSections = new List<string>
 		{
 			"Whoppers",
-			"Family Meals",
-			"Kids Junior Meals"
+			"King's Chicken"
+			//"Family Meals",
+			//"Kids Junior Meals"
 
 		};
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
@@ -84,7 +85,7 @@ namespace Utilities
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
-			if (!menuResult.IsSuccess)
+			 if (!menuResult.IsSuccess)
 			{
 				_logger.LogError(menuResult.Error);
 				menuResponseList.Add(new MenuResponseModel
@@ -120,7 +121,7 @@ namespace Utilities
 
 
 				var groupedComboMeals = tsMenu.ComboMeals
-						.Where(x => x != null && section.ItemNames.Contains(x?.Name) && (x?.Name != "Family Meal" || x?.Name != "kids junior meals") && x?.Name is not null && !x.FamilyCombos.Any() && !x.KidsJuniorMeals.Any()) //[TODO: Stefan remove magic strings]
+						.Where(x => x != null && section.ItemNames.Contains(x?.Name) && (x?.Name != "Family Meal" || x?.Name != "kids junior meals") && x?.Name is not null && !x.FamilyCombos.Any() && !x.KidsJuniorMeals.Any() && !x.KingBoxMeals.Any()) //[TODO: Stefan remove magic strings]
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -131,6 +132,15 @@ namespace Utilities
 				var groupedFamilyComboMeals = tsMenu.ComboMeals
 						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x.Name?.ToLower()) && x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.FamilyCombos },
+									 (x, meal) => new { x.Name, Meal = meal })
+						.ToLookup(
+							x => x.Name,
+							x => x.Meal
+						);
+
+				var groupedKingBoxComboMeals = tsMenu.ComboMeals
+						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x.Name?.ToLower()) && x.KingBoxMeals.Any())
+						.SelectMany(x => new[] { x.KingBoxMeals },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
 							x => x.Name,
@@ -153,6 +163,9 @@ namespace Utilities
 						name = meal.Key,
 						id = _uniqueNumberGenerator.Next(),
 						sku = _uniqueNumberGenerator.Next().ToString(),
+						image_url = meal.FirstOrDefault().ALaCarte.ImageUrl,
+						visible = true,
+						description = meal.FirstOrDefault().ALaCarte.Description,
 						variants = meal.Select(x => new MrD.Menu.Variant
 						{
 							name = $"{meal.Key} {x.Name}",
@@ -183,6 +196,8 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							sku = _uniqueNumberGenerator.Next().ToString(),
+							description = "Test description",
+							visible = true,
 							variants = meal.Select(x => new MrD.Menu.Variant
 							{
 								name = meal.Key,
@@ -191,6 +206,38 @@ namespace Utilities
 								sku = "Needs to be passed in", // [TODO:] Stefan Map correctly
 								options = CreateKidsMealOption(test, (m) => mrdMenu.options.Add(m)),//
 								//addons = CreateFamilyMealAddOn(test2, (m) => mrdMenu.addons.Add(m))
+							}).ToList()
+						});
+					}
+
+					if (menuSection.items.Any())
+					{
+						mrdMenu.sections.Add(menuSection);
+						mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					}
+
+				}
+
+				if (groupedKingBoxComboMeals.Any())
+				{
+					foreach (var meal in groupedKingBoxComboMeals)
+					{
+						var kingsBoxFlattened = meal.SelectMany(x => x).ToList();
+						menuSection.items.Add(new Item
+						{
+							name = meal.Key,
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							description = "Test description",
+							visible = true,
+							variants = meal.Select(x => new MrD.Menu.Variant
+							{
+								name = meal.Key,
+								id = _uniqueNumberGenerator.Next(),
+								price = (float)0.01, // [TODO:] Stefan Family Meal Price Calc
+								sku = "Needs to be passed in", // [TODO:] Stefan Map correctly
+								options = CreateKingsBoxMealOption(x, (m) => mrdMenu.options.Add(m)),//
+																									//addons = CreateFamilyMealAddOn(test2, (m) => mrdMenu.addons.Add(m))
 							}).ToList()
 						});
 					}

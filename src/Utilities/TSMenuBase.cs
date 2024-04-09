@@ -33,12 +33,14 @@ namespace Utilities
 			var menuSummaries = await _transactionService.GetMenuSummaries();
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
+
 			var sections = new List<string>
 			{
 				"Whoppers",
-				"Beef Burgers",
-				"Family Meals",
-				"Kids Junior Meals"
+				//"Beef Burgers",
+				//"Family Meals",
+				"King's Chicken",
+				//"Kids Junior Meals"
 			};
 
 			var tsMenu = new TSMenu();
@@ -311,7 +313,8 @@ namespace Utilities
 					}
 				}
 			}
-			var kiddies = tsMenu.ComboMeals.Where(x => x.Name == "Burger Meal King Jr");
+			//var kingBox = tsMenu.ComboMeals.Where(x => kingBoxMealsList.Contains(x.Name)).ToList();
+
 			return Result.Success(tsMenu);
 		}
 	}
