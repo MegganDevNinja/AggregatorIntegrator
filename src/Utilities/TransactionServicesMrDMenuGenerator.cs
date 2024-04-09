@@ -12,6 +12,7 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using Utilities.Models;
+using static System.Net.Mime.MediaTypeNames;
 using static Azure.Core.HttpHeader;
 using Addon = MrD.Menu.Addon;
 using AddonItem = MrD.Menu.AddonItem;
@@ -46,6 +47,7 @@ namespace Utilities
 		{
 			"Whoppers",
 			"Family Meals",
+			"Kids Junior Meals"
 
 		};
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
@@ -118,7 +120,7 @@ namespace Utilities
 
 
 				var groupedComboMeals = tsMenu.ComboMeals
-						.Where(x => x != null && section.ItemNames.Contains(x?.Name) && x?.Name != "Family Meal" && x?.Name is not null && !x.FamilyCombos.Any()) //[TODO: Stefan remove magic strings]
+						.Where(x => x != null && section.ItemNames.Contains(x?.Name) && (x?.Name != "Family Meal" || x?.Name != "kids junior meals") && x?.Name is not null && !x.FamilyCombos.Any() && !x.KidsJuniorMeals.Any()) //[TODO: Stefan remove magic strings]
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -129,6 +131,15 @@ namespace Utilities
 				var groupedFamilyComboMeals = tsMenu.ComboMeals
 						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x.Name?.ToLower()) && x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.FamilyCombos },
+									 (x, meal) => new { x.Name, Meal = meal })
+						.ToLookup(
+							x => x.Name,
+							x => x.Meal
+						);
+
+				var groupedKidsJuniorMeals = tsMenu.ComboMeals
+						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.KidsJuniorMeals.Any())
+						.SelectMany(x => new[] { x.KidsJuniorMeals },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
 							x => x.Name,
@@ -146,18 +157,50 @@ namespace Utilities
 						{
 							name = $"{meal.Key} {x.Name}",
 							id = _uniqueNumberGenerator.Next(),
-							price = (x.ALaCarte != null && x.ALaCarte.Prices.Any()) ? (float)x.ALaCarte?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
-							sku = x.ALaCarte?.MenuItemId, //[TODO]: Need to look into this ID
-															 //Options: Modiefier Groups
+							price = (int)Math.Truncate(MainItemPricing(meal)), // [TODO]: Stefan Relook into this once we have the isDefault Flag
+							sku = x.ALaCarte?.MenuItemId,
+							 _default = x.Name == "Medium Meal" ? true : false,
+							//Options: Modiefier Groups
 							options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
-					});
+					}) ;
 				}
 
 				if (menuSection.items.Any())
 				{
 					mrdMenu.sections.Add(menuSection);
 					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				}
+
+				if (groupedKidsJuniorMeals.Any())
+				{
+					foreach (var meal in groupedKidsJuniorMeals)
+					{
+						var kidMealsFlattened = meal.SelectMany(x => x).ToList();
+						var test = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
+						menuSection.items.Add(new Item
+						{
+							name = meal.Key,
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							variants = meal.Select(x => new MrD.Menu.Variant
+							{
+								name = meal.Key,
+								id = _uniqueNumberGenerator.Next(),
+								price = (float)0.01, // [TODO:] Stefan Family Meal Price Calc
+								sku = "Needs to be passed in", // [TODO:] Stefan Map correctly
+								options = CreateKidsMealOption(test, (m) => mrdMenu.options.Add(m)),//
+								//addons = CreateFamilyMealAddOn(test2, (m) => mrdMenu.addons.Add(m))
+							}).ToList()
+						});
+					}
+
+					if (menuSection.items.Any())
+					{
+						mrdMenu.sections.Add(menuSection);
+						mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					}
+
 				}
 
 				if (groupedFamilyComboMeals.Any())
@@ -205,7 +248,7 @@ namespace Utilities
 									{
 										name = x.MenuItemName,
 										id = variantID,
-										price = (x != null && x.Prices.Any()) ? (float)x?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
+										price = (int)Math.Truncate(MainAddOnItemPricing(x)),//(x != null && x.Prices.Any()) ? (float)x?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
 										sku = x?.MenuRefId.ToString(), //[TODO]: Need to look into this ID
 																	   //Options: Modiefier Groups
 										options = CreateAddOnVarientOption(x, (m) => mrdMenu.options.Add(m)),
@@ -307,7 +350,20 @@ namespace Utilities
 			return optionList;
 
 		}
-		
+
+		private List<MrD.Menu.OptionReference> CreateKidsMealOption(List<ComboGroups> comboGroups, Action<MrD.Menu.Option> addOptionToMenu)
+		{
+			var optionList = new List<MrD.Menu.OptionReference>();
+			foreach (var item in comboGroups)
+			{
+				var mainItemOptions = comboGroups != null ? MainItemKidsMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
+				mainItemOptions.ForEach(option => addOptionToMenu(option));
+				optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
+			}
+			return optionList;
+
+		}
+
 
 		private List<MrD.Menu.Option> MainItemOptions(CondimentsGroups condimentsGroups, List<Sides>? sides, List<Drinks>? drinks, string mealName, bool isFamilyMeal = false)
 		{
@@ -336,7 +392,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = condimentItem?.Name,
-						sku = condimentItem?.Id,
+						sku = condimentItem?.CondimentId,
 						//_default = option.IsDefault,
 						price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
 					});
@@ -404,6 +460,36 @@ namespace Utilities
 			return options;
 		}
 
+		private List<MrD.Menu.Option> MainItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		{
+			List<Option> options = new List<Option>();
+
+			MrD.Menu.Option category = new MrD.Menu.Option()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				name = mealName,
+				maximum_select = 1, // [TODO] : Flesh out logic
+				minimum_select = 1,  // [TODO] : Flesh out logic
+				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
+				label = mealName.ToLower().Contains("side") ? "Choose a side" : "Choose a drink"
+			};
+
+			foreach (var item in comboMealItems)
+			{
+
+				category.items.Add(new Item()
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = item?.MenuItemName,
+					sku = item?.MenuRefId.ToString(),
+					//_default = option.IsDefault,
+					//price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
+				});
+			}
+			options.Add(category);
+
+			return options;
+		}
 
 		private List<MrD.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
@@ -470,7 +556,7 @@ namespace Utilities
 				category.items.Add(new AddonItem()
 				{
 					id = _uniqueNumberGenerator.Next(),
-					variant_id = 101, //[TODO:] Stefan Map To AddOnSection Variant ID
+					variant_id = 0,
 					sku = item.MenuRefId.ToString(),
 					send_down_extras = true,
 					send_down_options = true,
@@ -486,10 +572,23 @@ namespace Utilities
 
 		public double MainItemPricing(IGrouping<string, Meal> meal)
 		{
-			var burger = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.ALaCarte.Prices.Select(x => x.Price)).Sum();
+			var burger = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.ALaCarte.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price)).Sum();
 			var sides = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
 			var drinks = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+
+			//var burger = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.ALaCarte.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price)).Sum();
+			//var sides = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+			//var drinks = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+
 			return (double)burger + (double)sides + (double)drinks;
+		}
+
+		public double MainAddOnItemPricing(ComboMealItems meal)
+		{
+			var burger = meal.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price).Sum();
+			//var sides = meal.Where(x => x.MenuItemName == "Medium Meal").SelectMany(x => x..SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+			//var drinks = meal.Where(x => x.MenuItemName == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+			return (double)burger; //+ (double)sides + (double)drinks;
 		}
 
 	}

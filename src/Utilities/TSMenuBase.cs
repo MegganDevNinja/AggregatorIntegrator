@@ -37,7 +37,8 @@ namespace Utilities
 			{
 				"Whoppers",
 				"Beef Burgers",
-				"Family Meals"
+				"Family Meals",
+				"Kids Junior Meals"
 			};
 
 			var tsMenu = new TSMenu();
