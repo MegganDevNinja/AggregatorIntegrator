@@ -33,7 +33,8 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Whoppers"
+				"Beverages"
+
 			};
 
 			var tsMenu = new TSMenu();
@@ -153,11 +154,8 @@ namespace Utilities
 
 			var kingBoxMealsList = new List<string>
 			{
-				"KingBox Peri Crispy Chicken",
-				"KingBox Peri Crispy Chicken Cheese",
-				"King Box Peri Original Chicken",
-				"King Box Peri Original Chicken Cheese",
-				"King Box Peri-Peri Crispy Chicken with Chicken Wings"
+				"Peri-Peri Crispy Chicken King Box",
+				"Peri-Peri Crispy Chicken Cheese King Box"
 			};
 
 
@@ -299,6 +297,7 @@ namespace Utilities
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
 							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
 						}
 					}
 				}

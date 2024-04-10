@@ -36,7 +36,9 @@ namespace Utilities
 		};
 		private List<string> _includedSections = new List<string>
 		{
-			"Whoppers"
+			"Family Meals",
+			"King's Chicken",
+			"Promotions"
 		};
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -412,7 +414,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(side.Name),
-					external_data = side.Id,
+					external_data = side.MenuItemId,
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price)
@@ -434,7 +436,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(drink.Name),
-					external_data = drink.Id,
+					external_data = drink.MenuItemId,
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price)
