@@ -1,0 +1,116 @@
+﻿using System;
+using Azure.Data.Tables;
+using Azure.Identity;
+using Azure.ResourceManager;
+using Common;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using MrD;
+using Persistence;
+using PoS;
+using UberEats;
+using Utilities;
+
+var host = new HostBuilder()
+.ConfigureFunctionsWebApplication()
+.ConfigureAppConfiguration((context, config) =>
+{
+	var settings = config.Build();
+
+	string appConfigurationConnectionString = settings["AppConfigurationConnectionString"];
+
+	config.AddAzureAppConfiguration(options =>
+	{
+		options.Connect(appConfigurationConnectionString)
+			   .ConfigureKeyVault(kv =>
+			   {
+				   kv.SetCredential(new DefaultAzureCredential());
+			   });
+	});
+})
+.ConfigureServices((context, services) =>
+{
+	services.AddTransient<OHEICSService>();
+	services.AddTransient<LookupDataGenerator>();
+	services.AddTransient<MrDMenuGenerator>();
+	services.AddTransient<UberMenuGenerator>();
+	services.AddTransient<Repository>();
+	services.AddMemoryCache();
+	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+	services.AddTransient<UberService>();
+	services.AddTransient<MrDRSSPService>();
+	services.AddTransient<BlobStorageClient>();
+	services.AddTransient<MenuExporter>();
+	services.AddTransient<SharepointImageUploader>();
+
+	services.AddSingleton(serviceProvider =>
+			{
+				return new ArmClient(new DefaultAzureCredential(new DefaultAzureCredentialOptions
+				{
+					ExcludeAzureCliCredential = false,
+					ExcludeManagedIdentityCredential = false,
+
+					ExcludeEnvironmentCredential = true,
+					ExcludeVisualStudioCredential = true,
+					ExcludeAzurePowerShellCredential = true,
+					ExcludeInteractiveBrowserCredential = true,
+					ExcludeVisualStudioCodeCredential = true
+				}));
+			});
+
+	services.AddTransient(typeof(IQueueLengthService), typeof(QueueLengthService));
+	services.AddTransient(typeof(IAutoScaleService), typeof(AutoScaleService));
+
+	services.AddOptions<MenuGenerationSettings>().Configure<IConfiguration>((options, configuration) =>
+	{
+		configuration.GetSection(nameof(MenuGenerationSettings)).Bind(options);
+	});
+	services.AddOptions<Settings>().Configure<IConfiguration>((options, configuration) =>
+	{
+		configuration.GetSection(nameof(Settings)).Bind(options);
+	});
+
+	services.AddSingleton<TableServiceClient>(client =>
+	{
+		return new TableServiceClient(context.Configuration["Settings:StorageConnectionString"]);
+	});
+
+	services.AddOptions<AzureCredentials>().Configure<IConfiguration>((options, configuration) =>
+	{
+		configuration.GetSection(nameof(AzureCredentials)).Bind(options);
+	});
+
+	services.AddApplicationInsightsTelemetry();
+
+	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
+	{
+		var settings = new Settings();
+		context.Configuration.Bind(nameof(Settings), settings);
+		config.BaseAddress = new Uri(settings.OheicsSettings.ApiEndpoint);
+	});
+
+	services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
+	{
+		var settings = new MenuGenerationSettings();
+		context.Configuration.Bind(nameof(MenuGenerationSettings), settings);
+		config.BaseAddress = new Uri(settings.MrD.Api.ApiEndpoint);
+	});
+
+	services.AddHttpClient(Common.Constants.UberEatsClient, config =>
+	{
+		var settings = new Settings();
+		context.Configuration.Bind(nameof(Settings), settings);
+		config.BaseAddress = new Uri(settings.UberEatsApiSettings.ApiEndpoint);
+	});
+
+	services.AddHttpClient(Common.Constants.UberEatsLogin, config =>
+	{
+		var settings = new Settings();
+		context.Configuration.Bind(nameof(Settings), settings);
+		config.BaseAddress = new Uri(settings.UberEatsLoginSettings.ApiEndpoint);
+	});
+})
+.Build();
+
+host.Run();
