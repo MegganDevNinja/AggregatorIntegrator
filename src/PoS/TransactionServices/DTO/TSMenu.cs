@@ -44,7 +44,7 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("nuggets") 
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("king peri crispy chicken");
-		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken") || Name.ToLower().Contains("king peri original chicken");
 	}
 
 	public class Variants

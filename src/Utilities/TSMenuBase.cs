@@ -34,6 +34,10 @@ namespace Utilities
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
+			//var jsonObject = JsonConvert.SerializeObject(menu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
+
 			var sections = new List<string>
 			{
 				"Whoppers",
@@ -163,11 +167,8 @@ namespace Utilities
 
 			var kingBoxMealsList = new List<string>
 			{
-				"KingBox Peri Crispy Chicken",
-				"KingBox Peri Crispy Chicken Cheese",
-				"King Box Peri Original Chicken",
-				"King Box Peri Original Chicken Cheese",
-				"King Box Peri-Peri Crispy Chicken with Chicken Wings"
+				"Peri-Peri Crispy Chicken Cheese King Box",
+				"Peri-Peri Crispy Chicken King Box"
 			};
 
 
@@ -313,7 +314,7 @@ namespace Utilities
 					}
 				}
 			}
-			//var kingBox = tsMenu.ComboMeals.Where(x => kingBoxMealsList.Contains(x.Name)).ToList();
+			var kingBox = tsMenu.ComboMeals.Where(x => kingBoxMealsList.Contains(x.Name)).ToList();
 
 			return Result.Success(tsMenu);
 		}
