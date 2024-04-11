@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using System.Text.RegularExpressions;
+using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -33,7 +34,7 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Sides"
+				"Beverages"
 			};
 
 			var tsMenu = new TSMenu();
@@ -58,69 +59,115 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-				menu.Value.comboMeals
-							.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
-							.Where(x => section.SectionItems.Any(si => si.MenuItemId == x.MenuItemRef.ToString()))
-							.ToList()
-							.ForEach(meal =>
-							{
-								tsMenu.ComboMeals.Add(new ComboMeals
-								{
-									Name = menu.Value.menuItems.Where(x => x.menuItemId == meal.MenuItemRef.ToString()).Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value).FirstOrDefault(),
-									ComboGroups = meal.ComboGroups.Select(comboGroup => new ComboGroups
-									{
-										Name = comboGroup.name,
-										ComboMealId = meal.comboMealId.ToString(),
-										ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
-										{
-											MenuRefId = menuItem.menuItemRef.ToString(),
-											MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
-											Count = menuItem.count,
-											Prices = menuItem.prices.Select(price =>
-												new Prices
-												{
-													Price = price.price,
-													PricingTier = price.priceSequence
-												}),
-
-											CondimentsGroups = new CondimentsGroups
+				if (section.Title == "Beverages")
+				{
+					tsMenu.Beverages = menu.Value.menuItems
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
+											.SelectMany(x => new List<Drinks>
 											{
-												Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
-												.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
-												new Condiments
+												new Drinks
 												{
-													Name = menu.Value.condimentGroups
-																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.name.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
-													CondimentGroupRefId = x?.condimentGroupRef,
-													CondimentRefItems = menu.Value.condimentGroups
-																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
-																		.SelectMany(cg => cg.condimentItemRefs
-																		.SelectMany(cir =>
-																		{
-																			var ci = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == cir);
+													MenuItemId = x.menuItemId,
+													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null)
+														.Select(price => new Prices
+											            {
+															Price = price.price,
+															PricingTier = price.priceSequence
+														})
+														.ToList() ?? new List<Prices>()
+											    }
+											})
+											.ToList();
 
-																			return ci.definitions
-																						.Take(1)
-																						.SelectMany(d => d.prices
-																										.Where(x => x is not null && (x.priceSequence is 3 or 4))
-																										.Select(_ => new CondimentRefItems
-																										{
-																											Name = ci.name.FirstOrDefault().Value,
-																											CondimentId = ci.condimentId.ToString(),
-																											Prices = d.prices.Where(x => x is not null && (x.priceSequence is 3 or 4)).Select(price => new Prices
+				}
+				else
+				{
+					menu.Value.comboMeals
+								.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
+								.Where(x => section.SectionItems.Any(si => si.MenuItemId == x.MenuItemRef.ToString()))
+								.ToList()
+								.ForEach(meal =>
+								{
+									tsMenu.ComboMeals.Add(new ComboMeals
+									{
+										Name = menu.Value.menuItems.Where(x => x.menuItemId == meal.MenuItemRef.ToString()).Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value).FirstOrDefault(),
+										ComboGroups = meal.ComboGroups.Select(comboGroup => new ComboGroups
+										{
+											Name = comboGroup.name,
+											ComboMealId = meal.comboMealId.ToString(),
+											ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
+											{
+												MenuRefId = menuItem.menuItemRef.ToString(),
+												MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
+												Count = menuItem.count,
+												Prices = menuItem.prices.Select(price =>
+													new Prices
+													{
+														Price = price.price,
+														PricingTier = price.priceSequence
+													}),
+
+												CondimentsGroups = new CondimentsGroups
+												{
+													Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
+													.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
+													new Condiments
+													{
+														Name = menu.Value.condimentGroups
+																			.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.name.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+														CondimentGroupRefId = x?.condimentGroupRef,
+														CondimentRefItems = menu.Value.condimentGroups
+																			.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
+																			.SelectMany(cg => cg.condimentItemRefs
+																			.SelectMany(cir =>
+																			{
+																				var ci = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == cir);
+
+																				return ci.definitions
+																							.Take(1)
+																							.SelectMany(d => d.prices
+																											.Where(x => x is not null && (x.priceSequence is 3 or 4))
+																											.Select(_ => new CondimentRefItems
 																											{
-																												Price = price.price,
-																												PricingTier = price.priceSequence
-																											})
-																										}));
+																												Name = ci.name.FirstOrDefault().Value,
+																												CondimentId = ci.condimentId.ToString(),
+																												Prices = d.prices.Where(x => x is not null && (x.priceSequence is 3 or 4))
+																												.Select(price => new Prices
+																												{
+																													Price = price.price,
+																													PricingTier = price.priceSequence
+																												})
+																											}));
 
-																		}))
-												}).ToList() ?? new List<Condiments>()
-											},
-										}).ToList()
-									})
+																			}))
+													}).ToList() ?? new List<Condiments>()
+												},
+											}).ToList()
+										}),
+										//Beverages = menu.Value.menuItems.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title).SelectMany(x => new List<Drinks>
+										//{
+										//	new Drinks
+										//	{
+										//		MenuItemId = x.menuItemId,
+										//		Name = x.definitions.FirstOrDefault().consumerName.FirstOrDefault().Value ?? string.Empty,
+										//		Description = x.definitions.FirstOrDefault().consumerDescription.FirstOrDefault().Value,
+										//		ImageUrl = x.definitions.FirstOrDefault().images.FirstOrDefault().url ?? string.Empty,
+										//		Prices = new List<Prices>
+										//		{
+										//			new Prices
+										//			{
+										//				Price = x.definitions.FirstOrDefault().prices.FirstOrDefault().price,
+										//				PricingTier = x.definitions.FirstOrDefault().prices.FirstOrDefault().priceSequence
+										//			}
+										//		}
+										//	}
+										//}).ToList()
+									});
 								});
-							});
+				}
 			}
 
 			var mediumSidesList = new List<string>
@@ -163,6 +210,26 @@ namespace Utilities
 				"Peri-Peri Crispy Chicken Cheese King Box"
 			};
 
+			var beverageExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
+
+
+			var test = tsMenu.Beverages.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim());
+
+			foreach (var item in tsMenu.Beverages.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()))
+			{
+				var drinksGroups =
+					new Drinks
+					{
+						DrinksGroups = new List<Drinks>
+						{
+							new Drinks
+							{
+								GroupName = item.Key,
+
+							}
+						}
+					};
+			}
 
 			foreach (var item in tsMenu.ComboMeals)
 			{
