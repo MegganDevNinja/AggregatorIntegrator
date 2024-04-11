@@ -212,21 +212,21 @@ namespace Utilities
 				{
 					if (section.Title == Constants.Promos)
 					{
-						var item = sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large));
-						item.IsPromo = true;
+						var mediumMeal = sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
 						var promoItem = new Item
 						{
-							id = $"{item.Title} - Promo",
-							title = new Title().CreateTitle($"{item.MarketingDescription} (Promo)"),
-							description = new Description().CreateDescription(item.Description),
-							image_url = $"{CreateImageUrl("Promo.jpg")}",
-							external_data = $"{item.ProductId} - Promo",
+							id = $"{mediumMeal.Title} - Promo",
+							title = new Title().CreateTitle($"{mediumMeal.Title} (Promo)"),
+							description = new Description().CreateDescription(mediumMeal.Description),
+							image_url = CreateImageUrl(FindMatchingFileName(sourceItem, availableImageFiles)),
+							external_data = $"{mediumMeal.ProductId} - Promo",
 							price_info = new Price_Info
 							{
-								price = (int)Math.Truncate(MainItemPricing(sourceItem, item.IsPromo))
+								price = (int)Math.Truncate(MainItemPricing(sourceItem, false))
 							}
 						};
-						var variant = CreateVariant(item, promoItem);
+						mediumMeal.IsPromo = true;
+						var variant = CreateVariant(mediumMeal, promoItem);
 						var modifierGroup = new Modifier_Groups
 						{
 							id = _uniqueNumberGenerator.Next().ToString(),
