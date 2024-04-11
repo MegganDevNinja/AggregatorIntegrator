@@ -5,7 +5,7 @@ namespace PoS.TransactionServices.DTO
 {
 	public class TSMenu
 	{
-		public List<Section> Section { get; set; } = new();
+		public List<Section> Sections { get; set; } = new();
 		public List<ComboMeals> ComboMeals { get; set; } = new();
 		public List<Meal> Meals { get; set; } = new();	
 		
@@ -15,20 +15,27 @@ namespace PoS.TransactionServices.DTO
 	{
 		public string Title { get; set; } = default!;
 		public IEnumerable<string> ItemNames { get; set; }
+		public int MenuItemId { get; set; }
+		public List<SectionItems> SectionItems { get; set; } = new();
+	}
+
+	public class SectionItems
+	{
+		public string ItemName { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
 	}
 
 	public class ComboMeals
 	{
 		public string Name { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
-		public List<Variants> MealVariants { get; set; } = new();
 		public Meal ALaCarte { get; set; } = new();
 		public Meal MediumMeal { get; set; } = new();
 		public Meal LargeMeal { get; set; } = new();
-		public Meal SmallMeal { get; set; } = new();
 		public List<ComboGroups> FamilyCombos { get; set; } = new();
 		public List<ComboGroups> KidsJuniorMeals { get; set; } = new();
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
+		public List<Drinks> Beverages { get; set; } = new();
 	}
 
 	public class ComboGroups
