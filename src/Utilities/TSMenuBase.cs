@@ -103,26 +103,34 @@ namespace Utilities
 												CondimentRefItems = menu.Value.condimentGroups
 																	.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
 																	.SelectMany(cg => cg.condimentItemRefs
-																	.Select(cir =>
+																	.SelectMany(cir =>
 																	{
 																		var ci = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == cir);
-																		return new CondimentRefItems
-																		{
-																			Name = ci.name.FirstOrDefault().Value,
-																			CondimentId = ci.condimentId.ToString(),
-																			Prices = ci.definitions.FirstOrDefault().prices.Select(price =>
-																			new Prices
-																			{
-																				Price = price.price,
-																				PricingTier = price.priceSequence
-																			}) ?? new List<Prices>()
-																		};
-																	})) ?? new List<CondimentRefItems>()
+
+																		var test = ci.definitions
+																					.Take(1) // Take the first definition, equivalent to FirstOrDefault but more suitable here
+																					.SelectMany(d => d.prices
+																						.Where(x => x is not null && (x.priceSequence is 3 or 4)) // Pattern matching with 'is'
+																																				  //.DefaultIfEmpty() // Skip if enumeration yields no results
+																						.Select(_ => new CondimentRefItems
+																						{
+																							Name = ci.name.FirstOrDefault().Value,
+																							CondimentId = ci.condimentId.ToString(),
+																							Prices = d.prices.Where(x => x is not null && (x.priceSequence is 3 or 4)).Select(price => new Prices
+																							{
+																								Price = price.price,
+																								PricingTier = price.priceSequence
+																							}) // Ensuring a list is always created
+																						}));
+
+																		return test;
+
+																	})).ToList()
 											}).ToList() ?? new List<Condiments>()
 										},
 									}).ToList()
 								})
-							});
+							 });
 						});
 
 			var mediumSidesList = new List<string>
@@ -238,7 +246,7 @@ namespace Utilities
 							ALaCarte = new ALaCarte
 							{
 								Name = burger.MenuItemName,
-								MenuItemId= burger.MenuRefId,
+								MenuItemId = burger.MenuRefId,
 								CondimentGroups = burger.CondimentsGroups,
 								Prices = burger.Prices.ToList()
 							},
@@ -292,21 +300,21 @@ namespace Utilities
 						item.SmallMeal = smallMeal;
 						item.MediumMeal = mediumMeal;
 						item.LargeMeal = largeMeal;
-						
+
 						if (familyMealsList.Contains(item?.Name?.ToLower()))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
 						}
 
-						if(kidsJuniorMealsList.Contains(item?.Name))
+						if (kidsJuniorMealsList.Contains(item?.Name))
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
 							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
 							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
 						}
 
-						if(kingBoxMealsList.Contains(item?.Name))
+						if (kingBoxMealsList.Contains(item?.Name))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
 							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);

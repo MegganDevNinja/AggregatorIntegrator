@@ -44,7 +44,7 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("nuggets") 
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("king peri crispy chicken");
-		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken") || Name.ToLower().Contains("king peri original chicken");
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
 	}
 
 	public class Variants
@@ -130,8 +130,8 @@ namespace PoS.TransactionServices.DTO
 	}
 	public class CondimentRefItems
 	{
-		public string Name { get; set; }
-		public string CondimentId { get; set; }
+		public string Name { get; set; } = default!;
+		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
 	}
 
