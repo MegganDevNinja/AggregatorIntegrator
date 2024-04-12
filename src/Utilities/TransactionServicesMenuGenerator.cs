@@ -36,7 +36,7 @@ namespace Utilities
 		};
 		private List<string> _includedSections = new List<string>
 		{
-			"Whoppers"
+			"Sides"
 		};
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -100,12 +100,12 @@ namespace Utilities
 			var categories = new List<UberEats.Menu.Category>();
 
 			//foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
-			foreach (var section in tsMenu.Section.Where(x => _includedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.Where(x => _includedSections.Any(y => x.Title.Contains(y))))
 			{
 				var entities = new List<Entity>();
 				
 				var groupedComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Contains(x.Name) && !x.FamilyCombos.Any())
+						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -114,7 +114,7 @@ namespace Utilities
 						);
 
 				var groupedFamilyComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.FamilyCombos.Any())
+						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.FamilyCombos },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -123,7 +123,7 @@ namespace Utilities
 						);
 
 				var groupedKidsJuniorMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.KidsJuniorMeals.Any())
+						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KidsJuniorMeals.Any())
 						.SelectMany(x => new[] { x.KidsJuniorMeals },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -132,7 +132,7 @@ namespace Utilities
 						);
 
 				var groupedKingBoxMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.KingBoxMeals.Any())
+						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingBoxMeals.Any())
 						.SelectMany(x => new[] { x.KingBoxMeals },
 									 (x, meal) => new { x.Name, Meal = meal })
 						.ToLookup(
@@ -412,7 +412,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(side.Name),
-					external_data = side.Id,
+					external_data = side.MenuItemId,
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price)
@@ -434,7 +434,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(drink.Name),
-					external_data = drink.Id,
+					external_data = drink.MenuItemId,
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price)
