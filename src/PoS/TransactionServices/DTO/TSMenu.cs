@@ -108,7 +108,7 @@ namespace PoS.TransactionServices.DTO
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
-		public bool? IsDefault { get; set; } = default!;
+		public bool IsDefault { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -118,7 +118,7 @@ namespace PoS.TransactionServices.DTO
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
-		public bool? IsDefault { get; set; } = default!;
+		public bool IsDefault { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 

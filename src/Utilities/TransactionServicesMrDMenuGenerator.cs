@@ -1,4 +1,5 @@
-﻿using Bolt.Menu;
+﻿using System.Linq;
+using Bolt.Menu;
 using Common;
 using CSharpFunctionalExtensions;
 using Kiosk.Menu;
@@ -48,11 +49,25 @@ namespace Utilities
 		private List<string> _includeSections = new List<string>
 		{
 			"Whoppers",
-			"King's Chicken"
+			"Sides"
+			//"Beef Burgers",
+			//"King's Chicken",
 			//"Family Meals",
 			//"Kids Junior Meals"
 
 		};
+
+
+		private List<string> sideGroups = new List<string>
+		{
+			"Chicken Wings",
+			"Crispy Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites"
+		};
+
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
 			_mrdService = mrdService;
@@ -130,6 +145,17 @@ namespace Utilities
 							x => x.Meal
 						);
 
+				if (section.Title == "Sides")
+				{
+					groupedComboMeals = groupedComboMeals
+								.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+								.SelectMany(grp => grp.SelectMany(x => x.Select(item => {
+									item.Name = $"{x.Key} {item.Name}";
+									return new { grp.Key, Item = item };
+								})))
+								.ToLookup(x => x.Key, x => x.Item);
+				}
+
 				var groupedFamilyComboMeals = tsMenu.ComboMeals
 						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.FamilyCombos.Any())
 						.SelectMany(x => new[] { x.FamilyCombos },
@@ -173,7 +199,7 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (int)Math.Truncate(MainItemPricing(x)), // [TODO]: Stefan Relook into this once we have the isDefault Flag
 							sku = x.ALaCarte?.MenuItemId,
-							//_default = x.Name == "Medium Meal" ? true : false,
+							_default = x.Name == "Medium Meal" ? true : false,
 							//Options: Modiefier Groups
 							options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
@@ -204,7 +230,7 @@ namespace Utilities
 							{
 								name = meal.Key,
 								id = _uniqueNumberGenerator.Next(),
-								price = (float)0.02, // [TODO:] Stefan Family Meal Price Calc
+								price = (float)MainKidsItemPricing(x),
 								sku = "Needs to be passed in", // [TODO:] Stefan Map correctly
 								options = CreateKidsMealOption(test, (m) => mrdMenu.options.Add(m))
 							}).ToList()
@@ -231,6 +257,7 @@ namespace Utilities
 							description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
 							visible = true,
 							image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
+							price = 1000000,
 							variants = meal.Select(x => new MrD.Menu.Variant
 							{
 								name = meal.Key,
@@ -466,13 +493,12 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							name = condimentItem?.Name,
 							sku = condimentItem?.CondimentId,
-							//_default = option.IsDefault,
-							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
+							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
 						});
-						options.Add(category);
 					}
 					
 				}
+				options.Add(category);
 
 			}
 			if (sides is not null && sides.Any())
@@ -495,8 +521,8 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						name = side?.Name,
 						sku = side?.Id ?? _uniqueNumberGenerator.Next().ToString(),
-						//_default = option.IsDefault,
-						price = side.Prices.Any() ? (float)side.Prices?.FirstOrDefault()?.Price : (float)0.01
+						_default = side.IsDefault,
+						price = side.Prices.Any() ? (float)side.Prices?.FirstOrDefault()?.Price : (float)0.00
 					});
 				}
 
@@ -523,7 +549,7 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
 						sku = drink?.Id ?? _uniqueNumberGenerator.Next().ToString(),
-						//_default = option.IsDefault,
+						_default = drink.IsDefault,
 						price = drink.Prices.Any() ? (float)drink.Prices?.FirstOrDefault()?.Price : (float)0.00
 					});
 				}
@@ -556,7 +582,7 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
-					//_default = option.IsDefault,
+					//_default = ,
 					price = item.Prices.Any() ? (float)item?.Prices?.FirstOrDefault()?.Price : (float)0.01,
 				});
 			}
@@ -628,8 +654,8 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
-					//_default = option.IsDefault,
-					price = item.Prices.Any() ? (float)item?.Prices?.FirstOrDefault()?.Price : (float)0.01,
+					_default = item.Tags is not null ? item.Tags.Contains("Default") : false,
+					price = item.Prices.Any() ? (item.Tags is not null && item.Tags.Contains("Default") ? (float)0.00 : (float)item?.Prices?.FirstOrDefault()?.Price) : (float)0.01, //[TODO] : Stefan Relook into this should be a better way
 				});
 			}
 			options.Add(category);
@@ -659,7 +685,7 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
-					//_default = option.IsDefault,
+					_default = item.Tags is not null ? item.Tags.Contains("Default") : false,
 					price = item.Prices.Any() ? (float)item?.Prices?.FirstOrDefault()?.Price : (float)0.01,
 				});
 			}
@@ -707,7 +733,7 @@ namespace Utilities
 						sku = item.MenuRefId.ToString(),
 						send_down_extras = true,
 						send_down_options = true,
-						price = (float)item.Prices.FirstOrDefault().Price //product.Title.Contains(Utilities.Constants.PlantBasedBurger) ? (float)product.Price - (float)addOnItem.RelatedProducts.FirstOrDefault().Price : 0
+						price = item.Prices.Any() ? (float)item.Prices.FirstOrDefault().Price : (float)0.01//product.Title.Contains(Utilities.Constants.PlantBasedBurger) ? (float)product.Price - (float)addOnItem.RelatedProducts.FirstOrDefault().Price : 0
 
 					});
 				}
@@ -721,15 +747,27 @@ namespace Utilities
 
 		public double MainItemPricing(Meal meal)
 		{
-			var burger = meal.ALaCarte.Prices?.FirstOrDefault()?.Price;
-			//var sides = meal.Select(x => x.ALaCarte.Prices.FirstOrDefault().Price).FirstOrDefault();//meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
-			//var drinks = meal.Select(x => x.ALaCarte.Prices.FirstOrDefault().Price).FirstOrDefault();//meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
+			var burger = (double)meal.ALaCarte.Prices?.FirstOrDefault()?.Price;
+			var side = meal.Sides?.FirstOrDefault(x => x.IsDefault) is not null && (bool)meal.Sides?.FirstOrDefault(x => x.IsDefault)?.Prices.Any() ? (double)meal.Sides?.FirstOrDefault(x => x.IsDefault)?.Prices?.FirstOrDefault()?.Price : (double)0.00;
+			var drink = meal.Drinks?.FirstOrDefault(x => x.IsDefault) is not null && (bool)meal.Drinks?.FirstOrDefault(x => x.IsDefault)?.Prices.Any() ? (double)meal.Drinks?.FirstOrDefault(x => x.IsDefault)?.Prices?.FirstOrDefault()?.Price : (double)0.00;
 
-			//var burger = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.ALaCarte.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price)).Sum();
-			//var sides = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
-			//var drinks = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
 
-			return burger is null ? 0 : (double)burger; //+ (double)sides + (double)drinks;
+			return burger + side + drink;
+		}
+
+		public double MainKidsItemPricing(List<ComboGroups> meal)
+		{
+			var burger = meal.FirstOrDefault().ComboMealItems.FirstOrDefault().Prices?.FirstOrDefault()?.Price;
+			burger = burger ?? (decimal)0.00;
+
+			var sides = meal.Where(x => x.Name.Contains("Sides")).Select(x => x.ComboMealItems.Where(x => x.Tags.Contains("Default")).Select(x => x.Prices?.FirstOrDefault()).FirstOrDefault()?.Price).FirstOrDefault();
+			sides = sides ?? (decimal)0.00;
+
+			var drinks = meal.Where(x => x.Name.Contains("Drinks")).Select(x => x.ComboMealItems.Where(x => x.Tags.Contains("Default")).Select(x => x.Prices?.FirstOrDefault()).FirstOrDefault()?.Price).FirstOrDefault();
+			drinks = drinks ?? (decimal)0.00;
+
+
+			return (double)burger + (double)sides + (double)drinks;
 		}
 
 		public double MainKingBoxItemPricing(List<ComboGroups> meal)

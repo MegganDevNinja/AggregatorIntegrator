@@ -41,9 +41,11 @@ namespace Utilities
 			var sections = new List<string>
 			{
 				"Whoppers",
+				"Sides"//,
+				//"BEVERAGES"
 				//"Beef Burgers",
 				//"Family Meals",
-				"King's Chicken",
+				//"King's Chicken",
 				//"Kids Junior Meals"
 			};
 
@@ -186,7 +188,7 @@ namespace Utilities
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
 					var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Med")));
 					var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Lrg")));
-					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault();
+					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault(); //[TODO] : Stefan Looking into Pricing Tier issue if Snadwhich Item does not have pricing tier 3/4
 					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
 					if (familyMealsList.Contains(item?.Name?.ToLower()) || kidsJuniorMealsList.Contains(item?.Name) || kingBoxMealsList.Contains(item?.Name))
