@@ -34,7 +34,7 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Beverages"
+				"Whoppers"
 			};
 
 			var tsMenu = new TSMenu();
@@ -147,24 +147,6 @@ namespace Utilities
 												},
 											}).ToList()
 										}),
-										//Beverages = menu.Value.menuItems.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title).SelectMany(x => new List<Drinks>
-										//{
-										//	new Drinks
-										//	{
-										//		MenuItemId = x.menuItemId,
-										//		Name = x.definitions.FirstOrDefault().consumerName.FirstOrDefault().Value ?? string.Empty,
-										//		Description = x.definitions.FirstOrDefault().consumerDescription.FirstOrDefault().Value,
-										//		ImageUrl = x.definitions.FirstOrDefault().images.FirstOrDefault().url ?? string.Empty,
-										//		Prices = new List<Prices>
-										//		{
-										//			new Prices
-										//			{
-										//				Price = x.definitions.FirstOrDefault().prices.FirstOrDefault().price,
-										//				PricingTier = x.definitions.FirstOrDefault().prices.FirstOrDefault().priceSequence
-										//			}
-										//		}
-										//	}
-										//}).ToList()
 									});
 								});
 				}
@@ -209,27 +191,6 @@ namespace Utilities
 				"Peri-Peri Crispy Chicken King Box",
 				"Peri-Peri Crispy Chicken Cheese King Box"
 			};
-
-			var beverageExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
-
-
-			var test = tsMenu.Beverages.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim());
-
-			foreach (var item in tsMenu.Beverages.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()))
-			{
-				var drinksGroups =
-					new Drinks
-					{
-						DrinksGroups = new List<Drinks>
-						{
-							new Drinks
-							{
-								GroupName = item.Key,
-
-							}
-						}
-					};
-			}
 
 			foreach (var item in tsMenu.ComboMeals)
 			{
