@@ -58,14 +58,14 @@ namespace Utilities
 		};
 
 
-		private List<string> sideGroups = new List<string>
+		private Dictionary<string,int> sideGroups = new Dictionary<string, int>
 		{
-			"Chicken Wings",
-			"Crispy Chicken Wings",
-			"Nuggets",
-			"Chicken Tenders",
-			"Onion Rings",
-			"Chilli Cheese Bites"
+			{"Chicken Wings",1},
+			{"Crispy Chicken Wings",2},
+			{"Nuggets",3},
+			{"Chicken Tenders",4},
+			{"Onion Rings",5},
+			{"Chilli Cheese Bites",6 }
 		};
 
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
@@ -123,6 +123,18 @@ namespace Utilities
 			return (menuResult, menuResponseList);
 		}
 
+		private int GetSpecificity(string item)
+		{
+			// Higher weight if the item contains more descriptive keywords
+			var keywords = new Dictionary<string, int> 
+			{
+				{"Crispy", 2},  // More specific keyword
+			};
+			var test = item.Split().Sum(word => keywords.ContainsKey(word) ? keywords[word] : 0);
+
+			return test;
+		}
+
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
 		{
 			menuItemId = 1;
@@ -147,9 +159,24 @@ namespace Utilities
 
 				if (section.Title == "Sides")
 				{
+					var test = groupedComboMeals//.OrderByDescending(x => GetSpecificity(x.Key))
+							   .GroupBy(x => sideGroups.Where(sideGroup =>
+							   {
+								   var test = GetSpecificity(x.Key);
+								   var ne = $"";
+								   return x.Key.Contains(sideGroup, StringComparison.Ordinal);
+							   }).FirstOrDefault() ?? x.Key);
+							   //.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
+							   //{
+								  // item.Name = $"{x.Key} {item.Name}";
+								  // return new { grp.Key, Item = item };
+							   //})))
+							   //.ToLookup(x => x.Key, x => x.Item);
+
 					groupedComboMeals = groupedComboMeals
-								.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-								.SelectMany(grp => grp.SelectMany(x => x.Select(item => {
+								.GroupBy(x => sideGroups.Where(sideGroup => x.Key.Contains(sideGroup, StringComparison.Ordinal)).FirstOrDefault() ?? x.Key)
+								.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
+								{
 									item.Name = $"{x.Key} {item.Name}";
 									return new { grp.Key, Item = item };
 								})))
@@ -264,7 +291,7 @@ namespace Utilities
 								id = _uniqueNumberGenerator.Next(),
 								price = (float)MainKingBoxItemPricing(x), // [TODO:] Stefan Family Meal Price Calc
 								sku = "Needs to be passed in", // [TODO:] Stefan Map correctly
-								options = CreateKingBoxMealOption(x, (m) => mrdMenu.options.Add(m)) 													
+								options = CreateKingBoxMealOption(x, (m) => mrdMenu.options.Add(m))
 							}).ToList()
 						});
 					}
@@ -496,7 +523,7 @@ namespace Utilities
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
 						});
 					}
-					
+
 				}
 				options.Add(category);
 
@@ -739,7 +766,7 @@ namespace Utilities
 				}
 				options.Add(category);
 			}
-			
+
 
 			return options;
 		}
@@ -772,7 +799,7 @@ namespace Utilities
 
 		public double MainKingBoxItemPricing(List<ComboGroups> meal)
 		{
-			var burger =meal.FirstOrDefault().ComboMealItems.FirstOrDefault().Prices?.FirstOrDefault()?.Price;
+			var burger = meal.FirstOrDefault().ComboMealItems.FirstOrDefault().Prices?.FirstOrDefault()?.Price;
 			//var sides = meal.Select(x => x.ALaCarte.Prices.FirstOrDefault().Price).FirstOrDefault();//meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
 			//var drinks = meal.Select(x => x.ALaCarte.Prices.FirstOrDefault().Price).FirstOrDefault();//meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.Price))).Sum();
 
