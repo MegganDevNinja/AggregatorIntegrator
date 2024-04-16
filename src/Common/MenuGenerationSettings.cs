@@ -11,6 +11,7 @@ namespace Common
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
 		public Dictionary<string, string> Replacements { get; set; }
+		public Dictionary<string, bool> AlaCarte { get; set; }
 
 		public List<Section> SectionMappings { get; set; }
 
