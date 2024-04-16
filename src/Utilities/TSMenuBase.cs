@@ -43,7 +43,8 @@ namespace Utilities
 			{
 				"Whoppers",
 				"Sides",
-				"Beverages"
+				"Beverages",
+				"Shakes"
 				//"Beef Burgers",
 				//"Family Meals",
 				//"King's Chicken",

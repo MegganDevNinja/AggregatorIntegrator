@@ -51,7 +51,8 @@ namespace Utilities
 		{
 			"Whoppers",
 			"Sides",
-			"Beverages"
+			"Beverages",
+			"Shakes"
 			//"Beef Burgers",
 			//"King's Chicken",
 			//"Family Meals",
@@ -193,8 +194,11 @@ namespace Utilities
 							x => x.Meal
 						);
 
-				var beverages = section.Title == "Beverages" ? tsMenu.Beverages
-				.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) : new List<IGrouping<string, Drinks>>();
+				var beverages = section.Title == "Beverages"
+					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) :
+					section.Title == "Shakes"
+					? tsMenu.Beverages.Where(x => x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim())
+					: new List<IGrouping<string, Drinks>>();
 
 				foreach (var meal in groupedComboMeals)
 				{
