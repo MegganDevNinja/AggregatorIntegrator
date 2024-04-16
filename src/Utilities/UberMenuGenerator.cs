@@ -217,7 +217,7 @@ namespace Utilities
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCarte?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
 							var product = alaCarteProduct
 												? sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
 												: sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
