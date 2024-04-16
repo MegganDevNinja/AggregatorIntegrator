@@ -58,14 +58,14 @@ namespace Utilities
 		};
 
 
-		private Dictionary<string,int> sideGroups = new Dictionary<string, int>
+		private List<string> sideGroups = new List<string>
 		{
-			{"Chicken Wings",1},
-			{"Crispy Chicken Wings",2},
-			{"Nuggets",3},
-			{"Chicken Tenders",4},
-			{"Onion Rings",5},
-			{"Chilli Cheese Bites",6 }
+			"Chicken Wings",
+			"Crispy Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites"
 		};
 
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
@@ -123,16 +123,36 @@ namespace Utilities
 			return (menuResult, menuResponseList);
 		}
 
-		private int GetSpecificity(string item)
+		private (int,string) GetSpecificity(string item)
 		{
 			// Higher weight if the item contains more descriptive keywords
 			var keywords = new Dictionary<string, int> 
 			{
-				{"Crispy", 2},  // More specific keyword
+				{"Wings", 1},
+				{"Crispy", 2},
+				{"Nuggets", 3},
+				{"Tenders", 4},
+				{"Onion Rings", 5},
+				{"Chilli Cheese Bites", 6}  // More specific keyword
 			};
 			var test = item.Split().Sum(word => keywords.ContainsKey(word) ? keywords[word] : 0);
+			return (test,item);
+		}
 
-			return test;
+		private void GetSpecificityGrouping(IGrouping<string,Meal> item)
+		{
+			// Higher weight if the item contains more descriptive keywords
+			var keywords = new Dictionary<string, int>
+			{
+				{"Wings", 1},
+				{"Crispy", 2},
+				{"Nuggets", 3},
+				{"Tenders", 4},
+				{"Onion Rings", 5},
+				{"Chilli Cheese Bites", 6}  // More specific keyword
+			};
+			var test = item.Key.Split().Sum(word => keywords.ContainsKey(word) ? keywords[word] : 0);
+			//return (test, item);
 		}
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
@@ -159,22 +179,13 @@ namespace Utilities
 
 				if (section.Title == "Sides")
 				{
-					var test = groupedComboMeals//.OrderByDescending(x => GetSpecificity(x.Key))
-							   .GroupBy(x => sideGroups.Where(sideGroup =>
-							   {
-								   var test = GetSpecificity(x.Key);
-								   var ne = $"";
-								   return x.Key.Contains(sideGroup, StringComparison.Ordinal);
-							   }).FirstOrDefault() ?? x.Key);
-							   //.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
-							   //{
-								  // item.Name = $"{x.Key} {item.Name}";
-								  // return new { grp.Key, Item = item };
-							   //})))
-							   //.ToLookup(x => x.Key, x => x.Item);
 
 					groupedComboMeals = groupedComboMeals
-								.GroupBy(x => sideGroups.Where(sideGroup => x.Key.Contains(sideGroup, StringComparison.Ordinal)).FirstOrDefault() ?? x.Key)
+								.GroupBy(x =>
+								{
+									var matchingGroups = sideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
+									return matchingGroups.Any() ? matchingGroups.OrderByDescending(g => g.Length).First() : x.Key;
+								})
 								.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
 								{
 									item.Name = $"{x.Key} {item.Name}";
