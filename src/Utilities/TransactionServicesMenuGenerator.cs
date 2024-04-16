@@ -6,15 +6,10 @@ using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Persistence;
 using PoS;
-using PoS.OHEICS.Order;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using UberEats;
 using UberEats.Menu;
-using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
-using static PoS.TransactionServices.Menus.MenuSummariesResponse;
-using static Utilities.Enums;
 
 namespace Utilities
 {
@@ -37,13 +32,15 @@ namespace Utilities
 		};
 		private List<string> _includedSections = new List<string>
 		{
-			"Whoppers"
+			"Sides",
+			"Beverages",
+			"Shakes"
 		};
 
 		private List<string> sideGroups = new List<string>
 		{
-			"Chicken Wings",
 			"Crispy Chicken Wings",
+			"Chicken Wings",
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",

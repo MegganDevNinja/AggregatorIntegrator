@@ -34,7 +34,9 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Whoppers"
+				"Sides",
+				"Beverages",
+				"Shakes"
 			};
 
 			var tsMenu = new TSMenu();
