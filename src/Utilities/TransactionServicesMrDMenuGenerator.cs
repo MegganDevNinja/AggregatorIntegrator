@@ -123,38 +123,6 @@ namespace Utilities
 			return (menuResult, menuResponseList);
 		}
 
-		private (int,string) GetSpecificity(string item)
-		{
-			// Higher weight if the item contains more descriptive keywords
-			var keywords = new Dictionary<string, int> 
-			{
-				{"Wings", 1},
-				{"Crispy", 2},
-				{"Nuggets", 3},
-				{"Tenders", 4},
-				{"Onion Rings", 5},
-				{"Chilli Cheese Bites", 6}  // More specific keyword
-			};
-			var test = item.Split().Sum(word => keywords.ContainsKey(word) ? keywords[word] : 0);
-			return (test,item);
-		}
-
-		private void GetSpecificityGrouping(IGrouping<string,Meal> item)
-		{
-			// Higher weight if the item contains more descriptive keywords
-			var keywords = new Dictionary<string, int>
-			{
-				{"Wings", 1},
-				{"Crispy", 2},
-				{"Nuggets", 3},
-				{"Tenders", 4},
-				{"Onion Rings", 5},
-				{"Chilli Cheese Bites", 6}  // More specific keyword
-			};
-			var test = item.Key.Split().Sum(word => keywords.ContainsKey(word) ? keywords[word] : 0);
-			//return (test, item);
-		}
-
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
 		{
 			menuItemId = 1;
@@ -188,7 +156,7 @@ namespace Utilities
 								})
 								.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
 								{
-									item.Name = $"{x.Key} {item.Name}";
+									item.Name = $"{x.Key}";
 									return new { grp.Key, Item = item };
 								})))
 								.ToLookup(x => x.Key, x => x.Item);
