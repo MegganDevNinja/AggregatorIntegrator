@@ -72,9 +72,9 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-				if (section.Title == "Beverages")
+				if (section.Title == "Beverages" || section.Title == "Shakes")
 				{
-					tsMenu.Beverages = menu.Value.menuItems
+					tsMenu.Beverages.AddRange(menu.Value.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
 											.SelectMany(x => new List<Drinks>
 											{
@@ -93,7 +93,7 @@ namespace Utilities
 														.ToList() ?? new List<Prices>()
 												}
 											})
-											.ToList();
+											.ToList());
 
 				}
 				else

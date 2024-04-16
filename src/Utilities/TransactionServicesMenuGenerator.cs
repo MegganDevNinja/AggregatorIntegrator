@@ -108,7 +108,7 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
 
-			var beverageExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
+			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
 			//foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
 			foreach (var section in tsMenu.Sections.Where(x => _includedSections.Any(y => x.Title.Contains(y)) && !x.Title.Contains("Hot Beverages") && !x.Title.Contains("Espresso Beverages")))
@@ -162,8 +162,11 @@ namespace Utilities
 						);
 				
 
-				var beverages = section.Title == "Beverages" ? tsMenu.Beverages
-					.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) : new List<IGrouping<string, Drinks>>();
+				var beverages = section.Title == "Beverages" 
+					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) :
+					section.Title == "Shakes" 
+					? tsMenu.Beverages.Where(x => x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim())
+					: new List<IGrouping<string, Drinks>>();
 
 				if (!groupedFamilyComboMeals.Any() && !groupedKidsJuniorMeals.Any() && !groupedKingBoxMeals.Any())
 				{
