@@ -6,6 +6,7 @@ using Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.FeatureManagement;
 using MrD;
 using Persistence;
 using PoS;
@@ -23,6 +24,7 @@ var host = new HostBuilder()
 	config.AddAzureAppConfiguration(options =>
 	{
 		options.Connect(appConfigurationConnectionString)
+			   .UseFeatureFlags()
 			   .ConfigureKeyVault(kv =>
 			   {
 				   kv.SetCredential(new DefaultAzureCredential());
@@ -31,6 +33,7 @@ var host = new HostBuilder()
 })
 .ConfigureServices((context, services) =>
 {
+	services.AddFeatureManagement(context.Configuration);
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<LookupDataGenerator>();
 	services.AddTransient<MrDMenuGenerator>();

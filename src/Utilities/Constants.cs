@@ -19,7 +19,9 @@ namespace Utilities
 		public const string NinePieceSide = "Onion Rings";
 		public const string SixPieceMedium = "6 Piece Meal Medium";
 		public const string NinePieceMedium = "9 Piece Meal Medium";
-		public const string Promos = "Promos";
+		public const string UpcomingPromos = "Upcoming Promos";
+		public const string BuildNo = "Build No";
+
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
 			"burger",
