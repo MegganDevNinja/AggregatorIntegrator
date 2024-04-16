@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using System.Text.RegularExpressions;
+using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -71,8 +72,33 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-				var xx = "test";
-				menu.Value.comboMeals
+				if (section.Title == "Beverages")
+				{
+					tsMenu.Beverages = menu.Value.menuItems
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
+											.SelectMany(x => new List<Drinks>
+											{
+												new Drinks
+												{
+													MenuItemId = x.menuItemId,
+													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && (x.priceSequence is 3 or 4))
+														.Select(price => new Prices
+														{
+															Price = price.price,
+															PricingTier = price.priceSequence
+														})
+														.ToList() ?? new List<Prices>()
+												}
+											})
+											.ToList();
+
+				}
+				else
+				{
+					menu.Value.comboMeals
 							.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
 							.Where(x => section.SectionItems.Any(si => si.MenuItemId == x.MenuItemRef.ToString()))
 							.ToList()
@@ -85,7 +111,7 @@ namespace Utilities
 									{
 										Name = comboGroup.name,
 										ComboMealId = meal.comboMealId.ToString(),
-										ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems 
+										ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),
 											MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
@@ -107,7 +133,7 @@ namespace Utilities
 													Name = menu.Value.condimentGroups
 																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.name.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
 													CondimentGroupRefId = x?.condimentGroupRef,
-													
+
 													CondimentRefItems = menu.Value.condimentGroups
 																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
 																		.SelectMany(cg => cg.condimentItemRefs
@@ -137,9 +163,10 @@ namespace Utilities
 									})
 								});
 							});
+				}
 			}
 
-			var mediumSidesList = new List<string>
+				var mediumSidesList = new List<string>
 			{
 				"Med Fries",
 				"Onion Rings 6 Piece",
@@ -148,7 +175,7 @@ namespace Utilities
 				"Peri-Peri Loaded Fries"
 			};
 
-			var largeSidesList = new List<string>
+				var largeSidesList = new List<string>
 			{
 				"Lrg Fries",
 				"Onion Rings 9 Piece",
@@ -157,12 +184,12 @@ namespace Utilities
 				"Peri-Peri Loaded Fries"
 			};
 
-			var familyMealsList = new List<string>
+				var familyMealsList = new List<string>
 			{
 				"king size combo 4",
 			};
 
-			var kidsJuniorMealsList = new List<string>
+				var kidsJuniorMealsList = new List<string>
 			{
 				"King Jr Burger Meal",
 				"King Jr Cheeseburger Meal",
@@ -173,140 +200,139 @@ namespace Utilities
 				"King Jr Whopper Meal"
 			};
 
-			var kingBoxMealsList = new List<string>
+				var kingBoxMealsList = new List<string>
 			{
 				"Peri-Peri Crispy Chicken King Box",
 				"Peri-Peri Crispy Chicken Cheese King Box"
 			};
 
-
-			foreach (var item in tsMenu.ComboMeals)
-			{
-				if (item.ComboGroups.Any())
+				foreach (var item in tsMenu.ComboMeals)
 				{
-					var sides = item.ComboGroups.Where(x => x.Name == "Sides");
-					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
-					var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Med")));
-					var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Lrg")));
-					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault(); //[TODO] : Stefan Looking into Pricing Tier issue if Snadwhich Item does not have pricing tier 3/4
-					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
-
-					if (familyMealsList.Contains(item?.Name?.ToLower()) || kidsJuniorMealsList.Contains(item?.Name) || kingBoxMealsList.Contains(item?.Name))
+					if (item.ComboGroups.Any())
 					{
+						var sides = item.ComboGroups.Where(x => x.Name == "Sides");
+						var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
+						var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Med")));
+						var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Lrg")));
+						var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault(); //[TODO] : Stefan Looking into Pricing Tier issue if Snadwhich Item does not have pricing tier 3/4
+						var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
-						if (familyMealsList.Contains(item?.Name?.ToLower()))
+						if (familyMealsList.Contains(item?.Name?.ToLower()) || kidsJuniorMealsList.Contains(item?.Name) || kingBoxMealsList.Contains(item?.Name))
 						{
-							item.FamilyCombos.AddRange(item.ComboGroups);
-							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-						}
 
-						if (kidsJuniorMealsList.Contains(item?.Name))
-						{
-							item.KidsJuniorMeals.AddRange(item.ComboGroups);
-							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
-						}
-
-						if (kingBoxMealsList.Contains(item?.Name))
-						{
-							item.KingBoxMeals.AddRange(item.ComboGroups);
-							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
-						}
-					}
-					else
-					{
-						if (mainItem is not null)
-						{
-							var aLaCarte = new Meal
+							if (familyMealsList.Contains(item?.Name?.ToLower()))
 							{
-								Name = "Only",
-								ALaCarte = new ALaCarte
-								{
-									Name = mainItem.MenuItemName,
-									MenuItemId = mainItem.MenuRefId,
-									Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
-									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
-									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.Prices.ToList()
-								}
+								item.FamilyCombos.AddRange(item.ComboGroups);
+								item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							}
 
-							};
-
-							var mediumMeal = new Meal
+							if (kidsJuniorMealsList.Contains(item?.Name))
 							{
-								Name = "Medium Meal",
-								Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
-								ALaCarte = new ALaCarte
-								{
-									Name = mainItem.MenuItemName,
-									MenuItemId = mainItem.MenuRefId,
-									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.Prices.ToList()
-								},
-								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
-								new Sides
-								{
-									GroupName = sides.FirstOrDefault().Name,
-									Name = x.MenuItemName,
-									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
-									IsDefault = x.Tags.Contains("Default")
-								})).ToList(),
-								Drinks = mediumDrinks.Select(x =>
-								new Drinks
-								{
-									GroupName = drinks.FirstOrDefault().Name,
-									Name = x.MenuItemName,
-									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
-									IsDefault = x.Tags.Contains("Default")
-								}).ToList()
+								item.KidsJuniorMeals.AddRange(item.ComboGroups);
+								item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+								item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+							}
 
-							};
-
-							var largeMeal = new Meal
+							if (kingBoxMealsList.Contains(item?.Name))
 							{
-								Name = "Large Meal",
-								Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
-								ALaCarte = new ALaCarte
+								item.KingBoxMeals.AddRange(item.ComboGroups);
+								item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+								item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+							}
+						}
+						else
+						{
+							if (mainItem is not null)
+							{
+								var aLaCarte = new Meal
 								{
-									Name = mainItem.MenuItemName,
-									MenuItemId = mainItem.MenuRefId,
-									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.Prices.ToList()
-								},
-								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
-								new Sides
-								{
-									GroupName = sides.FirstOrDefault().Name,
-									Name = x.MenuItemName,
-									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
-									IsDefault = x.Tags.Contains("Default")
-								})).ToList(),
-								Drinks = largeDrinks.Select(x =>
-								new Drinks
-								{
-									GroupName = drinks.FirstOrDefault().Name,
-									Name = x.MenuItemName,
-									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
-									IsDefault = x.Tags.Contains("Default")
-								}).ToList()
+									Name = "Only",
+									ALaCarte = new ALaCarte
+									{
+										Name = mainItem.MenuItemName,
+										MenuItemId = mainItem.MenuRefId,
+										Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+										ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
+										CondimentGroups = mainItem.CondimentsGroups,
+										Prices = mainItem.Prices.ToList()
+									}
 
-							};
+								};
 
-							item.ALaCarte = aLaCarte;
-							item.MediumMeal = mediumMeal;
-							item.LargeMeal = largeMeal;
+								var mediumMeal = new Meal
+								{
+									Name = "Medium Meal",
+									Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
+									ALaCarte = new ALaCarte
+									{
+										Name = mainItem.MenuItemName,
+										MenuItemId = mainItem.MenuRefId,
+										CondimentGroups = mainItem.CondimentsGroups,
+										Prices = mainItem.Prices.ToList()
+									},
+									Sides = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+									new Sides
+									{
+										GroupName = sides.FirstOrDefault().Name,
+										Name = x.MenuItemName,
+										MenuItemId = x.MenuRefId,
+										Prices = x.Prices.ToList(),
+										IsDefault = x.Tags.Contains("Default")
+									})).ToList(),
+									Drinks = mediumDrinks.Select(x =>
+									new Drinks
+									{
+										GroupName = drinks.FirstOrDefault().Name,
+										Name = x.MenuItemName,
+										MenuItemId = x.MenuRefId,
+										Prices = x.Prices.ToList(),
+										IsDefault = x.Tags.Contains("Default")
+									}).ToList()
+
+								};
+
+								var largeMeal = new Meal
+								{
+									Name = "Large Meal",
+									Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
+									ALaCarte = new ALaCarte
+									{
+										Name = mainItem.MenuItemName,
+										MenuItemId = mainItem.MenuRefId,
+										CondimentGroups = mainItem.CondimentsGroups,
+										Prices = mainItem.Prices.ToList()
+									},
+									Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+									new Sides
+									{
+										GroupName = sides.FirstOrDefault().Name,
+										Name = x.MenuItemName,
+										MenuItemId = x.MenuRefId,
+										Prices = x.Prices.ToList(),
+										IsDefault = x.Tags.Contains("Default")
+									})).ToList(),
+									Drinks = largeDrinks.Select(x =>
+									new Drinks
+									{
+										GroupName = drinks.FirstOrDefault().Name,
+										Name = x.MenuItemName,
+										MenuItemId = x.MenuRefId,
+										Prices = x.Prices.ToList(),
+										IsDefault = x.Tags.Contains("Default")
+									}).ToList()
+
+								};
+
+								item.ALaCarte = aLaCarte;
+								item.MediumMeal = mediumMeal;
+								item.LargeMeal = largeMeal;
+							}
 						}
 					}
 				}
-			}
-			var kingBox = tsMenu.ComboMeals.Where(x => kingBoxMealsList.Contains(x.Name)).ToList();
+				var kingBox = tsMenu.ComboMeals.Where(x => kingBoxMealsList.Contains(x.Name)).ToList();
 
-			return Result.Success(tsMenu);
+				return Result.Success(tsMenu);
+			}
 		}
 	}
-}

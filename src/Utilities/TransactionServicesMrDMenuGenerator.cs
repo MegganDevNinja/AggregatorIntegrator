@@ -193,6 +193,9 @@ namespace Utilities
 							x => x.Meal
 						);
 
+				var beverages = section.Title == "Beverages" ? tsMenu.Beverages
+				.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) : new List<IGrouping<string, Drinks>>();
+
 				foreach (var meal in groupedComboMeals)
 				{
 					menuSection.items.Add(new Item
@@ -220,6 +223,35 @@ namespace Utilities
 				{
 					mrdMenu.sections.Add(menuSection);
 					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				}
+
+				if (beverages.Any())
+				{
+					foreach (var drink in beverages)
+					{
+						menuSection.items.Add(new Item
+						{
+							name = drink.Key,
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							image_url = drink.FirstOrDefault()?.ImageUrl,
+							visible = true,
+							description = drink.FirstOrDefault()?.Description,
+							variants = drink.Select(x => new MrD.Menu.Variant
+							{
+								name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
+								id = _uniqueNumberGenerator.Next(),
+								price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00, // [TODO]: Stefan Relook into this once we have the isDefault Flag
+								sku = x.MenuItemId,
+								_default = x.Name.Contains("Small") ? true : false,
+							}).ToList()
+						});
+					}
+					if (menuSection.items.Any())
+					{
+						mrdMenu.sections.Add(menuSection);
+						mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					}
 				}
 
 				if (groupedKidsJuniorMeals.Any())
@@ -371,8 +403,7 @@ namespace Utilities
 
 				}
 
-				var beverages = section.Title == "Beverages" ? tsMenu.Beverages
-					.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) : new List<IGrouping<string, Drinks>>();
+				
 			}
 
 
