@@ -7,8 +7,9 @@ namespace PoS.TransactionServices.DTO
 	{
 		public List<Section> Sections { get; set; } = new();
 		public List<ComboMeals> ComboMeals { get; set; } = new();
-		public List<Meal> Meals { get; set; } = new();	
-		
+		public List<Meal> Meals { get; set; } = new();
+		public List<Drinks> Beverages { get; set; } = new();
+
 	}
 
 	public class Section

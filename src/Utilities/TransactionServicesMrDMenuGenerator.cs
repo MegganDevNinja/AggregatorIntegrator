@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using System.Text.RegularExpressions;
 using Bolt.Menu;
 using Common;
 using CSharpFunctionalExtensions;
@@ -49,7 +50,8 @@ namespace Utilities
 		private List<string> _includeSections = new List<string>
 		{
 			"Whoppers",
-			"Sides"
+			"Sides",
+			"Beverages"
 			//"Beef Burgers",
 			//"King's Chicken",
 			//"Family Meals",
@@ -125,6 +127,8 @@ namespace Utilities
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
 		{
+			var beverageExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
+
 			menuItemId = 1;
 			var mrdMenu = new MrDMenu
 			{
@@ -156,7 +160,7 @@ namespace Utilities
 								})
 								.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
 								{
-									item.Name = $"{x.Key}";
+									item.Name = $"{x.Key} {item.Name.Replace(x.Key, "")}";
 									return new { grp.Key, Item = item };
 								})))
 								.ToLookup(x => x.Key, x => x.Item);
@@ -201,7 +205,7 @@ namespace Utilities
 						description = meal.FirstOrDefault()?.ALaCarte.Description,
 						variants = meal.Select(x => new MrD.Menu.Variant
 						{
-							name = $"{meal.Key} {x.Name}",
+							name = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = (int)Math.Truncate(MainItemPricing(x)), // [TODO]: Stefan Relook into this once we have the isDefault Flag
 							sku = x.ALaCarte?.MenuItemId,
@@ -366,6 +370,9 @@ namespace Utilities
 					}
 
 				}
+
+				var beverages = section.Title == "Beverages" ? tsMenu.Beverages
+					.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) : new List<IGrouping<string, Drinks>>();
 			}
 
 

@@ -41,8 +41,8 @@ namespace Utilities
 			var sections = new List<string>
 			{
 				"Whoppers",
-				"Sides"//,
-				//"BEVERAGES"
+				"Sides",
+				"Beverages"
 				//"Beef Burgers",
 				//"Family Meals",
 				//"King's Chicken",
