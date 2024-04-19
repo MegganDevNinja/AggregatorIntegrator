@@ -35,20 +35,20 @@ namespace Utilities
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
-			//var jsonObject = JsonConvert.SerializeObject(menu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(menu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 
 			var sections = new List<string>
 			{
 				"Whoppers",
 				"Sides",
 				"Beverages",
-				"Shakes"
-				//"Beef Burgers",
-				//"Family Meals",
-				//"King's Chicken",
-				//"Kids Junior Meals"
+				"Shakes",
+				"Beef Burgers",
+				"Family Meals",
+				"King's Chicken",
+				"Kids Junior Meals"
 			};
 
 			var tsMenu = new TSMenu();
@@ -85,6 +85,7 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+													IsDefault = (bool)x.definitions.FirstOrDefault()?.tags.Contains("Default"),
 													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && (x.priceSequence is 3 or 4))
 														.Select(price => new Prices
 														{
@@ -94,7 +95,7 @@ namespace Utilities
 														.ToList() ?? new List<Prices>()
 												}
 											})
-											.ToList());
+											.ToList()) ;
 
 				}
 				else
@@ -127,6 +128,7 @@ namespace Utilities
 
 											CondimentsGroups = new CondimentsGroups
 											{
+												//MaximumCount = 
 												Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
 												.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
 												new Condiments
@@ -134,7 +136,8 @@ namespace Utilities
 													Name = menu.Value.condimentGroups
 																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.name.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
 													CondimentGroupRefId = x?.condimentGroupRef,
-
+													MaximumCount = x.maximumCount,
+													MinimumCount = x.minimumCount,
 													CondimentRefItems = menu.Value.condimentGroups
 																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
 																		.SelectMany(cg => cg.condimentItemRefs
