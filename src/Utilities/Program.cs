@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using MrD;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
@@ -84,6 +85,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
 	services.AddHostedService<SignInHostedService>();
+	services.AddHostedService<TTLService>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 	services.AddTransient<UberService>();

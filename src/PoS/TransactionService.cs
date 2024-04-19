@@ -87,7 +87,7 @@ namespace PoS
 				_logger.LogTrace("Authorization code is null or empty");
 				return Result.Failure("Authorization code returned null or empty");
 			}
-
+			var ttlrefresh = new TTLService();
 			var uri = new Uri(authorizationCode);
 			var code = HttpUtility.ParseQueryString(uri.Query).Get("code");
 			var request = new TokenRequest
