@@ -43,7 +43,7 @@ namespace Utilities
 
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
-					.Where(tag => tag.tag != null && sections.Any(x => tag.tag.Contains(x)))
+					.Where(tag => tag.tag != null && !tag.tag.Contains("Promotions"))
 					.GroupBy(x => x.tag)
 					.ToList()
 					.ForEach(item =>
@@ -73,7 +73,7 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null)
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && x.priceSequence is 3 or 4)
 														.Select(price => new Prices
 											            {
 															Price = price.price,
@@ -105,13 +105,13 @@ namespace Utilities
 												MenuRefId = menuItem.menuItemRef.ToString(),
 												MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 												Count = menuItem.count,
-												Prices = menuItem.prices.Select(price =>
+												Tags = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault().tags,
+												Prices = menuItem.prices.Where(x => x is not null && x.priceSequence is 3 or 4).Select(price =>
 													new Prices
 													{
 														Price = price.price,
 														PricingTier = price.priceSequence
 													}),
-
 												CondimentsGroups = new CondimentsGroups
 												{
 													Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
@@ -159,7 +159,6 @@ namespace Utilities
 				"Med Fries",
 				"Onion Rings 6 Piece",
 				"Nacho Cheese Loaded Fries",
-				"Bacon Loaded Fries",
 				"Peri-Peri Loaded Fries"
 			};
 
@@ -167,9 +166,6 @@ namespace Utilities
 			{
 				"Lrg Fries",
 				"Onion Rings 9 Piece",
-				"Nacho Cheese Loaded Fries",
-				"Bacon Loaded Fries",
-				"Peri-Peri Loaded Fries"
 			};
 
 			var familyMealsList = new List<string>
@@ -232,6 +228,7 @@ namespace Utilities
 					{
 						if (mainItem is not null)
 						{
+							var test = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x => x.Tags.Any(x => x.Contains("Default"))));
 							var aLaCarte = new Meal
 							{
 								Name = "Only",
@@ -264,6 +261,7 @@ namespace Utilities
 									GroupName = sides.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								})).ToList(),
 								Drinks = mediumDrinks.Select(x =>
@@ -272,6 +270,7 @@ namespace Utilities
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								}).ToList()
 
@@ -294,6 +293,7 @@ namespace Utilities
 									GroupName = sides.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								})).ToList(),
 								Drinks = largeDrinks.Select(x =>
@@ -302,6 +302,7 @@ namespace Utilities
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								}).ToList()
 
