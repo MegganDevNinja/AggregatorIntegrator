@@ -224,7 +224,7 @@ namespace Utilities
 			};
 
 			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains)
-			&& !x.Title.Contains(Constants.Promos)))
+			&& !x.Title.Contains(Constants.UpcomingPromos)))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 

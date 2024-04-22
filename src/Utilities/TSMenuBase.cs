@@ -56,7 +56,7 @@ namespace Utilities
 
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
-					.Where(tag => tag.tag != null && sections.Any(x => tag.tag.Contains(x)))
+					.Where(tag => tag.tag != null && !tag.tag.Contains("Promotions"))
 					.GroupBy(x => x.tag)
 					.ToList()
 					.ForEach(item =>
@@ -86,8 +86,7 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													IsDefault = (bool)x.definitions.FirstOrDefault()?.tags.Contains("Default"),
-													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && (x.priceSequence is 3 or 4))
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null)
 														.Select(price => new Prices
 														{
 															Price = price.price,
@@ -176,7 +175,6 @@ namespace Utilities
 				"Med Fries",
 				"Onion Rings 6 Piece",
 				"Nacho Cheese Loaded Fries",
-				"Bacon Loaded Fries",
 				"Peri-Peri Loaded Fries"
 			};
 
@@ -184,9 +182,6 @@ namespace Utilities
 			{
 				"Lrg Fries",
 				"Onion Rings 9 Piece",
-				"Nacho Cheese Loaded Fries",
-				"Bacon Loaded Fries",
-				"Peri-Peri Loaded Fries"
 			};
 
 				var familyMealsList = new List<string>
@@ -296,35 +291,35 @@ namespace Utilities
 
 								};
 
-								var largeMeal = new Meal
+							var largeMeal = new Meal
+							{
+								Name = "Large Meal",
+								Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
+								ALaCarte = new ALaCarte
 								{
-									Name = "Large Meal",
-									Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
-									ALaCarte = new ALaCarte
-									{
-										Name = mainItem.MenuItemName,
-										MenuItemId = mainItem.MenuRefId,
-										CondimentGroups = mainItem.CondimentsGroups,
-										Prices = mainItem.Prices.ToList()
-									},
-									Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
-									new Sides
-									{
-										GroupName = sides.FirstOrDefault().Name,
-										Name = x.MenuItemName,
-										MenuItemId = x.MenuRefId,
-										Prices = x.Prices.ToList(),
-										IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
-									})).ToList(),
-									Drinks = largeDrinks.Select(x =>
-									new Drinks
-									{
-										GroupName = drinks.FirstOrDefault().Name,
-										Name = x.MenuItemName,
-										MenuItemId = x.MenuRefId,
-										Prices = x.Prices.ToList(),
-										IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
-									}).ToList()
+									Name = mainItem.MenuItemName,
+									MenuItemId = mainItem.MenuRefId,
+									CondimentGroups = mainItem.CondimentsGroups,
+									Prices = mainItem.Prices.ToList()
+								},
+								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+								new Sides
+								{
+									GroupName = sides.FirstOrDefault().Name,
+									Name = x.MenuItemName,
+									MenuItemId = x.MenuRefId,
+									Prices = x.Prices.ToList(),
+									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
+								})).ToList(),
+								Drinks = largeDrinks.Select(x =>
+								new Drinks
+								{
+									GroupName = drinks.FirstOrDefault().Name,
+									Name = x.MenuItemName,
+									MenuItemId = x.MenuRefId,
+									Prices = x.Prices.ToList(),
+									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
+								}).ToList()
 
 								};
 

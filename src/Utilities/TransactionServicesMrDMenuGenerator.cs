@@ -40,17 +40,17 @@ namespace Utilities
 			"Espresso Beverages"
 		};
 
-		private List<string> _includeSections = new List<string>
+		private Dictionary<int,string> _displayOrder = new Dictionary<int, string>
 		{
-			"Whoppers",
-			"Sides",
-			"Beverages",
-			"Shakes",
-			"Beef Burgers",
-			"Chicken Burgers",
-			"King's Chicken",
-			"Family Meals",
-			"Kids Junior Meals"
+			{2, "Whoppers" },
+			{6,"Sides" },
+			{8, "Beverages" },
+			{7, "Shakes" },
+			{3, "Beef Burgers" },
+			{4, "Chicken Burgers" },
+			{0 ,"King's Chicken" },
+			{1, "Family Meals" },
+			{5, "Kids Junior Meals" }
 
 		};
 
@@ -188,10 +188,10 @@ namespace Utilities
 							x => x.Meal
 						);
 
-				var beverages = section.Title == "Beverages"
-					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) :
-					section.Title == "Shakes"
-					? tsMenu.Beverages.Where(x => x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim())
+				var beverages = section.Title == "Shakes"
+					? tsMenu.Beverages.Where(x => x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) :
+					section.Title == "Beverages"
+					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim())
 					: new List<IGrouping<string, Drinks>>();
 
 				foreach (var meal in groupedComboMeals)
@@ -405,11 +405,9 @@ namespace Utilities
 				
 			}
 
-
-
-			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
+			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			foreach (var option in mrdMenu.options)
 			{
@@ -418,6 +416,10 @@ namespace Utilities
 					Console.WriteLine($"Option: {option} item is empty");
 				}
 			}
+
+			//SetDisplay Order
+			mrdMenu.sections.ForEach(x => x.orderindex = _displayOrder.FirstOrDefault(y => y.Value == x.name).Key );
+			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			return mrdMenu;
 		}
@@ -613,8 +615,8 @@ namespace Utilities
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = mealName,
-				maximum_select = 1, // [TODO] : Flesh out logic
-				minimum_select = 1,  // [TODO] : Flesh out logic
+				maximum_select = 1, 
+				minimum_select = 1, 
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 				label = mealName
 			};
@@ -686,8 +688,8 @@ namespace Utilities
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = mealName,
-				maximum_select = 1, // [TODO] : Flesh out logic
-				minimum_select = 1,  // [TODO] : Flesh out logic
+				maximum_select = 1,
+				minimum_select = 1,
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 				label = mealName.ToLower().Contains("side") ? "Choose a side" : "Choose a drink"
 			};
@@ -719,8 +721,8 @@ namespace Utilities
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = mealName,
-				maximum_select = 1, // [TODO] : Flesh out logic
-				minimum_select = 1,  // [TODO] : Flesh out logic
+				maximum_select = 1,
+				minimum_select = 1,
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 				label = mealName.ToLower().Contains("fries") ? $"Choose a fries size" : "Choose a 2L drink"
 			};

@@ -68,8 +68,10 @@ namespace PoS.TransactionServices.DTO
 		public List<string> Tags { get; set; } = new();
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
+		public bool IsDefault { get; set; } 
 		public IEnumerable<Prices> Prices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
+
 	}
 
 	public class Prices
@@ -121,9 +123,9 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
-		public bool IsDefault { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 		public List<Drinks> DrinksGroups { get; set; } = new();
+		public bool IsDefault { get; set; } = default!;
 	}
 
 	public class DrinkGroups

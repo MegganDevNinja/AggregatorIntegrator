@@ -60,15 +60,16 @@ let orderDetails = AppEvents
 | extend state = tostring(Properties.Status)
 | extend orderId = tostring(Properties.OrderId)
 | extend Aggregator = tostring(Properties['Aggregator'])
-| extend isSuccess = iff(state == 'Declined' or state contains "failed", false, true)
+| extend isSuccess = iff(state == 'Declined' or state contains "DeclineFailed", false, true)
 | extend isComplete = iff(state == 'Complete', true, false)
 | join kind=leftouter(orderDetails)
 on $left.orderId == $right.orderId
 | where TimeGenerated {timeRange} and Aggregator != ""
-| distinct orderId, isSuccess, isComplete, Aggregator
+| distinct orderId, isSuccess, isComplete, Aggregator,state
 | summarize Total = countif(isSuccess == false or isComplete == true),
             Success = countif(isComplete == true),
-            Failed = countif(isSuccess == false) by Aggregator
+            Failed = countif(isSuccess == false),
+            DeclineFailed = countif(state contains "DeclineFailed") by Aggregator
 | extend ['Success Rate'] = strcat(round(todouble(Success) * 100.0 / todouble(Total), 2), "%")
 | extend ['Failure Rate'] = strcat(round(todouble(Failed) * 100.0 / todouble(Total), 2), "%")
 | sort by Aggregator asc

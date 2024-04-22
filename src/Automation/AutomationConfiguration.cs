@@ -1,6 +1,6 @@
 ﻿namespace Automation
 {
-	internal class AutomationConfiguration
+	public class AutomationConfiguration
 	{
 		public string StorageConnectionString { get; set; }
 

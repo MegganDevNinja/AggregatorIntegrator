@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Azure.WebJobs;
-using Microsoft.Azure.WebJobs.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using Utilities;
 using Utilities.Models;
+using Microsoft.Azure.Functions.Worker;
 
 namespace Automation
 {
@@ -22,7 +21,7 @@ namespace Automation
 			_uberMenuGenerator = uberMenuGenerator;
 		}
 
-		[FunctionName("GenerateUberEatsMenus")]
+		[Function("GenerateUberEatsMenus")]
         public async Task<IActionResult> Run(
             [HttpTrigger(AuthorizationLevel.Function, "get", Route = null)] HttpRequest req,
             ILogger log)

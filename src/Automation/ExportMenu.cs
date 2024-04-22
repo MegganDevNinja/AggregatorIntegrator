@@ -1,12 +1,11 @@
 ﻿using System;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Azure.WebJobs;
-using Microsoft.Azure.WebJobs.Extensions.Http;
+using AggregatorIntegrator.Contracts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Utilities;
-using AggregatorIntegrator.Contracts;
 
 namespace Automation
 {
@@ -24,7 +23,7 @@ namespace Automation
 			_menuExporter = menuExporter;
 		}
 
-		[FunctionName("ExportMenu")]
+		[Function("ExportMenu")]
 		public async Task<IActionResult> Run(
 			[HttpTrigger(AuthorizationLevel.Function, "get", "post", Route = null)] HttpRequest req,
 			ILogger log)
