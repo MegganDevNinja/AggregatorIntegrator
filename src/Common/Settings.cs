@@ -9,7 +9,10 @@ namespace Common
 		/// Usernames and passwords used authenticating request received by our API
 		/// </summary>
         public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
-        public List<string> ApiKeys { get; set; } = default!;
+
+		public string QueueConnectionString { get; set; } = default!;
+
+		public List<string> ApiKeys { get; set; } = default!;
 
 		public OheicsSettings OheicsSettings { get; set; } = default!;
 

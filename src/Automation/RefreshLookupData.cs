@@ -1,10 +1,10 @@
 ﻿using System.Linq;
 using System.Threading.Tasks;
 using Common;
-using Microsoft.Azure.WebJobs;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Utilities;
+using Microsoft.Azure.Functions.Worker;
 
 namespace Automation
 {
@@ -24,7 +24,7 @@ namespace Automation
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-        [FunctionName("RefreshLookupData")]
+        [Function("RefreshLookupData")]
         public async Task Run([TimerTrigger("0 0 2 * * *")]TimerInfo myTimer, ILogger log)
         {
 			_logger.LogInformation($"Started {nameof(RefreshLookupData)}");

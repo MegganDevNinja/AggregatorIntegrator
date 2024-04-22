@@ -4,6 +4,7 @@ using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
@@ -27,6 +28,7 @@ namespace Utilities
 		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
+		private readonly IFeatureManager _featureManager;
 		private const OrderAggregator _aggregator = OrderAggregator.UberEats;
 		private int menuItemId = 1;
 
@@ -38,6 +40,7 @@ namespace Utilities
 			_service = service;
 			_logger = logger;
 			_repository = repository;
+			_featureManager = featureManager;
 		}
 
 		public async Task<List<MenuResponseModel>> CreateUberEatsMenu()
@@ -167,10 +170,10 @@ namespace Utilities
 
 			var availableImageFiles = await _blobStorageClient.FileNames(OrderAggregator.UberEats).ToListAsync();
 
-			return (PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
+			return (await PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
 		}
 
-		private UberEatsMenu PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType)
+		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType)
 		{
 			menuItemId = 1;
 			var uberMenu = new UberEatsMenu()
@@ -210,51 +213,63 @@ namespace Utilities
 
 				foreach (var sourceItem in sourceItems)
 				{
-					if (section.Title == Constants.Promos)
+					if (section.Title == Constants.UpcomingPromos)
 					{
-						var mediumMeal = sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
-						var promoItem = new Item
+						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							id = $"{mediumMeal.Title} - Promo",
-							title = new Title().CreateTitle($"{mediumMeal.Title} (Promo)"),
-							description = new Description().CreateDescription(mediumMeal.Description),
-							image_url = CreateImageUrl(FindMatchingFileName(sourceItem, availableImageFiles)),
-							external_data = $"{mediumMeal.ProductId} - Promo",
-							price_info = new Price_Info
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
+							var product = alaCarteProduct
+												? sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
+												: sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
+
+							product.IsPromo = true;
+							product.IsPromoPricing = alaCarteProduct;
+
+							var promoItem = new Item
 							{
-								price = (int)Math.Truncate(MainItemPricing(sourceItem))
-							}
-						};
-						mediumMeal.IsPromo = true;
-						var variant = CreateVariant(mediumMeal, promoItem);
-						var modifierGroup = new Modifier_Groups
-						{
-							id = _uniqueNumberGenerator.Next().ToString(),
-							title = new Title().CreateTitle("Select"),
-							quantity_info = new Quantity_Info1()
-							{
-								quantity = new Quantity1()
+								id = $"{product.Title} - Promo",
+								title = product.Title.Contains(Constants.Medium) 
+								? new Title().CreateTitle($"{product.Title}")
+								: new Title().CreateTitle($"{product.MarketingDescription}"),
+								description = new Description().CreateDescription(product.Description),
+								image_url = CreateImageUrl(FindMatchingFileName(sourceItem, availableImageFiles)),
+								external_data = $"{product.ProductId} - Promo",
+								price_info = new Price_Info
 								{
-									min_permitted = 1,
-									max_permitted = 1,
+									price = (int)Math.Truncate(MainItemPricing(sourceItem, product.IsPromoPricing))
 								}
-							},
-							modifier_options = new List<Modifier_Options>
+							};
+							
+							var variant = CreateVariant(product, promoItem);
+							var modifierGroup = new Modifier_Groups
 							{
-								new Modifier_Options
+								id = _uniqueNumberGenerator.Next().ToString(),
+								title = new Title().CreateTitle("Select"),
+								quantity_info = new Quantity_Info1()
 								{
-									id = variant.Item.id,
-									type = "ITEM"
+									quantity = new Quantity1()
+									{
+										min_permitted = 1,
+										max_permitted = 1,
+									}
+								},
+								modifier_options = new List<Modifier_Options>
+								{
+									new Modifier_Options
+									{
+										id = variant.Item.id,
+										type = "ITEM"
+									}
 								}
-							}
-						};
-						promoItem.modifier_group_ids.ids.Add(modifierGroup.id);
-						uberMenu.modifier_groups.Add(modifierGroup);
-						uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
-						uberMenu.items.Add(promoItem);
-						uberMenu.items.Add(variant.Item);
-						uberMenu.items.AddRange(variant.ModifierItems);
-						entities.Add(promoItem.AsEntity());
+							};
+							promoItem.modifier_group_ids.ids.Add(modifierGroup.id);
+							uberMenu.modifier_groups.Add(modifierGroup);
+							uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
+							uberMenu.items.Add(promoItem);
+							uberMenu.items.Add(variant.Item);
+							uberMenu.items.AddRange(variant.ModifierItems);
+							entities.Add(promoItem.AsEntity());
+						}
 					}
 					else
 					{
@@ -276,6 +291,7 @@ namespace Utilities
 						uberMenu.items.AddRange(variants.Select(x => x.Item));
 						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 						entities.Add(mainItem.AsEntity());
+						
 					}
 				}
 
@@ -304,12 +320,12 @@ namespace Utilities
 				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(productGroup))
+					price = (int)Math.Truncate(MainItemPricing(productGroup, false))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Product> productGroup)
+		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo)
 		{
 			double price = 0;
 			
@@ -330,12 +346,12 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = MainMealDefaultPrice(productGroup);
+				price = MainMealDefaultPrice(productGroup, isPromo);
 			}
 			return price;
 		}
 
-		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup)
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isPromo)
 		{
 			// Local function to encapsulate common selection logic
 			double SelectDefaultPriceForTitle(string titleCriteria)
@@ -361,7 +377,10 @@ namespace Utilities
 			// Check for Medium products with related products
 			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
 			{
-				return SelectDefaultPriceForTitle(Constants.Medium);
+				if (isPromo)
+					return productGroup.First().PriceInRandsAndCents;
+				else
+					return SelectDefaultPriceForTitle(Constants.Medium);
 			}
 
 			// Check for Medium products without related products
@@ -497,7 +516,9 @@ namespace Utilities
 			var variantModifierItems = new List<Item>();
 
 			var items =
-				 isPromo
+				isPromo && variantGroup.Title.Contains(Constants.BuildNo)
+				? variantGroup.RelatedProducts.Where(x => x.IsSaleable)
+				: isPromo
 				? variantGroup.RelatedProducts.Where(x => x.IsDefault && x.IsSaleable)
 				: variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
 				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsSaleable)

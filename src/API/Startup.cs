@@ -11,6 +11,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.FeatureManagement;
 using Microsoft.OpenApi.Models;
 using MrD;
 using Persistence;
@@ -61,6 +62,7 @@ namespace API
 			{
 				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
 			});
+			services.AddFeatureManagement(Configuration);
 			services.AddScoped<Repository>();
 			services.AddTransient<KioskMenuGenerator>();
 			services.AddTransient<OHEICSService>();

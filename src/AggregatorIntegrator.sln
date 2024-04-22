@@ -58,11 +58,11 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UberEatsHost", "UberEatsHos
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TracingHost", "TracingHost\TracingHost.csproj", "{2C33B436-A2A9-4C2E-84D6-BF7CF7C06EA4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KioskHost", "KioskHost\KioskHost.csproj", "{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "KioskHost", "KioskHost\KioskHost.csproj", "{D9C61C02-AF10-49BE-A39C-CB64DAB4ADF6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kiosk", "Kiosk\Kiosk.csproj", "{EE85977B-98B3-4C30-AB4D-C93A81AAFAB8}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Kiosk", "Kiosk\Kiosk.csproj", "{EE85977B-98B3-4C30-AB4D-C93A81AAFAB8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kiosk.Contracts", "Kiosk.Contracts\Kiosk.Contracts.csproj", "{9DB081BD-2881-4937-A185-24685868307F}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Kiosk.Contracts", "Kiosk.Contracts\Kiosk.Contracts.csproj", "{9DB081BD-2881-4937-A185-24685868307F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
