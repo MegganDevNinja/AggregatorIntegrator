@@ -46,6 +46,7 @@ namespace Utilities
 				"Beverages",
 				"Shakes",
 				"Beef Burgers",
+				"Chicken Burgers",
 				"Family Meals",
 				"King's Chicken",
 				"Kids Junior Meals"
@@ -281,7 +282,7 @@ namespace Utilities
 										Name = x.MenuItemName,
 										MenuItemId = x.MenuRefId,
 										Prices = x.Prices.ToList(),
-										IsDefault = x.Tags.Contains("Default")
+										IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 									})).ToList(),
 									Drinks = mediumDrinks.Select(x =>
 									new Drinks
@@ -290,7 +291,7 @@ namespace Utilities
 										Name = x.MenuItemName,
 										MenuItemId = x.MenuRefId,
 										Prices = x.Prices.ToList(),
-										IsDefault = x.Tags.Contains("Default")
+										IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)) 
 									}).ToList()
 
 								};
@@ -313,7 +314,7 @@ namespace Utilities
 										Name = x.MenuItemName,
 										MenuItemId = x.MenuRefId,
 										Prices = x.Prices.ToList(),
-										IsDefault = x.Tags.Contains("Default")
+										IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 									})).ToList(),
 									Drinks = largeDrinks.Select(x =>
 									new Drinks
@@ -322,7 +323,7 @@ namespace Utilities
 										Name = x.MenuItemName,
 										MenuItemId = x.MenuRefId,
 										Prices = x.Prices.ToList(),
-										IsDefault = x.Tags.Contains("Default")
+										IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 									}).ToList()
 
 								};
