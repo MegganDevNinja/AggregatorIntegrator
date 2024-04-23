@@ -86,7 +86,7 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null)
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && x.priceSequence is 3 or 4)
 														.Select(price => new Prices
 														{
 															Price = price.price,

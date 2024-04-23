@@ -122,7 +122,7 @@ namespace Utilities
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
 		{
-			var beverageExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
+			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
 			menuItemId = 1;
 			var mrdMenu = new MrDMenu
@@ -191,7 +191,7 @@ namespace Utilities
 				var beverages = section.Title == "Shakes"
 					? tsMenu.Beverages.Where(x => x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) :
 					section.Title == "Beverages"
-					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim())
+					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) //  && drinkGroups.Where(drinkGroup => x.Name.Contains(drinkGroup)).First() 
 					: new List<IGrouping<string, Drinks>>();
 
 				foreach (var meal in groupedComboMeals)
@@ -208,7 +208,7 @@ namespace Utilities
 						{
 							name = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),
-							price = (float)MainItemPricing(x), // [TODO]: Stefan Relook into this once we have the isDefault Flag
+							price = (float)MainItemPricing(x),
 							sku = x.ALaCarte?.MenuItemId,
 							_default = x.Name == "Medium Meal" ? true : false,
 							//Options: Modiefier Groups
