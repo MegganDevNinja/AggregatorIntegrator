@@ -60,7 +60,7 @@ namespace Utilities
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
-			var tsMenu = await GetTransactionServicesMenu();
+			var tsMenu = await GetTransactionServicesMenu("101015", "301");
 
 			var menu = PopulateUberEatsMenu(tsMenu.Value);
 			menu.menus.ForEach(y => y.service_availability = new List<Service_Availability>

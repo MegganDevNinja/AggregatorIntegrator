@@ -29,9 +29,9 @@ namespace Utilities
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-		protected async Task<Result<TSMenu>> GetTransactionServicesMenu()
+		protected async Task<Result<TSMenu>> GetTransactionServicesMenu(string LocRef, string RvcRef)
 		{
-			var menuSummaries = await _transactionService.GetMenuSummaries();
+			var menuSummaries = await _transactionService.GetMenuSummaries(LocRef,RvcRef);
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 

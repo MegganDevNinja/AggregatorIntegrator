@@ -85,7 +85,7 @@ namespace Utilities
 			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
 				.Select(async menuType =>
 				{
-					var tsMenu = await GetTransactionServicesMenu(); // Map StoreId in config to Store Idin MenuSumarry call
+					var tsMenu = await GetTransactionServicesMenu("101015","301"); // Map StoreId in config to Store Idin MenuSumarry call
 					var menu = PopulateMrDMenu(tsMenu.Value);
 					var result = await UploadMenu(menu, menuResponseList);
 				});
