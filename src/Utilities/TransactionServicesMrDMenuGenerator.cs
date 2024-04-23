@@ -10,6 +10,7 @@ using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
+using UberEats.Order;
 using Utilities.Models;
 using Addon = MrD.Menu.Addon;
 using AddonItem = MrD.Menu.AddonItem;
@@ -40,7 +41,7 @@ namespace Utilities
 			"Espresso Beverages"
 		};
 
-		private Dictionary<int,string> _displayOrder = new Dictionary<int, string>
+		private Dictionary<int, string> _displayOrder = new Dictionary<int, string>
 		{
 			{2, "Whoppers" },
 			{6,"Sides" },
@@ -75,25 +76,18 @@ namespace Utilities
 			_repository = repository;
 		}
 
-		public async Task MenuGenerator()
+		public async Task MenuGenerator(string storeId)
 		{
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
 			var menuResponseList = new List<MenuResponseModel>();
+			var oheicsStores = await _repository.GetStores();
+			var storeMenu = oheicsStores.Where(x => x.PartitionKey == storeId).FirstOrDefault();
 
-			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
-				.Select(async menuType =>
-				{
-					var tsMenu = await GetTransactionServicesMenu("101015","301"); // Map StoreId in config to Store Idin MenuSumarry call
-					var menu = PopulateMrDMenu(tsMenu.Value);
-					var result = await UploadMenu(menu, menuResponseList);
-				});
-
-			foreach (var task in menuTypeGenerations)
-			{
-				await task.ConfigureAwait(false);
-			}
+			var tsMenu = await GetTransactionServicesMenu("101015", "301"); // Map StoreId in config to Store Idin MenuSumarry call
+			var menu = PopulateMrDMenu(tsMenu.Value);
+			var result = await UploadMenu(menu, menuResponseList);
 		}
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
@@ -336,13 +330,13 @@ namespace Utilities
 							sku = _uniqueNumberGenerator.Next().ToString(),
 							image_url = familyMeal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 							description = familyMeal.FirstOrDefault()?.FirstOrDefault()?.Description,
-							visible = true, 
+							visible = true,
 							variants = familyMeal.Select(x => new MrD.Menu.Variant
 							{
 								name = familyMeal.Key,
 								id = _uniqueNumberGenerator.Next(),
 								price = (float)MainFamilyMealItemPricing(x),
-								sku =  "Needs to be passed in", // [TODO:] Stefan Map correctly
+								sku = "Needs to be passed in", // [TODO:] Stefan Map correctly
 								options = CreateFamilyMealOption(options, (m) => mrdMenu.options.Add(m)),
 								addons = CreateFamilyMealAddOn(addOns, (m) => mrdMenu.addons.Add(m)),
 								visible = true
@@ -402,7 +396,7 @@ namespace Utilities
 
 				}
 
-				
+
 			}
 
 			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
@@ -418,7 +412,7 @@ namespace Utilities
 			}
 
 			//SetDisplay Order
-			mrdMenu.sections.ForEach(x => x.orderindex = _displayOrder.FirstOrDefault(y => y.Value == x.name).Key );
+			mrdMenu.sections.ForEach(x => x.orderindex = _displayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			return mrdMenu;
@@ -523,7 +517,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount, 
+					maximum_select = condiments.MaximumCount,
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -554,7 +548,7 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = $"Standard Sides {mealName}",
 					maximum_select = 1,
-					minimum_select = 1, 
+					minimum_select = 1,
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					label = $"Choose a {mealName.Substring(0, mealName.IndexOf(" ")).ToLower()} side"
 				};
@@ -597,7 +591,7 @@ namespace Utilities
 						name = drink?.Name,
 						sku = drink?.Id ?? _uniqueNumberGenerator.Next().ToString(),
 						_default = drink.IsDefault,
-						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice)  : (float)0.00
+						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) : (float)0.00
 					});
 				}
 
@@ -615,8 +609,8 @@ namespace Utilities
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = mealName,
-				maximum_select = 1, 
-				minimum_select = 1, 
+				maximum_select = 1,
+				minimum_select = 1,
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 				label = mealName
 			};
@@ -770,7 +764,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = mealName.Contains("Nuggets") ? "Nuggets" :  $"Choose your burger - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
+				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your burger - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
 				price_modifier = "0"
 			};
 
@@ -828,10 +822,11 @@ namespace Utilities
 		{
 			var totalFamilyMeal = 0.00;
 
-			meal.Select(x => {
+			meal.Select(x =>
+			{
 				totalFamilyMeal += (double)x.ComboMealItems.FirstOrDefault().Prices.FirstOrDefault().Price;
 				return totalFamilyMeal;
-				}).ToList();
+			}).ToList();
 
 
 			return totalFamilyMeal;
@@ -840,7 +835,7 @@ namespace Utilities
 		public double MainAddOnItemPricing(ComboMealItems meal)
 		{
 			var total = meal.Prices.Select(x => x.Price).Sum();
-			
+
 			return (double)total;
 		}
 
@@ -849,14 +844,14 @@ namespace Utilities
 			Regex regex = new Regex(@"\d+");
 
 			return comboMealItems
-		   .Where(item => item != null && item.Tags != null) 
+		   .Where(item => item != null && item.Tags != null)
 		   .SelectMany(item => item.Tags.Where(tag => tag != null))
 		   .Select(tag => new
 		   {
 			   Tag = tag,
 			   Match = regex.Match(tag)
 		   })
-		   .Where(x => x.Match.Success && int.TryParse(x.Match.Value, out int num)) 
+		   .Where(x => x.Match.Success && int.TryParse(x.Match.Value, out int num))
 		   .OrderBy(x => x.Match.Value)
 		   .Select(x => x.Tag)
 		   .FirstOrDefault();
