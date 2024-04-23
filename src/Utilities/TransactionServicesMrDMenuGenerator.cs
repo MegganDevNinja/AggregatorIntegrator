@@ -257,7 +257,7 @@ namespace Utilities
 					foreach (var meal in groupedKidsJuniorMeals)
 					{
 						var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-						var test = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
+						var test = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
 						menuSection.items.Add(new Item
 						{
 							name = meal.Key,
@@ -620,8 +620,8 @@ namespace Utilities
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
 				label = mealName
 			};
-
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems) ?? "Default";
+			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -632,7 +632,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					//_default =  
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.Prices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Come back to this
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.Prices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Come back to this
 				});
 			}
 			options.Add(category);
@@ -691,7 +691,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
-				label = mealName.ToLower().Contains("side") ? "Choose a side" : "Choose a drink"
+				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
 			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
@@ -770,7 +770,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = $"Choose your burger - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
+				label = mealName.Contains("Nuggets") ? "Nuggets" :  $"Choose your burger - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
 				price_modifier = "0"
 			};
 
