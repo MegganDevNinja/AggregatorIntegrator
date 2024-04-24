@@ -17,6 +17,7 @@ namespace Utilities
 		public const string Large = "Large";
 		public const string SandwichOnly = "Sandwich Only";
 		public const string NinePieceSide = "Onion Rings";
+		public const string NinePiece = "9 Piece";
 		public const string SixPieceMedium = "6 Piece Meal Medium";
 		public const string NinePieceMedium = "9 Piece Meal Medium";
 		public const string UpcomingPromos = "Upcoming Promos";

@@ -1,11 +1,9 @@
-﻿using System.Text.RegularExpressions;
-using Common;
+﻿using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PoS;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 
 namespace Utilities
 {
@@ -106,6 +104,7 @@ namespace Utilities
 												MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 												Count = menuItem.count,
 												Tags = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault().tags,
+												IsDefault = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.tags?.Any(x => x.Contains("Default")) ?? false,
 												Prices = menuItem.prices.Where(x => x is not null && x.priceSequence is 3 or 4).Select(price =>
 													new Prices
 													{
@@ -184,10 +183,38 @@ namespace Utilities
 				"King Jr Whopper Meal"
 			};
 
+			var kingJrDefaultItems = new List<string>
+			{
+				"Hamburger",
+				"Cheeseburger",
+				"Chicken Nuggets 4 Piece",
+				"Chicken Nuggets 6 Piece",
+				"Double Cheeseburger",
+				"Chicken Burger",
+				"Whopper Jr."
+			};
+
 			var kingBoxMealsList = new List<string>
 			{
 				"Peri-Peri Crispy Chicken King Box",
 				"Peri-Peri Crispy Chicken Cheese King Box"
+			};
+
+			var kingSizeComboDefaultItems = new List<string>
+			{
+				"Whopper Jr.",
+				"Whopper",
+				"Cheeseburger",
+				"Big King",
+				"Chicken Nuggets 9 Piece",
+				"Sml Fries",
+				"Pepsi Max 2L"
+			};
+
+			var kingBoxDefaultItems = new List<string>
+			{
+				"Peri Crispy Chicken",
+				"Peri Crispy Chicken Cheese"
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
@@ -208,20 +235,28 @@ namespace Utilities
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							item.FamilyCombos.ForEach(familyCombo => familyCombo.ComboMealItems.ToList().ForEach(mealItem =>
+																		mealItem.IsDefault = kingSizeComboDefaultItems.Contains(mealItem.MenuItemName)));
+
+
 						}
 
 						if (kidsJuniorMealsList.Contains(item?.Name))
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
 							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
+							item.KidsJuniorMeals.FirstOrDefault()?.ComboMealItems.ToList().ForEach(mainItem =>
+																									mainItem.IsDefault = kingJrDefaultItems.Contains(mainItem.MenuItemName));
 						}
 
 						if (kingBoxMealsList.Contains(item?.Name))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
 							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
+							item.KingBoxMeals.FirstOrDefault()?.ComboMealItems.ToList().ForEach(kingboxBurger =>
+																									kingboxBurger.IsDefault = kingBoxDefaultItems.Contains(kingboxBurger.MenuItemName));
 						}
 					}
 					else
