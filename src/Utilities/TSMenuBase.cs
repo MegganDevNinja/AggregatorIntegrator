@@ -35,9 +35,9 @@ namespace Utilities
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
-			var jsonObject = JsonConvert.SerializeObject(menu);
-			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
+			//var jsonObject = JsonConvert.SerializeObject(menu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			var sections = new List<string>
 			{

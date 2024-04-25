@@ -92,6 +92,10 @@ namespace Utilities
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\MrDMenuId_BK_mock.json";
+			//string json = await File.ReadAllTextAsync(filePath);
+			//var data = JsonConvert.DeserializeObject<MrDMenu>(json);
+			
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{
@@ -318,7 +322,7 @@ namespace Utilities
 					foreach (var familyMeal in groupedFamilyComboMeals)
 					{
 						var familyMealFlattened = familyMeal.SelectMany(x => x);
-						var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
+						var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
 						var addOns = familyMealFlattened.Except(options).ToList();
 
 						var testDictionary = new Dictionary<string, int>();
@@ -399,9 +403,9 @@ namespace Utilities
 
 			}
 
-			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 
 			foreach (var option in mrdMenu.options)
 			{
@@ -718,10 +722,11 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = _uniqueNumberGenerator.Next().ToString(), //[TODO] : Fleshout SKU name for Family Meal
-				label = mealName.ToLower().Contains("fries") ? $"Choose a fries size" : "Choose a 2L drink"
+				label = mealName.ToLower().Contains("fries") ? $"Choose a fries size" : mealName.ToLower().Contains("sides") ? "Choose a side" :  "Choose a 2L drink"
 			};
 
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems);
+			var defaultPrice = comboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -732,7 +737,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
-					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.Prices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
 				});
 			}
 			options.Add(category);
@@ -764,7 +769,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your burger - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
+				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
 				price_modifier = "0"
 			};
 
