@@ -48,7 +48,7 @@ namespace Persistence
 		{
 			var cacheEntryOptions = new MemoryCacheEntryOptions
 			{
-				AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(14),
+				AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(1),
 			};
 
 			_memoryCache.Set("refresh_token", refreshToken, cacheEntryOptions);
