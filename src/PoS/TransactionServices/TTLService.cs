@@ -30,7 +30,7 @@ public class TTLService : BackgroundService
 		}, 
 		null,
 		TimeSpan.Zero,
-		TimeSpan.FromDays(1));
+		TimeSpan.FromMinutes(5));
 
 		return Task.CompletedTask;
 	}
