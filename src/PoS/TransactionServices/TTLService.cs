@@ -37,6 +37,7 @@ public class TTLService : BackgroundService
 
 	private async Task ValidateTTL(object? state)
 	{
+		_logger.LogInformation("TTLService: Validating token ttl.");
 		var timeTillExpiration = _cacheService.GetTTL();
 
 		if (timeTillExpiration < TimeSpan.FromDays(1))
