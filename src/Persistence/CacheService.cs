@@ -52,6 +52,7 @@ namespace Persistence
 			};
 
 			_memoryCache.Set("refresh_token", refreshToken, cacheEntryOptions);
+			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
 
 		public TimeSpan? GetTTL()

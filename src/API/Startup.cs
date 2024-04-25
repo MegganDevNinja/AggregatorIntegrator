@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using API.Authentication;
 using Azure.Data.Tables;
 using Common;
@@ -72,9 +73,9 @@ namespace API
 			services.AddTransient<MrDRSSPService>();
 			services.AddTransient<TransactionService>();
 			services.AddHostedService<SignInHostedService>();
-			services.AddHostedService<TTLService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+			services.AddHostedService<TTLService>();
 
 			services.AddControllers();
             services.AddHealthChecks()

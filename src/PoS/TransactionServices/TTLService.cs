@@ -1,64 +1,60 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Hosting;
-using Microsoft.VisualBasic;
+﻿using Microsoft.Extensions.Hosting;
 using Persistence;
 using PoS;
+using System.Threading.Tasks;
+using System.Threading;
+using System;
+using TransactionServices;
+using Common;
+using Microsoft.Extensions.Logging;
 
-
-
-namespace PoS.TransactionServices
+public class TTLService : BackgroundService
 {
-	public class TTLService : IHostedService
+	private readonly ICacheService _cacheService;
+	private readonly TransactionService _transactionService;
+	private readonly ILogger<TTLService> _logger;	
+
+	public TTLService(ICacheService cacheService, TransactionService transactionService, ILogger<TTLService> logger)
 	{
-		private readonly CacheService _cacheService;
-		private Timer _timer;
-		private readonly IMemoryCache _memoryCache;
-		private readonly TransactionService _transactionService;
+		_cacheService = cacheService;
+		_transactionService = transactionService;
+		_logger = logger;
+	}
 
-		public TTLService(CacheService cacheService, Timer? timer, TransactionService? transactionService)
+	protected override Task ExecuteAsync(CancellationToken cancellationToken)
+	{
+		_logger.LogInformation("TTLService: Service has started");
+		var timer = new Timer(async _ => 
+		{ 
+			await ValidateTTL(null); 
+		}, 
+		null,
+		TimeSpan.Zero,
+		TimeSpan.FromDays(1));
+
+		return Task.CompletedTask;
+	}
+
+	private async Task ValidateTTL(object? state)
+	{
+		var timeTillExpiration = _cacheService.GetTTL();
+
+		if (timeTillExpiration < TimeSpan.FromDays(1))
 		{
-			_cacheService = cacheService;
-			_timer = timer;
-			_transactionService = transactionService;
+			await _transactionService.Authorize();
+			var authorizationCode = await _transactionService.SignIn();
+			await _transactionService.GetAccessTokenAuth(authorizationCode);
+			_logger.LogInformation("TTLService: Token has been refreshed.");
 		}
+	}
 
-		public Task StartAsync(CancellationToken cancellationToken)
-		{
-			var delay = delayUntilNextRun();
+	private TimeSpan DelayUntilNextRun()
+	{
+		var currentTime = DateTime.Now;
+		var nextRunTime = new DateTime(currentTime.Year, currentTime.Month, currentTime.Day, 0, 15, 0);
 
-			_timer = new Timer(validateTTL, null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+		nextRunTime = currentTime > nextRunTime ? nextRunTime.AddDays(1) : nextRunTime;
 
-			return Task.CompletedTask;
-		}
-
-		private async void validateTTL(object? state)
-		{
-			var timeTillExpiration = _cacheService.GetTTL();
-
-			if (timeTillExpiration < TimeSpan.FromDays(1))
-			{
-				await _transactionService.GetAccessToken();
-			}
-		}
-
-		public Task StopAsync(CancellationToken cancellationToken)
-		{
-			_timer?.Change(Timeout.Infinite, 0);
-			return Task.CompletedTask;
-		}
-
-		private TimeSpan delayUntilNextRun()
-		{
-			var now = DateTime.Now;
-			var nextRun = new DateTime(now.Year, now.Month, now.Day, 0, 15, 0);
-			if (now > nextRun)
-			{
-				nextRun = nextRun.AddDays(1);
-			}
-			return nextRun - now;
-		}
+		return nextRunTime - currentTime;
 	}
 }
