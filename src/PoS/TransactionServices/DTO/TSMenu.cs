@@ -9,7 +9,8 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboMeals> ComboMeals { get; set; } = new();
 		public List<Meal> Meals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
-		
+		public List<Dessert> Desserts { get; set; } = new();
+
 	}
 
 	public class Section
@@ -125,6 +126,19 @@ namespace PoS.TransactionServices.DTO
 		public string MenuItemId { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 		public List<Drinks> DrinksGroups { get; set; } = new();
+		public bool IsDefault { get; set; } = default!;
+		public string DrinkType { get; set; } = default!;
+	}
+
+	public class Dessert
+	{
+		public string Id { get; set; }
+		public string GroupName { get; set; } = default!;
+		public string Name { get; set; } = default!;
+		public string Description { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
+		public List<Prices> Prices { get; set; }
 		public bool IsDefault { get; set; } = default!;
 	}
 

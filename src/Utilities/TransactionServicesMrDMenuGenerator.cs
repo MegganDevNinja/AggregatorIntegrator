@@ -91,10 +91,6 @@ namespace Utilities
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\MrDMenuId_BK_mock.json";
-			//string json = await File.ReadAllTextAsync(filePath);
-			//var data = JsonConvert.DeserializeObject<MrDMenu>(json);
-			
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{

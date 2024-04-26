@@ -37,6 +37,22 @@ namespace Utilities
 			"Promotions"
 		};
 
+		private List<string> _includedSections = new List<string>
+		{
+				//"Whoppers",
+				//"Sides",
+				"Beverages",
+				"Shakes",
+				//"Beef Burgers",
+				//"Chicken Burgers",
+				//"Family Meals",
+				//"King's Chicken",
+				//"Kids Junior Meals",
+				"Desserts",
+				"Hot Beverages",
+				"Espresso Beverages"
+		};
+
 		private Dictionary<int, string> _displayOrder = new Dictionary<int, string>
 		{
 			{2, "Whoppers" },
@@ -116,7 +132,7 @@ namespace Utilities
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
 		{
-			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
+			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 
 			menuItemId = 1;
 			var mrdMenu = new MrDMenu
@@ -125,7 +141,7 @@ namespace Utilities
 				menu_type = menuType
 			};
 
-			foreach (var section in tsMenu.Sections.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.Where(x => _includedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
@@ -182,11 +198,22 @@ namespace Utilities
 							x => x.Meal
 						);
 
-				var beverages = section.Title == "Shakes"
-					? tsMenu.Beverages.Where(x => x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) :
-					section.Title == "Beverages"
-					? tsMenu.Beverages.Where(x => !x.Name.Contains("Shake")).GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()) //  && drinkGroups.Where(drinkGroup => x.Name.Contains(drinkGroup)).First() 
-					: new List<IGrouping<string, Drinks>>();
+				var beverages = section.Title switch
+				{
+					"Shakes" => tsMenu.Beverages
+									.Where(x => x.DrinkType == "Shake")
+									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
+					"Beverages" => tsMenu.Beverages
+									.Where(x => x.DrinkType == "Beverages")
+									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
+					"Hot Beverages" => tsMenu.Beverages
+									.Where(x => x.DrinkType == "Hot Beverages")
+									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
+					"Espresso Beverages" => tsMenu.Beverages
+									.Where(x => x.DrinkType == "Espresso Beverages")
+									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
+					_ => new List<IGrouping<string, Drinks>>()
+				};
 
 				foreach (var meal in groupedComboMeals)
 				{
@@ -236,6 +263,7 @@ namespace Utilities
 								price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 								sku = x.MenuItemId,
 								_default = x.Name.Contains("Small") ? true : false,
+								options = CreateDrinkVarientOption(x, (m) => mrdMenu.options.Add(m))
 							}).ToList()
 						});
 					}
@@ -441,6 +469,17 @@ namespace Utilities
 			mainItemOptions.ForEach(option => addOptionToMenu(option));
 			optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
 			return optionList;
+
+		}
+
+		private List<MrD.Menu.OptionReference> CreateDrinkVarientOption(Drinks drink, Action<MrD.Menu.Option> addOptionToMenu)
+		{
+			var optionList = new List<MrD.Menu.OptionReference>();
+			return null;
+			//var mainItemOptions = meal.ALaCarte != null ? MainItemOptions(meal.ALaCarte.CondimentGroups, meal.Sides, meal.Drinks, meal.Name) : new List<Option>();
+			//mainItemOptions.ForEach(option => addOptionToMenu(option));
+			//optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
+			//return optionList;
 
 		}
 
