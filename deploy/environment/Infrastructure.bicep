@@ -332,6 +332,7 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     stefanObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
     megganObjectId: 'd03f7825-4428-4d91-bcfe-52d38c137b81'
     johanObjectId: '6763acc0-e9af-47e9-b8cc-39dbf6073941'
+    mickyleObjectId: '3b33062c-0693-4605-91fb-279f3e491e18'
   }
 }
 
