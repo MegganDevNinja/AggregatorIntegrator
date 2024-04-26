@@ -215,6 +215,9 @@ namespace Utilities
 					_ => new List<IGrouping<string, Drinks>>()
 				};
 
+
+				var desserts = tsMenu.Desserts.GroupBy(x => x.Name);
+
 				foreach (var meal in groupedComboMeals)
 				{
 					menuSection.items.Add(new Item

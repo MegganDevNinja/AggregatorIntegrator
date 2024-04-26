@@ -21,11 +21,8 @@ namespace Utilities
 		//private static readonly ConcurrentDictionary<string, MenuRootCategory> _cachedMenu = new ConcurrentDictionary<string, MenuRootCategory>();
 
 		private readonly MenuGenerationSettings _menuGenerationSettings;
-		private static string _rvcRef = "";
 
-		private Func<Price, bool> pricingSequenceCheck = _rvcRef == "701" ?
-				p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
-				p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
+		
 
 		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, IOptions<MenuGenerationSettings> menuGenerationSettings)
 		{
@@ -36,7 +33,6 @@ namespace Utilities
 
 		protected async Task<Result<TSMenu>> GetTransactionServicesMenu(string LocRef, string RvcRef)
 		{
-			_rvcRef = RvcRef;
 			var menuSummaries = await _transactionService.GetMenuSummaries(LocRef, RvcRef);
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
@@ -63,9 +59,11 @@ namespace Utilities
 
 			var tsMenu = new TSMenu();
 
+			 Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
+				p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
+				p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
 
-
-			menu.Value.menuItems
+		menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
 					.Where(tag => tag.tag != null && !tag.tag.Contains("Promotions"))
 					.GroupBy(x => x.tag)
@@ -92,13 +90,13 @@ namespace Utilities
 					case "Beverages" :
 					case "Shakes" :
 					case "Hot Beverages" :
-					case "Espresso Beverages" : PopulateBeverages(tsMenu, menu.Value, section);
+					case "Espresso Beverages" : PopulateBeverages(tsMenu, menu.Value, section, pricingSequenceCheck);
 						break;
 					case "Dessert":
-						PopulateDessert(tsMenu, menu.Value, section);
+						PopulateDessert(tsMenu, menu.Value, section, pricingSequenceCheck);
 						break;
 					default:
-						PopulateCombos(tsMenu, menu.Value, section);
+						PopulateCombos(tsMenu, menu.Value, section, pricingSequenceCheck);
 						break;
 				};
 
@@ -269,7 +267,7 @@ namespace Utilities
 			return Result.Success(tsMenu);
 		}
 
-		private void PopulateBeverages(TSMenu tsMenu, MenuResponse menu, Section section)
+		private void PopulateBeverages(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.Beverages.AddRange(menu.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
@@ -294,7 +292,7 @@ namespace Utilities
 											.ToList());
 		}
 
-		private void PopulateDessert(TSMenu tsMenu, MenuResponse menu, Section section)
+		private void PopulateDessert(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.Desserts.AddRange(menu.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
@@ -318,7 +316,7 @@ namespace Utilities
 											.ToList());
 		}
 
-		private void PopulateCombos(TSMenu tsMenu, MenuResponse menu, Section section)
+		private void PopulateCombos(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
 		{
 			menu.comboMeals
 							.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
