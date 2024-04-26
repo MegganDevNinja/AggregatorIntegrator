@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
@@ -44,6 +45,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
 		public string Description { get; set; } = default!;
+		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 
@@ -51,6 +53,7 @@ namespace PoS.TransactionServices.DTO
 		public bool IsMainItem => Name.ToLower().Contains("burger") 
 			|| Name.ToLower().Contains("nuggets") 
 			|| Name.ToLower().Contains("whopper")
+			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken");
 		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
 	}
@@ -67,8 +70,17 @@ namespace PoS.TransactionServices.DTO
 		public string MenuRefId { get; set; } = default!;
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
+		public bool IsDefault { get; set; }
+		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
 		public IEnumerable<Prices> Prices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
+		public List<string> Tags { get; set; } = default!;
+		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
+			|| MenuItemName.ToLower().Contains("nuggets")
+			|| MenuItemName.ToLower() == "cheeseburger"
+			|| MenuItemName.ToLower() == "big king"
+			|| MenuItemName.ToLower() == "pepsi max 2l";
+
 	}
 
 	public class Prices
@@ -88,6 +100,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Sides> Sides { get; set; }
 		public List<Drinks> Drinks { get; set; }
 		public bool IsPromo { get; set; }
+		public bool IsPromoPricing { get; set; }
 		
 
 	}
@@ -108,6 +121,7 @@ namespace PoS.TransactionServices.DTO
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
+		public bool IsDefault { get; set; }
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -119,6 +133,7 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
+		public bool IsDefault { get; set; }
 		public List<Prices> Prices { get; set; }
 		public List<Drinks> DrinksGroups { get; set; } = new();
 	}

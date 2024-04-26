@@ -73,6 +73,7 @@ namespace API
 							config.AddAzureAppConfiguration(options =>
 							{
 								options.Connect(settings["AppConfigurationConnectionString"])
+								.UseFeatureFlags()
 								.ConfigureRefresh(refreshOptions =>
 								{
 									refreshOptions.Register("SentinalVersion", refreshAll: true);

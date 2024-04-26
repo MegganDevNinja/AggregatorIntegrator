@@ -1,11 +1,9 @@
-﻿using System.Text.RegularExpressions;
-using Common;
+﻿using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PoS;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 
 namespace Utilities
 {
@@ -34,14 +32,16 @@ namespace Utilities
 
 			var sections = new List<string>
 			{
-				"Whoppers"
+				"Sides",
+				"Beverages",
+				"Shakes"
 			};
 
 			var tsMenu = new TSMenu();
 
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
-					.Where(tag => tag.tag != null && sections.Any(x => tag.tag.Contains(x)))
+					.Where(tag => tag.tag != null && !tag.tag.Contains("Promotions"))
 					.GroupBy(x => x.tag)
 					.ToList()
 					.ForEach(item =>
@@ -59,9 +59,9 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-				if (section.Title == "Beverages")
+				if (section.Title == "Beverages" || section.Title == "Shakes")
 				{
-					tsMenu.Beverages = menu.Value.menuItems
+					tsMenu.Beverages.AddRange(menu.Value.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
 											.SelectMany(x => new List<Drinks>
 											{
@@ -71,7 +71,7 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null)
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && x.priceSequence is 3 or 4)
 														.Select(price => new Prices
 											            {
 															Price = price.price,
@@ -80,7 +80,7 @@ namespace Utilities
 														.ToList() ?? new List<Prices>()
 											    }
 											})
-											.ToList();
+											.ToList());
 
 				}
 				else
@@ -103,13 +103,14 @@ namespace Utilities
 												MenuRefId = menuItem.menuItemRef.ToString(),
 												MenuItemName = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 												Count = menuItem.count,
-												Prices = menuItem.prices.Select(price =>
+												Tags = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault().tags,
+												IsDefault = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.tags?.Any(x => x.Contains("Default")) ?? false,
+												Prices = menuItem.prices.Where(x => x is not null && x.priceSequence is 3 or 4).Select(price =>
 													new Prices
 													{
 														Price = price.price,
 														PricingTier = price.priceSequence
 													}),
-
 												CondimentsGroups = new CondimentsGroups
 												{
 													Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
@@ -157,7 +158,6 @@ namespace Utilities
 				"Med Fries",
 				"Onion Rings 6 Piece",
 				"Nacho Cheese Loaded Fries",
-				"Bacon Loaded Fries",
 				"Peri-Peri Loaded Fries"
 			};
 
@@ -165,9 +165,6 @@ namespace Utilities
 			{
 				"Lrg Fries",
 				"Onion Rings 9 Piece",
-				"Nacho Cheese Loaded Fries",
-				"Bacon Loaded Fries",
-				"Peri-Peri Loaded Fries"
 			};
 
 			var familyMealsList = new List<string>
@@ -186,10 +183,38 @@ namespace Utilities
 				"King Jr Whopper Meal"
 			};
 
+			var kingJrDefaultItems = new List<string>
+			{
+				"Hamburger",
+				"Cheeseburger",
+				"Chicken Nuggets 4 Piece",
+				"Chicken Nuggets 6 Piece",
+				"Double Cheeseburger",
+				"Chicken Burger",
+				"Whopper Jr."
+			};
+
 			var kingBoxMealsList = new List<string>
 			{
 				"Peri-Peri Crispy Chicken King Box",
 				"Peri-Peri Crispy Chicken Cheese King Box"
+			};
+
+			var kingSizeComboDefaultItems = new List<string>
+			{
+				"Whopper Jr.",
+				"Whopper",
+				"Cheeseburger",
+				"Big King",
+				"Chicken Nuggets 9 Piece",
+				"Sml Fries",
+				"Pepsi Max 2L"
+			};
+
+			var kingBoxDefaultItems = new List<string>
+			{
+				"Peri Crispy Chicken",
+				"Peri Crispy Chicken Cheese"
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
@@ -210,26 +235,35 @@ namespace Utilities
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							item.FamilyCombos.ForEach(familyCombo => familyCombo.ComboMealItems.ToList().ForEach(mealItem =>
+																		mealItem.IsDefault = kingSizeComboDefaultItems.Contains(mealItem.MenuItemName)));
+
+
 						}
 
 						if (kidsJuniorMealsList.Contains(item?.Name))
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
 							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
+							item.KidsJuniorMeals.FirstOrDefault()?.ComboMealItems.ToList().ForEach(mainItem =>
+																									mainItem.IsDefault = kingJrDefaultItems.Contains(mainItem.MenuItemName));
 						}
 
 						if (kingBoxMealsList.Contains(item?.Name))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
 							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault().url);
+							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
+							item.KingBoxMeals.FirstOrDefault()?.ComboMealItems.ToList().ForEach(kingboxBurger =>
+																									kingboxBurger.IsDefault = kingBoxDefaultItems.Contains(kingboxBurger.MenuItemName));
 						}
 					}
 					else
 					{
 						if (mainItem is not null)
 						{
+							var test = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x => x.Tags.Any(x => x.Contains("Default"))));
 							var aLaCarte = new Meal
 							{
 								Name = "Only",
@@ -262,6 +296,7 @@ namespace Utilities
 									GroupName = sides.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								})).ToList(),
 								Drinks = mediumDrinks.Select(x =>
@@ -270,6 +305,7 @@ namespace Utilities
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								}).ToList()
 
@@ -292,6 +328,7 @@ namespace Utilities
 									GroupName = sides.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								})).ToList(),
 								Drinks = largeDrinks.Select(x =>
@@ -300,6 +337,7 @@ namespace Utilities
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
+									IsDefault = x.Tags.Any(x => x.Contains("Default")),
 									Prices = x.Prices.ToList()
 								}).ToList()
 

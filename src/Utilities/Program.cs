@@ -3,11 +3,13 @@ using Azure.Data.Tables;
 using Azure.Identity;
 using Common;
 using Microsoft.ApplicationInsights;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.FeatureManagement;
 using MrD;
 using Persistence;
 using PoS;
@@ -29,6 +31,7 @@ void ConfigureServices(IServiceCollection services)
 		.AddAzureAppConfiguration(options =>
 		{
 			options.Connect("Endpoint=https://appcs-aggint-dev.azconfig.io;Id=0pIA-lf-s0:bozPIhK07hf+JE7F9qtA;Secret=s3TpGeF4zLHU9iT94lTe0YssYb7hX1hxWSNGFvBfHww=")
+			.UseFeatureFlags()
 			.ConfigureRefresh(refresh =>
 			{
 				refresh.Register("SentinalVersion").SetCacheExpiration(TimeSpan.FromSeconds(60));
@@ -93,6 +96,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddSingleton<MrDMenuGenerator>();
 	services.AddTransient<UberMenuGenerator>();
 	services.AddTransient<BoltMenuGenerator>();
+	services.AddFeatureManagement(configuration);
 	services.AddTransient<TelemetryClient>();
 	services.AddTransient<LookupDataGenerator>();
 	services.AddTransient<SharepointImageUploader>();
