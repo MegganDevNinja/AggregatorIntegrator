@@ -30,8 +30,8 @@ public class TTLService : BackgroundService
 			await ValidateTTL(null); 
 		}, 
 		null,
-		TimeSpan.Zero,
-		TimeSpan.FromMinutes(5));
+		DelayUntilNextRun(),
+		TimeSpan.FromHours(24));
 
 		return Task.CompletedTask;
 	}
@@ -70,7 +70,6 @@ public class TTLService : BackgroundService
 		var nextRunTime = new DateTime(currentTime.Year, currentTime.Month, currentTime.Day, 0, 15, 0);
 
 		nextRunTime = currentTime > nextRunTime ? nextRunTime.AddDays(1) : nextRunTime;
-
 		return nextRunTime - currentTime;
 	}
 }
