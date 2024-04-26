@@ -10,7 +10,6 @@ using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
-using UberEats.Order;
 using Utilities.Models;
 using Addon = MrD.Menu.Addon;
 using AddonItem = MrD.Menu.AddonItem;

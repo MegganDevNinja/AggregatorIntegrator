@@ -35,9 +35,9 @@ namespace Utilities
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
-			//var jsonObject = JsonConvert.SerializeObject(menu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(menu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS_Kiosk.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 
 			var sections = new List<string>
 			{
@@ -56,6 +56,10 @@ namespace Utilities
 			};
 
 			var tsMenu = new TSMenu();
+
+			Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ? 
+				p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
+				p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
 
 			menu.Value.menuItems
 					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
@@ -89,7 +93,7 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													Prices = x.definitions.FirstOrDefault()?.prices?.Where(x => x is not null && x.priceSequence is 3 or 4)
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
 														.Select(price => new Prices
 														{
 															Price = price.price,
@@ -112,7 +116,7 @@ namespace Utilities
 								tsMenu.ComboMeals.Add(new ComboMeals
 								{
 									Name = menu.Value.menuItems.Where(x => x.menuItemId == meal.MenuItemRef.ToString()).Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value).FirstOrDefault(),
-									ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => x.prices is not null && x.prices.Any(x => x is not null && (x.priceSequence is 3 or 4)))).Select(comboGroup => new ComboGroups
+									ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => x.prices is not null && x.prices.Any(pricingSequenceCheck))).Select(comboGroup => new ComboGroups
 									{
 										Name = comboGroup.name,
 										ComboMealId = meal.comboMealId.ToString(),
@@ -151,12 +155,12 @@ namespace Utilities
 																			return ci.definitions
 																						.Take(1)
 																						.SelectMany(d => d.prices
-																										.Where(x => x is not null && (x.priceSequence is 3 or 4))
+																										.Where(pricingSequenceCheck)
 																										.Select(_ => new CondimentRefItems
 																										{
 																											Name = ci.name.FirstOrDefault().Value,
 																											CondimentId = ci.condimentId.ToString(),
-																											Prices = d.prices.Where(x => x is not null && (x.priceSequence is 3 or 4)).Select(price => new Prices
+																											Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
 																											{
 																												Price = price.price,
 																												PricingTier = price.priceSequence
