@@ -52,9 +52,7 @@ public class TTLService : BackgroundService
 
 			if (timeTillExpiration < TimeSpan.FromDays(1))
 			{
-				await _transactionService.Authorize();
-				var authorizationCode = await _transactionService.SignIn();
-				await _transactionService.GetAccessTokenAuth(authorizationCode);
+				await _transactionService.GetAccessToken();
 				_logger.LogInformation("TTLService: Token has been refreshed.");
 			}
 		}
