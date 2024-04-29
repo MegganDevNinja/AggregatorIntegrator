@@ -13,5 +13,6 @@ namespace Common
 		string? Get(OrderAggregator aggregator);
 		void Set(OrderAggregator aggregator, string token);
 		void Set(string refreshToken);
+		TimeSpan? GetTTL();
 	}
 }

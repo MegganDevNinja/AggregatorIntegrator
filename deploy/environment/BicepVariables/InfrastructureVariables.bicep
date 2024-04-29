@@ -10,6 +10,7 @@ param devopsServicePrincipalId string
 param stefanObjectId string
 param megganObjectId string
 param johanObjectId string
+param mickyleObjectId string
 
 
 output  DevAccessPolicies array = [
@@ -150,6 +151,23 @@ output  DevAccessPolicies array = [
   }
   {
     objectId: johanObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: mickyleObjectId
     tenantId: subscription().tenantId
     permissions: {
       secrets: [
