@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
@@ -45,6 +46,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
 		public string Description { get; set; } = default!;
+		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 
@@ -52,6 +54,7 @@ namespace PoS.TransactionServices.DTO
 		public bool IsMainItem => Name.ToLower().Contains("burger") 
 			|| Name.ToLower().Contains("nuggets") 
 			|| Name.ToLower().Contains("whopper")
+			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken");
 		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
 	}
@@ -69,7 +72,8 @@ namespace PoS.TransactionServices.DTO
 		public List<string> Tags { get; set; } = new();
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
-		public bool IsDefault { get; set; } 
+		public bool IsDefault { get; set; }
+		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
 		public IEnumerable<Prices> Prices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
 
@@ -92,6 +96,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Sides> Sides { get; set; }
 		public List<Drinks> Drinks { get; set; }
 		public bool IsPromo { get; set; }
+		public bool IsPromoPricing { get; set; }
 		
 
 	}
