@@ -166,7 +166,6 @@ namespace UberEats
 				var response = JsonConvert.DeserializeObject<TokenResponse>(body);
 
 				_cacheService.Set(AggregatorIntegrator.Contracts.OrderAggregator.UberEats, response.access_token);
-				_cacheService.GetTTL();
 
 				token = response.access_token;
 			}
