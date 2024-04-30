@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using API.Authentication;
 using Azure.Data.Tables;
 using Common;
@@ -16,6 +17,7 @@ using Microsoft.OpenApi.Models;
 using MrD;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
@@ -75,6 +77,7 @@ namespace API
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+			services.AddHostedService<TTLService>();
 
 			services.AddControllers();
             services.AddHealthChecks()

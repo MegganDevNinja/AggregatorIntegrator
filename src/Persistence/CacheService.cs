@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
 using AggregatorIntegrator.Contracts;
 using Common;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Persistence
 {
@@ -39,6 +41,7 @@ namespace Persistence
 			};
 
 			_memoryCache.Set(aggregator, token, cacheEntryOptions);
+			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
 
 		public void Set(string refreshToken)
@@ -49,6 +52,15 @@ namespace Persistence
 			};
 
 			_memoryCache.Set("refresh_token", refreshToken, cacheEntryOptions);
+			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
+
+		public TimeSpan? GetTTL()
+		{
+			 _memoryCache.TryGetValue("AbsoluteExpirationRelativeToNow", out TimeSpan? AbsoluteExpirationRelativeToNow);
+			
+			return AbsoluteExpirationRelativeToNow;
+		}
+		
 	}
 }
