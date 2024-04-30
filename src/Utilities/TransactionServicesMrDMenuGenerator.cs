@@ -365,7 +365,7 @@ namespace Utilities
 									{
 										name = x.MenuItemName,
 										id = variantID,
-										price = (int)Math.Truncate(MainAddOnItemPricing(x)),//(x != null && x.Prices.Any()) ? (float)x?.Prices?.FirstOrDefault().Price : (float)0.01,//[TODO]:  Setup Pricing logic
+										price = (int)Math.Truncate(MainAddOnItemPricing(x)),
 										sku = x?.MenuRefId.ToString(),
 										options = CreateAddOnVarientOption(x, (m) => mrdMenu.options.Add(m)),
 										visible = true
