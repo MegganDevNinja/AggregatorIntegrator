@@ -209,7 +209,7 @@ namespace Utilities
 							name = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainItemPricing(x),
-							sku = x.ALaCarte?.MenuItemId,
+							sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId}",//x.ALaCarte?.MenuItemId,
 							_default = x.Name == "Medium Meal" ? true : false,
 							//Options: Modiefier Groups
 							options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
