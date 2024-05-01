@@ -1,0 +1,58 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace Utilities
+{
+	internal static class TSConstants
+	{
+		internal static List<string> ExcludedSections = new List<string>
+		{
+			"Promotions",
+			"Desserts",
+			"Hot Beverages",
+			"Espresso Beverages"
+		};
+
+		internal static List<string> KioskExcludedSections = new List<string>
+		{
+			"Promotions"
+		};
+
+		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
+		{
+			{2, "Whoppers" },
+			{6,"Sides" },
+			{8, "Beverages" },
+			{7, "Shakes" },
+			{3, "Beef Burgers" },
+			{4, "Chicken Burgers" },
+			{0 ,"King's Chicken" },
+			{1, "Family Meals" },
+			{5, "Kids Junior Meals" }
+
+		};
+
+
+		internal static List<string> SideGroups = new List<string>
+		{
+			"Chicken Wings",
+			"Crispy Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites"
+		};
+
+		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
+
+		internal static Regex KioskBeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
+
+		internal static Regex DessertExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
+	}
+
+	
+}

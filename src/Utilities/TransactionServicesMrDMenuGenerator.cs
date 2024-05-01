@@ -32,39 +32,8 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
-		private int menuItemId = 1;
-		private List<string> _excludedSections = new List<string>
-		{
-			"Promotions",
-			"Desserts",
-			"Hot Beverages",
-			"Espresso Beverages"
-		};
-
-		private Dictionary<int, string> _displayOrder = new Dictionary<int, string>
-		{
-			{2, "Whoppers" },
-			{6,"Sides" },
-			{8, "Beverages" },
-			{7, "Shakes" },
-			{3, "Beef Burgers" },
-			{4, "Chicken Burgers" },
-			{0 ,"King's Chicken" },
-			{1, "Family Meals" },
-			{5, "Kids Junior Meals" }
-
-		};
-
-
-		private List<string> sideGroups = new List<string>
-		{
-			"Chicken Wings",
-			"Crispy Chicken Wings",
-			"Nuggets",
-			"Chicken Tenders",
-			"Onion Rings",
-			"Chilli Cheese Bites"
-		};
+		
+		
 
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -85,7 +54,7 @@ namespace Utilities
 			var oheicsStores = await _repository.GetStores();
 			var storeMenu = oheicsStores.Where(x => x.PartitionKey == storeId).FirstOrDefault();
 
-			var tsMenu = await GetTransactionServicesMenu("101015", "301"); // Map StoreId in config to Store Idin MenuSumarry call
+			var tsMenu = await GetTransactionServicesMenu(storeId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
 			var menu = PopulateMrDMenu(tsMenu.Value);
 			var result = await UploadMenu(menu, menuResponseList);
 		}
@@ -116,16 +85,14 @@ namespace Utilities
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
 		{
-			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
-			menuItemId = 1;
 			var mrdMenu = new MrDMenu
 			{
 				name = $"{MenuName} - {menuType}",
 				menu_type = menuType
 			};
 
-			foreach (var section in tsMenu.Sections.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
@@ -144,7 +111,7 @@ namespace Utilities
 					groupedComboMeals = groupedComboMeals
 								.GroupBy(x =>
 								{
-									var matchingGroups = sideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
+									var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
 									return matchingGroups.Any() ? matchingGroups.OrderByDescending(g => g.Length).First() : x.Key;
 								})
 								.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
@@ -183,16 +150,9 @@ namespace Utilities
 						);
 
 
-				var beverages = section.Title switch
-				{
-					"Shakes" => tsMenu.Beverages
-									.Where(x => x.DrinkType == "Shake")
-									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
-					"Beverages" => tsMenu.Beverages
-									.Where(x => x.DrinkType == "Beverages")
-									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
-					_ => new List<IGrouping<string, Drinks>>()
-				};
+				var beverages = tsMenu.Beverages
+									.Where(x => x.DrinkType == section.Title)
+									.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
 
 				foreach (var meal in groupedComboMeals)
 				{
@@ -209,9 +169,8 @@ namespace Utilities
 							name = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainItemPricing(x),
-							sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId}",//x.ALaCarte?.MenuItemId,
+							sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId}",
 							_default = x.Name == "Medium Meal" ? true : false,
-							//Options: Modiefier Groups
 							options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
@@ -404,9 +363,9 @@ namespace Utilities
 
 			}
 
-			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
+			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			foreach (var option in mrdMenu.options)
 			{
@@ -417,7 +376,7 @@ namespace Utilities
 			}
 
 			//SetDisplay Order
-			mrdMenu.sections.ForEach(x => x.orderindex = _displayOrder.FirstOrDefault(y => y.Value == x.name).Key);
+			mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			return mrdMenu;
@@ -616,7 +575,7 @@ namespace Utilities
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
-				sku = $"{comboGroupId} - {_uniqueNumberGenerator.Next()}", //[TODO] : Fleshout SKU name for Family Meal
+				sku = $"{comboGroupId} - {_uniqueNumberGenerator.Next()}",
 				label = mealName
 			};
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems) ?? "Default";

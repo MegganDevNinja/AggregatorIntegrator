@@ -27,35 +27,6 @@ namespace Utilities
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 		private int menuItemId = 1;
-		private List<string> _excludedSections = new List<string>
-		{
-			"Promotions"
-		};
-
-		private Dictionary<int, string> _displayOrder = new Dictionary<int, string>
-		{
-			{2, "Whoppers" },
-			{6,"Sides" },
-			{8, "Beverages" },
-			{7, "Shakes" },
-			{3, "Beef Burgers" },
-			{4, "Chicken Burgers" },
-			{0 ,"King's Chicken" },
-			{1, "Family Meals" },
-			{5, "Kids Junior Meals" }
-
-		};
-
-
-		private List<string> sideGroups = new List<string>
-		{
-			"Chicken Wings",
-			"Crispy Chicken Wings",
-			"Nuggets",
-			"Chicken Tenders",
-			"Onion Rings",
-			"Chilli Cheese Bites"
-		};
 
 		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -79,9 +50,6 @@ namespace Utilities
 
 		private KioskMenu PopulateKioskMenu(TSMenu tsMenu, string menuType = "test")
 		{
-			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
-
-			var dessertExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
 
 			menuItemId = 1;
 			var mrdMenu = new KioskMenu
@@ -90,7 +58,7 @@ namespace Utilities
 				menu_type = menuType
 			};
 
-			foreach (var section in tsMenu.Sections.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.KioskExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
@@ -109,7 +77,7 @@ namespace Utilities
 					groupedComboMeals = groupedComboMeals
 								.GroupBy(x =>
 								{
-									var matchingGroups = sideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
+									var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
 									return matchingGroups.Any() ? matchingGroups.OrderByDescending(g => g.Length).First() : x.Key;
 								})
 								.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
@@ -147,25 +115,11 @@ namespace Utilities
 							x => x.Meal
 						);
 
-				var beverages = section.Title switch
-				{
-					"Shakes" => tsMenu.Beverages
-									.Where(x => x.DrinkType == "Shake")
-									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
-					"Beverages" => tsMenu.Beverages
-									.Where(x => x.DrinkType == "Beverages")
-									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
-					"Hot Beverages" => tsMenu.Beverages
-									.Where(x => x.DrinkType == "Hot Beverages")
-									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
-					"Espresso Beverages" => tsMenu.Beverages
-									.Where(x => x.DrinkType == "Espresso Beverages")
-									.GroupBy(x => beverageExclusions.Replace(x.Name, "").Trim()),
-					_ => new List<IGrouping<string, Drinks>>()
-				};
+				var beverages = tsMenu.Beverages
+									.Where(x => x.DrinkType == section.Title)
+									.GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim());
 
-
-				var desserts = tsMenu.Desserts.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name)).GroupBy(x => dessertExclusions.Replace(x.Name, "").Trim());
+				var desserts = tsMenu.Desserts.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name)).GroupBy(x => TSConstants.DessertExclusions.Replace(x.Name, "").Trim());
 
 				foreach (var meal in groupedComboMeals)
 				{
@@ -413,7 +367,7 @@ namespace Utilities
 			}
 
 			//SetDisplay Order
-			mrdMenu.sections.ForEach(x => x.orderindex = _displayOrder.FirstOrDefault(y => y.Value == x.name).Key);
+			mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			return mrdMenu;
