@@ -286,7 +286,7 @@ namespace Utilities
 						var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
 						var addOns = familyMealFlattened.Except(options).ToList();
 
-						var testDictionary = new Dictionary<string, int>();
+						var variantIdDictionary = new Dictionary<string, int>();
 
 						menuSection.items.Add(new Item
 						{
@@ -319,7 +319,7 @@ namespace Utilities
 								variants = meal.ComboMealItems.Select(x =>
 								{
 									var variantID = _uniqueNumberGenerator.Next();
-									testDictionary.TryAdd(x.MenuRefId, variantID);
+									variantIdDictionary.TryAdd(x.MenuRefId, variantID);
 									return new MrD.Menu.Variant
 									{
 										name = x.MenuItemName,
@@ -340,7 +340,7 @@ namespace Utilities
 						{
 							x.items.ForEach(item =>
 							{
-								_ = testDictionary.TryGetValue(item.sku, out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
+								_ = variantIdDictionary.TryGetValue(item.sku, out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
 							});
 
 						});
