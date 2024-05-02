@@ -149,11 +149,8 @@ namespace Utilities
 						}).ToList()
 					});
 				}
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+
+				AddMenuSection(menuSection);
 			}
 		}
 
@@ -193,11 +190,7 @@ namespace Utilities
 					});
 				}
 
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 
 			}
 		}
@@ -236,11 +229,7 @@ namespace Utilities
 					});
 				}
 
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 
 			}
 		}
@@ -295,12 +284,7 @@ namespace Utilities
 				});
 			}
 
-			if (menuSection.items.Any())
-			{
-				mrdMenu.sections.Add(menuSection);
-				mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-			}
-
+			AddMenuSection(menuSection);
 
 		}
 
@@ -386,11 +370,7 @@ namespace Utilities
 					});
 				}
 
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 
 				if (addOnSection.items.Any())
 				{
@@ -398,6 +378,15 @@ namespace Utilities
 					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 
+			}
+		}
+
+		private void AddMenuSection(Section menuSection)
+		{
+			if (menuSection.items.Any())
+			{
+				mrdMenu.sections.Add(menuSection);
+				mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 			}
 		}
 
