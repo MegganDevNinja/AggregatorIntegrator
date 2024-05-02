@@ -226,7 +226,7 @@ namespace PoS
 			var request = new MenuSummariesRequest
 			{
 				OrgShortName = _settings.TSApiSettings.OrgShortName,
-				LocRef = "101005", //StoreId
+				LocRef = "101015", //StoreId
 				RvcRef = "301" //Aggregator
 			};
 

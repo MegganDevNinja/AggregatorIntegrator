@@ -39,7 +39,15 @@ namespace Utilities
 			[Description("Beverages")]
 			Beverages,
 			[Description("Upcoming Promos")]
-			UpcomingPromos
+			UpcomingPromos,
+			[Description("Hot Beverages")]
+			HotBeverages,
+			[Description("Espresso Beverages")]
+			EspressoBeverages,
+			[Description("Desserts")]
+			Desserts,
+			[Description("Default")]
+			Default
 
 		}
 

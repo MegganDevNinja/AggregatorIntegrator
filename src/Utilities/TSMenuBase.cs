@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PoS;
 using PoS.TransactionServices.DTO;
+using static Utilities.Enums;
 
 namespace Utilities
 {
@@ -30,13 +31,6 @@ namespace Utilities
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
-			var sections = new List<string>
-			{
-				"Sides",
-				"Beverages",
-				"Shakes"
-			};
-
 			var tsMenu = new TSMenu();
 
 			menu.Value.menuItems
@@ -59,7 +53,7 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-				if (section.Title == "Beverages" || section.Title == "Shakes")
+				if (section.Title == GetDescription(MenuSections.Beverages) || section.Title == GetDescription(MenuSections.Shakes))
 				{
 					tsMenu.Beverages.AddRange(menu.Value.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
@@ -85,6 +79,7 @@ namespace Utilities
 				}
 				else
 				{
+
 					menu.Value.comboMeals
 								.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
 								.Where(x => section.SectionItems.Any(si => si.MenuItemId == x.MenuItemRef.ToString()))
@@ -114,15 +109,18 @@ namespace Utilities
 												CondimentsGroups = new CondimentsGroups
 												{
 													Condiments = menu.Value.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
-													.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
+													.Where(x => x.condimentGroupRef != 253).OrderByDescending(x => x.condimentGroupRef)
+													.Select(x =>
 													new Condiments
 													{
 														Name = menu.Value.condimentGroups
-																			.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.name.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+																			.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x?.consumerDescription?.FirstOrDefault().Value)?.FirstOrDefault() ?? "Waiting for update",
 														CondimentGroupRefId = x?.condimentGroupRef,
+														MinimumCount = x.minimumCount,
+														MaximumCount = x.maximumCount,
 														CondimentRefItems = menu.Value.condimentGroups
-																			.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
-																			.SelectMany(cg => cg.condimentItemRefs
+																			.FirstOrDefault(cg => cg.condimentGroupId == x.condimentGroupRef)
+																			.condimentItemRefs
 																			.SelectMany(cir =>
 																			{
 																				var ci = menu.Value.condimentItems.FirstOrDefault(ci => ci.condimentId == cir);
@@ -140,10 +138,10 @@ namespace Utilities
 																												{
 																													Price = price.price,
 																													PricingTier = price.priceSequence
-																												})
+																												}).OrderBy(x => x.PricingTier)
 																											}));
 
-																			}))
+																			})
 													}).ToList() ?? new List<Condiments>()
 												},
 											}).ToList()

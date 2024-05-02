@@ -153,6 +153,8 @@ namespace PoS.TransactionServices.DTO
 	{
 		public string Name { get; set; } = default!;
 		public int? CondimentGroupRefId { get; set; }
+		public int MaximumCount { get; set; }
+		public int MinimumCount { get; set; }
 		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
 
 
