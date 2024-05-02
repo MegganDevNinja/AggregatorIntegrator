@@ -295,7 +295,7 @@ namespace PoS
 		{
 			await GetAccessToken();
 
-			var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, "BKS", "101005", "301"));
+			var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, "BKS", "101015", "301"));
 			//var httpResponse = await _httpClient.PostAsync(CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, HttpMethod.Post, Urls.Checks)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -317,9 +317,9 @@ namespace PoS
 			var jsonRequest = JsonConvert.SerializeObject(request);
 			
 			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
-			//content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
-			//content.Headers.Add(Constants.SimphonyLocRef, locRef);
-			//content.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
+			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
+			content.Headers.Add(Constants.SimphonyLocRef, locRef);
+			content.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
 
 			//var httpRequestMessage = new HttpRequestMessage(method, $"{_httpClient.BaseAddress}{url}");
 

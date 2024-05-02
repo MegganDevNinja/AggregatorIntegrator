@@ -21,7 +21,7 @@ namespace PoS.TransactionServices.Orders
 		public string locRef { get; set; } = default!;
 		public int rvcRef { get; set; }
 		public int orderTypeRef { get; set; }
-		public Guid idempotencyId { get; set; }
+		public string idempotencyId { get; set; }
 		public int checkEmployeeRef { get; set; }
 
 	}
