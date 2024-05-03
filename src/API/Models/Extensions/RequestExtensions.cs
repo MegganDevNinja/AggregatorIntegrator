@@ -18,7 +18,7 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
+					: new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 					OrderStatus.Received, OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
@@ -30,7 +30,7 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
+			return new Order.Item(string.Empty, false, meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem)) 
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
@@ -40,7 +40,7 @@ namespace API.Models.Extensions
 				request.order_id.ToString(),
 				request.order_type,
 				"1526",
-				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
+				request.items.Select(x => new Order.Item(string.Empty, false, x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Bolt);
 
@@ -68,7 +68,7 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
+					: new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 				OrderStatus.Received, 
 				OrderAggregator.Kiosk,
 				request.Reference);
@@ -80,7 +80,7 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+			return new Order.Item(string.Empty, false, meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
@@ -89,12 +89,12 @@ namespace API.Models.Extensions
 		{
 			return items.Where(x => x != null)
 							.Select(x =>
-								new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
+								new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
 		{
-			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>()));
+			return items.Where(x => x != null).Select(x => new Order.Item(string.Empty, false, x.sku, x.total_item_price.value, x.qty, new List<Order.Item>()));
 		}
 	}
 }

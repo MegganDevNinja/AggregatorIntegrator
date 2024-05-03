@@ -12,7 +12,8 @@ namespace PoS.TransactionServices.Orders
 	{
 		public List<MenuItems> menuItems { get; set; } = new();
 		public Header header { get; set; } = new();
-		//public List<ComboMeals> comboMeals { get; set; } = new();
+		public List<Tenders> tenders { get; set; }
+		public List<ComboMeals> comboMeals { get; set; } = new();
 	}
 
 	public class Header
@@ -32,12 +33,15 @@ namespace PoS.TransactionServices.Orders
 		public string name { get; set; } = default!;
 		public int quantity { get; set; }
 		public decimal unitPrice { get; set; }
+		public int definitionSequence { get; set; }
 	}
 
 	public class ComboMeals
 	{
 		public int comboMealId { get; set; }
-		public List<ComboItem> comboItem { get; set; } = new();
+		public ComboItem comboItem { get; set; } = new();
+		public MainItem mainItem { get; set; } = new();
+		public List<SideItems> sideItems { get; set; } = new();
 	}
 
 	public class ComboItem
@@ -57,8 +61,40 @@ namespace PoS.TransactionServices.Orders
 		public string name { get; set; } = default!;
 		public int quantity { get; set; }
 		public decimal unitPrice { get; set; }
+		public int priceSequence { get; set; }
 		public decimal total { get; set; }
 	}
-	
+
+	public class Tenders
+	{
+		public int tenderid { get; set; }
+		public string name { get; set; }
+		public double total { get; set; }
+		public double chargeddiptotal { get; set; }
+		public string referencetext { get; set; } = default!;
+
+	}
+
+	public class MainItem
+	{
+		public int menuItemId { get; set; }
+		public string name { get; set; } 
+		public int quantity { get; set; }
+		public decimal unitPrice { get; set; }
+		public int priceSequence { get; set; }
+		public decimal total { get; set; }
+		public List<Condiments> condiments = new();
+	}
+
+	public class SideItems
+	{
+		public int menuItemId { get; set; }
+		public string name { get; set; }
+		public int quantity { get; set; }
+		public decimal unitPrice { get; set; }
+		public int priceSequence { get; set; }
+		public decimal total { get; set; }
+		public List<Condiments> condiments = new();
+	}
 	
 }

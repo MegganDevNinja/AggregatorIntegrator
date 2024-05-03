@@ -22,50 +22,77 @@ namespace PoS.Handlers
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 
-				var request = new PostCheckRequest
+			var request = new PostCheckRequest
+			{
+				header = new Header
 				{
-					header = new Header
+					orgShortName = "BKS",
+					locRef = "101015", //this needs to change, but for now this is our test lab
+					rvcRef = 401, // this needs to change based on the aggregator
+					orderTypeRef = 4, //Delivery - this will always remain 4
+					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
+					checkEmployeeRef = 11033 //value for testing
+				},
+				menuItems = !order.IsComboMeal ? new List<MenuItems>
+				{
+					new MenuItems
 					{
-						orgShortName = "BKS",
-						locRef = "101015",
-						rvcRef = 301,
-						orderTypeRef = 4,
-						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a",
-						checkEmployeeRef = 11033
-					},
-					menuItems = new List<MenuItems>
+						menuItemId = Convert.ToInt32(order.Items?.FirstOrDefault()?.Sku),
+						definitionSequence = 1,
+						name = order.Title,
+						quantity = 1,
+						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault()
+					}
+				} : new List<MenuItems>(),
+				tenders = new List<Tenders>
+				{
+					new Tenders
 					{
-						new MenuItems
+						tenderid = 1003,
+						name = "Uber Eats",
+						total = 0,
+						chargeddiptotal = 0,
+						referencetext = default!
+					}
+				},
+				comboMeals = order.IsComboMeal ? new List<ComboMeals>
+					{
+						new ComboMeals
 						{
-							menuItemId = Convert.ToInt32(order.Items.FirstOrDefault().Sku),
-							name = "WHOPPER® Meal",
-							quantity = 1,
-							unitPrice = order.Items.Select(x => x.Price).FirstOrDefault()
+							comboMealId = Convert.ToInt32(order.Items.FirstOrDefault().Sku),
+							comboItem = new ComboItem
+							{
+								menuItemId = Convert.ToInt32(order.Items.FirstOrDefault().Sku),
+								name = order.Title,
+								quantity = order.Items.Select(x => x.Quantity).FirstOrDefault(),
+								unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
+								priceSequence = 3,
+								total = order.Items.Select(x => x.Price).FirstOrDefault()
+							},
+							mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item => 
+								new MainItem
+								{
+									menuItemId = Convert.ToInt32(item?.Sku),
+									name = item?.Name,
+									quantity = item.Quantity,
+									unitPrice = item.Price
+								})).FirstOrDefault(), 
+							sideItems = order.Items.SelectMany(x => x.Modifiers.Where(x => !x.IsMainItem).Select(y =>
+								new SideItems
+								{
+									menuItemId = Convert.ToInt32(y.Sku),
+									name = y.Name,
+									quantity = y.Quantity,
+									unitPrice = y.Price
+								}
+							)).ToList()
 						}
-					},
-					//comboMeals = new List<ComboMeals>
-					//{
-					//	new ComboMeals
-					//	{
-					//		comboMealId = Convert.ToInt32(order.Items.FirstOrDefault().Sku),
-					//		comboItem = new List<ComboItem>
-					//		{
-					//			new ComboItem
-					//			{
-					//				menuItemId = Convert.ToInt32(order.Items.Select(x => x.Modifiers.Select(x => x.Sku).FirstOrDefault()).FirstOrDefault()),
-					//				name = "Triple WHOPPER® with Cheese Medium Meal",
-					//				quantity = 1,
-					//				unitPrice = order.Items.Select(x => x.Price).FirstOrDefault()
-					//			}
-					//		}
-
-					//	}
-					//}
+					} : new List<ComboMeals>()
 				};
 			
 			
 
-			await _transactionService.PostCheck(request, "BKS", "101015", "301");
+			await _transactionService.PostCheck(request, "BKS", "101015", "401");
 		}
 	}
 }

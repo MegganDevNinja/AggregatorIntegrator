@@ -13,18 +13,19 @@ namespace UberEats.Extensions
 		internal static AggregatorIntegrator.Contracts.Order AsOrder(this GetDetailsResponse response)
 		{
 			var items = new List<AggregatorIntegrator.Contracts.Order.Item>();
-
+			var meal = new Selected_Items();
 			foreach (var item in response.cart.items)
 			{
-				var meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
-				
+				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
 				//Add burger to meal
 				AddMainItemToMeal(meal, item.title);
 				
 				items.Add(new AggregatorIntegrator.Contracts.Order.Item
 					(
+						meal.title,
+						false,
 						meal.external_data.Split(SkuSplit)[0],
-						meal.price.unit_price.amount,
+						item.price.unit_price.amount,
 						item.quantity,
 						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>()
 					));
@@ -35,6 +36,8 @@ namespace UberEats.Extensions
 				response.display_id,
 				nameof(OrderType.Delivery),
 				response.store.external_reference_id,
+				meal.title,
+				items.Any(x => x.Modifiers.Any()) ? true : false,
 				items,
 				OrderStatus.Received,
 				OrderAggregator.UberEats);
@@ -53,7 +56,7 @@ namespace UberEats.Extensions
 					new Selected_Items[]
 					{
 						new Selected_Items(
-							meal.external_data.Split(SkuSplit)[1],
+							meal.external_data.Split(SkuSplit)[1].Trim(),
 							title,
 							new Price(new Unit_Price(meal.price.unit_price.amount)),
 							meal.quantity
@@ -74,6 +77,8 @@ namespace UberEats.Extensions
 			{
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
+														x.title,
+														x.title.Contains("Meal") ? true : false,
 														x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,

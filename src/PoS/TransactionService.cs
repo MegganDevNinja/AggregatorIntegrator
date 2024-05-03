@@ -295,13 +295,13 @@ namespace PoS
 		{
 			await GetAccessToken();
 
-			var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, "BKS", "101015", "301"));
+			var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, "BKS", "101015", "401"));
 			//var httpResponse = await _httpClient.PostAsync(CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, HttpMethod.Post, Urls.Checks)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			var response = JsonConvert.DeserializeObject<MenuResponse>(body);
-
+			//var response = JsonConvert.DeserializeObject<MenuResponse>(body);
+			var response = new MenuResponse();
 			if (!httpResponse.IsSuccessStatusCode)
 			{
 				_logger.LogTrace($"Error getting menu:{response} - {response.title} - {response.status} - {response.detail}");
