@@ -28,7 +28,7 @@ namespace PoS.Handlers
 				{
 					orgShortName = "BKS",
 					locRef = "101015", //this needs to change, but for now this is our test lab
-					rvcRef = 401, // this needs to change based on the aggregator
+					rvcRef = 301, // this needs to change based on the aggregator
 					orderTypeRef = 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033 //value for testing
@@ -48,8 +48,8 @@ namespace PoS.Handlers
 				{
 					new Tenders
 					{
-						tenderid = 1003,
-						name = "Uber Eats",
+						tenderid = 1005,
+						name = "Mr Delivery",
 						total = 0,
 						chargeddiptotal = 0,
 						referencetext = default!
@@ -92,7 +92,7 @@ namespace PoS.Handlers
 			
 			
 
-			await _transactionService.PostCheck(request, "BKS", "101015", "401");
+			await _transactionService.PostCheck(request, "BKS", "101015", "301");
 		}
 	}
 }
