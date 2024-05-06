@@ -78,7 +78,7 @@ namespace UberEats.Extensions
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
 														x.title,
-														x.title.Contains("Meal") ? true : false,
+														x.IsMainItem ? true : false,
 														x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,
