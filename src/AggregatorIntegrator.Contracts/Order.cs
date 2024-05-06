@@ -7,8 +7,8 @@ namespace AggregatorIntegrator.Contracts
 {
 	public record Order
 	{
-		public static Order CreateOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
-			new(id, orderType, storeId, items, status, aggregator);
+		public static Order CreateOrder(string id, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
+			new(id, orderType, storeId ,title,isComboMeal, items, status, aggregator);
 
 		public static Order InitializeOrder(string id, string orderType, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, orderType, status, aggregator);
@@ -16,8 +16,8 @@ namespace AggregatorIntegrator.Contracts
 		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, displayId, orderType, storeId, title, isComboMeal, items, status, aggregator);
 
-		public static Order CreateKioskOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
-			new(id, orderType, storeId, items, status, aggregator, reference);
+		public static Order CreateKioskOrder(string id, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
+			new(id, orderType, storeId, title, isComboMeal, items, status, aggregator, reference);
 
 		private Order() { }
 
@@ -40,7 +40,7 @@ namespace AggregatorIntegrator.Contracts
 			Aggregator = aggregator;
 		}
 
-		private Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
+		private Order(string id, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
 		{
 			if (IsNullOrWhiteSpace(id))
 			{
@@ -65,11 +65,14 @@ namespace AggregatorIntegrator.Contracts
 			Id = id;
 			OrderType = orderType;
 			StoreId = storeId;
+			Title = title;
+			IsComboMeal = isComboMeal;
+			Items = items.ToList(); ;
 			Items = items.ToList();
 			Status = status.ToString();
 			Aggregator = aggregator;
 		}
-
+		
 		public Order(string id, string displayId, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
 		{
 			Id = id;
@@ -83,13 +86,15 @@ namespace AggregatorIntegrator.Contracts
 			Aggregator = aggregator;
 		}
 
-
-		public Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference)
+		
+		public Order(string id, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference)
 		{
 			Id = id;
 			Reference = reference;
 			OrderType = orderType;
 			StoreId = storeId;
+			Title = title;
+			IsComboMeal = isComboMeal;
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;

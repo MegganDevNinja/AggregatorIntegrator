@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
 using CSharpFunctionalExtensions;
+using static PoS.TransactionServices.Menus.MenuSummariesResponse;
 
 namespace API.Models.Extensions
 {
@@ -15,10 +16,12 @@ namespace API.Models.Extensions
 			var order = Order.CreateOrder(
 				request.Id,
 				nameof(OrderType.Delivery),
-				request.StoreId,
+			request.StoreId,
+				string.Empty,
+				request.Items.Any(x => x.Modifiers.Any()) ? true : false,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
+					: new Order.Item(string.Empty, x.Modifiers is not null ? true: false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 					OrderStatus.Received, OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
@@ -30,7 +33,7 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(string.Empty, false, meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
+			return new Order.Item(string.Empty, true, meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem)) 
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
@@ -40,6 +43,8 @@ namespace API.Models.Extensions
 				request.order_id.ToString(),
 				request.order_type,
 				"1526",
+				"",
+				false,
 				request.items.Select(x => new Order.Item(string.Empty, false, x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Bolt);
@@ -66,6 +71,8 @@ namespace API.Models.Extensions
 				request.Id,
 				nameof(OrderType.Collection),
 				request.StoreId,
+				string.Empty,
+				request.Items.Any(x => x.Modifiers.Any()) ? true : false,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),

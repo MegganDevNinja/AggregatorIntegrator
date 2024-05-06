@@ -89,9 +89,6 @@ namespace PoS.Handlers
 						}
 					} : new List<ComboMeals>()
 				};
-			
-			
-
 			await _transactionService.PostCheck(request, "BKS", "101015", "301");
 		}
 	}
