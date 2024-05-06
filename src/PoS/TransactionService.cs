@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 using System.Web;
 using Common;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using PoS.TransactionServices;
 using PoS.TransactionServices.Menus;
+using PoS.TransactionServices.Orders;
 
 namespace PoS
 {
@@ -287,6 +289,46 @@ namespace PoS
 			httpRequestMessage.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
 
 			return httpRequestMessage;
+		}
+
+		public async Task<Result<MenuResponse>> PostCheck(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		{
+			await GetAccessToken();
+
+			var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
+			//var httpResponse = await _httpClient.PostAsync(CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, HttpMethod.Post, Urls.Checks)).ConfigureAwait(false);
+
+			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			//var response = JsonConvert.DeserializeObject<MenuResponse>(body);
+			var response = new MenuResponse();
+			if (!httpResponse.IsSuccessStatusCode)
+			{
+				_logger.LogTrace($"Error getting menu:{response} - {response.title} - {response.status} - {response.detail}");
+				return Result.Failure<MenuResponse>($"{response}");
+			}
+
+			return Result.Success(response);
+
+		}
+
+		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		{
+			var jsonRequest = JsonConvert.SerializeObject(request);
+			
+			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
+			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
+			content.Headers.Add(Constants.SimphonyLocRef, locRef);
+			content.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
+
+			//var httpRequestMessage = new HttpRequestMessage(method, $"{_httpClient.BaseAddress}{url}");
+
+			//httpRequestMessage.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
+			//httpRequestMessage.Headers.Add(Constants.SimphonyLocRef, locRef);
+			//httpRequestMessage.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
+
+			//return httpRequestMessage;
+			return content;
 		}
 
 	}
