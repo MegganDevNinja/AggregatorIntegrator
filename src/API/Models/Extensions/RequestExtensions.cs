@@ -18,7 +18,7 @@ namespace API.Models.Extensions
 				nameof(OrderType.Delivery),
 			request.StoreId,
 				string.Empty,
-				request.Items.Any(x => x.Modifiers.Any()) ? true : false,
+				request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(string.Empty, x.Modifiers is not null ? true: false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
