@@ -339,7 +339,8 @@ namespace Utilities
 				title = new Title().CreateTitle(meal.Key),
 				description = new Description().CreateDescription(meal.Select(x => x.Select(x => x.Description).FirstOrDefault()).FirstOrDefault()),
 				image_url = meal.Select(x => x.Select(x => x.ImageUrl).FirstOrDefault()).FirstOrDefault(),
-				external_data = meal.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault(),
+				external_data = $"{meal.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault()} " +
+				$"- {meal.Select(x => x.Select(x => x.ComboMealItems.FirstOrDefault().MenuRefId).FirstOrDefault()).FirstOrDefault()}",
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(ComboMealMainItemPricing(meal, isKidsJrMeals))
