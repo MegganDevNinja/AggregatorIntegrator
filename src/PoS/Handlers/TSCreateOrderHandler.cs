@@ -5,7 +5,10 @@ using System.Threading.Tasks;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
+using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Orders;
+using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
+using Condiments = PoS.TransactionServices.Orders.Condiments;
 
 namespace PoS.Handlers
 {
@@ -20,20 +23,22 @@ namespace PoS.Handlers
 		}
 		public async Task Handle(PrepareOrder message, IMessageHandlerContext context)
 		{
-			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-
-			var request = new PostCheckRequest
+			if (!Guid.TryParse(message.OrderId, out Guid result))
 			{
-				header = new Header
+				var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
+
+				var request = new PostCheckRequest
 				{
-					orgShortName = "BKS",
-					locRef = "101015", //this needs to change, but for now this is our test lab
-					rvcRef = 301, // this needs to change based on the aggregator
-					orderTypeRef = 4, //Delivery - this will always remain 4
-					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-					checkEmployeeRef = 11033 //value for testing
-				},
-				menuItems = !order.IsComboMeal ? new List<MenuItems>
+					header = new Header
+					{
+						orgShortName = "BKS",
+						locRef = "101015", //this needs to change, but for now this is our test lab
+						rvcRef = 301, // this needs to change based on the aggregator
+						orderTypeRef = 4, //Delivery - this will always remain 4
+						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
+						checkEmployeeRef = 11033 //value for testing
+					},
+					menuItems = !order.IsComboMeal ? new List<MenuItems>
 				{
 					new MenuItems
 					{
@@ -41,10 +46,22 @@ namespace PoS.Handlers
 						definitionSequence = 1,
 						name = order.Title,
 						quantity = 1,
-						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault()
+						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
+						condiments = order.Items
+									.SelectMany(x => x.Modifiers)
+									.Select(item => new Condiments
+									{
+										condimentId = Convert.ToInt32(item.Sku),
+										name = item.Name,
+										quantity = item.Quantity,
+										//priceSequence = 3,
+										total = 0,
+										unitPrice = item.Price
+									}).ToList()
 					}
 				} : new List<MenuItems>(),
-				tenders = new List<Tenders>
+
+					tenders = new List<Tenders>
 				{
 					new Tenders
 					{
@@ -55,7 +72,7 @@ namespace PoS.Handlers
 						referencetext = default!
 					}
 				},
-				comboMeals = order.IsComboMeal ? new List<ComboMeals>
+					comboMeals = order.IsComboMeal ? new List<ComboMeals>
 					{
 						new ComboMeals
 						{
@@ -66,30 +83,46 @@ namespace PoS.Handlers
 								name = order.Title,
 								quantity = order.Items.Select(x => x.Quantity).FirstOrDefault(),
 								unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-								priceSequence = 3,
 								total = order.Items.Select(x => x.Price).FirstOrDefault()
 							},
-							mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item => 
+							mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item =>
 								new MainItem
 								{
 									menuItemId = Convert.ToInt32(item?.Sku),
 									name = item?.Name,
 									quantity = item.Quantity,
-									unitPrice = item.Price
-								})).FirstOrDefault(), 
+									unitPrice = item.Price,
+									condiments = item.Modifiers.Select(item => new Condiments
+									{
+										condimentId = Convert.ToInt32(item.Sku),
+										name = item.Name,
+										quantity = item.Quantity,
+										total = 0,
+										unitPrice = item.Price
+									}).ToList()
+								})).FirstOrDefault(),
 							sideItems = order.Items.SelectMany(x => x.Modifiers.Where(x => !x.IsMainItem).Select(y =>
 								new SideItems
 								{
 									menuItemId = Convert.ToInt32(y.Sku),
 									name = y.Name,
 									quantity = y.Quantity,
-									unitPrice = y.Price
+									unitPrice = y.Price,
+									condiments =  y.Modifiers.Select(item => new Condiments
+									{
+										condimentId = Convert.ToInt32(item.Sku),
+										name = item.Name,
+										quantity = item.Quantity,
+										total = 0,
+										unitPrice = item.Price
+									}).ToList()
 								}
 							)).ToList()
 						}
 					} : new List<ComboMeals>()
 				};
-			await _transactionService.PostCheck(request, "BKS", "101015", "301");
+				await _transactionService.PostCheck(request, "BKS", "101015", "301");
+			}
 		}
 	}
 }

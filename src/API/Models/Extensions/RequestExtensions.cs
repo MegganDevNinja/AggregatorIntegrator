@@ -38,6 +38,13 @@ namespace API.Models.Extensions
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
 
+		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
+		{
+			return items.Where(x => x != null)
+							.Select(x =>
+								new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
+		}
+
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
 			Order.CreateOrder(
 				request.order_id.ToString(),
@@ -72,7 +79,7 @@ namespace API.Models.Extensions
 				nameof(OrderType.Collection),
 				request.StoreId,
 				string.Empty,
-				request.Items.Any(x => x.Modifiers.Any()) ? true : false,
+				request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
@@ -92,12 +99,7 @@ namespace API.Models.Extensions
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
 
-		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
-		{
-			return items.Where(x => x != null)
-							.Select(x =>
-								new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
-		}
+		
 
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
 		{
