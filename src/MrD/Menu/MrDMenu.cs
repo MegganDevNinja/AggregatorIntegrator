@@ -62,9 +62,6 @@ namespace MrD.Menu
 	{
 		public string status { get; set; } = "visible";
 		public string description { get; set; } = "Available";
-		public string visibility_timeframe { get; set; }
-		public Last_Updated last_updated { get; set; }
-		public Availability_Timespan availability_timespan { get; set; }
 	}
 
 	public class Last_Updated

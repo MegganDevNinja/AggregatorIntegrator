@@ -61,7 +61,7 @@ namespace Utilities
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
-			var tsMenu = await GetTransactionServicesMenu();
+			var tsMenu = await GetTransactionServicesMenu("101015", "401");
 
 			var menu = await PopulateUberEatsMenu(tsMenu.Value);
 			menu.menus.ForEach(y => y.service_availability = new List<Service_Availability>
@@ -293,13 +293,13 @@ namespace Utilities
 									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
 									.ToLookup(x => x.Key, x => x.Item);
 					break;
-				case MenuSections.Beverages:
-					beverages = tsMenu.Beverages.Where(x => !x.Name.Contains("Shake"))
+				case MenuSections.ColdBeverages:
+					beverages = tsMenu.Beverages.Where(x => x.DrinkType != "Hot Beverages" && x.DrinkType != "Espresso Beverages").Where(x => !x.Name.Contains("Shake"))
 						.GroupBy(x => beverageExclusions.Replace(x.Name, "")
 						.Trim());
 					break;
 				case MenuSections.Shakes:
-					beverages = tsMenu.Beverages.Where(x => x.Name.Contains("Shake"))
+					beverages = tsMenu.Beverages.Where(x => x.DrinkType != "Hot Beverages" && x.DrinkType != "Espresso Beverages").Where(x => x.Name.Contains("Shake"))
 						.GroupBy(x => beverageExclusions.Replace(x.Name, "")
 						.Trim());
 					break;
