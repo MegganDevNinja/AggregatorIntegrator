@@ -502,7 +502,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condimentItem?.Name,
-							sku = condimentItem?.CondimentId,
+							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
 						});
 					}
@@ -631,7 +631,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condimentItem?.Name,
-							sku = condimentItem?.CondimentId,
+							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
 						});
 

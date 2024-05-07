@@ -40,22 +40,7 @@ namespace Utilities
 			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS_Kiosk.txt";
 			//System.IO.File.WriteAllText(filePath, jsonObject);
 
-			var sections = new List<string>
-			{
-				"Whoppers",
-				"Sides",
-				"Beverages",
-				"Shakes",
-				"Beef Burgers",
-				"Chicken Burgers",
-				"Family Meals", 
-				"King's Chicken",
-				"Kids Junior Meals",
-				"Desserts",
-				"Hot Beverages",
-				"Espresso Beverages"
-			};
-
+		
 			var tsMenu = new TSMenu();
 
 			 Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
