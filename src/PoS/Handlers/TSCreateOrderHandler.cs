@@ -41,7 +41,16 @@ namespace PoS.Handlers
 						definitionSequence = 1,
 						name = order.Title,
 						quantity = 1,
-						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault()
+						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
+						condiments = order.Items.SelectMany(x => x.Modifiers)
+						.Select(y => new Condiments
+						{
+							condimentId = Convert.ToInt32(y.Sku),
+							name = y.Name,
+							quantity = y.Quantity,
+							unitPrice = y.Price,
+							total = y.Price
+						}).ToList()
 					}
 				} : new List<MenuItems>(),
 				tenders = new List<Tenders>
@@ -67,7 +76,8 @@ namespace PoS.Handlers
 								quantity = order.Items.Select(x => x.Quantity).FirstOrDefault(),
 								unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
 								priceSequence = 3,
-								total = order.Items.Select(x => x.Price).FirstOrDefault()
+								total = order.Items.Select(x => x.Price).FirstOrDefault(),
+								
 							},
 							mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item => 
 								new MainItem

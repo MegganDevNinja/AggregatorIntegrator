@@ -37,7 +37,7 @@ namespace UberEats.Extensions
 				nameof(OrderType.Delivery),
 				response.store.external_reference_id,
 				meal.title,
-				items.Any(x => x.Modifiers.Any()) ? true : false,
+				items.Any(x => x.Modifiers.Any()) && items.Any(x => x.Name.Contains("Meal")) ? true : false,
 				items,
 				OrderStatus.Received,
 				OrderAggregator.UberEats);
@@ -78,7 +78,7 @@ namespace UberEats.Extensions
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
 														x.title,
-														x.IsMainItem ? true : false,
+														x.IsMainItem && !string.IsNullOrEmpty(x.id) && !x.id.Contains("King") ? true : false,
 														x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,
