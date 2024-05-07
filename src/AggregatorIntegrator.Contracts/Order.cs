@@ -67,8 +67,7 @@ namespace AggregatorIntegrator.Contracts
 			StoreId = storeId;
 			Title = title;
 			IsComboMeal = isComboMeal;
-			Items = items.ToList(); ;
-			Items = items.ToList();
+			Items = items.ToList(); 
 			Status = status.ToString();
 			Aggregator = aggregator;
 		}
@@ -124,11 +123,11 @@ namespace AggregatorIntegrator.Contracts
 		public string DisplayId { get; }
 		public string Reference { get; set; }
 
-		public static Item MainItem(string sku) => new(string.Empty, true, sku, 0.0m, 1, new List<Item>());
+		public static Item MainItem(string sku) => new(string.Empty, true, sku, 0.0m, 1, new List<Item>(),false,false);
 
 		public record Item
 		{
-			public Item(string name, bool isMainItem, string sku, decimal price, int quantity, IEnumerable<Item> modifiers)
+			public Item(string name, bool isMainItem, string sku, decimal price, int quantity, IEnumerable<Item> modifiers, bool isMainCondiments = false, bool isSideCondiments = false)
 			{
 				Name = name;
 				IsMainItem = isMainItem;
@@ -136,6 +135,8 @@ namespace AggregatorIntegrator.Contracts
 				Price = price;
 				Quantity = quantity;
 				Modifiers = modifiers ?? new List<Item>();
+				IsMainCondiments = isMainItem;
+				IsSideCondiments = IsSideCondiments;
 			}
 
 			public string Sku { get; }
@@ -145,6 +146,8 @@ namespace AggregatorIntegrator.Contracts
 			public int Quantity { get; }
 			public string Name { get; }
 			public bool IsMainItem { get; set; }
+			public bool IsMainCondiments { get; set; }
+			public bool IsSideCondiments { get; set; }
 			public IEnumerable<Item> Modifiers { get; }
 		}
 	}

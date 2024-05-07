@@ -92,11 +92,11 @@ namespace PoS.Handlers
 									name = item?.Name,
 									quantity = item.Quantity,
 									unitPrice = item.Price,
-									condiments = item.Modifiers.Select(item => new Condiments
+									condiments = item.Modifiers.Select(x => new Condiments
 									{
-										condimentId = Convert.ToInt32(item.Sku),
-										name = item.Name,
-										quantity = item.Quantity,
+										condimentId = Convert.ToInt32(x.Sku),
+										name = x.Name,
+										quantity = x.Quantity,
 										total = 0,
 										unitPrice = item.Price
 									}).ToList()

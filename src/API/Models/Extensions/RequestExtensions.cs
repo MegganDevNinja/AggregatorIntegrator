@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
+using Common;
 using CSharpFunctionalExtensions;
 using static PoS.TransactionServices.Menus.MenuSummariesResponse;
 
@@ -42,7 +43,7 @@ namespace API.Models.Extensions
 		{
 			return items.Where(x => x != null)
 							.Select(x =>
-								new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
+								new Order.Item(string.Empty, false, x.Sku.Remove(Constants.), x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
 		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
