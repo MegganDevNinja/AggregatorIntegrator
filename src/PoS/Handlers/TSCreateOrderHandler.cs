@@ -92,16 +92,16 @@ namespace PoS.Handlers
 									name = item?.Name,
 									quantity = item.Quantity,
 									unitPrice = item.Price,
-									condiments = item.Modifiers.Where(y => y.IsMainCondiments).Select(x => new Condiments
+									condiments = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainCondiments).Select(x => new Condiments
 									{
 										condimentId = Convert.ToInt32(x.Sku),
 										name = x.Name,
 										quantity = x.Quantity,
 										total = 0,
 										unitPrice = item.Price
-									}).ToList()
+									}).ToList()).ToList()
 								})).FirstOrDefault(),
-							sideItems = order.Items.SelectMany(x => x.Modifiers.Where(x => !x.IsMainItem).Select(y =>
+							sideItems = order.Items.SelectMany(x => x.Modifiers.Where(x => !x.IsMainItem && !x.IsMainCondiments).Select(y =>
 								new SideItems
 								{
 									menuItemId = Convert.ToInt32(y.Sku),
