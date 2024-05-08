@@ -24,6 +24,7 @@ namespace UberEats.Extensions
 					(
 						meal.title,
 						false,
+						false,
 						meal.external_data.Split(SkuSplit)[0],
 						item.price.unit_price.amount,
 						item.quantity,
@@ -79,6 +80,7 @@ namespace UberEats.Extensions
 													new AggregatorIntegrator.Contracts.Order.Item(
 														x.title,
 														x.IsMainItem && !string.IsNullOrEmpty(x.id) && !x.id.Contains("King") ? true : false,
+														item.Count() > 1 ? true : false,
 														x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,

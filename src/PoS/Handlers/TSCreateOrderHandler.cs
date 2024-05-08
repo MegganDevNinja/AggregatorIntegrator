@@ -77,7 +77,16 @@ namespace PoS.Handlers
 								unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
 								priceSequence = 3,
 								total = order.Items.Select(x => x.Price).FirstOrDefault(),
-								
+								condiments = order.Items.SelectMany(x => x.Modifiers
+								.Where(y => y.IsCondiment))
+								.Select(condiment =>
+								new Condiments
+								{
+									condimentId = Convert.ToInt32(condiment.Sku),
+									name = condiment.Name,
+									quantity = condiment.Quantity,
+									unitPrice = condiment.Price
+								}).ToList()
 							},
 							mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item => 
 								new MainItem
