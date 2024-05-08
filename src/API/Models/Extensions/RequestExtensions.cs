@@ -22,7 +22,7 @@ namespace API.Models.Extensions
 				request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(string.Empty, x.Modifiers is not null ? true: false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
+					: new Order.Item(string.Empty, x.Modifiers is not null ? true : false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
 					OrderStatus.Received, OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
@@ -34,8 +34,8 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(string.Empty, true, meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem)) 
+			return new Order.Item(string.Empty, true, meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
 
@@ -43,10 +43,14 @@ namespace API.Models.Extensions
 		{
 			return items.Where(x => x != null)
 							.Select(x =>
-								new Order.Item(string.Empty, false, x.Sku.Replace(Constants.MainItemCondimentsIdentifier, ""), x.Price, x.Quantity, 
-								x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), 
-								x.Sku.Contains(Constants.MainItemCondimentsIdentifier),
-								x.Sku.Contains(Constants.SecondaryItemCondimentsIdentifier)));
+								{
+									var isCondiment = x.Sku.Contains(Constants.MainItemCondimentsIdentifier);
+									
+									return new Order.Item(string.Empty, false, x.Sku.Replace(Constants.MainItemCondimentsIdentifier, ""), x.Price, x.Quantity,
+									   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
+									   isCondiment,
+									   x.Sku.Contains(Constants.SecondaryItemCondimentsIdentifier));
+								});
 		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
@@ -87,7 +91,7 @@ namespace API.Models.Extensions
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(string.Empty, false, x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
-				OrderStatus.Received, 
+				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference);
 
@@ -103,7 +107,7 @@ namespace API.Models.Extensions
 				: new List<Order.Item> { Order.MainItem(mealMainItem) });
 		}
 
-		
+
 
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
 		{

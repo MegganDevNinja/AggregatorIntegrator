@@ -135,7 +135,7 @@ namespace AggregatorIntegrator.Contracts
 				Price = price;
 				Quantity = quantity;
 				Modifiers = modifiers ?? new List<Item>();
-				IsMainCondiments = isMainItem;
+				IsMainCondiments = isMainCondiments;
 				IsSideCondiments = IsSideCondiments;
 			}
 
