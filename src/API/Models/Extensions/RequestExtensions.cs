@@ -43,7 +43,10 @@ namespace API.Models.Extensions
 		{
 			return items.Where(x => x != null)
 							.Select(x =>
-								new Order.Item(string.Empty, false, x.Sku.Remove(Constants.), x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
+								new Order.Item(string.Empty, false, x.Sku.Replace(Constants.MainItemCondimentsIdentifier, ""), x.Price, x.Quantity, 
+								x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), 
+								x.Sku.Contains(Constants.MainItemCondimentsIdentifier),
+								x.Sku.Contains(Constants.SecondaryItemCondimentsIdentifier)));
 		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>

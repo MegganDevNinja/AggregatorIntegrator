@@ -92,7 +92,7 @@ namespace PoS.Handlers
 									name = item?.Name,
 									quantity = item.Quantity,
 									unitPrice = item.Price,
-									condiments = item.Modifiers.Select(x => new Condiments
+									condiments = item.Modifiers.Where(y => y.IsMainCondiments).Select(x => new Condiments
 									{
 										condimentId = Convert.ToInt32(x.Sku),
 										name = x.Name,
@@ -108,7 +108,7 @@ namespace PoS.Handlers
 									name = y.Name,
 									quantity = y.Quantity,
 									unitPrice = y.Price,
-									condiments =  y.Modifiers.Select(item => new Condiments
+									condiments =  y.Modifiers.Where(y => y.IsSideCondiments).Select(item => new Condiments
 									{
 										condimentId = Convert.ToInt32(item.Sku),
 										name = item.Name,
