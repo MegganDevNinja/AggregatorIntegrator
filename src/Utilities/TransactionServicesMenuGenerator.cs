@@ -293,7 +293,7 @@ namespace Utilities
 									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
 									.ToLookup(x => x.Key, x => x.Item);
 					break;
-				case MenuSections.Beverages:
+				case MenuSections.ColdBeverages:
 					beverages = tsMenu.Beverages.Where(x => !x.Name.Contains("Shake"))
 						.GroupBy(x => beverageExclusions.Replace(x.Name, "")
 						.Trim());
@@ -390,8 +390,8 @@ namespace Utilities
 			if(meal.Count() > 3)
 			{
 				var mediumMeal = meal.Key == Constants.NinePieceSide ?
-					meal.Where(x => x.ALaCarte.Name.Contains(Constants.NinePiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault()
-					: meal.Where(x => x.ALaCarte.Name.Contains(Constants.SixPiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault();
+					meal.Where(x => x.ALaCarte.Name.Contains(Constants.NinePieceTS) || x.ALaCarte.Name.Contains(Constants.NinePiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault()
+					: meal.Where(x => x.ALaCarte.Name.Contains(Constants.SixPieceTS) || x.ALaCarte.Name.Contains(Constants.SixPiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault();
 				var alaCarte = mediumMeal.ALaCarte.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 				var defaultSide = mediumMeal.Sides.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
 				var defaultDrink = mediumMeal.Drinks.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
@@ -512,7 +512,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.Name),
-					external_data = item.CondimentId,
+					external_data = $"{item.CondimentId} - {Constants.Condiment}",
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price)

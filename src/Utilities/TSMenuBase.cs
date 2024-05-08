@@ -53,7 +53,7 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-				if (section.Title == GetDescription(MenuSections.Beverages) || section.Title == GetDescription(MenuSections.Shakes))
+				if (section.Title == GetDescription(MenuSections.ColdBeverages) || section.Title == GetDescription(MenuSections.Shakes))
 				{
 					tsMenu.Beverages.AddRange(menu.Value.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)

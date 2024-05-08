@@ -36,8 +36,8 @@ namespace Utilities
 			Shakes,
 			[Description("Sides")]
 			Sides,
-			[Description("Beverages")]
-			Beverages,
+			[Description("Cold Beverages")]
+			ColdBeverages,
 			[Description("Upcoming Promos")]
 			UpcomingPromos,
 			[Description("Hot Beverages")]
