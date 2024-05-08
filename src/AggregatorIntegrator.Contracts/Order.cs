@@ -123,11 +123,11 @@ namespace AggregatorIntegrator.Contracts
 		public string DisplayId { get; }
 		public string Reference { get; set; }
 
-		public static Item MainItem(string sku) => new(string.Empty, true, sku, 0.0m, 1, new List<Item>(),false,false);
+		public static Item MainItem(string sku) => new(string.Empty, sku, 0.0m, 1, new List<Item>(), true, false);
 
 		public record Item
 		{
-			public Item(string name, bool isMainItem, string sku, decimal price, int quantity, IEnumerable<Item> modifiers, bool isMainCondiments = false, bool isSideCondiments = false)
+			public Item(string name, string sku, decimal price, int quantity, IEnumerable<Item> modifiers,bool isMainItem = false, bool isMainCondiments = false)
 			{
 				Name = name;
 				IsMainItem = isMainItem;
@@ -135,8 +135,7 @@ namespace AggregatorIntegrator.Contracts
 				Price = price;
 				Quantity = quantity;
 				Modifiers = modifiers ?? new List<Item>();
-				IsMainCondiments = isMainCondiments;
-				IsSideCondiments = IsSideCondiments;
+				IsCondiments = isMainCondiments;
 			}
 
 			public string Sku { get; }
@@ -146,8 +145,7 @@ namespace AggregatorIntegrator.Contracts
 			public int Quantity { get; }
 			public string Name { get; }
 			public bool IsMainItem { get; set; }
-			public bool IsMainCondiments { get; set; }
-			public bool IsSideCondiments { get; set; }
+			public bool IsCondiments { get; set; }
 			public IEnumerable<Item> Modifiers { get; }
 		}
 	}
