@@ -48,6 +48,7 @@ var host = new HostBuilder()
 	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<TransactionService>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
+	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 
 	services.AddSingleton(serviceProvider =>
 			{
