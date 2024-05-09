@@ -24,6 +24,9 @@ namespace PoS.TransactionServices.Orders
 		public int orderTypeRef { get; set; }
 		public string idempotencyId { get; set; }
 		public int checkEmployeeRef { get; set; }
+		public string checkRef { get; set; } = default!;
+		public int checkNumber { get; set; } = default!;
+		public string checkName { get; set; } = default!;
 
 	}
 

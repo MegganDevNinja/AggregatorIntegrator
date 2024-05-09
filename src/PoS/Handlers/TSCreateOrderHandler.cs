@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
+using PoS.Extensions;
 using PoS.TransactionServices.Orders;
 
 namespace PoS.Handlers
@@ -32,39 +33,40 @@ namespace PoS.Handlers
 					rvcRef = 401, // this needs to change based on the aggregator
 					orderTypeRef = 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-					checkEmployeeRef = 11033 //value for testing
+					checkEmployeeRef = 11033,//value for testing
+					checkName = OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)
 				},
 				menuItems = !order.IsComboMeal ? new List<MenuItems>
-			{
-				new MenuItems
 				{
-					menuItemId = Convert.ToInt32(order.Items?.FirstOrDefault()?.Sku),
-					definitionSequence = 1,
-					name = order.Title,
-					quantity = 1,
-					unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-					condiments = order.Items.SelectMany(x => x.Modifiers)
-					.Select(y => new Condiments
+					new MenuItems
 					{
-						condimentId = Convert.ToInt32(y.Sku),
-						name = y.Name,
-						quantity = y.Quantity,
-						unitPrice = y.Price,
-						total = y.Price
-					}).ToList()
-				}
-			} : new List<MenuItems>(),
+						menuItemId = Convert.ToInt32(order.Items?.FirstOrDefault()?.Sku),
+						definitionSequence = 1,
+						name = order.Title,
+						quantity = 1,
+						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
+						condiments = order.Items.SelectMany(x => x.Modifiers)
+						.Select(y => new Condiments
+						{
+							condimentId = Convert.ToInt32(y.Sku),
+							name = y.Name,
+							quantity = y.Quantity,
+							unitPrice = y.Price,
+							total = y.Price
+						}).ToList()
+					}
+				} : new List<MenuItems>(),
 				tenders = new List<Tenders>
-			{
-				new Tenders
 				{
-					tenderid = 1003,
-					name = "Uber Eats",
-					total = 0,
-					chargeddiptotal = 0,
-					referencetext = default!
-				}
-			},
+					new Tenders
+					{
+						tenderid = 1003,
+						name = "Uber Eats",
+						total = 0,
+						chargeddiptotal = 0,
+						referencetext = default!
+					}
+				},
 				comboMeals = order.IsComboMeal ? new List<ComboMeals>
 				{
 					new ComboMeals
