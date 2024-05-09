@@ -1,5 +1,7 @@
 ﻿using System;
+using AggregatorIntegrator.Contracts;
 using API.Authentication;
+using OrderRouting;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -62,6 +64,9 @@ namespace API
 			services.AddTransient<IMemoryCache, MemoryCache>();
 			services.AddTransient<MrDMenuGenerator>();
 			services.AddTransient<MrDRSSPService>();
+			services.AddScoped<OheicsProcess>();
+			services.AddScoped<TS2Process>();
+			services.AddScoped<OrderProcessOrchestrator>();
 
 			services.AddControllers();
             services.AddHealthChecks()
