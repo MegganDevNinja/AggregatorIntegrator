@@ -21,7 +21,7 @@ namespace Utilities
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
-		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger, OHEICSService service, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_logger = logger;
 			_mrdService = mrdService;

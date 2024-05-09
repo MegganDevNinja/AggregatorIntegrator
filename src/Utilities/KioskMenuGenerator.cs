@@ -22,7 +22,7 @@ namespace Utilities
 		private readonly Repository _repository;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
-		public KioskMenuGenerator(ILogger<KioskMenuGenerator> logger, OHEICSService service, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, menuGenerationSettings)
+		public KioskMenuGenerator(ILogger<KioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_logger = logger;
 			_blobStorageClient = blobStorageClient;

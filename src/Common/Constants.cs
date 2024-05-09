@@ -29,7 +29,18 @@
         public const string ApiKey = "ApiKey";
         public const string BoltClient = "Bolt";
 		public const string KioskClient = "Kiosk";
+		public const string TransactionServiceClient = "TransactionService";
+		public const string TransationServiceAuthClient = "TransactionServiceAuth";
 
 		public const int KioskCashPaymentOption = 420;
+
+		public const string ResponseType = "code";
+		public const string TSScope = "openid";
+		public const string CodeChallengeMethod = "S256";
+		public const string AuthCodeGrantType = "authorization_code";
+		public const string TokenGrantType = "refresh_token";
+		public const string SimphonyOrgShortName = "Simphony-OrgShortName";
+		public const string SimphonyLocRef = "Simphony-LocRef";
+		public const string SimphonyRvcRef = "Simphony-RvcRef";
 	}
 }

@@ -17,7 +17,7 @@ namespace Utilities
 		private readonly BlobContainerClient blobServiceClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 
-		public LookupDataGenerator(ILogger<LookupDataGenerator> logger,OHEICSService service, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public LookupDataGenerator(ILogger<LookupDataGenerator> logger,OHEICSService service, TransactionService transactionService, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_settings = options.Value;
 			blobServiceClient = new BlobContainerClient(_settings.StorageConnectionString, "lookup");

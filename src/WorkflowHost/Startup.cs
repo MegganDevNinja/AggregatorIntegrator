@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Persistence;
 using PoS;
+using TransactionServices;
 
 namespace WorkflowHost
 {
@@ -39,6 +40,15 @@ namespace WorkflowHost
             {
                 config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.OheicsSettings)}:{nameof(Settings.OheicsSettings.ApiEndpoint)}"]);
 			});
+			services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
+			{
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
+			});
+
+			services.AddHttpClient(Common.Constants.TransationServiceAuthClient, config =>
+			{
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
+			});
 			services.AddSingleton<ITelemetryInitializer, OperationCorrelationTelemetryInitializer>();
 			services.AddTransient<OHEICSService>();
 			services.AddSingleton<TableServiceClient>(client =>
@@ -46,7 +56,11 @@ namespace WorkflowHost
 				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
 			});
 			services.AddSingleton<Repository>();
-        }
+			services.AddTransient<TransactionService>();
+			services.AddHostedService<SignInHostedService>();
+			services.AddMemoryCache();
+			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+		}
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)

@@ -1,0 +1,136 @@
+﻿using System.Collections.Generic;
+using PoS.TransactionServices.Menus;
+
+namespace PoS.TransactionServices.DTO
+{
+	public class TSMenu
+	{
+		public List<Section> Section { get; set; } = new();
+		public List<ComboMeals> ComboMeals { get; set; } = new();
+		public List<Meal> Meals { get; set; } = new();	
+		
+	}
+
+	public class Section
+	{
+		public string Title { get; set; } = default!;
+		public IEnumerable<string> ItemNames { get; set; }
+	}
+
+	public class ComboMeals
+	{
+		public string Name { get; set; } = default!;
+		public IEnumerable<ComboGroups> ComboGroups { get; set; }
+		public List<Variants> MealVariants { get; set; } = new();
+		public Meal ALaCarte { get; set; } = new();
+		public Meal MediumMeal { get; set; } = new();
+		public Meal LargeMeal { get; set; } = new();
+		public Meal SmallMeal { get; set; } = new();
+		public List<ComboGroups> FamilyCombos { get; set; } = new();
+		public List<ComboGroups> KidsJuniorMeals { get; set; } = new();
+		public List<ComboGroups> KingBoxMeals { get; set; } = new();
+	}
+
+	public class ComboGroups
+	{
+		public string Name { get; set; } = default!;
+		public string ComboMealId { get; set; } = default!;
+		public string Description { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
+		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
+
+		public List<Variants> MealVariants { get; set; } = new();
+		public bool IsMainItem => Name.ToLower().Contains("burger") 
+			|| Name.ToLower().Contains("nuggets") 
+			|| Name.ToLower().Contains("whopper")
+			|| Name.ToLower().Contains("king peri crispy chicken");
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
+	}
+
+	public class Variants
+	{
+		public Meal ALaCarte { get; set; } = new();
+		public Meal MediumMeal { get; set; } = new();
+		public Meal LargeMeal { get; set; } = new();
+	}
+
+	public class ComboMealItems
+	{
+		public string MenuRefId { get; set; } = default!;
+		public string MenuItemName { get; set; } = default!;
+		public int Count { get; set; }
+		public IEnumerable<Prices> Prices { get; set; }
+		public CondimentsGroups CondimentsGroups { get; set; }
+	}
+
+	public class Prices
+	{
+		public int PricingTier { get; set; }
+		public decimal Price { get; set; }
+
+		public double PriceInRandsAndCents => (double)Price * 100;
+	}
+
+	public class Meal
+	{
+		public string GroupName { get; set; } = default!;
+		public string Name { get; set; } = default!;
+		public string Id { get; set; } = default!;
+		public ALaCarte ALaCarte { get; set; }
+		public List<Sides> Sides { get; set; }
+		public List<Drinks> Drinks { get; set; }
+		public bool IsPromo { get; set; }
+		
+
+	}
+
+	public class ALaCarte
+	{
+		public string Name { get; set; } = default!;
+		public string Description { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
+		public CondimentsGroups CondimentGroups { get; set; }
+		public List<Prices> Prices { get; set; }
+	}
+
+	public class Sides
+	{
+		public string Id { get; set; }
+		public string GroupName { get; set; } = default!;
+		public string Name { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
+		public List<Prices> Prices { get; set; }
+	}
+
+	public class Drinks
+	{
+		public string Id { get; set; }
+		public string GroupName { get; set; } = default!;
+		public string Name { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
+		public List<Prices> Prices { get; set; }
+	}
+
+	public class CondimentsGroups
+	{
+		public string Name { get; set; }
+		public IEnumerable<Condiments> Condiments { get; set; }
+	}
+
+	public class Condiments
+	{
+		public string Name { get; set; } = default!;
+		public int? CondimentGroupRefId { get; set; }
+		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
+
+
+	}
+	public class CondimentRefItems
+	{
+		public string Name { get; set; }
+		public string CondimentId { get; set; }
+		public IEnumerable<Prices> Prices { get; set; }
+	}
+
+}

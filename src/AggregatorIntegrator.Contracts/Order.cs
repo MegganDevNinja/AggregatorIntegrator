@@ -13,8 +13,8 @@ namespace AggregatorIntegrator.Contracts
 		public static Order InitializeOrder(string id, string orderType, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, orderType, status, aggregator);
 
-		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
-			new(id, displayId, orderType, storeId, items, status, aggregator);
+		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
+			new(id, displayId, orderType, storeId, title, isComboMeal, items, status, aggregator);
 
 		public static Order CreateKioskOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
 			new(id, orderType, storeId, items, status, aggregator, reference);
@@ -70,16 +70,19 @@ namespace AggregatorIntegrator.Contracts
 			Aggregator = aggregator;
 		}
 
-		public Order(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
+		public Order(string id, string displayId, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
 		{
 			Id = id;
 			DisplayId = displayId;
 			OrderType = orderType;
 			StoreId = storeId;
+			Title = title;
+			IsComboMeal = isComboMeal;
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;
 		}
+
 
 		public Order(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference)
 		{
@@ -95,6 +98,10 @@ namespace AggregatorIntegrator.Contracts
 		public string Id { get; init; } = default!;
 
 		public string OrderType { get; init; } = default!; // Delivery or Collection
+
+		public string Title { get; init; } = default!;
+
+		public bool IsComboMeal { get; init; }
 
 		public string Notes { get; set; } = default!;
 
@@ -116,8 +123,11 @@ namespace AggregatorIntegrator.Contracts
 
 		public record Item
 		{
-			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers)
+			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false)
 			{
+				Name = name;
+				IsMainItem = isMainItem;
+				IsCondiment = isCondiment;
 				Sku = sku;
 				Price = price;
 				Quantity = quantity;
@@ -129,7 +139,9 @@ namespace AggregatorIntegrator.Contracts
 			public decimal Price { get; }
 
 			public int Quantity { get; }
-
+			public string Name { get; }
+			public bool IsMainItem { get; set; }
+			public bool IsCondiment { get; set; }
 			public IEnumerable<Item> Modifiers { get; }
 		}
 	}

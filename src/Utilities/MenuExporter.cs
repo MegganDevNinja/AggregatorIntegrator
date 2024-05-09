@@ -19,7 +19,7 @@ namespace Utilities
 		private readonly BlobContainerClient _blobServiceClient;
 		private const int maxColumns = 18;
 
-		public MenuExporter(ILogger<MenuExporter> logger, OHEICSService service, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, menuGenerationSettings)
+		public MenuExporter(ILogger<MenuExporter> logger, OHEICSService service, TransactionService transactionService, IOptions<Settings> options, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_logger = logger;
 			_menuGenerationSettings = menuGenerationSettings.Value;

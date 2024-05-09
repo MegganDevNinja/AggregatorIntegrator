@@ -18,6 +18,7 @@ using Microsoft.OpenApi.Models;
 using MrD;
 using Persistence;
 using PoS;
+using TransactionServices;
 using UberEats;
 using Utilities;
 
@@ -49,6 +50,16 @@ namespace API
 				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
 			});
 
+			services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
+			{
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
+			});
+
+			services.AddHttpClient(Common.Constants.TransationServiceAuthClient, config =>
+			{
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
+			});
+
 			services.AddSingleton<TableServiceClient>(client =>
 			{
 				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);
@@ -60,13 +71,15 @@ namespace API
 			services.AddTransient<BlobStorageClient>();
 			services.AddTransient<UberMenuGenerator>();
 			services.AddTransient<UberService>();
-			services.AddTransient<ICacheService, CacheService>();
-			services.AddTransient<IMemoryCache, MemoryCache>();
 			services.AddTransient<MrDMenuGenerator>();
 			services.AddTransient<MrDRSSPService>();
 			services.AddScoped<OheicsProcess>();
 			services.AddScoped<TS2Process>();
 			services.AddScoped<OrderProcessOrchestrator>();
+			services.AddTransient<TransactionService>();
+			services.AddHostedService<SignInHostedService>();
+			services.AddMemoryCache();
+			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 
 			services.AddControllers();
             services.AddHealthChecks()
