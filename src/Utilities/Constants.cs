@@ -23,6 +23,8 @@ namespace Utilities
 		public const string UpcomingPromos = "Upcoming Promos";
 		public const string BuildNo = "Build No";
 		public const string SixPiece = "6 Piece";
+		public const string MainItemCondimentsIdentifier = "/001";
+		public const string SecondaryItemCondimentsIdentifier = "/002";
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
 			"burger",
