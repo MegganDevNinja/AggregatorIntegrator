@@ -119,11 +119,11 @@ namespace AggregatorIntegrator.Contracts
 		public string DisplayId { get; }
 		public string Reference { get; set; }
 
-		public static Item MainItem(string sku) => new(string.Empty, true, false, sku, 0.0m, 1, new List<Item>());
+		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>());
 
 		public record Item
 		{
-			public Item(string name, bool isMainItem, bool isCondiment, string sku, decimal price, int quantity, IEnumerable<Item> modifiers)
+			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false)
 			{
 				Name = name;
 				IsMainItem = isMainItem;

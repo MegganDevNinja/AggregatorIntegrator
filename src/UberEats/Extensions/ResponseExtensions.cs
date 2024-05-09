@@ -1,7 +1,9 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
+using Common;
 using CSharpFunctionalExtensions;
+using UberEats.Menu;
 using UberEats.Order;
 
 namespace UberEats.Extensions
@@ -22,13 +24,13 @@ namespace UberEats.Extensions
 				
 				items.Add(new AggregatorIntegrator.Contracts.Order.Item
 					(
-						meal.title,
-						false,
-						false,
 						meal.external_data.Split(SkuSplit)[0],
 						item.price.unit_price.amount,
 						item.quantity,
-						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>()
+						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>(),
+						meal.title,
+						false,
+						false
 					));
 			}
 
@@ -78,13 +80,13 @@ namespace UberEats.Extensions
 			{
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
-														x.title,
-														x.IsMainItem && !string.IsNullOrEmpty(x.id) && !x.id.Contains("King") ? true : false,
-														item.Count() > 1 ? true : false,
-														x.external_data,
+														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data,
 														x.price.unit_price.amount,
 														x.quantity,
-														x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>())));
+														x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>(),
+														x.title,
+														x.IsMainItem ? true : false, //|| (!string.IsNullOrEmpty(x.id) && !x.id.Contains("King"))
+														x.external_data.Contains("condiment") ? true : false)));
 			}
 			
 			return modifiers;
