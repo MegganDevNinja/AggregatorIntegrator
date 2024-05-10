@@ -16,7 +16,7 @@ namespace API.Models.Extensions
 			var order = Order.CreateOrder(
 				request.Id,
 				nameof(OrderType.Delivery),
-			request.StoreId,
+				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
@@ -81,16 +81,20 @@ namespace API.Models.Extensions
 		{
 			var order = Order.CreateKioskOrder(
 				request.Id,
-				nameof(OrderType.Collection),
+				request.OrderType,
 				request.StoreId,
-				string.Empty,
 				request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
-				request.Reference);
+				request.Reference,
+				request.Tenders.Select(x => new Order.Tender
+				{
+					TenderId = x.TenderId,
+					Total = x.Total
+				}).ToList());
 
 			return order;
 		}

@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 using AggregatorIntegrator.Contracts;
 using Common;
+using Newtonsoft.Json;
 
 namespace API.Models
 {
@@ -24,6 +25,12 @@ namespace API.Models
 
 		[JsonPropertyName("reference")]
 		public string Reference { get; set; } = default!;
+
+		[JsonPropertyName("orderType")]
+		public int OrderType { get; set; } = default!;
+
+		[JsonPropertyName("tenders")]
+		public Tender[] Tenders { get; set; } = default!; 
 
 		[JsonPropertyName("type")]
 		public string Type { get; set; } = default!;

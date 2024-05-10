@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using static System.String;
 
 namespace AggregatorIntegrator.Contracts
@@ -16,8 +17,10 @@ namespace AggregatorIntegrator.Contracts
 		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!, bool isComboMeal = false) =>
 			new(id, displayId, orderType, storeId, title, isComboMeal, items, status, aggregator);
 
-		public static Order CreateKioskOrder(string id, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
-			new(id, orderType, storeId, title, isComboMeal, items, status, aggregator, reference);
+
+		public static Order CreateKioskOrder(string id, int orderType, string storeId, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
+			IList<Tender> tenders) =>
+			new(id, orderType, storeId, isComboMeal, items, status, aggregator, reference, tenders);
 
 		private Order() { }
 
@@ -86,22 +89,24 @@ namespace AggregatorIntegrator.Contracts
 		}
 
 		
-		public Order(string id, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference)
+		public Order(string id, int orderType, string storeId, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders)
 		{
 			Id = id;
 			Reference = reference;
-			OrderType = orderType;
+			TSOrderType = orderType;
 			StoreId = storeId;
-			Title = title;
 			IsComboMeal = isComboMeal;
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;
+			Tenders = tenders.ToList();
 		}
 
 		public string Id { get; init; } = default!;
 
 		public string OrderType { get; init; } = default!; // Delivery or Collection
+
+		public int TSOrderType { get; init; } 
 
 		public string Title { get; init; } = default!;
 
@@ -122,6 +127,8 @@ namespace AggregatorIntegrator.Contracts
 		public string Status { get; set; }
 		public string DisplayId { get; }
 		public string Reference { get; set; }
+
+		public IReadOnlyList<Tender> Tenders { get; set; } = default!;
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false);
 
@@ -148,6 +155,13 @@ namespace AggregatorIntegrator.Contracts
 			public bool IsMainItem { get; set; }
 			public bool IsCondiment { get; set; }
 			public IEnumerable<Item> Modifiers { get; }
+		}
+
+		public record Tender
+		{
+			public int TenderId { get; set; }
+
+			public decimal Total { get; set; }
 		}
 	}
 }

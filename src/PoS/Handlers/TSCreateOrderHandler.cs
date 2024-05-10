@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -33,10 +35,12 @@ namespace PoS.Handlers
 					orgShortName = "BKS",
 					locRef = "101015", //this needs to change, but for now this is our test lab
 					rvcRef = 401, // this needs to change based on the aggregator
-					orderTypeRef = 4, //Delivery - this will always remain 4
+					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk 
+					? order.TSOrderType 
+					: 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033,//value for testing
-					checkName = OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)
+					checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
 				},
 				menuItems = !order.IsComboMeal ? new List<MenuItems>
 				{
@@ -58,17 +62,7 @@ namespace PoS.Handlers
 						}).ToList()
 					}
 				} : new List<MenuItems>(),
-				tenders = new List<Tenders>
-				{
-					new Tenders
-					{
-						tenderid = 1005,
-						name = "",//message.OrderAggregator,
-						total = 0,
-						chargeddiptotal = 0,
-						referencetext = default!
-					}
-				},
+				tenders = GetTenderDetails(order, message.Aggregator),
 				comboMeals = order.IsComboMeal ? new List<ComboMeals>
 				{
 					new ComboMeals
@@ -114,9 +108,38 @@ namespace PoS.Handlers
 				} : new List<ComboMeals>()
 			};
 			
-
 			await _transactionService.PostCheck(request, "BKS", "101015", "401");
 								
+		}
+
+		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
+		{
+			if(order.Tenders.Any())
+			{
+				return order.Tenders.Select(x => new Tenders
+				{
+					tenderid = x.TenderId,
+					name = aggregator.ToString(),
+					total = x.Total,
+					chargeddiptotal = 0,
+					referencetext = default!
+				}).ToList();
+			}
+			else
+			{
+				return new List<Tenders>
+				{
+					new Tenders
+					{
+						tenderid = aggregator == OrderAggregator.MrD ? 1005 : 1003,
+						name = aggregator.ToString(),
+						total = 0,
+						chargeddiptotal = 0,
+						referencetext = default!
+					}
+				};
+			}
+
 		}
 	}
 }

@@ -73,7 +73,7 @@ namespace PoS.TransactionServices.Orders
 	{
 		public int tenderid { get; set; }
 		public string name { get; set; }
-		public double total { get; set; }
+		public decimal total { get; set; }
 		public double chargeddiptotal { get; set; }
 		public string referencetext { get; set; } = default!;
 

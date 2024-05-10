@@ -110,7 +110,7 @@ namespace AggregatorIntegrator
 		{
 			Data.DisplayId = message.DisplayId;
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PreparingOrder, message.Aggregator, nameof(AggregatorOrderPlaced), context);
-			await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId , PaymentOption = Data.OrderPaymentOption});
+			await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId , PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator});
 		}
 
 		public async Task Handle(OrderPrepared message, IMessageHandlerContext context)
