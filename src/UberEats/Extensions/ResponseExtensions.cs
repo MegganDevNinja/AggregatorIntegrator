@@ -39,11 +39,11 @@ namespace UberEats.Extensions
 				response.display_id,
 				nameof(OrderType.Delivery),
 				response.store.external_reference_id,
-				meal.title,
-				items.Any(x => x.Modifiers.Any()) && items.Any(x => x.Name.Contains("Meal")) ? true : false,
 				items,
 				OrderStatus.Received,
-				OrderAggregator.UberEats);
+				OrderAggregator.UberEats,
+				meal.title,
+				items.Any(x => x.Modifiers.Any()) && items.Any(x => x.Name.Contains("Meal")) ? true : false);
 
 			return order;
 		}

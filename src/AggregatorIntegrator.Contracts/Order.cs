@@ -13,7 +13,7 @@ namespace AggregatorIntegrator.Contracts
 		public static Order InitializeOrder(string id, string orderType, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, orderType, status, aggregator);
 
-		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator) =>
+		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!, bool isComboMeal = false) =>
 			new(id, displayId, orderType, storeId, title, isComboMeal, items, status, aggregator);
 
 		public static Order CreateKioskOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference) =>
