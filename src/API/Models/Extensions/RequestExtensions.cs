@@ -4,7 +4,6 @@ using System.Linq;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
-using static PoS.TransactionServices.Menus.MenuSummariesResponse;
 
 namespace API.Models.Extensions
 {
@@ -102,7 +101,7 @@ namespace API.Models.Extensions
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, false);
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, true);
 		}
 
 

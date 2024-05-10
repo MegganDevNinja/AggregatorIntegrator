@@ -123,7 +123,7 @@ namespace AggregatorIntegrator.Contracts
 		public string DisplayId { get; }
 		public string Reference { get; set; }
 
-		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>());
+		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false);
 
 		public record Item
 		{
