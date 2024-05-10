@@ -7,6 +7,8 @@ using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Extensions;
 using PoS.TransactionServices.Orders;
+using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
+using Condiments = PoS.TransactionServices.Orders.Condiments;
 
 namespace PoS.Handlers
 {
@@ -45,7 +47,7 @@ namespace PoS.Handlers
 						name = order.Title,
 						quantity = 1,
 						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-						condiments = order.Items.SelectMany(x => x.Modifiers)
+						condiments = order.Items.SelectMany(x => x.Modifiers.Where(x => x.IsCondiment))
 						.Select(y => new Condiments
 						{
 							condimentId = Convert.ToInt32(y.Sku),
@@ -60,8 +62,8 @@ namespace PoS.Handlers
 				{
 					new Tenders
 					{
-						tenderid = 1003,
-						name = "Uber Eats",
+						tenderid = 1005,
+						name = "",//message.OrderAggregator,
 						total = 0,
 						chargeddiptotal = 0,
 						referencetext = default!
@@ -82,23 +84,23 @@ namespace PoS.Handlers
 							total = order.Items.Select(x => x.Price).FirstOrDefault()
 						},
 						mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item =>
-							new MainItem
+						new MainItem
+						{
+							menuItemId = Convert.ToInt32(item?.Sku),
+							name = item?.Name,
+							quantity = item.Quantity,
+							unitPrice = item.Price,
+							condiments = order.Items.SelectMany(x => x.Modifiers
+						.Where(y => y.IsCondiment))
+						.Select(condiment =>
+							new Condiments
 							{
-								menuItemId = Convert.ToInt32(item?.Sku),
-								name = item?.Name,
-								quantity = item.Quantity,
-								unitPrice = item.Price,
-								condiments = order.Items.SelectMany(x => x.Modifiers
-							.Where(y => y.IsCondiment))
-							.Select(condiment =>
-								new Condiments
-								{
-									condimentId = Convert.ToInt32(condiment.Sku),
-									name = condiment.Name,
-									quantity = condiment.Quantity,
-									unitPrice = condiment.Price
-								}).ToList()
-							})).FirstOrDefault(),
+								condimentId = Convert.ToInt32(condiment.Sku),
+								name = condiment.Name,
+								quantity = condiment.Quantity,
+								unitPrice = condiment.Price
+							}).ToList()
+						})).FirstOrDefault(),
 						sideItems = order.Items.SelectMany(x => x.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
 							new SideItems
 							{
@@ -114,6 +116,7 @@ namespace PoS.Handlers
 			
 
 			await _transactionService.PostCheck(request, "BKS", "101015", "401");
+								
 		}
 	}
 }
