@@ -21,7 +21,8 @@ namespace API.Models.Extensions
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
 				OrderStatus.Received, 
-				OrderAggregator.MrD);
+				OrderAggregator.MrD,
+				isComboMeal : request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
 

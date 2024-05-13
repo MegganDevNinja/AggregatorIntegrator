@@ -74,7 +74,7 @@ namespace PoS.Handlers
 							name = order.Title,
 							quantity = order.Items.Select(x => x.Quantity).FirstOrDefault(),
 							unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-							priceSequence = 3,
+							//priceSequence = 3,
 							total = order.Items.Select(x => x.Price).FirstOrDefault()
 						},
 						mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item =>
