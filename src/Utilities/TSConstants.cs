@@ -26,7 +26,7 @@ namespace Utilities
 		{
 			{2, "Whoppers" },
 			{6,"Sides" },
-			{8, "Beverages" },
+			{8, "Cold Beverages" },
 			{7, "Shakes" },
 			{3, "Beef Burgers" },
 			{4, "Chicken Burgers" },
