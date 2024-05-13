@@ -102,9 +102,9 @@ namespace Utilities
 
 			}
 
-			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 
 			foreach (var option in mrdMenu.options)
 			{
@@ -184,7 +184,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
-							sku = x.FirstOrDefault().ComboMealId,
+							sku = $"{x.FirstOrDefault().ComboMealId} - {_uniqueNumberGenerator.Next()}",
 							options = CreateKidsMealOption(kidsOptions, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
@@ -223,7 +223,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
-							sku = x.FirstOrDefault().ComboMealId,
+							sku = $"{x.FirstOrDefault().ComboMealId} - {_uniqueNumberGenerator.Next()}",
 							options = CreateKingBoxMealOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
@@ -325,7 +325,7 @@ namespace Utilities
 							name = familyMeal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainFamilyMealItemPricing(x),
-							sku = x.FirstOrDefault().ComboMealId,
+							sku = $"{x.FirstOrDefault().ComboMealId} - {_uniqueNumberGenerator.Next()}",
 							options = CreateFamilyMealOption(options, (m) => mrdMenu.options.Add(m)),
 							addons = CreateFamilyMealAddOn(addOns, (m) => mrdMenu.addons.Add(m)),
 							visible = true
