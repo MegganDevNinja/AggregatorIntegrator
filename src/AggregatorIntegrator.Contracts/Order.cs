@@ -73,6 +73,7 @@ namespace AggregatorIntegrator.Contracts
 			Items = items.ToList(); 
 			Status = status.ToString();
 			Aggregator = aggregator;
+			//Tenders = new List<Tender>(); 
 		}
 		
 		public Order(string id, string displayId, string orderType, string storeId, string title, bool isComboMeal, IList<Item> items, OrderStatus status, OrderAggregator aggregator)

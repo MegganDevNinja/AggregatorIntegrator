@@ -27,22 +27,23 @@ namespace PoS.Handlers
 		public async Task Handle(PrepareOrder message, IMessageHandlerContext context)
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-
-			var request = new PostCheckRequest
+			try
 			{
-				header = new Header
+				var request = new PostCheckRequest
 				{
-					orgShortName = "BKS",
-					locRef = "101015", //this needs to change, but for now this is our test lab
-					rvcRef = 401, // this needs to change based on the aggregator
-					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk 
-					? order.TSOrderType 
-					: 4, //Delivery - this will always remain 4
-					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-					checkEmployeeRef = 11033,//value for testing
-					checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
-				},
-				menuItems = !order.IsComboMeal ? new List<MenuItems>
+					header = new Header
+					{
+						orgShortName = "BKS",
+						locRef = "101015", //this needs to change, but for now this is our test lab
+						rvcRef = 401, // this needs to change based on the aggregator
+						orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
+						? order.TSOrderType
+						: 4, //Delivery - this will always remain 4
+						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
+						checkEmployeeRef = 11033,//value for testing
+						checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
+					},
+					menuItems = !order.IsComboMeal ? new List<MenuItems>
 				{
 					new MenuItems
 					{
@@ -62,8 +63,8 @@ namespace PoS.Handlers
 						}).ToList()
 					}
 				} : new List<MenuItems>(),
-				tenders = GetTenderDetails(order, message.Aggregator),
-				comboMeals = order.IsComboMeal ? new List<ComboMeals>
+					tenders = GetTenderDetails(order, message.Aggregator),
+					comboMeals = order.IsComboMeal ? new List<ComboMeals>
 				{
 					new ComboMeals
 					{
@@ -74,7 +75,7 @@ namespace PoS.Handlers
 							name = order.Title,
 							quantity = order.Items.Select(x => x.Quantity).FirstOrDefault(),
 							unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-							priceSequence = 3,
+							//priceSequence = 3,
 							total = order.Items.Select(x => x.Price).FirstOrDefault()
 						},
 						mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item =>
@@ -106,15 +107,22 @@ namespace PoS.Handlers
 						)).ToList()
 					}
 				} : new List<ComboMeals>()
-			};
+				};
+				await _transactionService.PostCheck(request, "BKS", "101015", "401");
+			}
+			catch(Exception ex)
+			{
+
+			}
 			
-			await _transactionService.PostCheck(request, "BKS", "101015", "401");
+			
 								
 		}
 
 		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
 		{
-			if(order.Tenders is not null)
+
+			if(order.Tenders is not null && order.Tenders.Any())
 			{
 				return order.Tenders.Select(x => new Tenders
 				{
