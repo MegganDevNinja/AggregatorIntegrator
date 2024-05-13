@@ -27,7 +27,7 @@ namespace UberEats.Extensions
 						meal.external_data.Split(SkuSplit)[0],
 						item.price.unit_price.amount,
 						item.quantity,
-						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>(),
+						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers(meal.title) : new List<AggregatorIntegrator.Contracts.Order.Item>(),
 						meal.title,
 						false,
 						false
@@ -43,7 +43,7 @@ namespace UberEats.Extensions
 				OrderStatus.Received,
 				OrderAggregator.UberEats,
 				meal.title,
-				items.Any(x => x.Modifiers.Any()) && items.Any(x => x.Name.Contains("Meal")) ? true : false);
+				meal.external_data.Contains(SkuSplit) ? true : false);
 
 			return order;
 		}
@@ -72,7 +72,7 @@ namespace UberEats.Extensions
 			}
 		}
 
-		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items)
+		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items, string mealTitle = "")
 		{
 			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
 
@@ -85,7 +85,7 @@ namespace UberEats.Extensions
 														x.quantity,
 														x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>(),
 														x.title,
-														x.IsMainItem ? true : false, //|| (!string.IsNullOrEmpty(x.id) && !x.id.Contains("King"))
+														x.IsMainItem(mealTitle) ? true : false,
 														x.external_data.Contains("condiment") ? true : false)));
 			}
 			

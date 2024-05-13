@@ -114,7 +114,7 @@ namespace PoS.Handlers
 
 		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
 		{
-			if(order.Tenders.Any())
+			if(order.Tenders is not null)
 			{
 				return order.Tenders.Select(x => new Tenders
 				{
