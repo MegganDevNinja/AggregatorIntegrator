@@ -695,7 +695,7 @@ namespace Utilities
 
 			if (isFamilyMeals)
 			{
-				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 3 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 7 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 			}
 			else
 			{
