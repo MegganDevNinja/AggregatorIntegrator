@@ -131,7 +131,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public IReadOnlyList<Tender> Tenders { get; set; } = default!;
 
-		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false);
+		public static Item MainItem(string sku, bool isDeviationFromRule = false) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, !isDeviationFromRule ? true : false, false);
 
 		public record Item
 		{

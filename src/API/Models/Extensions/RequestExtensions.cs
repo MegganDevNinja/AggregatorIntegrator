@@ -33,8 +33,8 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null && meal.Modifiers.Count() < 10
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem, meal.Modifiers.Count() < 10))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null && meal.Modifiers.Count() < 10 ? true : false);
 		}
 
