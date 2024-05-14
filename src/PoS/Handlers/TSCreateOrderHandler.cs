@@ -86,8 +86,7 @@ namespace PoS.Handlers
 							quantity = item.Quantity,
 							unitPrice = item.Price,
 							condiments = order.Items.SelectMany(x => x.Modifiers
-						.Where(y => y.IsCondiment))
-						.Select(condiment =>
+							.Where(y => y.IsCondiment)).Select(condiment => 
 							new Condiments
 							{
 								condimentId = Convert.ToInt32(condiment.Sku),
@@ -102,7 +101,15 @@ namespace PoS.Handlers
 								menuItemId = Convert.ToInt32(y.Sku),
 								name = y.Name,
 								quantity = y.Quantity,
-								unitPrice = y.Price
+								unitPrice = y.Price,
+								condiments = y.Modifiers.Where(x => x.IsCondiment)
+								.Select(condiment => new Condiments
+								{
+									condimentId = Convert.ToInt32(condiment.Sku),
+									name = condiment.Name,
+									quantity = condiment.Quantity,
+									unitPrice = condiment.Price
+								}).ToList()
 							}
 						)).ToList()
 					}
