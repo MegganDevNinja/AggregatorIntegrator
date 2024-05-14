@@ -19,7 +19,7 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
+					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isDeviationFromRule: false)).ToList(),
 				OrderStatus.Received, 
 				OrderAggregator.MrD,
 				isComboMeal : request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false);
@@ -35,8 +35,8 @@ namespace API.Models.Extensions
 			var isDeviationFromRule = meal.Modifiers.Count() >= 10;
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem, isDeviationFromRule))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null && !isDeviationFromRule ? true : false);
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null  , isDeviationFromRule : isDeviationFromRule);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)

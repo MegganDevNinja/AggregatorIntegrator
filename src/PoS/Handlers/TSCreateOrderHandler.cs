@@ -78,7 +78,7 @@ namespace PoS.Handlers
 							//priceSequence = 3,
 							total = order.Items.Select(x => x.Price).FirstOrDefault()
 						},
-						mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item =>
+						mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem && !y.IsDeviationFromRule).Select(item =>
 						new MainItem
 						{
 							menuItemId = Convert.ToInt32(item?.Sku),

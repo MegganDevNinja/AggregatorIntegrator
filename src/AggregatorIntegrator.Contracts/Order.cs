@@ -131,11 +131,11 @@ namespace AggregatorIntegrator.Contracts
 
 		public IReadOnlyList<Tender> Tenders { get; set; } = default!;
 
-		public static Item MainItem(string sku, bool isDeviationFromRule = false) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, !isDeviationFromRule ? true : false, false);
+		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false);
 
 		public record Item
 		{
-			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false)
+			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false, bool isDeviationFromRule = false)
 			{
 				Name = name;
 				IsMainItem = isMainItem;
@@ -145,6 +145,7 @@ namespace AggregatorIntegrator.Contracts
 				Quantity = quantity;
 				Modifiers = modifiers ?? new List<Item>();
 				IsCondiment = isCondiment;
+				IsDeviationFromRule = isDeviationFromRule;
 			}
 
 			public string Sku { get; }
@@ -155,6 +156,7 @@ namespace AggregatorIntegrator.Contracts
 			public string Name { get; }
 			public bool IsMainItem { get; set; }
 			public bool IsCondiment { get; set; }
+			public bool IsDeviationFromRule { get; set; }
 			public IEnumerable<Item> Modifiers { get; }
 		}
 
