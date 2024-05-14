@@ -80,7 +80,7 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
-			var test = request.Items.SelectMany(x => x.Modifiers).Count() < 10;
+	
 			var order = Order.CreateKioskOrder(
 				request.Id,
 				request.OrderType,
