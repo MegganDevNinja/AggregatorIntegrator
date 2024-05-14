@@ -33,9 +33,9 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, true);
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, meal.Modifiers is not null && meal.Modifiers.Count() < 10 ? true : false);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)

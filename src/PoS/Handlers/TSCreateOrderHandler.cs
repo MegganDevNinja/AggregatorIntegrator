@@ -18,7 +18,7 @@ namespace PoS.Handlers
 	{
 		private readonly Repository _repository;
 		private readonly TransactionService _transactionService;
-		
+
 		public TSCreateOrderHandler(Repository repository, TransactionService transactionService)
 		{
 			_repository = repository;
@@ -110,19 +110,19 @@ namespace PoS.Handlers
 				};
 				await _transactionService.PostCheck(request, "BKS", "101015", "401");
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
 
 			}
-			
-			
-								
+
+
+
 		}
 
 		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
 		{
 
-			if(order.Tenders is not null && order.Tenders.Any())
+			if (order.Tenders is not null && order.Tenders.Any())
 			{
 				return order.Tenders.Select(x => new Tenders
 				{
