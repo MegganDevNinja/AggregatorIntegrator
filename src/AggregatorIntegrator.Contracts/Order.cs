@@ -135,7 +135,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public record Item
 		{
-			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false, bool isDeviationFromRule = false)
+			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false)
 			{
 				Name = name;
 				IsMainItem = isMainItem;
@@ -145,7 +145,6 @@ namespace AggregatorIntegrator.Contracts
 				Quantity = quantity;
 				Modifiers = modifiers ?? new List<Item>();
 				IsCondiment = isCondiment;
-				IsDeviationFromRule = isDeviationFromRule;
 			}
 
 			public string Sku { get; }
@@ -156,7 +155,6 @@ namespace AggregatorIntegrator.Contracts
 			public string Name { get; }
 			public bool IsMainItem { get; set; }
 			public bool IsCondiment { get; set; }
-			public bool IsDeviationFromRule { get; set; }
 			public IEnumerable<Item> Modifiers { get; }
 		}
 
