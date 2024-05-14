@@ -43,77 +43,9 @@ namespace PoS.Handlers
 						checkEmployeeRef = 11033,//value for testing
 						checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
 					},
-					menuItems = !order.IsComboMeal ? new List<MenuItems>
-				{
-					new MenuItems
-					{
-						menuItemId = Convert.ToInt32(order.Items?.FirstOrDefault()?.Sku),
-						definitionSequence = 1,
-						name = order.Title,
-						quantity = 1,
-						unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-						condiments = order.Items.SelectMany(x => x.Modifiers.Where(x => x.IsCondiment))
-						.Select(y => new Condiments
-						{
-							condimentId = Convert.ToInt32(y.Sku),
-							name = y.Name,
-							quantity = y.Quantity,
-							unitPrice = y.Price,
-							total = y.Price
-						}).ToList()
-					}
-				} : new List<MenuItems>(),
+					menuItems = GetMainItems(order),
 					tenders = GetTenderDetails(order, message.Aggregator),
-					comboMeals = order.IsComboMeal ? new List<ComboMeals>
-				{
-					new ComboMeals
-					{
-						comboMealId = Convert.ToInt32(order.Items.FirstOrDefault().Sku),
-						comboItem = new ComboItem
-						{
-							menuItemId = Convert.ToInt32(order.Items.FirstOrDefault().Sku),
-							name = order.Title,
-							quantity = order.Items.Select(x => x.Quantity).FirstOrDefault(),
-							unitPrice = order.Items.Select(x => x.Price).FirstOrDefault(),
-							//priceSequence = 3,
-							total = order.Items.Select(x => x.Price).FirstOrDefault()
-						},
-						mainItem = order.Items.SelectMany(x => x.Modifiers.Where(y => y.IsMainItem).Select(item =>
-						new MainItem
-						{
-							menuItemId = Convert.ToInt32(item?.Sku),
-							name = item?.Name,
-							quantity = item.Quantity,
-							unitPrice = item.Price,
-							condiments = order.Items.SelectMany(x => x.Modifiers
-							.Where(y => y.IsCondiment)).Select(condiment => 
-							new Condiments
-							{
-								condimentId = Convert.ToInt32(condiment.Sku),
-								name = condiment.Name,
-								quantity = condiment.Quantity,
-								unitPrice = condiment.Price
-							}).ToList()
-						})).FirstOrDefault(),
-						sideItems = order.Items.SelectMany(x => x.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
-							new SideItems
-							{
-								menuItemId = Convert.ToInt32(y.Sku),
-								name = y.Name,
-								quantity = y.Quantity,
-								unitPrice = y.Price,
-								condiments = y.Modifiers.Where(x => x.IsCondiment)
-								.Select(condiment => new Condiments
-								{
-									condimentId = Convert.ToInt32(condiment.Sku),
-									name = condiment.Name,
-									quantity = condiment.Quantity,
-									unitPrice = condiment.Price
-								}).ToList()
-							}
-						)).ToList()
-					}
-				} : new List<ComboMeals>()
+					comboMeals = GetComboMeals(order)
 				};
 				await _transactionService.PostCheck(request, "BKS", "101015", "401");
 			}
@@ -155,6 +87,89 @@ namespace PoS.Handlers
 				};
 			}
 
+		}
+
+		private List<MenuItems> GetMainItems(Order order)
+		{
+			var mainItems = new List<MenuItems>();
+
+			foreach (var item in order.Items.Where(x => !x.IsComboMeal))
+			{
+				mainItems.Add(
+				new MenuItems
+				{
+					menuItemId = Convert.ToInt32(item.Sku),
+					definitionSequence = 1,
+					name = order.Title,
+					quantity = 1,
+					unitPrice = item.Price,
+					condiments = item.Modifiers.Where(x => x.IsCondiment)
+					.Select(y => new Condiments
+					{
+						condimentId = Convert.ToInt32(y.Sku),
+						name = y.Name,
+						quantity = y.Quantity,
+						unitPrice = y.Price,
+						total = y.Price
+					}).ToList()
+				});
+			}
+
+			return mainItems;
+		}
+
+		private List<ComboMeals> GetComboMeals(Order order)
+		{
+			var comboMeals = new List<ComboMeals>();
+
+			foreach (var item in order.Items.Where(x => x.IsComboMeal))
+				comboMeals.Add(new ComboMeals
+				{
+					comboMealId = Convert.ToInt32(item.Sku),
+					comboItem = new ComboItem
+					{
+						menuItemId = Convert.ToInt32(item.Sku),
+						name = order.Title,
+						quantity = item.Quantity,
+						unitPrice = item.Price,
+						//priceSequence = 3,
+						total = item.Price
+					},
+					mainItem = item.Modifiers.Where(y => y.IsMainItem).Select(item =>
+					new MainItem
+					{
+						menuItemId = Convert.ToInt32(item?.Sku),
+						name = item?.Name,
+						quantity = item.Quantity,
+						unitPrice = item.Price,
+						condiments = item.Modifiers.Where(y => y.IsCondiment).Select(condiment =>
+						new Condiments
+						{
+							condimentId = Convert.ToInt32(condiment.Sku),
+							name = condiment.Name,
+							quantity = condiment.Quantity,
+							unitPrice = condiment.Price
+						}).ToList()
+					}).FirstOrDefault(),
+					sideItems = item.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
+						new SideItems
+						{
+							menuItemId = Convert.ToInt32(y.Sku),
+							name = y.Name,
+							quantity = y.Quantity,
+							unitPrice = y.Price,
+							condiments = y.Modifiers.Where(x => x.IsCondiment)
+							.Select(condiment => new Condiments
+							{
+								condimentId = Convert.ToInt32(condiment.Sku),
+								name = condiment.Name,
+								quantity = condiment.Quantity,
+								unitPrice = condiment.Price
+							}).ToList()
+						}
+					).ToList()
+				});
+			return comboMeals;
 		}
 	}
 }

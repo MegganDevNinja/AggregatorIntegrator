@@ -19,10 +19,9 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.SelectMany(x => x.Modifiers).Count() < 10
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
 				OrderStatus.Received,
-				OrderAggregator.MrD,
-				isComboMeal: request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false);
+				OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
 
@@ -35,7 +34,7 @@ namespace API.Models.Extensions
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null);
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
