@@ -122,27 +122,27 @@ namespace PoS.Handlers
 		{
 			var comboMeals = new List<ComboMeals>();
 
-			foreach (var item in order.Items.Where(x => x.IsComboMeal))
+			foreach (var orderItem in order.Items.Where(x => x.IsComboMeal))
 				comboMeals.Add(new ComboMeals
 				{
-					comboMealId = Convert.ToInt32(item.Sku),
+					comboMealId = Convert.ToInt32(orderItem.Sku),
 					comboItem = new ComboItem
 					{
-						menuItemId = Convert.ToInt32(item.Sku),
+						menuItemId = Convert.ToInt32(orderItem.Sku),
 						name = order.Title,
-						quantity = item.Quantity,
-						unitPrice = item.Price,
+						quantity = orderItem.Quantity,
+						unitPrice = orderItem.Price,
 						//priceSequence = 3,
-						total = item.Price
+						total = orderItem.Price
 					},
-					mainItem = item.Modifiers.Where(y => y.IsMainItem).Select(item =>
+					mainItem = orderItem.Modifiers.Where(y => y.IsMainItem).Select(item =>
 					new MainItem
 					{
 						menuItemId = Convert.ToInt32(item?.Sku),
 						name = item?.Name,
 						quantity = item.Quantity,
 						unitPrice = item.Price,
-						condiments = item.Modifiers.Where(y => y.IsCondiment).Select(condiment =>
+						condiments = orderItem.Modifiers.Where(y => y.IsCondiment).Select(condiment =>
 						new Condiments
 						{
 							condimentId = Convert.ToInt32(condiment.Sku),
@@ -151,7 +151,7 @@ namespace PoS.Handlers
 							unitPrice = condiment.Price
 						}).ToList()
 					}).FirstOrDefault(),
-					sideItems = item.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
+					sideItems = orderItem.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
 						new SideItems
 						{
 							menuItemId = Convert.ToInt32(y.Sku),
