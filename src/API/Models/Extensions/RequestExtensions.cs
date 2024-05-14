@@ -32,10 +32,11 @@ namespace API.Models.Extensions
 		private static Order.Item AppendMainItemToOrder(MrDItem meal)
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
+			var isDeviationFromRule = meal.Modifiers.Count() >= 10;
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem, meal.Modifiers.Count() < 10))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null && meal.Modifiers.Count() < 10 ? true : false);
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem, isDeviationFromRule))
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null && !isDeviationFromRule ? true : false);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
