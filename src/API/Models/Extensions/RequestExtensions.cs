@@ -17,12 +17,12 @@ namespace API.Models.Extensions
 				request.Id,
 				nameof(OrderType.Delivery),
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit)
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.SelectMany(x => x.Modifiers).Count() < 10
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
-				OrderStatus.Received, 
+				OrderStatus.Received,
 				OrderAggregator.MrD,
-				isComboMeal : request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false);
+				isComboMeal: request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
 
@@ -32,26 +32,25 @@ namespace API.Models.Extensions
 		private static Order.Item AppendMainItemToOrder(MrDItem meal)
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
-			var isDeviationFromRule = meal.Modifiers.Count() >= 10;
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null , isDeviationFromRule : isDeviationFromRule);
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
 		{
 			return items.Where(x => x != null)
 							.Select(x =>
-								{
-									var isCondiment = x.Sku.Contains(Constants.MainItemCondimentsIdentifier);
-									
-									return new Order.Item(x.Sku.Replace(Constants.MainItemCondimentsIdentifier, ""), x.Price, x.Quantity,
-									   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
-									   string.Empty,
-									   false,
-									   isCondiment);
-								});
+							{
+								var isCondiment = x.Sku.Contains(Constants.MainItemCondimentsIdentifier);
+
+								return new Order.Item(x.Sku.Replace(Constants.MainItemCondimentsIdentifier, ""), x.Price, x.Quantity,
+								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
+								   string.Empty,
+								   false,
+								   isCondiment);
+							});
 		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
@@ -81,14 +80,15 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
+			var test = request.Items.SelectMany(x => x.Modifiers).Count() < 10;
 			var order = Order.CreateKioskOrder(
 				request.Id,
 				request.OrderType,
 				request.StoreId,
 				request.Items.Any(x => x.Sku.Contains(SkuSplit)) ? true : false,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit)
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.SelectMany(x => x.Modifiers).Count() < 10
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,
@@ -104,11 +104,10 @@ namespace API.Models.Extensions
 		private static Order.Item AppendMainItemToOrder(KioskItem meal)
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
-			var isDeviationFromRule = meal.Modifiers.Count() >= 10;
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isDeviationFromRule: isDeviationFromRule);
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null);
 		}
 
 
