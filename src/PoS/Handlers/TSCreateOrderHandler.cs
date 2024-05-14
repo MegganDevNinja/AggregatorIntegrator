@@ -7,6 +7,7 @@ using AggregatorIntegrator.Contracts;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
+using PoS.Contracts.Events;
 using PoS.Extensions;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
@@ -47,7 +48,16 @@ namespace PoS.Handlers
 					tenders = GetTenderDetails(order, message.Aggregator),
 					comboMeals = GetComboMeals(order)
 				};
-				await _transactionService.PostCheck(request, "BKS", "101015", "401");
+				var response = await _transactionService.PostCheck(request, "BKS", "101015", "401");
+
+				// Implement next phase of Saga flow(Place Order) and retry logic
+				//await context.Publish(new OrderPlaced
+				//{
+				//	OrderId = message.OrderId,
+				//	StoreId = order.StoreId,
+				//	//ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber, //Need to validate this?
+				//	DisplayId = message.DisplayId
+				//});
 			}
 			catch (Exception ex)
 			{
