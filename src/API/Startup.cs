@@ -75,8 +75,6 @@ namespace API
 			services.AddTransient<UberService>();
 			services.AddTransient<MrDMenuGenerator>();
 			services.AddTransient<MrDRSSPService>();
-			services.AddScoped<OheicsProcess>();
-			services.AddScoped<TS2Process>();
 			services.AddScoped<OrderProcessOrchestrator>();
 			services.AddTransient<TransactionService>();
 			services.AddTransient<TransactionServicesKioskMenuGenerator>();

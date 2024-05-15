@@ -18,7 +18,7 @@ using Condiments = PoS.TransactionServices.Orders.Condiments;
 
 namespace PoS.Handlers
 {
-	public class TSCreateOrderHandler : IHandleMessages<PrepareOrder>
+	public class TSCreateOrderHandler : IHandleMessages<TSPrepareOrder>
 	{
 		private readonly Repository _repository;
 		private readonly TransactionService _transactionService;
@@ -36,7 +36,7 @@ namespace PoS.Handlers
 			_transactionService = transactionService;
 			_logger = logger;
 		}
-		public async Task Handle(PrepareOrder message, IMessageHandlerContext context)
+		public async Task Handle(TSPrepareOrder message, IMessageHandlerContext context)
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;

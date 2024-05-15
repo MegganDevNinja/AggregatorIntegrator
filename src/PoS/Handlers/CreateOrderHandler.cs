@@ -13,7 +13,7 @@ using PoS.Extensions;
 
 namespace PoS.Handlers
 {
-	internal class CreateOrderHandler //: /*IHandleMessages<PrepareOrder>*/
+	internal class CreateOrderHandler : IHandleMessages<PrepareOrder>
 	{
 		private readonly OHEICSService _service;
 		private readonly Repository _repository;
