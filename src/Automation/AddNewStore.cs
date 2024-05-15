@@ -30,7 +30,7 @@ namespace Automation
 			[HttpTrigger(AuthorizationLevel.Function, "get", Route = null)] HttpRequest req,
 			ILogger log)
 		{
-
+			//TODO: Rename function app to Populate
 			var oheicsStores = await _repository.GetStores();
 			var result = await _repository.Get<MasterStores>();
 			var masterStores = result.Value;
@@ -40,11 +40,19 @@ namespace Automation
 				var matchingMasterStore = masterStores.FirstOrDefault(masterStore =>
 					oheicsStore.PartitionKey == masterStore.UberId ||
 					oheicsStore.PartitionKey == masterStore.MrDId);
-
-				if (matchingMasterStore != null && string.IsNullOrEmpty(oheicsStore.BKId))
+				if (oheicsStore.IsTs2Process)
 				{
-					oheicsStore.BKId = matchingMasterStore.RBINumber.ToString();
-					await _repository.UpsertStore(oheicsStore);
+
+					if (matchingMasterStore != null && string.IsNullOrEmpty(oheicsStore.BKId))
+					{
+						oheicsStore.BKId = matchingMasterStore.RBINumber.ToString();
+						await _repository.UpsertStore(oheicsStore);
+						_logger.LogInformation($"{oheicsStore.StoreName} has been populated with BKId:{matchingMasterStore.RBINumber.ToString()}");
+					}
+				}
+				else
+				{
+					_logger.LogError($"{ oheicsStore.StoreName} has not been populated with a BKId as its not flagged for the Ts2Process"); 
 				}
 			}
 
