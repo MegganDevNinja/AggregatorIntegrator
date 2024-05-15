@@ -111,7 +111,7 @@ namespace PoS.Handlers
 					menuItemId = Convert.ToInt32(item.Sku),
 					definitionSequence = 1,
 					name = order.Title,
-					quantity = 1,
+					quantity = item.Quantity,
 					unitPrice = item.Price,
 					condiments = item.Modifiers.Where(x => x.IsCondiment)
 					.Select(y => new Condiments
