@@ -46,8 +46,8 @@ namespace PoS.Handlers
 				OrderAggregator.UberEats => 401
 			};
 
-			if (retryCount > 0)
-			{
+			//if (retryCount > 0)
+			//{
 				var request = new PostCheckRequest
 				{
 					header = new Header
@@ -75,26 +75,26 @@ namespace PoS.Handlers
 
 				var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, order.Aggregator == OrderAggregator.Kiosk ? "101" : "301");//(request, "BKS", "101015", "401"); //(request,"BKS", order.StoreId, order.Aggregator == OrderAggregator.Kiosk ? 101 : 301)
 
-				if (!response.IsSuccess)
-				{
-					if (ShouldRetry(response.Error, retryCount))
+			if (!response.IsSuccess)
+			{
+				//if (ShouldRetry(response.Error, retryCount))
+				//{
+				//	throw new ForceRetryException();
+				//}
+				//else
+				//{
+					await context.Publish(new OrderAbandoned
 					{
-						throw new ForceRetryException();
-					}
-					else
-					{
-						await context.Publish(new OrderAbandoned
-						{
-							OrderId = message.OrderId,
-							StoreId = order.StoreId,
-							DisplayId = message.DisplayId,
-							Error = response.Error,
-						});
-					}
-					return;
-				}
-				// Implement next phase of Saga flow(Place Order) and retry logic
-				await context.Publish(new OrderPlaced
+						OrderId = message.OrderId,
+						StoreId = order.StoreId,
+						DisplayId = message.DisplayId,
+						Error = response.Error,
+					});
+				//}
+				return;
+			}
+			// Implement next phase of Saga flow(Place Order) and retry logic
+			await context.Publish(new OrderPlaced
 				{
 					OrderId = message.OrderId,
 					StoreId = order.StoreId,
@@ -102,7 +102,7 @@ namespace PoS.Handlers
 					DisplayId = message.DisplayId
 				});
 
-			}
+			//}
 		}
 
 		private static List<ComboMeals> GetComboMeals(Order order)
