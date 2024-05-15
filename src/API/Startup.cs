@@ -74,6 +74,7 @@ namespace API
 			services.AddTransient<MrDMenuGenerator>();
 			services.AddTransient<MrDRSSPService>();
 			services.AddTransient<TransactionService>();
+			services.AddTransient<TransactionServicesKioskMenuGenerator>();
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
