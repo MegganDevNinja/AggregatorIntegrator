@@ -30,7 +30,8 @@ namespace UberEats.Extensions
 						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers(meal.title) : new List<AggregatorIntegrator.Contracts.Order.Item>(),
 						meal.title,
 						false,
-						false
+						false,
+						meal.external_data.Contains(SkuSplit) ? true : false
 					));
 			}
 
@@ -42,8 +43,7 @@ namespace UberEats.Extensions
 				items,
 				OrderStatus.Received,
 				OrderAggregator.UberEats,
-				meal.title,
-				meal.external_data.Contains(SkuSplit) ? true : false);
+				meal.title);
 
 			return order;
 		}
@@ -86,7 +86,8 @@ namespace UberEats.Extensions
 														x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>(),
 														x.title,
 														x.IsMainItem(mealTitle) ? true : false,
-														x.external_data.Contains("condiment") ? true : false)));
+														x.external_data.Contains("condiment") ? true : false
+														)));
 			}
 			
 			return modifiers;
