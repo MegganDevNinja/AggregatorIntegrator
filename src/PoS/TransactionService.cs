@@ -89,7 +89,7 @@ namespace PoS
 				_logger.LogTrace("Authorization code is null or empty");
 				return Result.Failure("Authorization code returned null or empty");
 			}
-
+			
 			var uri = new Uri(authorizationCode);
 			var code = HttpUtility.ParseQueryString(uri.Query).Get("code");
 			var request = new TokenRequest
@@ -222,14 +222,14 @@ namespace PoS
 			return httpRequestMessage;
 		}
 
-		public async Task<Result<MenuSummariesResponse>> GetMenuSummaries()
+		public async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string LocRef, string RvcRef)
 		{
 			await GetAccessToken();
 			var request = new MenuSummariesRequest
 			{
 				OrgShortName = _settings.TSApiSettings.OrgShortName,
-				LocRef = "101005", //StoreId
-				RvcRef = "301" //Aggregator
+				LocRef = LocRef,//"101015", //StoreId
+				RvcRef = RvcRef//"301" //Aggregator
 			};
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuSummaryRequest(request, HttpMethod.Get, Urls.MenuSummary)).ConfigureAwait(false);

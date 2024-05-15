@@ -1,18 +1,15 @@
-﻿
+﻿using System.Text.RegularExpressions;
 using Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 using Newtonsoft.Json;
 using Persistence;
 using PoS;
-using PoS.OHEICS.Order;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using UberEats;
 using UberEats.Menu;
-using static PoS.OHEICS.Order.GetBasketAddMultipleProductsRequest;
-using static PoS.TransactionServices.Menus.MenuSummariesResponse;
 using static Utilities.Enums;
 
 namespace Utilities
@@ -24,6 +21,7 @@ namespace Utilities
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
 		private readonly Repository _repository;
+		private readonly IFeatureManager _featureManager;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private int menuItemId = 1;
@@ -36,9 +34,21 @@ namespace Utilities
 		};
 		private List<string> _includedSections = new List<string>
 		{
-			"Whoppers"
+			"Family Meals"
 		};
-		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
+
+		private List<string> sideGroups = new List<string>
+		{
+			"Crispy Chicken Wings",
+			"Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites"
+		};
+
+		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
+			IFeatureManager featureManager) : base(logger, transactionService, menuGenerationSettings)
 		{
 			_uberService = uberService;
 			_blobStorageClient = blobStorageClient;
@@ -46,6 +56,7 @@ namespace Utilities
 			_service = transactionService;
 			_logger = logger;
 			_repository = repository;
+			_featureManager = featureManager;
 		}
 
 		public async Task MenuGenerator()
@@ -53,9 +64,9 @@ namespace Utilities
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
-			var tsMenu = await GetTransactionServicesMenu();
+			var tsMenu = await GetTransactionServicesMenu("101015", "301");
 
-			var menu = PopulateUberEatsMenu(tsMenu.Value);
+			var menu = await PopulateUberEatsMenu(tsMenu.Value);
 			menu.menus.ForEach(y => y.service_availability = new List<Service_Availability>
 			{
 				new Service_Availability
@@ -79,7 +90,7 @@ namespace Utilities
 
 		}
 
-		private UberEatsMenu PopulateUberEatsMenu(TSMenu tsMenu)
+		private async Task<UberEatsMenu> PopulateUberEatsMenu(TSMenu tsMenu)
 		{
 			menuItemId = 1;
 			var uberMenu = new UberEatsMenu()
@@ -99,96 +110,85 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
 
-			//foreach (var section in tsMenu.Section.Where(x => !_excludedSections.Any(y => x.Title.Contains(y))))
-			foreach (var section in tsMenu.Section.Where(x => _includedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.Where(x => !x.Title.Contains("Hot Beverages") && !x.Title.Contains("Espresso Beverages") && !x.Title.Contains("Desserts") && !x.Title.Contains("Default")))
 			{
 				var entities = new List<Entity>();
-				
-				var groupedComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Contains(x.Name) && !x.FamilyCombos.Any())
-						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-									 (x, meal) => new { x.Name, Meal = meal })
-						.ToLookup(
-							x => x.Name,
-							x => x.Meal
-						);
+				var sectionTitle = GetValueFromDescription<MenuSections>(section.Title);
+				bool isKidsJrMeals = sectionTitle == MenuSections.KidsJuniorMeals;
+				bool isFamilyMeals = sectionTitle == MenuSections.FamilyMeals;
+				bool isKingBoxMeals = sectionTitle == MenuSections.KingsChicken;
+				var promoItems = _menuGenerationSettings.SectionMappings
+							.Where(x => x.Title == GetDescription(MenuSections.UpcomingPromos));
 
-				var groupedFamilyComboMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.FamilyCombos.Any())
-						.SelectMany(x => new[] { x.FamilyCombos },
-									 (x, meal) => new { x.Name, Meal = meal })
-						.ToLookup(
-							x => x.Name,
-							x => x.Meal	
-						);
+				ILookup<string, List<ComboGroups>> comboMeals;
+				ILookup<string, Meal> standardMeals;
+				IEnumerable<IGrouping<string, Drinks>> beverages;
+				GetSectionItems(tsMenu, section, sectionTitle, out comboMeals, out standardMeals, out beverages);
 
-				var groupedKidsJuniorMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.KidsJuniorMeals.Any())
-						.SelectMany(x => new[] { x.KidsJuniorMeals },
-									 (x, meal) => new { x.Name, Meal = meal })
-						.ToLookup(
-							x => x.Name,
-							x => x.Meal
-						);
-
-				var groupedKingBoxMeals = tsMenu.ComboMeals
-						.Where(x => section.ItemNames.Select(x => x?.ToLower()).Contains(x?.Name?.ToLower()) && x.KingBoxMeals.Any())
-						.SelectMany(x => new[] { x.KingBoxMeals },
-									 (x, meal) => new { x.Name, Meal = meal })
-						.ToLookup(
-							x => x.Name,
-							x => x.Meal
-						);
-
-				if (!groupedFamilyComboMeals.Any() && !groupedKidsJuniorMeals.Any() && !groupedKingBoxMeals.Any())
+				foreach (var meal in standardMeals)
 				{
-					foreach (var meal in groupedComboMeals)
+					if (promoItems.Any() && promoItems.FirstOrDefault().Items.Any(x => x.Equals(meal.Key.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase)))
 					{
-						if (meal.Key is null)
-							continue;
-						var mainItem = CreateMainItem(meal);
-						//Large, medium, A la carte
-						var variants = CreateVariants(meal, mainItem);
-						if (variants.FirstOrDefault() is null)
-							continue;
-						//Main modifier group i.e. Select Meal Type
-						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
+						{
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.Contains(x.Key) && x.Value) == true;
+							var product = alaCarteProduct
+												? meal.FirstOrDefault(x => !x.Name.Contains(Constants.Medium) && !x.Name.Contains(Constants.Large))
+												: meal.FirstOrDefault(x => x.Name.Contains(Constants.Medium));
 
-						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-						uberMenu.modifier_groups.Add(modifierGroup);
-						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+							product.IsPromo = true;
+							product.IsPromoPricing = alaCarteProduct;
 
-						uberMenu.items.Add(mainItem);
-						uberMenu.items.AddRange(variants.Select(x => x.Item));
-						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-						entities.Add(mainItem.AsEntity());
+							var promoItem = new Item
+							{
+								id = $"{product.ALaCarte.Name} {product.Name} - Promo",
+								title = new Title().CreateTitle($"{product.ALaCarte.Name} {product.Name}"),
+								description = new Description().CreateDescription(product.ALaCarte.Description),
+								image_url = meal.FirstOrDefault().ALaCarte.ImageUrl,
+								external_data = $"{product.ALaCarte.MenuItemId} - Promo",
+								price_info = new Price_Info
+								{
+									price = (int)Math.Truncate(VariantPricing(product))
+								}
+							};
+
+							var variant = CreateVariant(product, promoItem);
+							product.IsPromo = false;
+							var promoModifierGroup = new Modifier_Groups
+							{
+								id = _uniqueNumberGenerator.Next().ToString(),
+								title = new Title().CreateTitle("Select"),
+								quantity_info = new Quantity_Info1()
+								{
+									quantity = new Quantity1()
+									{
+										min_permitted = 1,
+										max_permitted = 1,
+									}
+								},
+								modifier_options = new List<Modifier_Options>
+							{
+								new Modifier_Options
+								{
+									id = variant.Item.id,
+									type = "ITEM"
+								}
+							}
+							};
+							promoItem.modifier_group_ids.ids.Add(promoModifierGroup.id);
+							uberMenu.modifier_groups.Add(promoModifierGroup);
+							uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
+							uberMenu.items.Add(promoItem);
+							uberMenu.items.Add(variant.Item);
+							uberMenu.items.AddRange(variant.ModifierItems);
+							entities.Add(promoItem.AsEntity());
+						}
 					}
-				}
-				foreach (var meal in groupedFamilyComboMeals)
-				{
-					var mainItem = CreateFamilyMainItem(meal);
-					var variants = CreateFamilyMealVariants(meal, mainItem);
-					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
-					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-					uberMenu.modifier_groups.Add(modifierGroup);
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
-
-					uberMenu.items.Add(mainItem);
-					uberMenu.items.AddRange(variants.Select(x => x.Item));
-					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-					entities.Add(mainItem.AsEntity());
-				}
-
-				foreach(var meal in groupedKidsJuniorMeals)
-				{
-					if (meal.Key is null)
-						continue;
-					var mainItem = CreateFamilyMainItem(meal);
+					var mainItem = CreateStandardMealMainItem(meal);
 					//Large, medium, A la carte
-					var variants = CreateKidsMealVariants(meal, mainItem);
-					if (variants.FirstOrDefault() is null)
-						continue;
+					var variants = CreateStandardMealVariants(meal, mainItem);
+
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
@@ -201,15 +201,30 @@ namespace Utilities
 					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 					entities.Add(mainItem.AsEntity());
 				}
-				foreach (var meal in groupedKingBoxMeals)
+
+				foreach (var meal in comboMeals)
 				{
-					if (meal.Key is null)
-						continue;
-					var mainItem = CreateFamilyMainItem(meal);
+					var mainItem = CreateComboMealsMainItem(meal, isKidsJrMeals, isFamilyMeals, isKingBoxMeals);
+					var variants = CreateComboMealVariants(meal, mainItem, isKingBoxMeals, isKidsJrMeals, isFamilyMeals);
+					//var variants = CreateFamilyMealVariants(meal, mainItem);
+					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+					uberMenu.modifier_groups.Add(modifierGroup);
+					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+
+					uberMenu.items.Add(mainItem);
+					uberMenu.items.AddRange(variants.Select(x => x.Item));
+					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+					entities.Add(mainItem.AsEntity());
+				}
+
+				foreach (var beverage in beverages)
+				{
+					var mainItem = CreateBeveragesMainItem(beverage);
 					//Large, medium, A la carte
-					var variants = CreateKidsMealVariants(meal, mainItem);
-					if (variants.FirstOrDefault() is null)
-						continue;
+					var variants = CreateBeverageVariants(beverage, mainItem);
+
 					//Main modifier group i.e. Select Meal Type
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
@@ -222,6 +237,7 @@ namespace Utilities
 					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 					entities.Add(mainItem.AsEntity());
 				}
+
 				categories.Add(new UberEats.Menu.Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
@@ -235,7 +251,74 @@ namespace Utilities
 			return uberMenu;
 		}
 
-		private Item CreateMainItem(IGrouping<string, Meal> meal)
+		private void GetSectionItems(TSMenu tsMenu, Section? section, MenuSections sectionTitle, out ILookup<string, List<ComboGroups>> comboMeals, out ILookup<string, Meal> standardMeals, out IEnumerable<IGrouping<string, Drinks>> beverages)
+		{
+			var beverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
+			var sectionMeals = tsMenu.ComboMeals.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name));
+
+			comboMeals = Enumerable.Empty<List<ComboGroups>>().ToLookup(cg => cg.Select(x => x.Name)?.FirstOrDefault());
+			standardMeals = Enumerable.Empty<Meal>().ToLookup(m => m.Name);
+			beverages = new List<IGrouping<string, Drinks>>();
+
+			switch (sectionTitle)
+			{
+				case MenuSections.FamilyMeals:
+					comboMeals = sectionMeals.SelectMany(x => new[] { x.FamilyCombos },
+								 (x, meal) => new { x.Name, Meal = meal })
+									.ToLookup(
+										x => x.Name,
+										x => x.Meal
+									);
+
+					break;
+				case MenuSections.KidsJuniorMeals:
+					comboMeals = sectionMeals.SelectMany(x => new[] { x.KidsJuniorMeals },
+								 (x, meal) => new { x.Name, Meal = meal })
+									.ToLookup(
+										x => x.Name,
+										x => x.Meal
+									);
+					break;
+				case MenuSections.KingsChicken:
+					comboMeals = sectionMeals.SelectMany(x => new[] { x.KingBoxMeals },
+								 (x, meal) => new { x.Name, Meal = meal })
+									.ToLookup(
+										x => x.Name,
+										x => x.Meal
+									);
+					break;
+				case MenuSections.Sides:
+					standardMeals = sectionMeals
+						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+									(x, meal) => new { x.Name, Meal = meal })
+						.ToLookup(x => x.Name, x => x.Meal)
+						.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+									.ToLookup(x => x.Key, x => x.Item);
+					break;
+				case MenuSections.Beverages:
+					beverages = tsMenu.Beverages.Where(x => !x.Name.Contains(MenuSections.Shakes.ToString()))
+						.GroupBy(x => beverageExclusions.Replace(x.Name, "")
+						.Trim());
+					break;
+				case MenuSections.Shakes:
+					beverages = tsMenu.Beverages.Where(x => x.Name.Contains(MenuSections.Shakes.ToString()))
+						.GroupBy(x => beverageExclusions.Replace(x.Name, "")
+						.Trim());
+					break;
+				default:
+					standardMeals = sectionMeals.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+								 (x, meal) => new { x.Name, Meal = meal })
+								.ToLookup(
+									x => x.Name,
+									x => x.Meal
+								);
+					break;
+			}
+		}
+
+
+		private Item CreateStandardMealMainItem(IGrouping<string, Meal> meal)
 		{
 			return new Item
 			{
@@ -246,12 +329,12 @@ namespace Utilities
 				external_data = meal.FirstOrDefault().ALaCarte.MenuItemId,
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(meal))
+					price = (int)Math.Truncate(MainItemPricing(meal, false))
 				}
 			};
 		}
 
-		private Item CreateFamilyMainItem(IGrouping<string, List<ComboGroups>> meal)
+		private Item CreateComboMealsMainItem(IGrouping<string, List<ComboGroups>> meal, bool isKidsJrMeals, bool isFamilyMeals, bool isKingBoxMeals)
 		{
 			return new Item
 			{
@@ -262,35 +345,81 @@ namespace Utilities
 				external_data = meal.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = 28500
-					//price = (int)Math.Truncate(MainItemPricing(meal))
+					price = (int)Math.Truncate(ComboMealMainItemPricing(meal, isKidsJrMeals))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Meal> meal)
+		private double ComboMealMainItemPricing(IGrouping<string, List<ComboGroups>> meal, bool kidsJrMeals)
 		{
-			var burger = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.ALaCarte.Prices.Select(x => x.PriceInRandsAndCents)).Sum();
-			var sides = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Sides.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.PriceInRandsAndCents))).Sum();
-			var drinks = meal.Where(x => x.Name == "Medium Meal").SelectMany(x => x.Drinks.SelectMany(x => x.Prices.Where(x => x.PricingTier == 4).Select(x => x.PriceInRandsAndCents))).Sum();
-			var price = burger + sides + drinks;
-			if (price > 50000)
-				return 40000;
-			else
-				return price;
+			var defaultItems = kidsJrMeals
+				? meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault)
+				: meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault && !x.IsSecondaryDefault);
+			
+			var price = defaultItems.SelectMany(x => x.Prices.Select(x => x.PriceInRandsAndCents)).Sum();
+
+			return price;
 		}
 
-		private IEnumerable<Variant> CreateVariants(IGrouping<string, Meal> meals, Item mainMenuItem)
+		private Item CreateBeveragesMainItem(IGrouping<string, Drinks> beverages)
+		{
+			return new Item
+			{
+				id = beverages.Key,
+				title = new Title().CreateTitle(beverages.Key),
+				description = new Description().CreateDescription(beverages.Select(x => x.Description).FirstOrDefault()),
+				image_url = beverages.Select(x => x.ImageUrl).FirstOrDefault(),
+				external_data = beverages.Select(x => x.MenuItemId).FirstOrDefault(),
+				price_info = new Price_Info
+				{
+					price = (int)Math.Truncate(BeveragesMainItemPricing(beverages))
+				}
+			};
+		}
+		public double BeveragesMainItemPricing(IGrouping<string, Drinks> beverages)
+		{
+			double price = 0;
+			if (beverages.Count() < 3)
+				price = beverages.FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+			else
+				price = beverages.Where(x => x.Name.Contains(Constants.Medium)).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
+			
+			return price;
+		}
+
+		public double MainItemPricing(IGrouping<string, Meal> meal, bool isPromoPricing)
+		{
+			double price = 0;
+			if(meal.Count() > 3)
+			{
+				var mediumMeal = meal.Key == Constants.NinePieceSide ?
+					meal.Where(x => x.ALaCarte.Name.Contains(Constants.NinePiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault()
+					: meal.Where(x => x.ALaCarte.Name.Contains(Constants.SixPiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault();
+				var alaCarte = mediumMeal.ALaCarte.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+				var defaultSide = mediumMeal.Sides.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
+				var defaultDrink = mediumMeal.Drinks.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
+				price = alaCarte + defaultSide + defaultDrink;
+			}
+			else
+			{
+				var burger = meal.Select(x => x.ALaCarte.Prices.Select(x => Math.Truncate(x.PriceInRandsAndCents)).FirstOrDefault()).FirstOrDefault();
+				var sides = meal.Where(x => x.Name.Contains(Constants.Medium)).SelectMany(x => x.Sides.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault())).FirstOrDefault();
+				var drinks = meal.Where(x => x.Name.Contains(Constants.Medium)).SelectMany(x => x.Drinks.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault())).FirstOrDefault();
+				price = burger + sides + drinks;
+			}
+		
+			return price;
+		}
+
+		private IEnumerable<Variant> CreateStandardMealVariants(IGrouping<string, Meal> meals, Item mainMenuItem)
 		{
 			var variants = new List<Variant>();
+
 			foreach (var variant in meals)
 			{
 				variants.Add(CreateVariant(variant, mainMenuItem));
-				if(variants is null)
-					continue;
-
 			}
-
+			
 			return variants;
 		}
 
@@ -358,22 +487,23 @@ namespace Utilities
 			};
 		}
 
-		public double VariantPricing(Meal product, Item mainMeal)
+		public double VariantPricing(Meal product, Item mainMeal = default!)
 		{
 			double price = 0;
-			//var aLaCarte = product.Price != 0 && !Constants.Exclusions.Any(product.Title.Contains);
-			//var meal =
-			//	product.RelatedProducts.SelectMany(x => x.RelatedProducts).Any() && product.MainRelatedItem is not null ?
-			//	product.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Concat(product.MainRelatedItem.RelatedProducts.Where(x => !x.IsDefault))
-			//	: null;
+			var mainItem = product.ALaCarte.Prices.Any() ? product.ALaCarte.Prices.FirstOrDefault().PriceInRandsAndCents : 0;
+			
+			if (product.Name.Contains("Only"))
+			{
+				price = mainMeal is not null ? mainItem - mainMeal.price_info.price : mainItem;
+			}
+			else
+			{
+				var defaultSide = product.Sides.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
+				var defaultDrink = product.Drinks.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
 
-			//var truncatedPrice = (int)Math.Truncate(product.PriceInRandsAndCents);
-
-			//price = product.MealNoVariants || product.IsFamilyMeal ? 0
-			//	: aLaCarte ? product.PriceInRandsAndCents - mainMeal.price_info.price
-			//	: meal is null ? Math.Round((double)truncatedPrice - mainMeal.price_info.price, 0)
-			//	: meal.Sum(x => x.PriceInRandsAndCents) - mainMeal.price_info.price;
-
+				price = mainMeal is not null ? (mainItem + defaultSide + defaultDrink) - mainMeal.price_info.price
+					: mainItem + defaultSide + defaultDrink;
+			}
 			return Math.Round(price, 0, MidpointRounding.AwayFromZero);
 		}
 
@@ -383,7 +513,8 @@ namespace Utilities
 
 			foreach (var item in condiments.CondimentRefItems)
 			{	
-				var price = item.Prices.Select(x => x.Price).FirstOrDefault();
+				var price = item.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+
 				var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
@@ -406,16 +537,18 @@ namespace Utilities
 
 			foreach (var side in sides)
 			{
-				var price = side.Prices.Select(x => x.Price).FirstOrDefault();
+				var defaultPrice = sides.Where(x => x.IsDefault).FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+				var price = side.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+
 				var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(side.Name),
-					external_data = side.Id,
+					external_data = side.MenuItemId,
 					price_info = new Price_Info
 					{
-						price = (int)Math.Round(price)
+						price = (int)Math.Round(price - defaultPrice)
 					}
 				});
 			}
@@ -428,16 +561,18 @@ namespace Utilities
 
 			foreach (var drink in drinks)
 			{
-				var price = drink.Prices.Select(x => x.Price).FirstOrDefault();
-				var id = $"{mainItem.id} - {mealName} - {menuItemId++}";
+				var defaultPrice = drinks.Where(x => x.IsDefault).FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+				var price = drink.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+
+				var id = $"{mainItem.id} - {drink.MenuItemId} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(drink.Name),
-					external_data = drink.Id,
+					external_data = drink.MenuItemId,
 					price_info = new Price_Info
 					{
-						price = (int)Math.Round(price)
+						price = (int)Math.Round(price - defaultPrice)
 					}
 				});
 			}
@@ -478,49 +613,91 @@ namespace Utilities
 			modifier_options = variants.AsModifierOptions().ToList(),
 		};
 
-		private List<Variant> CreateFamilyMealVariants(IGrouping<string, List<ComboGroups>> comboGroups, Item mainMenuItem)
+		private List<Variant> CreateComboMealVariants(
+					IGrouping<string, List<ComboGroups>> comboGroups, Item mainMenuItem, bool isKingBoxMeals, bool isKidsJrMeals, bool isFamilyMeals)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
 			var variants = new List<Variant>();
-			var item = new Item()
+			var item = new Item
 			{
 				id = $"{mainMenuItem.title.translations.FirstOrDefault().Value} - {menuItemId++}",
 				title = new Title().CreateTitle(mainMenuItem.title.translations.FirstOrDefault().Value),
 				external_data = comboGroups.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault(),
-				//$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}"
-				//: product.ProductId,
 				price_info = new Price_Info
 				{
 					price = 0
-					//price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
 				}
 			};
-			foreach (var group in comboGroups.SelectMany(x => x))
+
+
+			if (isKidsJrMeals)
 			{
-				//Burgers
-				var burgers = VariantModifierItems(group);
-				variantModifierItems.AddRange(burgers);
-				variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, burgers, item.title.translations.FirstOrDefault().Value));
-
-				foreach (var modifier in group.ComboMealItems)
+				foreach (var group in comboGroups.SelectMany(x => x).Where(x => !x.IsMainItem))
 				{
-					foreach (var condiment in modifier.CondimentsGroups.Condiments)
-					{
-						var burgerModifiers = BurgerModifierItems(condiment, mainMenuItem.title.translations.FirstOrDefault().Value, mainMenuItem, false);
-						variantModifierItems.AddRange(burgerModifiers);
-						variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+					//Burgers
+					var burgers = VariantModifierItems(group, isKidsJrMeals, isKingBoxMeals);
+					variantModifierItems.AddRange(burgers);
+					variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, burgers, item.title.translations.FirstOrDefault().Value));
+				}
+			}
 
-						burgers.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MenuItemName).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
-									.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == condiment.Name)
-									.Select(x => x.id).FirstOrDefault());
+			if(isFamilyMeals)
+			{
+				foreach (var group in comboGroups.SelectMany(x => x))
+				{
+					//Burgers
+					var burgers = VariantModifierItems(group, false, false);
+					variantModifierItems.AddRange(burgers);
+					variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, burgers, item.title.translations.FirstOrDefault().Value));
+
+					foreach (var modifier in group.ComboMealItems)
+					{
+						foreach (var condiment in modifier.CondimentsGroups.Condiments)
+						{
+							var burgerModifiers = BurgerModifierItems(condiment, mainMenuItem.title.translations.FirstOrDefault().Value, mainMenuItem, false);
+							variantModifierItems.AddRange(burgerModifiers);
+							variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+
+							burgers.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MenuItemName).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
+										.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == condiment.Name)
+										.Select(x => x.id).FirstOrDefault());
+						}
 					}
 				}
 			}
 
-			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 3 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+			if(isKingBoxMeals)
+			{
+				foreach (var burger in comboGroups.SelectMany(x => x).Where(x => x.IsKingBoxMainItem))
+				{
+					foreach (var condimentGroup in burger.ComboMealItems.FirstOrDefault().CondimentsGroups.Condiments)
+					{
+						var burgerModifiers = BurgerModifierItems(condimentGroup, burger.Name, mainMenuItem, false);
+						variantModifierItems.AddRange(burgerModifiers);
+						variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, burgerModifiers, item.title.translations.FirstOrDefault().Value));
+					}
+				}
 
-			var variant = new Variant()
+				foreach (var comboGroup in comboGroups.SelectMany(x => x).Where(x => !x.IsMainItem))
+				{
+					//Burgers
+					var burgers = VariantModifierItems(comboGroup, isKidsJrMeals, isKingBoxMeals);
+					variantModifierItems.AddRange(burgers);
+					variantModifierGroups.Add(CreateVariantModifierGroup(comboGroup.Name, burgers, item.title.translations.FirstOrDefault().Value));
+				}
+			}
+
+			if (isFamilyMeals)
+			{
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 3 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+			}
+			else
+			{
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
+			}
+
+			var variant = new Variant
 			{
 				Item = item,
 				ModifierGroups = variantModifierGroups,
@@ -530,78 +707,72 @@ namespace Utilities
 			return variants;
 		}
 
-		private List<Variant> CreateKidsMealVariants(IGrouping<string, List<ComboGroups>> comboGroups, Item mainMenuItem)
+
+		private IEnumerable<Variant> CreateBeverageVariants(IGrouping<string, Drinks> beverages, Item mainMenuItem)
+		{
+			var variants = new List<Variant>();
+			foreach (var variant in beverages)
+			{
+				variants.Add(CreateBeverageVariant(variant, mainMenuItem));
+				if (variants is null)
+					continue;
+
+			}
+
+			return variants;
+		}
+
+		private Variant CreateBeverageVariant(Drinks beverage, Item mainMenuItem)
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
-			var variants = new List<Variant>();
 			var item = new Item()
 			{
-				id = $"{mainMenuItem.title.translations.FirstOrDefault().Value} - {menuItemId++}",
-				title = new Title().CreateTitle(mainMenuItem.title.translations.FirstOrDefault().Value),
-				external_data = comboGroups.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault(),
-				//$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}"
-				//: product.ProductId,
+				id = $"{beverage.Name} - {menuItemId++}",
+				title = new Title().CreateTitle(beverage.Name),
+				external_data = beverage.MenuItemId,
 				price_info = new Price_Info
 				{
-					price = 0
-					//price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
+					price = (int)Math.Truncate(beverage.Prices.FirstOrDefault().PriceInRandsAndCents - mainMenuItem.price_info.price)
 				}
 			};
 
-			foreach(var burger in comboGroups.SelectMany(x => x).Where(x => x.IsKingBoxMainItem))
-			{
-				foreach (var condimentGroup in burger.ComboMealItems.FirstOrDefault().CondimentsGroups.Condiments)
-				{
-					var burgerModifiers = BurgerModifierItems(condimentGroup, burger.Name, mainMenuItem, false);
-					variantModifierItems.AddRange(burgerModifiers);
-					variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, burgerModifiers, item.title.translations.FirstOrDefault().Value));
-				}
-			}
-
-			foreach (var group in comboGroups.SelectMany(x => x).Where(x => !x.IsMainItem))
-			{
-				//Burgers
-				var burgers = VariantModifierItems(group);
-				variantModifierItems.AddRange(burgers);
-				variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, burgers, item.title.translations.FirstOrDefault().Value));
-			}
-
-			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
-
-			var variant = new Variant()
+			return new Variant()
 			{
 				Item = item,
 				ModifierGroups = variantModifierGroups,
 				ModifierItems = variantModifierItems
 			};
-			variants.Add(variant);
-			return variants;
 		}
 
-		private List<Item> VariantModifierItems(ComboGroups variantGroup)
+		private List<Item> VariantModifierItems(ComboGroups variantGroup, bool kidsJrMeals, bool kingBoxMeals)
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = variantGroup.ComboMealItems;
+			var items = kidsJrMeals && variantGroup.ComboMealItems.Any(x => x.Tags is not null)
+				? variantGroup.ComboMealItems
+				: kingBoxMeals && variantGroup.ComboMealItems.Any(x => x.Tags is not null)
+				? variantGroup.ComboMealItems.Where(x => !x.IsSecondaryDefault)
+				: variantGroup.ComboMealItems.Any(x => x.Tags is not null)
+				? variantGroup.ComboMealItems
+				: variantGroup.ComboMealItems;
 
-			//var defaultPrice = items.Where(x => x.IsDefault).Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.Prices.Select(x => x.PriceInRandsAndCents)).Sum();
 
 			foreach (var item in items)
 			{
-				var price = item.Prices.Select(x => x.Price).FirstOrDefault();
+				var price = item.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 				var id = $"{variantGroup.Name} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.MenuItemName),
-					//external_data = item.ProductId,
+					external_data = item.MenuRefId,
 					price_info = new Price_Info
 					{
-						price = 0
-						//price = item.IsDefault || price - defaultPrice < 0
-						//? 0
-						//: (int)Math.Round(price - defaultPrice)
+						price = item.IsDefault || price - defaultPrice < 0
+						? 0
+						: (int)Math.Round(price - defaultPrice)
 					}
 				});
 				

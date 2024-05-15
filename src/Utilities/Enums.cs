@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using System.Runtime.Serialization;
 
 namespace Utilities
 {
@@ -18,5 +17,60 @@ namespace Utilities
 			Classic = 73,
 			Halaal = 74
 		}
+
+		public enum MenuSections
+		{
+			[Description("Family Meals")]
+			FamilyMeals,
+			[Description("King's Chicken")]
+			KingsChicken,
+			[Description("Whoppers")]
+			Whoppers,
+			[Description("Beef Burgers")]
+			BeefBurgers,
+			[Description("Chicken Burgers")]
+			ChickenBurgers,
+			[Description("Kids Junior Meals")]
+			KidsJuniorMeals,
+			[Description("Shakes")]
+			Shakes,
+			[Description("Sides")]
+			Sides,
+			[Description("Beverages")]
+			Beverages,
+			[Description("Upcoming Promos")]
+			UpcomingPromos
+
+		}
+
+		public static string GetDescription(Enum value)
+		{
+			var field = value.GetType().GetField(value.ToString());
+			var attribute = Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) as DescriptionAttribute;
+			return attribute?.Description ?? value.ToString();
+		}
+
+		public static T GetValueFromDescription<T>(string description) where T : Enum
+		{
+			foreach (var field in typeof(T).GetFields())
+			{
+				if (Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) is DescriptionAttribute attribute)
+				{
+					if (attribute.Description == description)
+					{
+						return (T)field.GetValue(null);
+					}
+				}
+				else if (field.Name == description)
+				{
+					return (T)field.GetValue(null);
+				}
+			}
+
+			throw new ArgumentException($"Not found: {description}", nameof(description));
+		}
 	}
+
 }
+
+

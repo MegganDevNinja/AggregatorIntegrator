@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using AggregatorIntegrator.Contracts;
 using API.Authentication;
 using OrderRouting;
@@ -18,6 +19,7 @@ using Microsoft.OpenApi.Models;
 using MrD;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
@@ -77,9 +79,11 @@ namespace API
 			services.AddScoped<TS2Process>();
 			services.AddScoped<OrderProcessOrchestrator>();
 			services.AddTransient<TransactionService>();
+			services.AddTransient<TransactionServicesKioskMenuGenerator>();
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+			services.AddHostedService<TTLService>();
 
 			services.AddControllers();
             services.AddHealthChecks()

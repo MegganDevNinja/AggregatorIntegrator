@@ -27,9 +27,10 @@
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator\AggregatorIntegrator.csproj" />
     <ProjectReference Include="..\Common\Common.csproj" />
+    <ProjectReference Include="..\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\PoS\PoS.csproj" />
     <ProjectReference Include="..\OrderRouting\OrderRouting.csproj" />
     <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
-    <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\Utilities\Utilities.csproj" />
   </ItemGroup>
 

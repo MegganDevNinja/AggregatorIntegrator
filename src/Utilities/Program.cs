@@ -3,11 +3,9 @@ using Azure.Data.Tables;
 using Azure.Identity;
 using Common;
 using Microsoft.ApplicationInsights;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.FeatureManagement;
 using MrD;
@@ -103,6 +101,8 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<Repository>();
 	services.AddTransient<KioskMenuGenerator>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
+	services.AddTransient<TransactionServicesMrDMenuGenerator>();
+	services.AddTransient<TransactionServicesKioskMenuGenerator>();
 	services.AddSingleton<TableServiceClient>(client =>
 	{
 		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
@@ -124,7 +124,9 @@ void PrintMenu()
 	Console.WriteLine("9 = Bolt Menu upload");
 	Console.WriteLine("0 = Uber Menu upload");
 	Console.WriteLine("k = Kiosk Menu Generate");
-	Console.WriteLine("t = Transaction Services Menu");
+	Console.WriteLine("t = Transaction Services Menu"); 
+	Console.WriteLine("d = Transaction Services MrD Menu");
+	Console.WriteLine("q = Transaction Services Kiosk Menu");
 }
 
 var serviceCollection = new ServiceCollection();
@@ -240,6 +242,18 @@ do
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMenuGenerator>();
 					await menuGenerator.MenuGenerator().ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D:
+				{
+					var menuGenerator = services.GetRequiredService<TransactionServicesMrDMenuGenerator>();
+					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.Q:
+				{
+					var menuGenerator = services.GetRequiredService<TransactionServicesKioskMenuGenerator>();
+					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
 				}
 				break;
 			default:
