@@ -73,7 +73,7 @@ namespace PoS.Handlers
 
 				//var response = await _transactionService.PostCheck(request, "BKS", "101015", "401");
 
-				var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, order.Aggregator == OrderAggregator.Kiosk ? "101" : "301");//(request, "BKS", "101015", "401"); //(request,"BKS", order.StoreId, order.Aggregator == OrderAggregator.Kiosk ? 101 : 301)
+				var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, rvcRef.ToString());//(request, "BKS", "101015", "401"); //(request,"BKS", order.StoreId, order.Aggregator == OrderAggregator.Kiosk ? 101 : 301)
 
 			if (!response.IsSuccess)
 			{
