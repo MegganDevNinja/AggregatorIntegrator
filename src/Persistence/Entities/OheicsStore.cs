@@ -14,5 +14,6 @@ namespace Persistence.Entities
 		public string CoffeeType { get; set; } = default!;
 		public DateTimeOffset? Timestamp { get; set; }
 		public ETag ETag { get; set; }
+		public string BKId { get; set; }	
 	}
 }

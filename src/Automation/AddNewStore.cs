@@ -14,7 +14,7 @@ using Microsoft.Azure.Functions.Worker;
 namespace Automation
 {
 	public class AddNewStore
-    {
+	{
 		private readonly OHEICSService _oheicsService;
 		private readonly ILogger<AddNewStore> _logger;
 		private readonly Repository _repository;
@@ -25,54 +25,72 @@ namespace Automation
 			_logger = logger;
 		}
 
-        [Function("AddNewStore")]
-        public async Task<IActionResult> Run(
-            [HttpTrigger(AuthorizationLevel.Function, "get", Route = null)] HttpRequest req,
-            ILogger log)
-        {
-			var storeId = req.Query["storeId"];
+		[Function("AddNewStore")]
+		public async Task<IActionResult> Run(
+			[HttpTrigger(AuthorizationLevel.Function, "get", Route = null)] HttpRequest req,
+			ILogger log)
+		{
 
-			var aggregator = int.Parse(req.Query["aggregatorId"]) switch
-			{
-				0 => OrderAggregator.UberEats,
-				1 => OrderAggregator.MrD,
-				2 => OrderAggregator.Bolt,
-				3 => OrderAggregator.Kiosk,
-				_ => throw new NotImplementedException("Unsupported aggregatorId")
-			};
-			
-			var stores = await _oheicsService.GetStores(aggregator);
-			var menuId = await _oheicsService.GetMenuId(storeId, aggregator);
-			
-			var newStore = stores.Value.FirstOrDefault(store => store.StoreId == int.Parse(storeId));
-			if (newStore == null)
-				return new BadRequestObjectResult($"{nameof(newStore)} returned null");
+			var oheicsStores = await _repository.GetStores();
+			var result = await _repository.Get<MasterStores>();
+			var masterStores = result.Value;
 
-			try
+			foreach (var oheicsStore in oheicsStores)
 			{
-				var storeToAdd = new OheicsStore
+				var matchingMasterStore = masterStores.FirstOrDefault(masterStore =>
+					oheicsStore.PartitionKey == masterStore.UberId ||
+					oheicsStore.PartitionKey == masterStore.MrDId);
+
+				if (matchingMasterStore != null && string.IsNullOrEmpty(oheicsStore.BKId))
 				{
-					PartitionKey = newStore.StoreId.ToString(),
-					RowKey = aggregator.ToString(),
-					MenuType = int.Parse(menuId.Value) == (int)MenuTypeId.Classic ? MenuType.Classic.ToString() : MenuType.Halaal.ToString(),
-					StoreName = newStore.StoreName.Split(":")[0].Trim(),
-					PricingGroup = req.Query["pricingTier"],
-					CoffeeType = req.Query["coffeeType"]
-				};
-
-				var response = await _repository.AddStore(storeToAdd);
-
-				_logger.LogInformation(response.IsSuccess
-					? $"Store has been successfully added for {newStore.StoreId}"
-					: $"Unable to add store for store id: {newStore.StoreId}");
+					oheicsStore.BKId = matchingMasterStore.RBINumber.ToString();
+					await _repository.UpsertStore(oheicsStore);
+				}
 			}
-			catch(Exception ex)
-			{
-				_logger.LogError(ex, "An error occurred while trying to add new store");
-				return new BadRequestResult();
-			}
+
+			//var storeId = req.Query["storeId"];
+
+			//var aggregator = int.Parse(req.Query["aggregatorId"]) switch
+			//{
+			//	0 => OrderAggregator.UberEats,
+			//	1 => OrderAggregator.MrD,
+			//	2 => OrderAggregator.Bolt,
+			//	3 => OrderAggregator.Kiosk,
+			//	_ => throw new NotImplementedException("Unsupported aggregatorId")
+			//};
+
+			//var stores = await _oheicsService.GetStores(aggregator);
+			//var menuId = await _oheicsService.GetMenuId(storeId, aggregator);
+
+			//var newStore = stores.Value.FirstOrDefault(store => store.StoreId == int.Parse(storeId));
+			//if (newStore == null)
+			//	return new BadRequestObjectResult($"{nameof(newStore)} returned null");
+
+			//try
+			//{
+			//	var storeToAdd = new OheicsStore
+			//	{
+			//		PartitionKey = newStore.StoreId.ToString(),
+			//		RowKey = aggregator.ToString(),
+			//		MenuType = int.Parse(menuId.Value) == (int)MenuTypeId.Classic ? MenuType.Classic.ToString() : MenuType.Halaal.ToString(),
+			//		StoreName = newStore.StoreName.Split(":")[0].Trim(),
+			//		PricingGroup = req.Query["pricingTier"]
+			//		//CoffeeType = req.Query["coffeeType"]
+			//	};
+
+			//	var response = await _repository.AddStore(storeToAdd);
+
+			//	_logger.LogInformation(response.IsSuccess
+			//		? $"Store has been successfully added for {newStore.StoreId}"
+			//		: $"Unable to add store for store id: {newStore.StoreId}");
+			//}
+			//catch(Exception ex)
+			//{
+			//	_logger.LogError(ex, "An error occurred while trying to add new store");
+			//	return new BadRequestResult();
+			//}
 
 			return new OkResult();
-        }
-    }
+		}
+	}
 }
