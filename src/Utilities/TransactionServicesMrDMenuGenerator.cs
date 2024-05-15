@@ -184,7 +184,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
-							sku = x.FirstOrDefault().ComboMealId,
+							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
 							options = CreateKidsMealOption(kidsOptions, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
@@ -223,7 +223,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
-							sku = x.FirstOrDefault().ComboMealId,
+							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
 							options = CreateKingBoxMealOption(x, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
@@ -325,7 +325,7 @@ namespace Utilities
 							name = familyMeal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainFamilyMealItemPricing(x),
-							sku = x.FirstOrDefault().ComboMealId,
+							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId}",
 							options = CreateFamilyMealOption(options, (m) => mrdMenu.options.Add(m)),
 							addons = CreateFamilyMealAddOn(addOns, (m) => mrdMenu.addons.Add(m)),
 							visible = true
@@ -430,7 +430,7 @@ namespace Utilities
 			var optionList = new List<MrD.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, item.Name, item.ComboMealId) : new List<Option>();
+				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
 			}
@@ -443,7 +443,7 @@ namespace Utilities
 			var optionList = new List<MrD.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemKidsMealOptions(item.ComboMealItems, item.Name, item.ComboMealId) : new List<Option>();
+				var mainItemOptions = comboGroups != null ? MainItemKidsMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
 			}
@@ -463,7 +463,7 @@ namespace Utilities
 				}
 				else
 				{
-					mainItemOptions = MainItemKingBoxMealOptions(item.ComboMealItems, item.Name, item.ComboMealId);
+					mainItemOptions = MainItemKingBoxMealOptions(item.ComboMealItems, item.Name);
 
 				}
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
@@ -572,7 +572,7 @@ namespace Utilities
 			return options;
 		}
 
-		private List<MrD.Menu.Option> MainItemKingBoxMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName, string comboGroupId)
+		private List<MrD.Menu.Option> MainItemKingBoxMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
 
@@ -582,7 +582,7 @@ namespace Utilities
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
-				sku = $"{comboGroupId} - {_uniqueNumberGenerator.Next()}",
+				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = mealName
 			};
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems) ?? "Default";
@@ -643,7 +643,7 @@ namespace Utilities
 			return options;
 		}
 
-		private List<MrD.Menu.Option> MainItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName, string comboGroupId)
+		private List<MrD.Menu.Option> MainItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
 
@@ -653,7 +653,7 @@ namespace Utilities
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
-				sku = $"{comboGroupId} - {_uniqueNumberGenerator.Next()}",
+				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
@@ -676,7 +676,7 @@ namespace Utilities
 			return options;
 		}
 
-		private List<MrD.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName, string comboGroupId)
+		private List<MrD.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
 
@@ -686,7 +686,7 @@ namespace Utilities
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
-				sku = $"{comboGroupId} - {_uniqueNumberGenerator.Next()}",
+				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = mealName.ToLower().Contains("fries") ? $"Choose a fries size" : mealName.ToLower().Contains("sides") ? "Choose a side" : "Choose a 2L drink"
 			};
 

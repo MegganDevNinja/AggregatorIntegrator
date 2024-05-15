@@ -7,6 +7,7 @@ using Persistence;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
 using UberEats.Extensions;
+using UberEats.Order;
 
 namespace UberEats.Handlers
 {
@@ -32,8 +33,15 @@ namespace UberEats.Handlers
 						try
 						{
 							await _repository.Update(s.AsOrder());
-							var process = await _processOrchestrator.SelectOrderProcess(s.store.merchant_store_id);
-							await process.Value.ProcessOrder(message.Id, s.store.merchant_store_id, s.display_id, context);
+							var isTsStore = await _processOrchestrator.SelectOrderProcess(s.store.merchant_store_id);
+							//await process.Value.ProcessOrder(message.Id, s.store.merchant_store_id, s.display_id, context);
+							await context.Publish(new UberOrderRetrieved
+							{
+								OrderId = message.Id,
+								StoreId = s.store.merchant_store_id,
+								DisplayId = s.display_id,
+								IsTsStore = isTsStore.Value
+							});
 						}
 						catch(Exception ex)
 						{

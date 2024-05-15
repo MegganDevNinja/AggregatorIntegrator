@@ -79,7 +79,7 @@ namespace AggregatorIntegrator
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
 			Data.OrderPaymentOption = message.OrderPaymentOption;
-
+			
 			switch(message.Aggregator)
 			{
 				case OrderAggregator.MrD:
@@ -88,6 +88,7 @@ namespace AggregatorIntegrator
 						OrderId = message.OrderId,
 						StoreId = message.StoreId,
 						NotificationEndpoint = message.NotificationEndpoint,
+						IsTsStore = message.IsTsStore,
 					});
 					break;
 				case OrderAggregator.UberEats:
@@ -100,7 +101,8 @@ namespace AggregatorIntegrator
 					await context.Send(new KioskPlaceOrder()
 					{
 						OrderId = message.OrderId,
-						StoreId = message.StoreId
+						StoreId = message.StoreId,
+						IsTsStore = message.IsTsStore
 					});
 					break;
 			}
@@ -110,7 +112,16 @@ namespace AggregatorIntegrator
 		{
 			Data.DisplayId = message.DisplayId;
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PreparingOrder, message.Aggregator, nameof(AggregatorOrderPlaced), context);
-			await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId , PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator});
+
+			if (message.isTsStore)
+			{
+				await context.Send(new TSPrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
+			}
+			else
+			{
+				await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
+			}
+		
 		}
 
 		public async Task Handle(OrderPrepared message, IMessageHandlerContext context)

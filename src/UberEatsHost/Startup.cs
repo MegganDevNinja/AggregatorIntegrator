@@ -50,8 +50,6 @@ namespace UberEatsHost
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 			services.AddTransient<UberService>();
 			services.AddSingleton<Repository>();
-			services.AddScoped<OheicsProcess>();
-			services.AddScoped<TS2Process>();
 			services.AddScoped<OrderProcessOrchestrator>();
 
 		}
