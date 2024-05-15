@@ -4,10 +4,10 @@ using Common;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using OrderRouting;
 using Persistence;
 using UberEats;
 
@@ -50,7 +50,10 @@ namespace UberEatsHost
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 			services.AddTransient<UberService>();
 			services.AddSingleton<Repository>();
-			
+			services.AddScoped<OheicsProcess>();
+			services.AddScoped<TS2Process>();
+			services.AddScoped<OrderProcessOrchestrator>();
+
 		}
 
 		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

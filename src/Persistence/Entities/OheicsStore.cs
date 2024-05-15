@@ -12,6 +12,7 @@ namespace Persistence.Entities
 		public string StoreName { get; set; } = default!;
 		public string PricingGroup { get; set; } = default!;
 		public string CoffeeType { get; set; } = default!;
+		public bool IsTs2Process { get; set; }
 		public DateTimeOffset? Timestamp { get; set; }
 		public ETag ETag { get; set; }
 		public string BKId { get; set; }	

@@ -24,6 +24,9 @@ namespace PoS.TransactionServices.Orders
 		public int orderTypeRef { get; set; }
 		public string idempotencyId { get; set; }
 		public int checkEmployeeRef { get; set; }
+		public string checkRef { get; set; } = default!;
+		public int checkNumber { get; set; } = default!;
+		public string checkName { get; set; } = default!;
 
 	}
 
@@ -34,6 +37,7 @@ namespace PoS.TransactionServices.Orders
 		public int quantity { get; set; }
 		public decimal unitPrice { get; set; }
 		public int definitionSequence { get; set; }
+		public List<Condiments> condiments { get; set; } = new();
 	}
 
 	public class ComboMeals
@@ -69,7 +73,7 @@ namespace PoS.TransactionServices.Orders
 	{
 		public int tenderid { get; set; }
 		public string name { get; set; }
-		public double total { get; set; }
+		public decimal total { get; set; }
 		public double chargeddiptotal { get; set; }
 		public string referencetext { get; set; } = default!;
 

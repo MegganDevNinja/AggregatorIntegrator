@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Threading;
+using AggregatorIntegrator.Contracts;
 using API.Authentication;
+using OrderRouting;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -73,6 +75,9 @@ namespace API
 			services.AddTransient<UberService>();
 			services.AddTransient<MrDMenuGenerator>();
 			services.AddTransient<MrDRSSPService>();
+			services.AddScoped<OheicsProcess>();
+			services.AddScoped<TS2Process>();
+			services.AddScoped<OrderProcessOrchestrator>();
 			services.AddTransient<TransactionService>();
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
