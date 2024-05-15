@@ -31,7 +31,7 @@ namespace Utilities
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 		private int menuItemId = 1;
 
-		private KioskMenu mrdMenu = new KioskMenu();
+		private KioskMenu kioskMenu = new KioskMenu();
 
 		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
 		{
@@ -56,12 +56,8 @@ namespace Utilities
 		private KioskMenu PopulateKioskMenu(TSMenu tsMenu, string menuType = "test")
 		{
 
-			menuItemId = 1;
-			var mrdMenu = new KioskMenu
-			{
-				name = $"{MenuName} - {menuType}",
-				menu_type = menuType
-			};
+			kioskMenu.name = $"{MenuName} - {menuType}";
+			kioskMenu.menu_type = menuType;
 
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.KioskExcludedSections.Any(y => x.Title.Contains(y))))
 			{
@@ -75,7 +71,7 @@ namespace Utilities
 
 			}
 
-			foreach (var option in mrdMenu.options)
+			foreach (var option in kioskMenu.options)
 			{
 				if (!option.items.Any())
 				{
@@ -84,10 +80,10 @@ namespace Utilities
 			}
 
 			//SetDisplay Order
-			mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
-			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
+			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
+			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			return mrdMenu;
+			return kioskMenu;
 		}
 
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
@@ -135,16 +131,12 @@ namespace Utilities
 						price = (float)MainItemPricing(x),
 						sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId}",
 						_default = x.Name == "Medium Meal" ? true : false,
-						options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
+						options = CreateVarientOption(x, (m) => kioskMenu.options.Add(m))
 					}).ToList()
 				});
 			}
 
-			if (menuSection.items.Any())
-			{
-				mrdMenu.sections.Add(menuSection);
-				mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-			}
+			AddMenuSection(menuSection);
 		}
 
 		private void FamilyMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
@@ -185,8 +177,8 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainFamilyMealItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId}",
-							options = CreateFamilyMealOption(options, (m) => mrdMenu.options.Add(m)),
-							addons = CreateFamilyMealAddOn(addOns, (m) => mrdMenu.addons.Add(m)),
+							options = CreateFamilyMealOption(options, (m) => kioskMenu.options.Add(m)),
+							addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m)),
 							visible = true
 						}).ToList()
 					});
@@ -209,7 +201,7 @@ namespace Utilities
 									id = variantID,
 									price = (int)Math.Truncate(MainAddOnItemPricing(x)),
 									sku = x?.MenuRefId.ToString(),
-									options = CreateAddOnVarientOption(x, (m) => mrdMenu.options.Add(m)),
+									options = CreateAddOnVarientOption(x, (m) => kioskMenu.options.Add(m)),
 									visible = true
 
 								};
@@ -219,7 +211,7 @@ namespace Utilities
 						});
 					}
 
-					mrdMenu.addons.ForEach(x =>
+					kioskMenu.addons.ForEach(x =>
 					{
 						x.items.ForEach(item =>
 						{
@@ -229,16 +221,12 @@ namespace Utilities
 					});
 				}
 
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 
 				if (addOnSection.items.Any())
 				{
-					mrdMenu.sections.Add(addOnSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					kioskMenu.sections.Add(addOnSection);
+					kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 
 			}
@@ -274,16 +262,12 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
-							options = CreateKingBoxMealOption(x, (m) => mrdMenu.options.Add(m))
+							options = CreateKingBoxMealOption(x, (m) => kioskMenu.options.Add(m))
 						}).ToList()
 					});
 				}
 
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 
 			}
 
@@ -320,16 +304,12 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
-							options = CreateKidsMealOption(test, (m) => mrdMenu.options.Add(m))
+							options = CreateKidsMealOption(test, (m) => kioskMenu.options.Add(m))
 						}).ToList()
 					});
 				}
 
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 
 			}
 		}
@@ -361,11 +341,8 @@ namespace Utilities
 						}).ToList()
 					});
 				}
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+
+				AddMenuSection(menuSection);
 			}
 		}
 
@@ -394,11 +371,7 @@ namespace Utilities
 						}).ToList()
 					});
 				}
-				if (menuSection.items.Any())
-				{
-					mrdMenu.sections.Add(menuSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				AddMenuSection(menuSection);
 			}
 		}
 
@@ -820,6 +793,15 @@ namespace Utilities
 			var total = meal.Prices.Select(x => x.Price).Sum();
 
 			return (double)total;
+		}
+
+		private void AddMenuSection(Section menuSection)
+		{
+			if (menuSection.items.Any())
+			{
+				kioskMenu.sections.Add(menuSection);
+				kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+			}
 		}
 
 		public static string? FindLowestDefaultItem(IEnumerable<ComboMealItems> comboMealItems)
