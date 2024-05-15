@@ -291,7 +291,7 @@ namespace PoS
 			return httpRequestMessage;
 		}
 
-		public async Task<Result<MenuResponse>> PostCheck(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		public async Task<Result<PostCheckResponse>> PostCheck(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
 			await GetAccessToken();
 
@@ -300,12 +300,12 @@ namespace PoS
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			//var response = JsonConvert.DeserializeObject<MenuResponse>(body);
-			var response = new MenuResponse();
+			var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
+			//var response = new MenuResponse();
 			if (!httpResponse.IsSuccessStatusCode)
 			{
-				_logger.LogTrace($"Error getting menu:{response} - {response.title} - {response.status} - {response.detail}");
-				return Result.Failure<MenuResponse>($"{response}");
+				_logger.LogTrace($"Error Posting Check:{response} - {response.Header.checkNumber} - {response.Header.checkName} - {response.Header.checkRef}");
+				return Result.Failure<PostCheckResponse>($"{response}");
 			}
 
 			return Result.Success(response);
