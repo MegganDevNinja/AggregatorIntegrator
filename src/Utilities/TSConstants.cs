@@ -45,7 +45,8 @@ namespace Utilities
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",
-			"Chilli Cheese Bites"
+			"Chilli Cheese Bites",
+			"Fries"
 		};
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);

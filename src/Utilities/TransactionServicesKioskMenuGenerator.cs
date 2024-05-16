@@ -108,18 +108,18 @@ namespace Utilities
 				groupedComboMeals = groupedComboMeals
 							.GroupBy(x =>
 							{
-								var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
+								var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key is not null && x.Key.Contains(sideGroup));
 								return matchingGroups.Any() ? matchingGroups.OrderByDescending(g => g.Length).First() : x.Key;
 							})
 							.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
 							{
 								item.Name = $"{x.Key} {item.Name.Replace(x.Key, "")}";
 								return new { grp.Key, Item = item };
-							})))
+							}))).Where(x => x.Key is not null)
 							.ToLookup(x => x.Key, x => x.Item);
 			}
 
-			foreach (var meal in groupedComboMeals)
+			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
 				menuSection.items.Add(new Item
 				{
@@ -176,7 +176,7 @@ namespace Utilities
 				//Family Meals Logic
 				var addOnSection = CreateAddOnSection();
 
-				foreach (var familyMeal in groupedFamilyComboMeals)
+				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
@@ -267,7 +267,7 @@ namespace Utilities
 
 			if (groupedKingBoxComboMeals.Any())
 			{
-				foreach (var meal in groupedKingBoxComboMeals)
+				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
 					{
@@ -307,7 +307,7 @@ namespace Utilities
 
 			if (groupedKidsJuniorMeals.Any())
 			{
-				foreach (var meal in groupedKidsJuniorMeals)
+				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
 					var test = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
@@ -342,7 +342,7 @@ namespace Utilities
 
 			if (beverages.Any())
 			{
-				foreach (var drink in beverages)
+				foreach (var drink in beverages.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
 					{
@@ -373,7 +373,7 @@ namespace Utilities
 
 			if (desserts.Any())
 			{
-				foreach (var dessert in desserts)
+				foreach (var dessert in desserts.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
 					{
