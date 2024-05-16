@@ -1,4 +1,6 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
@@ -79,6 +81,9 @@ namespace Utilities
 				}
 			}
 
+			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
@@ -124,19 +129,35 @@ namespace Utilities
 					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
 					visible = true,
 					description = meal.FirstOrDefault()?.ALaCarte.Description,
-					variants = meal.Select(x => new Kiosk.Menu.Variant
+					variants = meal.Select(x => {
+						var itemName = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}";
+					return new Kiosk.Menu.Variant
 					{
-						name = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}",
+						name = itemName,
 						id = _uniqueNumberGenerator.Next(),
 						price = (float)MainItemPricing(x),
-						sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId}",
+						sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId} - #{GenerateUniqueNumber(itemName)}#",
 						_default = x.Name == "Medium Meal" ? true : false,
 						options = CreateVarientOption(x, (m) => kioskMenu.options.Add(m))
+					};
 					}).ToList()
 				});
 			}
 
 			AddMenuSection(menuSection);
+		}
+
+		public static long GenerateUniqueNumber(string input)
+		{
+			if (string.IsNullOrEmpty(input)) 
+			{
+				throw new ArgumentException("Input cannot be null or empty.", nameof(input));
+			}
+
+			using var sha256 = SHA256.Create();
+			byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(input));
+			long uniqueNumber = BitConverter.ToInt16(hashBytes, 0);
+			return uniqueNumber;
 		}
 
 		private void FamilyMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
@@ -176,7 +197,7 @@ namespace Utilities
 							name = familyMeal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainFamilyMealItemPricing(x),
-							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId}",
+							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId} - #{GenerateUniqueNumber(familyMeal.Key)}#",
 							options = CreateFamilyMealOption(options, (m) => kioskMenu.options.Add(m)),
 							addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m)),
 							visible = true
@@ -261,7 +282,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
-							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
+							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
 							options = CreateKingBoxMealOption(x, (m) => kioskMenu.options.Add(m))
 						}).ToList()
 					});
@@ -303,7 +324,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
-							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
+							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
 							options = CreateKidsMealOption(test, (m) => kioskMenu.options.Add(m))
 						}).ToList()
 					});
