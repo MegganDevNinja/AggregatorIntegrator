@@ -113,7 +113,8 @@ namespace Utilities
 							})
 							.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
 							{
-								item.Name = $"{x.Key} {item.Name.Replace(x.Key, "")}";
+								var replaceValue = x.Key is not null ? item.Name.Replace(x.Key, "") : "";
+								item.Name = $"{x.Key} {replaceValue}";
 								return new { grp.Key, Item = item };
 							}))).Where(x => x.Key is not null)
 							.ToLookup(x => x.Key, x => x.Item);
