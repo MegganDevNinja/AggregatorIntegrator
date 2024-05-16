@@ -55,6 +55,23 @@ namespace API.Controllers
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
+		[HttpPost("Retry")]
+		public Task<IActionResult> Retry(KioskOrderRequest request) =>
+		   Log(request)
+			   .AsOrder()
+			   .Check(async x => await _repository.Add(x))
+			   .Tap(async result => await _messageSession.Send(new PlaceOrder()
+			   {
+				   OrderId = result.Id,
+				   StoreId = result.StoreId,
+				   Reference = request.Reference,
+				   Aggregator = OrderAggregator.Kiosk,
+				   OrderPaymentOption = request.OrderPaymentOption,
+				   IsTsStore = true
+			   }))
+			   .TapError(error => _logger.LogError(error))
+			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
+
 	}
 
 	

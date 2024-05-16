@@ -48,61 +48,51 @@ namespace PoS.Handlers
 
 			//if (retryCount > 0)
 			//{
-				var request = new PostCheckRequest
+			var request = new PostCheckRequest
+			{
+				header = new Header
 				{
-					header = new Header
-					{
-						orgShortName = "BKS",
-						locRef = order.StoreId, //this needs to change, but for now this is our test lab
-						rvcRef = rvcRef, // this needs to change based on the aggregator
-						orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
-						? order.TSOrderType
-						: 4, //Delivery - this will always remain 4
-						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-						checkEmployeeRef = 11033,//value for testing
-						checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
-					},
-					menuItems = order.Items.Any(x => !x.IsComboMeal)
-					? GetAlaCarteItems(order)
-					: new List<MenuItems>(),
-					tenders = GetTenderDetails(order, message.Aggregator),
-					comboMeals = order.Items.Any(x => x.IsComboMeal)
-					? GetComboMeals(order)
-					: new List<ComboMeals>()
-				};
+					orgShortName = "BKS",
+					locRef = order.StoreId, //this needs to change, but for now this is our test lab
+					rvcRef = rvcRef, // this needs to change based on the aggregator
+					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
+					? order.TSOrderType
+					: 4, //Delivery - this will always remain 4
+					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
+					checkEmployeeRef = 11033,//value for testing
+					checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
+				},
+				menuItems = order.Items.Any(x => !x.IsComboMeal)
+				? GetAlaCarteItems(order)
+				: new List<MenuItems>(),
+				tenders = GetTenderDetails(order, message.Aggregator),
+				comboMeals = order.Items.Any(x => x.IsComboMeal)
+				? GetComboMeals(order)
+				: new List<ComboMeals>()
+			};
 
-				//var response = await _transactionService.PostCheck(request, "BKS", "101015", "401");
-
-				var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, rvcRef.ToString());//(request, "BKS", "101015", "401"); //(request,"BKS", order.StoreId, order.Aggregator == OrderAggregator.Kiosk ? 101 : 301)
+			var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, rvcRef.ToString());
 
 			if (!response.IsSuccess)
 			{
-				//if (ShouldRetry(response.Error, retryCount))
-				//{
-				//	throw new ForceRetryException();
-				//}
-				//else
-				//{
-					await context.Publish(new OrderAbandoned
-					{
-						OrderId = message.OrderId,
-						StoreId = order.StoreId,
-						DisplayId = message.DisplayId,
-						Error = response.Error,
-					});
-				//}
-				return;
-			}
-			// Implement next phase of Saga flow(Place Order) and retry logic
-			await context.Publish(new OrderPlaced
+				_logger.LogTrace($"Error injecting Order: {message.OrderId} for Store: {order.StoreId}. Aggregator: {message.Aggregator} with error: {response.Error}");
+				await context.Publish(new OrderAbandoned
 				{
 					OrderId = message.OrderId,
 					StoreId = order.StoreId,
-					//ConfirmationNumber = submittedOrder.Body.OrderConfirmationNumber, //Need to validate this?
-					DisplayId = message.DisplayId
+					DisplayId = message.DisplayId,
+					Error = response.Error,
 				});
 
-			//}
+				return;
+			}
+
+			await context.Publish(new OrderPlaced
+			{
+				OrderId = message.OrderId,
+				StoreId = order.StoreId,
+				DisplayId = message.DisplayId
+			});
 		}
 
 		private static List<ComboMeals> GetComboMeals(Order order)
