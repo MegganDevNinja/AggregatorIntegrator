@@ -18,9 +18,9 @@ namespace API.Controllers
 	public class KioskController : BaseController
 	{
 		private readonly Repository _repository;
-		private readonly KioskMenuGenerator _kioskMenuGenerator;
+		private readonly TransactionServicesKioskMenuGenerator _kioskMenuGenerator;
 
-		public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, KioskMenuGenerator kioskMenuGenerator) :
+		public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, TransactionServicesKioskMenuGenerator kioskMenuGenerator) :
 			base(logger, messageSession, telemetryClient)
 		{
 			_repository = repository;
@@ -30,7 +30,7 @@ namespace API.Controllers
 		[HttpGet("{storeId}")]
 		public async Task<IActionResult> GetMenu(string storeId)
 		{
-			var menu = await _kioskMenuGenerator.GetKioskMenus(storeId);
+			var menu = await _kioskMenuGenerator.MenuGenerator(storeId);
 
 			if (menu.IsFailure)
 				return BadRequest($"Error generating menu: {menu.Error}");

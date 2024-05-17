@@ -101,6 +101,8 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<Repository>();
 	services.AddTransient<KioskMenuGenerator>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
+	services.AddTransient<TransactionServicesMrDMenuGenerator>();
+	services.AddTransient<TransactionServicesKioskMenuGenerator>();
 	services.AddSingleton<TableServiceClient>(client =>
 	{
 		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
@@ -122,7 +124,9 @@ void PrintMenu()
 	Console.WriteLine("9 = Bolt Menu upload");
 	Console.WriteLine("0 = Uber Menu upload");
 	Console.WriteLine("k = Kiosk Menu Generate");
-	Console.WriteLine("t = Transaction Services Menu");
+	Console.WriteLine("t = Transaction Services Menu"); 
+	Console.WriteLine("d = Transaction Services MrD Menu");
+	Console.WriteLine("q = Transaction Services Kiosk Menu");
 }
 
 var serviceCollection = new ServiceCollection();
@@ -172,38 +176,38 @@ do
 						//GenerateMrDMenu("2330", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 				}
 				break;
-			case ConsoleKey.D6:
-				{
-					var oheicsService = services.GetRequiredService<OHEICSService>();
-					var modifiers = new List<Order.Item>()
-							{
-								new Order.Item
-								(
-									"27486",
-									10,
-									1,
-									new List<Order.Item>
-									{
-										new Order.Item("27409",0,1, new List<Order.Item>
-										{
-											new Order.Item("27217", 0, 1, null)
-										})
-									}
-								)
-							};
-					var result = await oheicsService.CreateOrder(Order.CreateOrder(
-						"123a",
-						"1",
-						"1526",
-						new List<Order.Item>
-						{
-									new Order.Item("26862", 0, 1, modifiers)
-						},
-						OrderStatus.SentToPoS,
-						OrderAggregator.MrD
-					)).ConfigureAwait(false);
-				}
-				break;
+			//case ConsoleKey.D6:
+			//	{
+			//		var oheicsService = services.GetRequiredService<OHEICSService>();
+			//		var modifiers = new List<Order.Item>()
+			//				{
+			//					new Order.Item
+			//					(
+			//						"27486",
+			//						10,
+			//						1,
+			//						new List<Order.Item>
+			//						{
+			//							new Order.Item("27409",0,1, new List<Order.Item>
+			//							{
+			//								new Order.Item("27217", 0, 1, null)
+			//							})
+			//						}
+			//					)
+			//				};
+			//		var result = await oheicsService.CreateOrder(Order.CreateOrder(
+			//			"123a",
+			//			"1",
+			//			"1526",
+			//			new List<Order.Item>
+			//			{
+			//						new Order.Item("26862", 0, 1, modifiers)
+			//			},
+			//			OrderStatus.SentToPoS,
+			//			OrderAggregator.MrD
+			//		)).ConfigureAwait(false);
+			//	}
+			//	break;
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
@@ -238,6 +242,18 @@ do
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMenuGenerator>();
 					await menuGenerator.MenuGenerator().ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.D:
+				{
+					var menuGenerator = services.GetRequiredService<TransactionServicesMrDMenuGenerator>();
+					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
+				}
+				break;
+			case ConsoleKey.Q:
+				{
+					var menuGenerator = services.GetRequiredService<TransactionServicesKioskMenuGenerator>();
+					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
 				}
 				break;
 			default:

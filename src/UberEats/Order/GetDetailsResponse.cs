@@ -121,6 +121,10 @@ namespace UberEats.Order
 
     public class Selected_Items
     {
+		public Selected_Items()
+		{
+				
+		}
 		public Selected_Items(string externalData, string title, Price price, int quantity)
 		{
 			external_data = externalData;

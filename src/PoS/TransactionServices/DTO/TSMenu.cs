@@ -10,7 +10,8 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboMeals> ComboMeals { get; set; } = new();
 		public List<Meal> Meals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
-		
+		public List<Dessert> Desserts { get; set; } = new();
+
 	}
 
 	public class Section
@@ -68,13 +69,13 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMealItems
 	{
 		public string MenuRefId { get; set; } = default!;
+		public List<string> Tags { get; set; } = new();
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
 		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
 		public IEnumerable<Prices> Prices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
-		public List<string> Tags { get; set; } = default!;
 		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
 			|| MenuItemName.ToLower().Contains("nuggets")
 			|| MenuItemName.ToLower() == "cheeseburger"
@@ -133,9 +134,22 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
-		public bool IsDefault { get; set; }
 		public List<Prices> Prices { get; set; }
 		public List<Drinks> DrinksGroups { get; set; } = new();
+		public bool IsDefault { get; set; } = default!;
+		public string DrinkType { get; set; } = default!;
+	}
+
+	public class Dessert
+	{
+		public string Id { get; set; }
+		public string GroupName { get; set; } = default!;
+		public string Name { get; set; } = default!;
+		public string Description { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
+		public List<Prices> Prices { get; set; }
+		public bool IsDefault { get; set; } = default!;
 	}
 
 	public class DrinkGroups
@@ -153,6 +167,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public string Name { get; set; } = default!;
 		public int? CondimentGroupRefId { get; set; }
+		public string CondimentGroupRefName { get; set; }
 		public int MaximumCount { get; set; }
 		public int MinimumCount { get; set; }
 		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
@@ -161,8 +176,8 @@ namespace PoS.TransactionServices.DTO
 	}
 	public class CondimentRefItems
 	{
-		public string Name { get; set; }
-		public string CondimentId { get; set; }
+		public string Name { get; set; } = default!;
+		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
 	}
 
