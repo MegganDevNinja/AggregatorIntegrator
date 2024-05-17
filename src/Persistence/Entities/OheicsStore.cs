@@ -16,6 +16,5 @@ namespace Persistence.Entities
 		public DateTimeOffset? Timestamp { get; set; }
 		public string BKId { get; set; }
 		public ETag ETag { get; set; }
-		public string BKId { get; set; }	
 	}
 }

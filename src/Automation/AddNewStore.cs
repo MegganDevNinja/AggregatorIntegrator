@@ -40,21 +40,16 @@ namespace Automation
 				var matchingMasterStore = masterStores.FirstOrDefault(masterStore =>
 					oheicsStore.PartitionKey == masterStore.UberId ||
 					oheicsStore.PartitionKey == masterStore.MrDId);
-				if (oheicsStore.IsTs2Process)
-				{
 
-					if (matchingMasterStore != null && string.IsNullOrEmpty(oheicsStore.BKId))
-					{
-						oheicsStore.BKId = matchingMasterStore.RBINumber.ToString();
-						await _repository.UpsertStore(oheicsStore);
-						_logger.LogInformation($"{oheicsStore.StoreName} has been populated with BKId:{matchingMasterStore.RBINumber.ToString()}");
-					}
-				}
-				else
+				if (matchingMasterStore != null && string.IsNullOrEmpty(oheicsStore.BKId))
 				{
-					_logger.LogError($"{ oheicsStore.StoreName} has not been populated with a BKId as its not flagged for the Ts2Process"); 
+					oheicsStore.BKId = matchingMasterStore.RBINumber.ToString();
+					await _repository.UpsertStore(oheicsStore);
+					_logger.LogInformation($"{oheicsStore.StoreName} has been populated with BKId:{matchingMasterStore.RBINumber.ToString()}");
 				}
 			}
+			return new OkResult();
+		}
 
 			//var storeId = req.Query["storeId"];
 
@@ -98,7 +93,6 @@ namespace Automation
 			//	return new BadRequestResult();
 			//}
 
-			return new OkResult();
-		}
+			
 	}
 }
