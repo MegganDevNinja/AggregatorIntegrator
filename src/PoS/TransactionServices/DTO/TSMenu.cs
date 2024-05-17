@@ -163,6 +163,7 @@ namespace PoS.TransactionServices.DTO
 	public class Condiments
 	{
 		public string Name { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
 		public int? CondimentGroupRefId { get; set; }
 		public string CondimentGroupRefName { get; set; }
 		public int MaximumCount { get; set; }
@@ -176,6 +177,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
+		public string ImageUrl { get; set; } = default!;
 	}
 
 }

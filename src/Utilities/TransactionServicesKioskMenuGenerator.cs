@@ -122,16 +122,17 @@ namespace Utilities
 
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
+				var mealName = meal.Key.Replace("Meal", "");
 				menuSection.items.Add(new Item
 				{
-					name = meal.Key,
+					name = mealName,//meal.Key,
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
 					visible = true,
 					description = meal.FirstOrDefault()?.ALaCarte.Description,
 					variants = meal.Select(x => {
-						var itemName = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}";
+						var itemName = !x.Name.Contains(mealName) ? $"{mealName} {x.Name}" : $"{x.Name}";
 					return new Kiosk.Menu.Variant
 					{
 						name = itemName,
@@ -511,6 +512,7 @@ namespace Utilities
 							name = condimentItem?.Name,
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+							image_url = condimentItem.ImageUrl
 						});
 					}
 
@@ -642,6 +644,7 @@ namespace Utilities
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							//_default = option.IsDefault,
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
+							image_url = condimentItem.ImageUrl
 						});
 
 					}

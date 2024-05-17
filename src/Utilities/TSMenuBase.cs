@@ -378,7 +378,9 @@ namespace Utilities
 												new Condiments
 												{
 													Name = menu.condimentGroups
-																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.name.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+													
+
 													CondimentGroupRefId = x?.condimentGroupRef,
 													MaximumCount = x.maximumCount,
 													MinimumCount = x.minimumCount,
@@ -401,7 +403,8 @@ namespace Utilities
 																											{
 																												Price = price.price,
 																												PricingTier = price.priceSequence
-																											})
+																											}),
+																											ImageUrl = ci.definitions?.FirstOrDefault().images?.FirstOrDefault().url
 																										}));
 
 																		}))
