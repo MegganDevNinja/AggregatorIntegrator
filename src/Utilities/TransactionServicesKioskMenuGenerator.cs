@@ -81,9 +81,9 @@ namespace Utilities
 				}
 			}
 
-			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(kioskMenu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
@@ -593,7 +593,7 @@ namespace Utilities
 				label = mealName
 			};
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems) ?? "Default";
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -604,7 +604,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					//_default =  
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Come back to this
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Come back to this
 				});
 			}
 			options.Add(category);
@@ -666,7 +666,7 @@ namespace Utilities
 				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -677,7 +677,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)((decimal)item?.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
 				});
 			}
 			options.Add(category);
@@ -710,7 +710,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
-					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price : (float)0.00,
 				});
 			}
 			options.Add(category);
@@ -748,7 +748,7 @@ namespace Utilities
 
 			foreach (var item in comboMealItems)
 			{
-				if (item.Prices is not null)
+				if (item.ComboPrices is not null)
 				{
 					category.items.Add(new AddonItem()
 					{
@@ -785,11 +785,11 @@ namespace Utilities
 			{
 				if (x.IsMainItem)
 				{
-					total += (decimal)x.ComboMealItems.FirstOrDefault().Prices?.FirstOrDefault()?.Price;
+					total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.Price;
 				}
 				else
 				{
-					total += (decimal)x.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).Select(x => x.Prices?.FirstOrDefault()).FirstOrDefault()?.Price;
+					total += (decimal)x.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
 				}
 			});
 
@@ -802,7 +802,7 @@ namespace Utilities
 
 			meal.Select(x =>
 			{
-				totalFamilyMeal += (double)x.ComboMealItems.FirstOrDefault().Prices.FirstOrDefault().Price;
+				totalFamilyMeal += (double)x.ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price;
 				return totalFamilyMeal;
 			}).ToList();
 
@@ -812,7 +812,7 @@ namespace Utilities
 
 		public double MainAddOnItemPricing(ComboMealItems meal)
 		{
-			var total = meal.Prices.Select(x => x.Price).Sum();
+			var total = meal.ComboPrices.Select(x => x.Price).Sum();
 
 			return (double)total;
 		}

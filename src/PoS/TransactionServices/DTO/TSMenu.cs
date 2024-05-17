@@ -74,7 +74,8 @@ namespace PoS.TransactionServices.DTO
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
 		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
-		public IEnumerable<Prices> Prices { get; set; }
+		public IEnumerable<Prices> ComboPrices { get; set; }
+		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
 
 	}

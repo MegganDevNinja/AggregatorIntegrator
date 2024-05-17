@@ -36,11 +36,11 @@ namespace Utilities
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
-			//var jsonObject = JsonConvert.SerializeObject(menu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS_Kiosk.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(menu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS_Kiosk.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 
-		
+
 			var tsMenu = new TSMenu();
 
 			 Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
@@ -71,7 +71,7 @@ namespace Utilities
 
 				switch (section.Title)
 				{
-					case "Beverages" :
+					case "Cold Beverages" :
 					case "Shakes" :
 					case "Hot Beverages" :
 					case "Espresso Beverages" : PopulateBeverages(tsMenu, menu.Value, section, pricingSequenceCheck);
@@ -206,7 +206,7 @@ namespace Utilities
 									Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.Prices.ToList()
+									Prices =mainItem.AlaCarteItemPrices is not null ? mainItem.AlaCarteItemPrices.ToList() : new List<Prices>()
 								}
 
 							};
@@ -220,7 +220,7 @@ namespace Utilities
 									Name = mainItem.MenuItemName,
 									MenuItemId = mainItem.MenuRefId,
 									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.Prices.ToList()
+									Prices = mainItem.ComboPrices.ToList()
 								},
 								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
 								new Sides
@@ -228,7 +228,7 @@ namespace Utilities
 									GroupName = sides.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
+									Prices = x.ComboPrices.ToList(),
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								})).ToList(),
 								Drinks = mediumDrinks.Select(x =>
@@ -237,7 +237,7 @@ namespace Utilities
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
+									Prices = x.ComboPrices.ToList(),
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								}).ToList()
 
@@ -252,7 +252,7 @@ namespace Utilities
 									Name = mainItem.MenuItemName,
 									MenuItemId = mainItem.MenuRefId,
 									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.Prices.ToList()
+									Prices = mainItem.ComboPrices.ToList()
 								},
 								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
 								new Sides
@@ -260,7 +260,7 @@ namespace Utilities
 									GroupName = sides.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
+									Prices = x.ComboPrices.ToList(),
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								})).ToList(),
 								Drinks = largeDrinks.Select(x =>
@@ -269,7 +269,7 @@ namespace Utilities
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
-									Prices = x.Prices.ToList(),
+									Prices = x.ComboPrices.ToList(),
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								}).ToList()
 
@@ -357,7 +357,13 @@ namespace Utilities
 											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 											Count = menuItem.count,
 											Tags = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault().tags,
-											Prices = menuItem.prices.Where(x => x is not null && (x.priceSequence is 3 or 4)).Select(price =>
+											ComboPrices = menuItem.prices.Where(pricingSequenceCheck).Select(price =>
+												new Prices
+												{
+													Price = price.price,
+													PricingTier = price.priceSequence
+												}),
+											AlaCarteItemPrices = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions[0].prices?.Where(pricingSequenceCheck).Select(price =>
 												new Prices
 												{
 													Price = price.price,

@@ -356,7 +356,7 @@ namespace Utilities
 				? meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault)
 				: meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault && !x.IsSecondaryDefault);
 			
-			var price = defaultItems.SelectMany(x => x.Prices.Select(x => x.PriceInRandsAndCents)).Sum();
+			var price = defaultItems.SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
 
 			return price;
 		}
@@ -757,11 +757,11 @@ namespace Utilities
 				? variantGroup.ComboMealItems
 				: variantGroup.ComboMealItems;
 
-			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.Prices.Select(x => x.PriceInRandsAndCents)).Sum();
+			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
 
 			foreach (var item in items)
 			{
-				var price = item.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+				var price = item.ComboPrices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 				var id = $"{variantGroup.Name} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
