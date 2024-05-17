@@ -81,9 +81,9 @@ namespace Utilities
 				}
 			}
 
-			var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
+			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
