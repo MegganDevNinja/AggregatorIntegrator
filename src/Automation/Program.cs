@@ -35,6 +35,7 @@ var host = new HostBuilder()
 {
 	services.AddFeatureManagement(context.Configuration);
 	services.AddTransient<OHEICSService>();
+	services.AddTransient<TransactionService>();
 	services.AddTransient<LookupDataGenerator>();
 	services.AddTransient<MrDMenuGenerator>();
 	services.AddTransient<UberMenuGenerator>();
