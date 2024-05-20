@@ -25,6 +25,7 @@ using UberEats;
 using Utilities;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.IO.Compression;
+using Kiosk;
 
 namespace API
 {
@@ -80,6 +81,7 @@ namespace API
 			services.AddScoped<OrderProcessOrchestrator>();
 			services.AddTransient<TransactionService>();
 			services.AddTransient<TransactionServicesKioskMenuGenerator>();
+			services.AddTransient<OrderValidationAndRetryService>();
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));

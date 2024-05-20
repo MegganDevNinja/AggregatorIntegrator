@@ -4,6 +4,7 @@ using AggregatorIntegrator.Contracts.Commands;
 using API.Models;
 using API.Models.Extensions;
 using CSharpFunctionalExtensions;
+using Kiosk;
 using Microsoft.ApplicationInsights;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,12 +20,15 @@ namespace API.Controllers
 	{
 		private readonly Repository _repository;
 		private readonly TransactionServicesKioskMenuGenerator _kioskMenuGenerator;
+		private readonly OrderValidationAndRetryService _orderValidationAndRetryService;
 
-		public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, TransactionServicesKioskMenuGenerator kioskMenuGenerator) :
+		public KioskController(ILogger<KioskController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, TransactionServicesKioskMenuGenerator kioskMenuGenerator, OrderValidationAndRetryService orderValidationAndRetryService
+			) :
 			base(logger, messageSession, telemetryClient)
 		{
 			_repository = repository;
 			_kioskMenuGenerator = kioskMenuGenerator;
+			_orderValidationAndRetryService = orderValidationAndRetryService;
 		}
 
 		[HttpGet("{storeId}")]
@@ -56,21 +60,52 @@ namespace API.Controllers
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
 		[HttpPost("Retry")]
-		public Task<IActionResult> Retry(KioskOrderRequest request) =>
-		   Log(request)
-			   .AsOrder()
-			   .Check(async x => await _repository.Add(x))
-			   .Tap(async result => await _messageSession.Send(new PlaceOrder()
-			   {
-				   OrderId = result.Id,
-				   StoreId = result.StoreId,
-				   Reference = request.Reference,
-				   Aggregator = OrderAggregator.Kiosk,
-				   OrderPaymentOption = request.OrderPaymentOption,
-				   IsTsStore = true
-			   }))
-			   .TapError(error => _logger.LogError(error))
-			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
+		public async Task<IActionResult> Retry(KioskOrderRequest request) //=>
+		{
+			var order = request.AsOrder();
+			var x = await _repository.GetOrder(order.Value);
+			if (x.IsFailure)
+				return BadRequest($"Error generating menu: {x.Error}");
+			await _orderValidationAndRetryService.ValidateOrder(x.Value);
+
+			return Ok(x.Value);
+
+		}
+
+		//[TODO: Stefan] Still needs to be implemented
+		[HttpPost("Cancel")]
+		public async Task<IActionResult> Cancel(KioskOrderRequest request) //=>
+		{
+			var order = request.AsOrder();
+			var x = await _repository.GetOrder(order.Value);
+			if (x.IsFailure)
+				return BadRequest($"Error generating menu: {x.Error}");
+
+			return Ok(x.Value);
+
+		}
+		//	 Log(request)
+		//	   .AsOrder()
+		//	   .Check(async x => await _repository.GetOrder(x))
+		//	   .Tap(async result => await _orderValidationAndRetryService.ValidateOrder(result))
+		//	   .TapError(error => _logger.LogError(error))
+		//	   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received : {result}") : BadRequest(result.Error));
+
+
+		//Log(request)
+		// .AsOrder()
+		// .Check(async x => await _repository.GetOrder(x))
+		// .Tap(async result => await _messageSession.Send(new PlaceOrder()
+		// {
+		//  OrderId = result.Id,
+		//  StoreId = result.StoreId,
+		//  Reference = request.Reference,
+		//  Aggregator = OrderAggregator.Kiosk,
+		//  OrderPaymentOption = request.OrderPaymentOption,
+		//  IsTsStore = true
+		// }))
+		// .TapError(error => _logger.LogError(error))
+		// .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
 	}
 

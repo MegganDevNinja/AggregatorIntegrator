@@ -62,6 +62,12 @@ namespace Persistence
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}
 
+		public async Task<Result<Order>> GetOrder(Order order)
+		{
+			var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
+		}
+
 		public virtual async Task<List<OheicsStore>> GetStores()
 		{
 			return await _storesTableClient.QueryAsync<OheicsStore>().ToListAsync();
