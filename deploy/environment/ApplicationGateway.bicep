@@ -229,6 +229,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           protocol:'Https'
           cookieBasedAffinity: 'Disabled'
           pickHostNameFromBackendAddress: true
+          requestTimeout: 90
           probe: {
             id: '${applicationGatewayId}/probes/apigw-be-probe'
           }
