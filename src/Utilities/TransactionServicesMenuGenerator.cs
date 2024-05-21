@@ -41,7 +41,8 @@ namespace Utilities
 			MenuSections.HotBeverages,
 			MenuSections.EspressoBeverages,
 			MenuSections.Desserts,
-			MenuSections.Default
+			MenuSections.Default,
+			MenuSections.Coupon
 		};
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
@@ -73,8 +74,8 @@ namespace Utilities
 					{
 						new Time_Periods
 						{
-							start_time = "08:00",
-							end_time = "22:00"
+							start_time = "00:00",
+							end_time = "23:59"
 						}
 					}
 				}
