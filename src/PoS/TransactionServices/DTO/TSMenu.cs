@@ -11,6 +11,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Meal> Meals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<Dessert> Desserts { get; set; } = new();
+		public List<Meal> OutlierProducts { get; set; } = new();
 
 	}
 
