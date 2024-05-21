@@ -77,6 +77,11 @@ namespace PoS.TransactionServices.DTO
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
+		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
+			|| MenuItemName.ToLower().Contains("nuggets")
+			|| MenuItemName.ToLower() == "cheeseburger"
+			|| MenuItemName.ToLower() == "big king"
+			|| MenuItemName.ToLower() == "pepsi max 2l";
 
 	}
 
@@ -118,7 +123,7 @@ namespace PoS.TransactionServices.DTO
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
-		public bool IsDefault { get; set; } = default!;
+		public bool IsDefault { get; set; }
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -155,8 +160,7 @@ namespace PoS.TransactionServices.DTO
 
 	public class CondimentsGroups
 	{
-		public List<string> Name { get; set; } = new();
-		public string Id { get; set; }
+		public string Name { get; set; }
 		public IEnumerable<Condiments> Condiments { get; set; }
 	}
 
