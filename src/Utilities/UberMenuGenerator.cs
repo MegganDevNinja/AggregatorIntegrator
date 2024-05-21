@@ -218,7 +218,7 @@ namespace Utilities
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
 							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
-							var product = alaCarteProduct
+							var product = alaCarteProduct || sourceItem.Count() == 1
 												? sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
 												: sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
 
@@ -228,7 +228,7 @@ namespace Utilities
 							var promoItem = new Item
 							{
 								id = $"{product.Title} - Promo",
-								title = product.Title.Contains(Constants.Medium) 
+								title = product.Title.Contains(Constants.Medium) || sourceItem.Count() == 1
 								? new Title().CreateTitle($"{product.Title}")
 								: new Title().CreateTitle($"{product.MarketingDescription}"),
 								description = new Description().CreateDescription(product.Description),
@@ -519,7 +519,7 @@ namespace Utilities
 				isPromo && variantGroup.Title.Contains(Constants.BuildNo)
 				? variantGroup.RelatedProducts.Where(x => x.IsSaleable)
 				: isPromo
-				? variantGroup.RelatedProducts.Where(x => x.IsDefault && x.IsSaleable)
+				? GetPromoModifiers(variantGroup)
 				: variantGroup.RelatedProducts.Any(x => x.RelatedProducts.Any()) && !variantGroup.GourmetSandwich
 				? variantGroup.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsSaleable)
 				: variantGroup.RelatedProducts.Where(x => x.IsSaleable);
@@ -546,6 +546,16 @@ namespace Utilities
 			return variantModifierItems;
 		}
 
+		private static IEnumerable<RelatedProduct> GetPromoModifiers(RelatedProduct variantGroup)
+		{
+			var defaultItem = variantGroup.RelatedProducts.FirstOrDefault(x => x.IsDefault) is not null ?
+				variantGroup.RelatedProducts.FirstOrDefault(x => x.IsDefault)
+				: new RelatedProduct();
+
+			return variantGroup.RelatedProducts.Where(x => (x.IsDefault && x.IsSaleable)
+			|| (x.IsMandatory && Constants.JrPromoInclusions.Any(x.Title.Contains))
+			|| (x.IsMandatory && x.Price - defaultItem?.Price == 0));
+		}
 
 		private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
 		{
