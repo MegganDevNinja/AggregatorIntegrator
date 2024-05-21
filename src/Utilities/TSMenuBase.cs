@@ -8,6 +8,7 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
 using Section = PoS.TransactionServices.DTO.Section;
+using static Utilities.Enums;
 
 namespace Utilities
 {
@@ -20,8 +21,6 @@ namespace Utilities
 		//private static readonly ConcurrentDictionary<string, MenuRootCategory> _cachedMenu = new ConcurrentDictionary<string, MenuRootCategory>();
 
 		private readonly MenuGenerationSettings _menuGenerationSettings;
-
-		
 
 		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, IOptions<MenuGenerationSettings> menuGenerationSettings)
 		{
@@ -40,30 +39,29 @@ namespace Utilities
 			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_TS_Kiosk.txt";
 			//System.IO.File.WriteAllText(filePath, jsonObject);
 
-
 			var tsMenu = new TSMenu();
 
 			 Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
 				p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
 				p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
 
-		menu.Value.menuItems
-					.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
-					.Where(tag => tag.tag != null && !tag.tag.Contains("Promotions"))
-					.GroupBy(x => x.tag)
-					.ToList()
-					.ForEach(item =>
-					{
-						tsMenu.Sections.Add(new Section
+			menu.Value.menuItems
+						.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId })
+						.Where(tag => tag.tag != null && !tag.tag.Contains("Promotions"))
+						.GroupBy(x => x.tag)
+						.ToList()
+						.ForEach(item =>
 						{
-							Title = item.Key,
-							SectionItems = item.Select(x => new SectionItems
+							tsMenu.Sections.Add(new Section
 							{
-								MenuItemId = x.menuItemId,
-								ItemName = x.name
-							}).ToList()
+								Title = item.Key,
+								SectionItems = item.Select(x => new SectionItems
+								{
+									MenuItemId = x.menuItemId,
+									ItemName = x.name
+								}).ToList()
+							});
 						});
-					});
 
 			foreach (var section in tsMenu.Sections)
 			{
@@ -163,7 +161,7 @@ namespace Utilities
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
 					var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Med")));
 					var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Lrg")));
-					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault(); //[TODO] : Stefan Looking into Pricing Tier issue if Snadwhich Item does not have pricing tier 3/4
+					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault();
 					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
 					if (familyMealsList.Contains(item?.Name?.ToLower()) || kidsJuniorMealsList.Contains(item?.Name) || kingBoxMealsList.Contains(item?.Name))
@@ -287,7 +285,6 @@ namespace Utilities
 					}
 				}
 			}
-			var kingBox = tsMenu.ComboMeals.Where(x => kingBoxMealsList.Contains(x.Name)).ToList();
 
 			return Result.Success(tsMenu);
 		}

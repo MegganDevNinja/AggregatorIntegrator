@@ -36,10 +36,20 @@ namespace Utilities
 			Shakes,
 			[Description("Sides")]
 			Sides,
-			[Description("Beverages")]
-			Beverages,
+			[Description("Cold Beverages")]
+			ColdBeverages,
 			[Description("Upcoming Promos")]
-			UpcomingPromos
+			UpcomingPromos,
+			[Description("Hot Beverages")]
+			HotBeverages,
+			[Description("Espresso Beverages")]
+			EspressoBeverages,
+			[Description("Desserts")]
+			Desserts,
+			[Description("Default")]
+			Default,
+			[Description("Coupon")]
+			Coupon
 
 		}
 
