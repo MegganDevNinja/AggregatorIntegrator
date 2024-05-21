@@ -69,5 +69,11 @@ namespace Utilities
 			"Chicken Wings",
 			"Chilli Cheese Bites"
 		};
+
+		public static List<string> JrPromoInclusions { get; set; } = new List<string>
+		{
+			"Dip",
+			"Pepsi Max"
+		};
 	}
 }
