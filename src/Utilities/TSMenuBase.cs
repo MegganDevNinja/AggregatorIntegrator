@@ -83,6 +83,8 @@ namespace Utilities
 				};
 
 			}
+			PopulateOutlierProducts(tsMenu, menu.Value, pricingSequenceCheck);
+
 
 			var mediumSidesList = new List<string>
 			{
@@ -100,6 +102,9 @@ namespace Utilities
 
 			var familyMealsList = new List<string>
 			{
+				"king size combo 1",
+				"king size combo 2",
+				"king size combo 3",
 				"king size combo 4",
 			};
 
@@ -322,6 +327,37 @@ namespace Utilities
 											.ToList());
 		}
 
+		private void PopulateOutlierProducts(TSMenu tsMenu, MenuResponse menu, Func<Price, bool> pricingSequenceCheck)
+		{
+			tsMenu.OutlierProducts.AddRange(menu.menuItems
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == "Sides" && x.definitions.Any(x => x.tags.Any(y => y.Contains("Default"))))
+											.SelectMany(x => new List<Meal>
+											{
+												new Meal
+												{
+													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value,
+													ALaCarte =  new ALaCarte {
+													MenuItemId = x.menuItemId,
+													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+													CondimentGroups = new CondimentsGroups
+													{
+														Condiments = new List<Condiments>(),
+													},
+													Prices = x.definitions.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
+														.Select(price => new Prices
+														{
+															Price = price.price,
+															PricingTier = price.priceSequence
+														})
+														.ToList() ?? new List<Prices>()
+													}
+												}
+											})
+											.ToList()) ;
+		}
+
 		private void PopulateDessert(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.Desserts.AddRange(menu.menuItems
@@ -386,11 +422,11 @@ namespace Utilities
 											{
 												//MaximumCount = 
 												Condiments = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString()).definitions?.FirstOrDefault()?.condimentGroupRules?
-												.Where(x => x.condimentGroupRef == 251 || x.condimentGroupRef == 252 || x.condimentGroupRef == 202 || x.condimentGroupRef == 201).Select(x =>
+												.Where(x => x.condimentGroupRef != 253 || x.condimentGroupRef != 256 || x.condimentGroupRef != 206).Select(x =>
 												new Condiments
 												{
 													Name = menu.condimentGroups
-																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
 													
 
 													CondimentGroupRefId = x?.condimentGroupRef,

@@ -261,6 +261,14 @@ namespace Utilities
 								return new { grp.Key, Item = item };
 							}))).Where(x => x.Key is not null)
 							.ToLookup(x => x.Key, x => x.Item);
+
+				var groupedComboMealsDictionary = groupedComboMeals.ToDictionary(group => group.Key, group => group.ToList());
+
+				groupedComboMealsDictionary.Add("Fries", tsMenu.OutlierProducts.ToList());
+
+				groupedComboMeals = groupedComboMealsDictionary
+									.SelectMany(pair => pair.Value.Select(item => new { pair.Key, Item = item }))
+									.ToLookup(item => item.Key, item => item.Item);
 			}
 
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
