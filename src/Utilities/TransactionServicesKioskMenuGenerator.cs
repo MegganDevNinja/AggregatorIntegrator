@@ -547,7 +547,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = side?.Name,
-						sku = side?.Id ?? _uniqueNumberGenerator.Next().ToString(),
+						sku = side?.MenuItemId ?? _uniqueNumberGenerator.Next().ToString(),
 						_default = side.IsDefault,
 						price = side.Prices.Any() ? (side.IsDefault ? 0.00F : (float)((decimal)side.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
 					});
@@ -576,7 +576,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
-						sku = drink?.Id ?? _uniqueNumberGenerator.Next().ToString(),
+						sku = drink?.MenuItemId ?? _uniqueNumberGenerator.Next().ToString(),
 						_default = drink.IsDefault,
 						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)((decimal)drink.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
 					});

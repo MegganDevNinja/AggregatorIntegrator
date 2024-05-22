@@ -28,7 +28,7 @@ namespace Utilities
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{2, "Whoppers" },
-			{6,"Sides" },
+			{6, "Sides" },
 			{8, "Cold Beverages" },
 			{7, "Shakes" },
 			{3, "Beef Burgers" },
