@@ -44,6 +44,8 @@
 		public const string SimphonyRvcRef = "Simphony-RvcRef";
 
 		public const string MainItemCondimentsIdentifier = "/001";
-		public const string SecondaryItemCondimentsIdentifier = "/002";
+		public const string OptionsUniqunessIdentifier = "/*";
+
+		public const string TableEntitySeperator = "|";
 	}
 }
