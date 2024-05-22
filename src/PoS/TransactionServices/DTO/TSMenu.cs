@@ -32,6 +32,7 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMeals
 	{
 		public string Name { get; set; } = default!;
+		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public Meal ALaCarte { get; set; } = new();
 		public Meal MediumMeal { get; set; } = new();
@@ -40,12 +41,14 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> KidsJuniorMeals { get; set; } = new();
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
+		public List<ComboGroups> CouponMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
 	{
 		public string Name { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
+		public int Count { get; set; }
 		public string Description { get; set; } = default!;
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;

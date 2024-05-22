@@ -49,7 +49,7 @@ namespace Utilities
 			await signIn.StartAsync(CancellationToken.None);
 
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
-
+			
 			return JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
 		}
 
@@ -68,7 +68,7 @@ namespace Utilities
 				KidsMealGeneratrion(tsMenu, section, menuSection);
 				BeveragesGeneration(tsMenu, section, menuSection);
 				DessertGeneration(tsMenu, section, menuSection);
-
+				CouponMealGeneration(tsMenu, section, menuSection);
 			}
 
 			foreach (var option in kioskMenu.options)
@@ -92,7 +92,8 @@ namespace Utilities
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = tsMenu.ComboMeals
-									.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
+									.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any()
+									&& !x.CouponMeals.Any())
 									.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 												 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(
@@ -405,7 +406,141 @@ namespace Utilities
 			}
 		}
 
-			private Section CreateAddOnSection()
+		private void CouponMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		{
+			var groupedCouponMeals = tsMenu.ComboMeals
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.CouponMeals.Any())
+											.SelectMany(x => new[] { x.CouponMeals },
+														 (x, meal) => new { x.Name, Meal = meal })
+											.ToLookup(
+												x => x.Name,
+												x => x.Meal
+											);
+
+			if (groupedCouponMeals.Any())
+			{
+				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
+				{
+					var flattenedCouponMeal = couponMeal.SelectMany(x => x).ToList();
+					menuSection.items.Add(new Item
+					{
+						name = couponMeal.Key,
+						id = _uniqueNumberGenerator.Next(),
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						//image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
+						visible = true,
+						//description = meal.FirstOrDefault()?.ALaCarte.Description,
+						variants = couponMeal.Select(x =>
+						{
+							var mealPrice = CouponMainItemPricing(x);
+							return new Kiosk.Menu.Variant
+							{
+								name = !x.Select(y => y.Name).Contains(couponMeal.Key) ? $"{couponMeal.Key} {x.Select(y => y.Name)}" : $"{x.Select(y => y.Name)}",
+								id = _uniqueNumberGenerator.Next(),
+								price = (float)mealPrice,
+								sku = x.Select(y => y.ComboMealId).FirstOrDefault(),
+								_default = true,
+								options = CreateCouponMealOption(x, mealPrice, (m) => kioskMenu.options.Add(m))
+							};
+						}).ToList()
+					});
+				}
+				AddMenuSection(menuSection);
+			}
+		}
+
+		public decimal CouponMainItemPricing(List<ComboGroups> comboGroup)
+		{
+			var defaultPrices = comboGroup
+					.SelectMany(group => group.ComboMealItems)
+					.Where(item => comboGroup.Count() > 1 && item.Tags is not null && item.IsSecondaryDefault)
+					.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+					.ToList();
+
+			if (defaultPrices.Count == 0)
+			{
+				defaultPrices = comboGroup
+					.SelectMany(group => group.ComboMealItems)
+					.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+					.ToList();
+			}
+
+			return defaultPrices.Sum();
+		}
+
+		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, decimal mealPrice)
+		{
+			List<Option> options = new List<Option>();
+
+			var mealOption = new Option
+			{
+				id = _uniqueNumberGenerator.Next(),
+				name = comboGroups.Name,
+				maximum_select = comboGroups.Count,
+				minimum_select = comboGroups.Count,
+				sku = $"{_uniqueNumberGenerator.Next()}",
+				label = comboGroups.Name
+			};
+
+			var defaultPrice = comboGroups.ComboMealItems.Count() == 1
+				? comboGroups.ComboMealItems.Select(x => x.ComboPrices.Select(x => x.Price).FirstOrDefault()).FirstOrDefault()
+				: comboGroups.ComboMealItems
+					.Where(item => item.Tags is not null && item.Tags.Any(x => x.Contains("Default")))
+					.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+					.FirstOrDefault();
+
+			foreach (var comboMealItem in comboGroups.ComboMealItems)
+			{
+				mealOption.items.Add(new Item
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = comboMealItem?.MenuItemName,
+					sku = comboMealItem?.MenuRefId.ToString(),
+					//_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
+					price = (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice
+				});
+				options.Add(mealOption);
+
+				foreach (var condimentGroup in comboMealItem?.CondimentsGroups?.Condiments)
+				{
+					var condimentOption = new Option
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = condimentGroup.CondimentGroupRefId.ToString(),
+						label = condimentGroup.Name,
+						items = condimentGroup.CondimentRefItems.Select(condiment => new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condiment.Name,
+							sku = condiment.CondimentId,
+							price = (float)condiment?.Prices?.FirstOrDefault()?.Price
+						}).ToList()
+					};
+
+					options.Add(condimentOption);
+				}
+			}
+
+			return options;
+		}
+
+		private List<Kiosk.Menu.OptionReference> CreateCouponMealOption(List<ComboGroups> comboGroup, decimal mealPrice, Action<Kiosk.Menu.Option> addOptionToMenu)
+		{
+			var optionList = new List<Kiosk.Menu.OptionReference>();
+			foreach (var item in comboGroup)
+			{
+				var mainItemOptions = comboGroup is not null ? MainItemCouponMealOptions(item, mealPrice) : new List<Option>();
+				mainItemOptions.ForEach(option => addOptionToMenu(option));
+				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
+			}
+
+			return optionList;
+		}
+
+		private Section CreateAddOnSection()
 		{
 			return new Section
 			{
