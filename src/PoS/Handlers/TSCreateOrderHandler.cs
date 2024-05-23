@@ -38,7 +38,6 @@ namespace PoS.Handlers
 		public async Task Handle(TSPrepareOrder message, IMessageHandlerContext context)
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 			var rvcRef = order.Aggregator switch
 			{
 				OrderAggregator.Kiosk => 701,
@@ -46,8 +45,7 @@ namespace PoS.Handlers
 				OrderAggregator.UberEats => 401
 			};
 
-			//if (retryCount > 0)
-			//{
+
 			var request = new PostCheckRequest
 			{
 				header = new Header
@@ -167,10 +165,40 @@ namespace PoS.Handlers
 										}).ToList()
 								}).ToList();
 		}
+		//Kiosk = 1009(card), 3(Wicode), 901(cash send)
+		//MrD = 1005
+		//Uber = 1003
 
 		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
 		{
 
+			var test = aggregator switch
+			{
+				OrderAggregator.Kiosk => PopulateKioskTenders(order, aggregator),
+				_ => PopulateAggregatorTenders(order, aggregator)
+			};
+
+			return test;
+
+		}
+
+		private List<Tenders> PopulateAggregatorTenders(Order order, OrderAggregator aggregator)
+		{
+			return new List<Tenders>
+				{
+					new Tenders
+					{
+						tenderid = aggregator == OrderAggregator.MrD ? 1005 : 1003,
+						name = aggregator.ToString(),
+						total = order.Total,
+						chargeddiptotal = 0,
+						referencetext = default!
+					}
+				};
+		}
+
+		private List<Tenders> PopulateKioskTenders(Order order, OrderAggregator aggregator)
+		{
 			if (order.Tenders is not null && order.Tenders.Any())
 			{
 				return order.Tenders.Select(x => new Tenders
@@ -182,20 +210,18 @@ namespace PoS.Handlers
 					referencetext = default!
 				}).ToList();
 			}
-			else
-			{
-				return new List<Tenders>
+
+			return new List<Tenders>
 				{
 					new Tenders
 					{
-						tenderid = aggregator == OrderAggregator.MrD ? 1005 : 1003,
+						tenderid = 901,
 						name = aggregator.ToString(),
 						total = 0,
 						chargeddiptotal = 0,
 						referencetext = default!
 					}
 				};
-			}
 
 		}
 
