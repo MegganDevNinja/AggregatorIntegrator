@@ -246,7 +246,7 @@ namespace Utilities
 					{
 						x.items.ForEach(item =>
 						{
-							_ = testDictionary.TryGetValue(item.sku, out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
+							_ = testDictionary.TryGetValue(item.sku.Substring(0, item.sku.IndexOf(Constants.OptionsUniqunessIdentifier)), out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
 						});
 
 					});
@@ -685,6 +685,7 @@ namespace Utilities
 						name = side?.Name,
 						sku = $"{side?.MenuItemId}{Constants.OptionsUniqunessIdentifier}{sideSectionId}",
 						_default = side.IsDefault,
+						image_url = side.ImageUrl,
 						price = side.Prices.Any() ? (side.IsDefault ? 0.00F : (float)((decimal)side.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
 					});
 				}
@@ -714,6 +715,7 @@ namespace Utilities
 						name = drink?.Name,
 						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqunessIdentifier}{drinkSectionId}",
 						_default = drink.IsDefault,
+						image_url = drink.ImageUrl,
 						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)((decimal)drink.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
 					});
 				}
@@ -746,9 +748,10 @@ namespace Utilities
 				category.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.Next(),
-					name = $"{item?.MenuItemName}{Constants.OptionsUniqunessIdentifier}{optionId}",
-					sku = item?.MenuRefId.ToString(),
+					name = item?.MenuItemName,
+					sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 					//_default =  
+					image_url = item?.ImageUrl,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Come back to this
 				});
 			}

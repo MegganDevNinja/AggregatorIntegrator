@@ -245,6 +245,7 @@ namespace Utilities
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
+									ImageUrl = x.ImageUrl, 
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								})).ToList(),
 								Drinks = mediumDrinks.Select(x =>
@@ -252,6 +253,7 @@ namespace Utilities
 								{
 									GroupName = drinks.FirstOrDefault().Name,
 									Name = x.MenuItemName,
+									ImageUrl = x.ImageUrl,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
@@ -404,6 +406,7 @@ namespace Utilities
 											MenuRefId = menuItem.menuItemRef.ToString(),
 											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
 											Count = menuItem.count,
+											ImageUrl = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault().images?.FirstOrDefault().url ?? "",
 											Tags = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault().tags,
 											ComboPrices = menuItem.prices.Where(pricingSequenceCheck).Select(price =>
 												new Prices

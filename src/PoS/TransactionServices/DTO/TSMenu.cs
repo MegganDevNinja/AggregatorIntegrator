@@ -77,6 +77,7 @@ namespace PoS.TransactionServices.DTO
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
+		public string ImageUrl { get; set; } = default!;
 		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
@@ -128,6 +129,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
 		public bool IsDefault { get; set; }
+		public string ImageUrl { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
