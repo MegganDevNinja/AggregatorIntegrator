@@ -43,8 +43,10 @@ namespace API.Models.Extensions
 							.Select(x =>
 							{
 								var isCondiment = x.Sku.Contains(Constants.MainItemCondimentsIdentifier);
+								var identifierToReplace = x.Sku.Contains(Constants.MainItemCondimentsIdentifier) ? Constants.MainItemCondimentsIdentifier :
+														x.Sku.Contains(Constants.OptionsUniqunessIdentifier) ? x.Sku.Substring(x.Sku.IndexOf("/*") != -1 ? x.Sku.IndexOf("/*") : x.Sku.Length) : string.Empty ;	
 
-								return new Order.Item(x.Sku.Replace(Constants.MainItemCondimentsIdentifier, ""), x.Price, x.Quantity,
+								return new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ?  x.Sku.Replace(identifierToReplace, "") : x.Sku, x.Price, x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
 								   string.Empty,
 								   false,

@@ -700,10 +700,11 @@ namespace Utilities
 			}
 			if (sides is not null && sides.Any())
 			{
-
+				var sideSectionId = _uniqueNumberGenerator.Next();
 				Kiosk.Menu.Option sideOption = new Kiosk.Menu.Option()
 				{
-					id = _uniqueNumberGenerator.Next(),
+					
+					id = sideSectionId,
 					name = $"Standard Sides {mealName}",
 					maximum_select = 1,
 					minimum_select = 1,
@@ -718,21 +719,22 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = side?.Name,
-						sku = side?.Id ?? _uniqueNumberGenerator.Next().ToString(),
+						sku = $"{side?.MenuItemId}{Constants.OptionsUniqunessIdentifier}{sideSectionId}",
 						_default = side.IsDefault,
+						image_url = side.ImageUrl,
 						price = side.Prices.Any() ? (side.IsDefault ? 0.00F : (float)((decimal)side.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
 					});
 				}
 
 				options.Add(sideOption);
 			}
-
+			var drinkSectionId = _uniqueNumberGenerator.Next();
 			if (drinks is not null && drinks.Any())
 			{
 
 				Kiosk.Menu.Option drinkOption = new Kiosk.Menu.Option()
 				{
-					id = _uniqueNumberGenerator.Next(),
+					id = drinkSectionId,
 					name = $"Standard Drinks {mealName}",
 					maximum_select = 1,
 					minimum_select = 1,
@@ -747,8 +749,9 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
-						sku = drink?.Id ?? _uniqueNumberGenerator.Next().ToString(),
+						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqunessIdentifier}{drinkSectionId}",
 						_default = drink.IsDefault,
+						image_url = drink.ImageUrl,
 						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)((decimal)drink.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
 					});
 				}
@@ -762,10 +765,10 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> MainItemKingBoxMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
-
+			var optionId = _uniqueNumberGenerator.Next();
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = optionId,
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
@@ -782,8 +785,9 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = item?.MenuRefId.ToString(),
+					sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 					//_default =  
+					image_url = item?.ImageUrl,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Come back to this
 				});
 			}
@@ -836,10 +840,10 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
-
+			var optionId = _uniqueNumberGenerator.Next();
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = optionId,
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
@@ -856,7 +860,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = item?.MenuRefId.ToString(),
+					sku = $"{item?.MenuRefId.ToString()}{ Constants.OptionsUniqunessIdentifier }{ optionId }",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
 				});
@@ -869,10 +873,10 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
-
+			var optionId = _uniqueNumberGenerator.Next();
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = optionId,
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
@@ -889,7 +893,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = item?.MenuRefId.ToString(),
+					sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price : (float)0.00,
 				});
@@ -915,10 +919,11 @@ namespace Utilities
 		private List<Kiosk.Menu.Addon> MainItemFamilyMealAddOns(IEnumerable<ComboMealItems> comboMealItems, string mealName, Dictionary<string, int> mapSkuToVariantId = default!)
 		{
 			List<Addon> addOns = new List<Addon>();
+			var optionId = _uniqueNumberGenerator.Next();
 
 			Kiosk.Menu.Addon addOnGroup = new Kiosk.Menu.Addon()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = optionId,
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
@@ -940,11 +945,10 @@ namespace Utilities
 							{
 								id = _uniqueNumberGenerator.Next(),
 								variant_id = variantId,
-								sku = item.MenuRefId.ToString(),
+								sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 								send_down_extras = true,
 								send_down_options = true,
 								price = 0.00F
-
 							});
 						}
 					}
