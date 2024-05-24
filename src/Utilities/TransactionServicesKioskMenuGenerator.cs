@@ -79,12 +79,13 @@ namespace Utilities
 				}
 			}
 
-			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
+
+			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
+			//var filePath = @"C:\Users\Meggan.Diedericks\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			return kioskMenu;
 		}
@@ -184,35 +185,13 @@ namespace Utilities
 			if (groupedFamilyComboMeals.Any())
 			{
 				//Family Meals Logic
-				var addOnSection = CreateAddOnSection();
+				var addOnSection = CreateAddOnSection(section.Title);
 
 				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
 					var addOns = familyMealFlattened.Except(options).ToList();
-
-					var testDictionary = new Dictionary<string, int>();
-
-					menuSection.items.Add(new Item
-					{
-						name = familyMeal.Key,
-						id = _uniqueNumberGenerator.Next(),
-						sku = _uniqueNumberGenerator.Next().ToString(),
-						image_url = familyMeal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
-						description = familyMeal.FirstOrDefault()?.FirstOrDefault()?.Description,
-						visible = true,
-						variants = familyMeal.Select(x => new Kiosk.Menu.Variant
-						{
-							name = familyMeal.Key,
-							id = _uniqueNumberGenerator.Next(),
-							price = (float)MainFamilyMealItemPricing(x),
-							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId} - #{GenerateUniqueNumber(familyMeal.Key)}#",
-							options = CreateFamilyMealOption(options, (m) => kioskMenu.options.Add(m)),
-							addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m)),
-							visible = true
-						}).ToList()
-					});
 
 					foreach (var meal in addOns)
 					{
@@ -224,12 +203,10 @@ namespace Utilities
 							visible = true,
 							variants = meal.ComboMealItems.Select(x =>
 							{
-								var variantID = _uniqueNumberGenerator.Next();
-								testDictionary.TryAdd(x.MenuRefId, variantID);
 								return new Kiosk.Menu.Variant
 								{
 									name = x.MenuItemName,
-									id = variantID,
+									id = _uniqueNumberGenerator.Next(),
 									price = (int)Math.Truncate(MainAddOnItemPricing(x)),
 									sku = x?.MenuRefId.ToString(),
 									options = CreateAddOnVarientOption(x, (m) => kioskMenu.options.Add(m)),
@@ -242,24 +219,38 @@ namespace Utilities
 						});
 					}
 
-					kioskMenu.addons.ForEach(x =>
+					if (addOnSection.items.Any())
 					{
-						x.items.ForEach(item =>
-						{
-							_ = testDictionary.TryGetValue(item.sku, out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
-						});
+						kioskMenu.sections.Add(addOnSection);
+						kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					}
 
+					menuSection.items.Add(new Item
+					{
+						name = familyMeal.Key,
+						id = _uniqueNumberGenerator.Next(),
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						image_url = familyMeal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
+						description = familyMeal.FirstOrDefault()?.FirstOrDefault()?.Description,
+						visible = true,
+						variants = familyMeal.Select(x =>
+						{
+							var mapSkuToVariantId = PopulateSkuToVariantId(kioskMenu);
+							return new Kiosk.Menu.Variant
+							{
+								name = familyMeal.Key,
+								id = _uniqueNumberGenerator.Next(),
+								price = (float)MainFamilyMealItemPricing(x),
+								sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId} - #{GenerateUniqueNumber(familyMeal.Key)}#",
+								options = CreateFamilyMealOption(options, (m) => kioskMenu.options.Add(m)),
+								addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
+								visible = true
+							};
+						}).ToList()
 					});
 				}
 
 				AddMenuSection(menuSection);
-
-				if (addOnSection.items.Any())
-				{
-					kioskMenu.sections.Add(addOnSection);
-					kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
-
 			}
 		}
 
@@ -419,9 +410,46 @@ namespace Utilities
 
 			if (groupedCouponMeals.Any())
 			{
+				var addOnSection = CreateAddOnSection(section.Title);
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
-					var flattenedCouponMeal = couponMeal.SelectMany(x => x).ToList();
+					var flattenedCouponMeal = TSConstants.CouponAddons.Any(couponMeal.Key.Contains)
+						? couponMeal.SelectMany(x => x).ToList()
+						: new List<ComboGroups>();
+
+					var options = flattenedCouponMeal.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
+					var addOns = flattenedCouponMeal.Except(options).ToList();
+
+					foreach (var meal in addOns)
+					{
+						addOnSection.items.Add(new Item
+						{
+							name = meal.Name,
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							visible = true,
+							variants = meal.ComboMealItems.Select(x =>
+							{
+								return new Kiosk.Menu.Variant
+								{
+									name = x.MenuItemName,
+									id = _uniqueNumberGenerator.Next(),
+									price = (int)Math.Truncate(MainAddOnItemPricing(x)),
+									sku = x?.MenuRefId.ToString(),
+									options = CreateAddOnVarientOption(x, (m) => kioskMenu.options.Add(m)),
+									visible = true
+
+								};
+							}).ToList()
+						});
+					}
+
+					if (addOnSection.items.Any())
+					{
+						kioskMenu.sections.Add(addOnSection);
+						kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					}
+
 					menuSection.items.Add(new Item
 					{
 						name = couponMeal.Key,
@@ -433,14 +461,21 @@ namespace Utilities
 						variants = couponMeal.Select(x =>
 						{
 							var mealPrice = CouponMainItemPricing(x);
+							var mapSkuToVariantId = PopulateSkuToVariantId(kioskMenu);
 							return new Kiosk.Menu.Variant
 							{
-								name = !x.Select(y => y.Name).Contains(couponMeal.Key) ? $"{couponMeal.Key} {x.Select(y => y.Name)}" : $"{x.Select(y => y.Name)}",
+								name = couponMeal.Key,
 								id = _uniqueNumberGenerator.Next(),
 								price = (float)mealPrice,
 								sku = x.Select(y => y.ComboMealId).FirstOrDefault(),
 								_default = true,
-								options = CreateCouponMealOption(x, mealPrice, (m) => kioskMenu.options.Add(m))
+								visible = true,
+								addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
+								options = CreateCouponMealOption(TSConstants.CouponAddons.Any(couponMeal.Key.Contains)
+								? options
+								: x,
+								mealPrice,
+								(m) => kioskMenu.options.Add(m))
 							};
 						}).ToList()
 					});
@@ -449,8 +484,31 @@ namespace Utilities
 			}
 		}
 
+		private Dictionary<string, int> PopulateSkuToVariantId(KioskMenu kioskMenu)
+		{
+			var menuSkuToVariantId = new Dictionary<string, int>();
+			foreach (var section in kioskMenu.sections)
+			{
+				foreach (var item in section.items)
+				{
+					foreach (var variant in item.variants)
+					{
+						if (!menuSkuToVariantId.ContainsKey(variant.sku))
+						{
+							menuSkuToVariantId.Add(variant.sku, variant.id);
+						}
+					}
+				}
+			}
+			return menuSkuToVariantId;
+		}
+
 		public decimal CouponMainItemPricing(List<ComboGroups> comboGroup)
 		{
+			var defaultItemPrice = comboGroup.Count() > 1 && comboGroup.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.Tags is null
+				? comboGroup.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ComboPrices.Select(y => y.Price).FirstOrDefault()
+				: 0;
+
 			var defaultPrices = comboGroup
 					.SelectMany(group => group.ComboMealItems)
 					.Where(item => comboGroup.Count() > 1 && item.Tags is not null && item.IsSecondaryDefault)
@@ -465,6 +523,7 @@ namespace Utilities
 					.ToList();
 			}
 
+			defaultPrices.Add((decimal)defaultItemPrice);
 			return defaultPrices.Sum();
 		}
 
@@ -499,31 +558,8 @@ namespace Utilities
 					//_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice
 				});
-				options.Add(mealOption);
-
-				foreach (var condimentGroup in comboMealItem?.CondimentsGroups?.Condiments)
-				{
-					var condimentOption = new Option
-					{
-						id = _uniqueNumberGenerator.Next(),
-						name = condimentGroup.Name,
-						maximum_select = condimentGroup.MaximumCount,
-						minimum_select = condimentGroup.MinimumCount,
-						sku = condimentGroup.CondimentGroupRefId.ToString(),
-						label = condimentGroup.Name,
-						items = condimentGroup.CondimentRefItems.Select(condiment => new Item
-						{
-							id = _uniqueNumberGenerator.Next(),
-							name = condiment.Name,
-							sku = condiment.CondimentId,
-							price = (float)condiment?.Prices?.FirstOrDefault()?.Price
-						}).ToList()
-					};
-
-					options.Add(condimentOption);
-				}
 			}
-
+			options.Add(mealOption);
 			return options;
 		}
 
@@ -540,14 +576,14 @@ namespace Utilities
 			return optionList;
 		}
 
-		private Section CreateAddOnSection()
+		private Section CreateAddOnSection(string sectionTitle)
 		{
 			return new Section
 			{
 				id = _uniqueNumberGenerator.Next(),
 				sku = "No Sku",
 				items = new List<Item>(),
-				name = "AddOns For King Size Combo",
+				name = $"AddOns For {sectionTitle}",
 				availability = new Kiosk.Menu.Availability
 				{
 					status = "hidden"
@@ -863,12 +899,12 @@ namespace Utilities
 			return options;
 		}
 
-		private List<AddOnReference> CreateFamilyMealAddOn(List<ComboGroups> comboGroups, Action<Addon> addOptionToMenu)
+		private List<AddOnReference> CreateFamilyMealAddOn(List<ComboGroups> comboGroups, Action<Addon> addOptionToMenu, Dictionary<string, int> mapSkuToVariantId = default!)
 		{
 			var addOnList = new List<AddOnReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemAddOns = comboGroups != null ? MainItemFamilyMealAddOns(item.ComboMealItems, item.Name) : new List<Addon>();
+				var mainItemAddOns = comboGroups != null ? MainItemFamilyMealAddOns(item.ComboMealItems, item.Name, mapSkuToVariantId) : new List<Addon>();
 				mainItemAddOns.ForEach(option => addOptionToMenu(option));
 				addOnList.AddRange(mainItemAddOns.Select(x => new Kiosk.Menu.AddOnReference(x)));
 			}
@@ -876,11 +912,11 @@ namespace Utilities
 
 		}
 
-		private List<Kiosk.Menu.Addon> MainItemFamilyMealAddOns(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		private List<Kiosk.Menu.Addon> MainItemFamilyMealAddOns(IEnumerable<ComboMealItems> comboMealItems, string mealName, Dictionary<string, int> mapSkuToVariantId = default!)
 		{
-			List<Addon> options = new List<Addon>();
+			List<Addon> addOns = new List<Addon>();
 
-			Kiosk.Menu.Addon category = new Kiosk.Menu.Addon()
+			Kiosk.Menu.Addon addOnGroup = new Kiosk.Menu.Addon()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = mealName,
@@ -893,23 +929,30 @@ namespace Utilities
 
 			foreach (var item in comboMealItems)
 			{
-				if (item.ComboPrices is not null)
+				if (mapSkuToVariantId.ContainsKey(item.MenuRefId))
 				{
-					category.items.Add(new AddonItem()
+					var variantId = mapSkuToVariantId[item.MenuRefId];
+					if (variantId != 0)
 					{
-						id = _uniqueNumberGenerator.Next(),
-						variant_id = 0,
-						sku = item.MenuRefId.ToString(),
-						send_down_extras = true,
-						send_down_options = true,
-						price = 0.00F
+						if (item.ComboPrices is not null)
+						{
+							addOnGroup.items.Add(new AddonItem()
+							{
+								id = _uniqueNumberGenerator.Next(),
+								variant_id = variantId,
+								sku = item.MenuRefId.ToString(),
+								send_down_extras = true,
+								send_down_options = true,
+								price = 0.00F
 
-					});
+							});
+						}
+					}
 				}
 			}
-			options.Add(category);
+			addOns.Add(addOnGroup);
 
-			return options;
+			return addOns;
 		}
 
 

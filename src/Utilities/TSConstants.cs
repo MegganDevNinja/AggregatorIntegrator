@@ -15,7 +15,8 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Espresso Beverages",
-			"Coupon"
+			"Coupon",
+			"Default"
 		};
 
 		internal static List<string> KioskExcludedSections = new List<string>
@@ -40,7 +41,6 @@ namespace Utilities
 
 		};
 
-
 		internal static List<string> SideGroups = new List<string>
 		{
 			"Chicken Wings",
@@ -52,6 +52,19 @@ namespace Utilities
 			"Loaded Fries",
 			"Bacon Loaded Fries",
 			"Peri-Peri Loaded Fries"
+		};
+
+		internal static List<string> CouponAddons = new List<string>
+		{
+			"W221AP1",
+			"W322AP13",
+			"W224AP2",
+			"W124AP11",
+			"W124AP10",
+			"W124AP9",
+			"W124AP8",
+			"W124AP6",
+			"W124AP3"
 		};
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
