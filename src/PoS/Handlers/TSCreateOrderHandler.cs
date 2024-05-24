@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using Common;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
 using Persistence;
@@ -45,6 +46,7 @@ namespace PoS.Handlers
 				OrderAggregator.UberEats => 401
 			};
 
+			var orderId = RemoveSystemUniqueness(order.Id);
 
 			var request = new PostCheckRequest
 			{
@@ -58,7 +60,7 @@ namespace PoS.Handlers
 					: 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033,//value for testing
-					checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(message.OrderId, message.DisplayId)}"
+					checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(orderId, message.DisplayId)}"
 				},
 				menuItems = order.Items.Any(x => !x.IsComboMeal)
 				? GetAlaCarteItems(order)
@@ -91,6 +93,11 @@ namespace PoS.Handlers
 				StoreId = order.StoreId,
 				DisplayId = message.DisplayId
 			});
+		}
+
+		private string RemoveSystemUniqueness(string id)
+		{
+			return id.Contains(Constants.TableEntitySeperator) ? id.Substring(0, id.IndexOf(Constants.TableEntitySeperator)) : id;
 		}
 
 		private static List<ComboMeals> GetComboMeals(Order order)
@@ -223,11 +230,6 @@ namespace PoS.Handlers
 					}
 				};
 
-		}
-
-		private bool ShouldRetry(string error, int retryCount)
-		{
-			return _retryScenarios.Any(x => error.Contains(x, StringComparison.OrdinalIgnoreCase)) && retryCount < 2;
 		}
 	}
 }

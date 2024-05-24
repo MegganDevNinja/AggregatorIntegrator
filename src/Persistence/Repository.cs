@@ -34,7 +34,10 @@ namespace Persistence
         {
 			try
 			{
-				await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Id)
+				var uniqueId = $"{order.StoreId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
+				var rowKey = $"{uniqueId}{Constants.TableEntitySeperator}{order.Id}";
+
+				await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Aggregator == OrderAggregator.Kiosk ? rowKey : order.Id)
 				{
 					{ SerializedDataColumnName, JsonConvert.SerializeObject(order)}
 				});
@@ -48,7 +51,10 @@ namespace Persistence
 
         public virtual async Task Update(Order order)
         {
-            var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+			var uniqueId = $"{order.StoreId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
+			var rowKey = $"{uniqueId}{Constants.TableEntitySeperator}{order.Id}";
+
+			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Aggregator == OrderAggregator.Kiosk ? rowKey : order.Id).ConfigureAwait(false);
 			
             qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
@@ -58,6 +64,7 @@ namespace Persistence
         /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
         public virtual async Task<Order> Get(string id)
         {
+
             var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}
