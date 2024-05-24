@@ -54,7 +54,7 @@ namespace Utilities
 			"Peri-Peri Loaded Fries"
 		};
 
-		internal static List<string> CouponAddons = new List<string>
+		internal static List<string> CouponMeals = new List<string>
 		{
 			"W221AP1",
 			"W322AP13",

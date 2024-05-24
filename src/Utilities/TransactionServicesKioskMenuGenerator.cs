@@ -413,7 +413,7 @@ namespace Utilities
 				var addOnSection = CreateAddOnSection(section.Title);
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
-					var flattenedCouponMeal = TSConstants.CouponAddons.Any(couponMeal.Key.Contains)
+					var flattenedCouponMeal = TSConstants.CouponMeals.Any(couponMeal.Key.Contains)
 						? couponMeal.SelectMany(x => x).ToList()
 						: new List<ComboGroups>();
 
@@ -471,7 +471,7 @@ namespace Utilities
 								_default = true,
 								visible = true,
 								addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
-								options = CreateCouponMealOption(TSConstants.CouponAddons.Any(couponMeal.Key.Contains)
+								options = CreateCouponMealOption(TSConstants.CouponMeals.Any(couponMeal.Key.Contains)
 								? options
 								: x,
 								mealPrice,
