@@ -34,10 +34,7 @@ namespace Persistence
         {
 			try
 			{
-				var uniqueId = $"{order.StoreId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
-				var rowKey = $"{uniqueId}{Constants.TableEntitySeperator}{order.Id}";
-
-				await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Aggregator == OrderAggregator.Kiosk ? rowKey : order.Id)
+				await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Id)
 				{
 					{ SerializedDataColumnName, JsonConvert.SerializeObject(order)}
 				});
@@ -51,10 +48,8 @@ namespace Persistence
 
         public virtual async Task Update(Order order)
         {
-			var uniqueId = $"{order.StoreId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
-			var rowKey = $"{uniqueId}{Constants.TableEntitySeperator}{order.Id}";
 
-			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Aggregator == OrderAggregator.Kiosk ? rowKey : order.Id).ConfigureAwait(false);
+			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
 			
             qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 

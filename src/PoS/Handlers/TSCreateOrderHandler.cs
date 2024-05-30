@@ -97,7 +97,7 @@ namespace PoS.Handlers
 
 		private string RemoveSystemUniqueness(string id)
 		{
-			return id.Contains(Constants.TableEntitySeperator) ? id.Substring(0, id.IndexOf(Constants.TableEntitySeperator)) : id;
+			return id.Contains(Constants.TableEntitySeperator) ? id.Substring(id.IndexOf(Constants.TableEntitySeperator)+1) : id;
 		}
 
 		private static List<ComboMeals> GetComboMeals(Order order)
