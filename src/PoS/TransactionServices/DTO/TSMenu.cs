@@ -11,6 +11,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Meal> Meals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<Dessert> Desserts { get; set; } = new();
+		public List<Meal> OutlierProducts { get; set; } = new();
 
 	}
 
@@ -31,6 +32,7 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMeals
 	{
 		public string Name { get; set; } = default!;
+		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public Meal ALaCarte { get; set; } = new();
 		public Meal MediumMeal { get; set; } = new();
@@ -39,12 +41,14 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> KidsJuniorMeals { get; set; } = new();
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
+		public List<ComboGroups> CouponMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
 	{
 		public string Name { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
+		public int Count { get; set; }
 		public string Description { get; set; } = default!;
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
@@ -57,6 +61,8 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken");
 		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
+
+		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 	}
 
 	public class Variants
@@ -73,8 +79,12 @@ namespace PoS.TransactionServices.DTO
 		public string MenuItemName { get; set; } = default!;
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
+		public string ImageUrl { get; set; } = default!;
 		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
-		public IEnumerable<Prices> Prices { get; set; }
+		public bool IsMediumDefault => Tags?.Any(x => x == "Default 2" || x == "Default 1") ?? false;
+		public bool IsLargeDefault => Tags?.Any(x => x == "Default 3") ?? false;
+		public IEnumerable<Prices> ComboPrices { get; set; }
+		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
 		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
 			|| MenuItemName.ToLower().Contains("nuggets")
@@ -123,6 +133,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
 		public bool IsDefault { get; set; }
+		public string ImageUrl { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -166,6 +177,7 @@ namespace PoS.TransactionServices.DTO
 	public class Condiments
 	{
 		public string Name { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
 		public int? CondimentGroupRefId { get; set; }
 		public string CondimentGroupRefName { get; set; }
 		public int MaximumCount { get; set; }
@@ -179,6 +191,7 @@ namespace PoS.TransactionServices.DTO
 		public string Name { get; set; } = default!;
 		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
+		public string ImageUrl { get; set; } = default!;
 	}
 
 }

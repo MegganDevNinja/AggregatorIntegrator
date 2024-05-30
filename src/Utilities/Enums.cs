@@ -47,7 +47,9 @@ namespace Utilities
 			[Description("Desserts")]
 			Desserts,
 			[Description("Default")]
-			Default
+			Default,
+			[Description("Coupon")]
+			Coupon
 
 		}
 

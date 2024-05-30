@@ -13,6 +13,7 @@
 		public string CodeVerifier { get; set; }
 		public string CodeChallenge { get; set; }
 		public string OrgShortName { get; set; }
+		public bool IgnoreTSFlag { get; set; }
 
 	}
 }

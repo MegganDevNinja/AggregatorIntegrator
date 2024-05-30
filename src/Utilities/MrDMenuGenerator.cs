@@ -248,9 +248,9 @@ namespace Utilities
 			var skuToVariantIds = PopulateSkuToVariantId(mrdMenu);
 			PopulateAddOnGroupAndItems(mrdMenu, products, skuToVariantIds);
 
-			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_original.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
+			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_original.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			return mrdMenu;
 		}

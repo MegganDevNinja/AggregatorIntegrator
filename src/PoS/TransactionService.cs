@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
+using Azure;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -293,25 +294,36 @@ namespace PoS
 
 		public async Task<Result<PostCheckResponse>> PostCheck(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
-			await GetAccessToken();
-
-			var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
-			//var httpResponse = await _httpClient.PostAsync(CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, HttpMethod.Post, Urls.Checks)).ConfigureAwait(false);
-
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-
-			var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
-			//var response = new MenuResponse();
-			if (!httpResponse.IsSuccessStatusCode)
+			try
 			{
-				_logger.LogTrace($"Error Posting Check:{response} - {response.Header.checkNumber} - {response.Header.checkName} - {response.Header.checkRef}");
-				return Result.Failure<PostCheckResponse>($"{response}");
+				var tokenResult = await GetAccessToken();
+
+				if (!tokenResult.IsSuccess)
+				{
+					_logger.LogTrace($"Error Rertieving Access Token to TS for Posting Check:{tokenResult.Value.message} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
+					return Result.Failure<PostCheckResponse>($"{tokenResult}");
+				}
+
+				var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
+
+				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
+
+				if (!httpResponse.IsSuccessStatusCode)
+				{
+					_logger.LogTrace($"Error Posting Check:{body} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
+					return Result.Failure<PostCheckResponse>($"{body}");
+				}
+
+				return Result.Success(response);
 			}
-
-			return Result.Success(response);
-
+			catch(Exception ex)
+			{
+				_logger.LogError($"Exception Posting Check:{ex.Message} - LocRef : {locRef} - RvcRef: {rvcRef} - {request.header.checkName}, Exception: {ex}");
+				return Result.Failure<PostCheckResponse>($"{ex.Message}");
+			}
 		}
-
 		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);
@@ -321,13 +333,6 @@ namespace PoS
 			content.Headers.Add(Constants.SimphonyLocRef, locRef);
 			content.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
 
-			//var httpRequestMessage = new HttpRequestMessage(method, $"{_httpClient.BaseAddress}{url}");
-
-			//httpRequestMessage.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
-			//httpRequestMessage.Headers.Add(Constants.SimphonyLocRef, locRef);
-			//httpRequestMessage.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
-
-			//return httpRequestMessage;
 			return content;
 		}
 

@@ -129,7 +129,7 @@ namespace Utilities
 
 			if (beverages.Any())
 			{
-				foreach (var drink in beverages)
+				foreach (var drink in beverages.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
 					{
@@ -167,7 +167,7 @@ namespace Utilities
 
 			if (groupedKidsJuniorMeals.Any())
 			{
-				foreach (var meal in groupedKidsJuniorMeals)
+				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
 					var kidsOptions = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
@@ -208,7 +208,7 @@ namespace Utilities
 
 			if (groupedKingBoxComboMeals.Any())
 			{
-				foreach (var meal in groupedKingBoxComboMeals)
+				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
 					{
@@ -251,18 +251,27 @@ namespace Utilities
 				groupedComboMeals = groupedComboMeals
 							.GroupBy(x =>
 							{
-								var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key.Contains(sideGroup));
+								var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key is not null && x.Key.Contains(sideGroup));
 								return matchingGroups.Any() ? matchingGroups.OrderByDescending(g => g.Length).First() : x.Key;
 							})
 							.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
 							{
-								item.Name = $"{x.Key} {item.Name.Replace(x.Key, "")}";
+								var replaceValue = x.Key is not null ? item.Name.Replace(x.Key, "") : "";
+								item.Name = $"{x.Key} {replaceValue}";
 								return new { grp.Key, Item = item };
-							})))
+							}))).Where(x => x.Key is not null)
 							.ToLookup(x => x.Key, x => x.Item);
+
+				var groupedComboMealsDictionary = groupedComboMeals.ToDictionary(group => group.Key, group => group.ToList());
+
+				groupedComboMealsDictionary.Add("Fries", tsMenu.OutlierProducts.ToList());
+
+				groupedComboMeals = groupedComboMealsDictionary
+									.SelectMany(pair => pair.Value.Select(item => new { pair.Key, Item = item }))
+									.ToLookup(item => item.Key, item => item.Item);
 			}
 
-			foreach (var meal in groupedComboMeals)
+			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
 				menuSection.items.Add(new Item
 				{
@@ -304,7 +313,7 @@ namespace Utilities
 				//Family Meals Logic
 				var addOnSection = CreateAddOnSection();
 
-				foreach (var familyMeal in groupedFamilyComboMeals)
+				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
@@ -586,7 +595,7 @@ namespace Utilities
 				label = mealName
 			};
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems) ?? "Default";
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -596,7 +605,7 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.Prices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Come back to this
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Come back to this
 				});
 			}
 			options.Add(category);
@@ -657,7 +666,7 @@ namespace Utilities
 				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -668,7 +677,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.Prices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
 				});
 			}
 			options.Add(category);
@@ -691,7 +700,7 @@ namespace Utilities
 			};
 
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems);
-			var defaultPrice = comboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
@@ -702,7 +711,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
-					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.Prices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
+					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
 				});
 			}
 			options.Add(category);
@@ -740,7 +749,7 @@ namespace Utilities
 
 			foreach (var item in comboMealItems)
 			{
-				if (item.Prices is not null)
+				if (item.ComboPrices is not null)
 				{
 					category.items.Add(new AddonItem()
 					{
@@ -777,11 +786,11 @@ namespace Utilities
 			{
 				if (x.IsMainItem)
 				{
-					total += (decimal)x.ComboMealItems.FirstOrDefault().Prices?.FirstOrDefault()?.Price;
+					total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.Price;
 				}
 				else
 				{
-					total += (decimal)x.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).Select(x => x.Prices?.FirstOrDefault()).FirstOrDefault()?.Price;
+					total += (decimal)x.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
 				}
 			});
 
@@ -794,7 +803,7 @@ namespace Utilities
 
 			meal.Select(x =>
 			{
-				totalFamilyMeal += (double)x.ComboMealItems.FirstOrDefault().Prices.FirstOrDefault().Price;
+				totalFamilyMeal += (double)x.ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price;
 				return totalFamilyMeal;
 			}).ToList();
 
@@ -804,7 +813,7 @@ namespace Utilities
 
 		public double MainAddOnItemPricing(ComboMealItems meal)
 		{
-			var total = meal.Prices.Select(x => x.Price).Sum();
+			var total = meal.ComboPrices.Select(x => x.Price).Sum();
 
 			return (double)total;
 		}

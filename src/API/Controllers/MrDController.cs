@@ -1,12 +1,17 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Dynamic;
+using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using API.Models;
 using API.Models.Extensions;
+using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.ApplicationInsights;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NServiceBus;
 using OrderRouting;
 using Persistence;
@@ -14,20 +19,21 @@ using Utilities;
 
 namespace API.Controllers
 {
-	//[Authorize]
+	[Authorize]
 	public class MrDController : BaseController
 	{
 		private readonly Repository _repository;
 		private readonly MrDMenuGenerator _menuGenerator;
 		private readonly OrderProcessOrchestrator _processOrchestrator;
+		private readonly Settings _settings;
 
-
-		public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, MrDMenuGenerator menuGenerator, OrderProcessOrchestrator processOrchestrator) :
+		public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, MrDMenuGenerator menuGenerator, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings) :
 			base(logger, messageSession, telemetryClient)
 		{
 			_repository = repository;
 			_menuGenerator = menuGenerator;
 			_processOrchestrator = processOrchestrator;
+			_settings = settings.Value;
 		}
 
 		[HttpPost]
@@ -37,7 +43,11 @@ namespace API.Controllers
 					 .Check(async x => await _repository.Add(x))
 					 .Tap(async result =>
 					 {
-						 var isTsStore = await _processOrchestrator.SelectOrderProcess(result.StoreId);
+						 Result<bool> isTsStore = false;
+						 if (!_settings.TSApiSettings.IgnoreTSFlag)
+						 {
+							 isTsStore = await _processOrchestrator.SelectOrderProcess(result.StoreId);
+						 }
 						 await _messageSession.Send(new PlaceOrder()
 						 {
 							 OrderId = result.Id,
