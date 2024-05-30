@@ -59,22 +59,22 @@ namespace API.Controllers
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
-		[HttpPost("Retry")]
-		public async Task<IActionResult> Retry(KioskOrderRequest request) //=>
+		[HttpPost("Status")]
+		public async Task<IActionResult> Status(string orderId) //=>
 		{
-			var order = request.AsOrder();
-			var x = await _repository.GetOrder(order.Value);
-			if (x.IsFailure)
-				return BadRequest($"Error generating menu: {x.Error}");
-			await _orderValidationAndRetryService.ValidateOrder(x.Value);
+			//var order = request.AsOrder();
+			var repoOrder = await _repository.Get(orderId);
+			if (repoOrder is null)
+				return BadRequest($"Error retrieving order for OrderId: {orderId}.");
+			var orderStatus =  await _orderValidationAndRetryService.ValidateOrder(repoOrder);
 
-			return Ok(x.Value);
+			return Ok(orderStatus);
 
 		}
 
 		//[TODO: Stefan] Still needs to be implemented
-		[HttpPost("Cancel")]
-		public async Task<IActionResult> Cancel(KioskOrderRequest request) //=>
+		[HttpPost("Retry")]
+		public async Task<IActionResult> Retry(KioskOrderRequest request) //=>
 		{
 			var order = request.AsOrder();
 			var x = await _repository.GetOrder(order.Value);

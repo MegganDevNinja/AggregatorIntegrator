@@ -313,7 +313,7 @@ namespace PoS
 				if (!httpResponse.IsSuccessStatusCode)
 				{
 					_logger.LogTrace($"Error Posting Check:{body} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
-					return Result.Failure<PostCheckResponse>($"{response}");
+					return Result.Failure<PostCheckResponse>($"{body}");
 				}
 
 				return Result.Success(response);
