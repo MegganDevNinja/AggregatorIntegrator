@@ -15,15 +15,14 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Espresso Beverages",
-	
+			"Coupon",
 			"Default"
 		};
 
 		internal static List<string> KioskExcludedSections = new List<string>
 		{
 			"Promotions",
-			"Default",
-			"Coupon"
+			"Default"
 		};
 
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
