@@ -12,6 +12,7 @@ namespace AggregatorIntegrator.Contracts.Commands
 		public Uri NotificationEndpoint { get; set; } = default!;
 		public OrderAggregator Aggregator { get; set; } = default!;
 		public string Reference { get; set; } = default!;
+		public bool IsTsStore { get; set; } = default;
 		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Card;
 	}
 }

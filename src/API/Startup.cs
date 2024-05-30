@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Threading;
+using AggregatorIntegrator.Contracts;
 using API.Authentication;
+using OrderRouting;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -21,6 +23,9 @@ using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
+using Microsoft.AspNetCore.ResponseCompression;
+using System.IO.Compression;
+using Kiosk;
 
 namespace API
 {
@@ -73,12 +78,15 @@ namespace API
 			services.AddTransient<UberService>();
 			services.AddTransient<MrDMenuGenerator>();
 			services.AddTransient<MrDRSSPService>();
+			services.AddScoped<OrderProcessOrchestrator>();
 			services.AddTransient<TransactionService>();
 			services.AddTransient<TransactionServicesKioskMenuGenerator>();
+			services.AddTransient<OrderValidationAndRetryService>();
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 			services.AddHostedService<TTLService>();
+			services.AddTransient<Settings>();
 
 			services.AddControllers();
             services.AddHealthChecks()
@@ -91,7 +99,18 @@ namespace API
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
             });
-        }
+
+			services.AddResponseCompression(options =>
+			{
+				options.EnableForHttps = true; // Enable compression for HTTPS
+				options.Providers.Add<GzipCompressionProvider>();
+			});
+
+			services.Configure<GzipCompressionProviderOptions>(options =>
+			{
+				options.Level = CompressionLevel.Fastest; // Set the compression level
+			});
+		}
 		
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
 		public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)
@@ -108,6 +127,8 @@ namespace API
             var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
             builder.UseAdaptiveSampling(10, "Event");
             builder.Build();
+
+			app.UseResponseCompression();
 
 			app.UseRouting();
 

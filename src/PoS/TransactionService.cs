@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Threading.Tasks;
 using System.Web;
+using Azure;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using PoS.TransactionServices;
 using PoS.TransactionServices.Menus;
+using PoS.TransactionServices.Orders;
 
 namespace PoS
 {
@@ -287,6 +290,50 @@ namespace PoS
 			httpRequestMessage.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
 
 			return httpRequestMessage;
+		}
+
+		public async Task<Result<PostCheckResponse>> PostCheck(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		{
+			try
+			{
+				var tokenResult = await GetAccessToken();
+
+				if (!tokenResult.IsSuccess)
+				{
+					_logger.LogTrace($"Error Rertieving Access Token to TS for Posting Check:{tokenResult.Value.message} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
+					return Result.Failure<PostCheckResponse>($"{tokenResult}");
+				}
+
+				var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
+
+				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
+
+				if (!httpResponse.IsSuccessStatusCode)
+				{
+					_logger.LogTrace($"Error Posting Check:{body} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
+					return Result.Failure<PostCheckResponse>($"{body}");
+				}
+
+				return Result.Success(response);
+			}
+			catch(Exception ex)
+			{
+				_logger.LogError($"Exception Posting Check:{ex.Message} - LocRef : {locRef} - RvcRef: {rvcRef} - {request.header.checkName}, Exception: {ex}");
+				return Result.Failure<PostCheckResponse>($"{ex.Message}");
+			}
+		}
+		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		{
+			var jsonRequest = JsonConvert.SerializeObject(request);
+			
+			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
+			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
+			content.Headers.Add(Constants.SimphonyLocRef, locRef);
+			content.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
+
+			return content;
 		}
 
 	}

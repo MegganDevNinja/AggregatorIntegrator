@@ -42,5 +42,10 @@
 		public const string SimphonyOrgShortName = "Simphony-OrgShortName";
 		public const string SimphonyLocRef = "Simphony-LocRef";
 		public const string SimphonyRvcRef = "Simphony-RvcRef";
+
+		public const string MainItemCondimentsIdentifier = "/001";
+		public const string OptionsUniqunessIdentifier = "/*";
+
+		public const string TableEntitySeperator = "|";
 	}
 }
