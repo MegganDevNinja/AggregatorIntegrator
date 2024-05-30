@@ -15,7 +15,7 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Espresso Beverages",
-			"Coupon",
+	
 			"Default"
 		};
 
@@ -66,6 +66,16 @@ namespace Utilities
 			"W124AP6",
 			"W124AP3"
 		};
+
+		internal static string Medium = "Medium";
+		internal static string Large = "Large";
+		internal static string JrSmall = "Jr Small";
+		internal static string DrinksMedium = "Drinks Medium";
+		internal static string DrinksLarge = "Drinks Large";
+		internal static string Fries = "Fries";
+		internal static string Sides = "Sides";
+		internal static string Drinks = "Drinks";
+		
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 

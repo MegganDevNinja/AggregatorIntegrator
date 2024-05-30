@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
 using TransactionServices;
 using Addon = Kiosk.Menu.Addon;
 using AddonItem = Kiosk.Menu.AddonItem;
@@ -503,28 +504,52 @@ namespace Utilities
 			return menuSkuToVariantId;
 		}
 
-		public decimal CouponMainItemPricing(List<ComboGroups> comboGroup)
+		private decimal CouponMainItemPricing(List<ComboGroups> comboGroup)
 		{
-			var defaultItemPrice = comboGroup.Count() > 1 && comboGroup.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.Tags is null
-				? comboGroup.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ComboPrices.Select(y => y.Price).FirstOrDefault()
-				: 0;
+			var defaultMainItems = comboGroup.Where(x => !x.Name.Contains(TSConstants.Fries) && !x.Name.Contains(TSConstants.Drinks) && !x.Name.Contains(TSConstants.Sides));
 
-			var defaultPrices = comboGroup
-					.SelectMany(group => group.ComboMealItems)
-					.Where(item => comboGroup.Count() > 1 && item.Tags is not null && item.IsSecondaryDefault)
-					.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-					.ToList();
+			var defaultMainItemsPrice = CalculateDefaultMainItemsPrice(comboGroup, defaultMainItems);
 
-			if (defaultPrices.Count == 0)
+			var defaultSideDrinkPrices = GetDefaultSidesDrinksPrices(comboGroup, defaultMainItems);
+
+			if (!defaultSideDrinkPrices.Any())
 			{
-				defaultPrices = comboGroup
-					.SelectMany(group => group.ComboMealItems)
-					.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-					.ToList();
+				defaultSideDrinkPrices = GetAllSidesDrinksPrices(comboGroup, defaultMainItems);
 			}
 
-			defaultPrices.Add((decimal)defaultItemPrice);
-			return defaultPrices.Sum();
+			defaultSideDrinkPrices.Add(defaultMainItemsPrice);
+			return defaultSideDrinkPrices.Sum();
+		}
+
+		private static List<decimal> GetAllSidesDrinksPrices(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
+		{
+			return comboGroup.Except(defaultMainItems)
+								.SelectMany(group => group.ComboMealItems)
+								.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+								.ToList();
+		}
+
+		private static List<decimal> GetDefaultSidesDrinksPrices(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
+		{
+			return comboGroup.Any(x => x.Name.Contains(TSConstants.Large))
+							? comboGroup.Except(defaultMainItems)
+								.SelectMany(group => group.ComboMealItems)
+								.Where(item => item.Tags is not null && item.IsLargeDefault)
+								.SelectMany(item => item.ComboPrices.Select(x => x.Price)).ToList()
+							: comboGroup.Except(defaultMainItems)
+								 .SelectMany(group => group.ComboMealItems)
+								 .Where(item => item.Tags is not null && item.IsMediumDefault)
+								 .SelectMany(item => item.ComboPrices.Select(price => price.Price))
+								 .ToList();
+		}
+
+		private decimal CalculateDefaultMainItemsPrice(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
+		{
+			return defaultMainItems.Any()
+							? defaultMainItems.Select(x => x.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price ?? 0).Sum()
+							: comboGroup.Count() > 1 && comboGroup.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.Tags is null
+							? comboGroup?.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ComboPrices?.Select(y => y.Price).FirstOrDefault() ?? 0
+							: 0;
 		}
 
 		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, decimal mealPrice)
@@ -540,13 +565,7 @@ namespace Utilities
 				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = comboGroups.Name
 			};
-
-			var defaultPrice = comboGroups.ComboMealItems.Count() == 1
-				? comboGroups.ComboMealItems.Select(x => x.ComboPrices.Select(x => x.Price).FirstOrDefault()).FirstOrDefault()
-				: comboGroups.ComboMealItems
-					.Where(item => item.Tags is not null && item.Tags.Any(x => x.Contains("Default")))
-					.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-					.FirstOrDefault();
+			var defaultPrice = GetCouponDefaultPrice(comboGroups);
 
 			foreach (var comboMealItem in comboGroups.ComboMealItems)
 			{
@@ -561,6 +580,60 @@ namespace Utilities
 			}
 			options.Add(mealOption);
 			return options;
+		}
+
+		private decimal GetCouponDefaultPrice(ComboGroups comboGroups)
+		{
+			if (comboGroups.ComboMealItems.Count() == 1)
+			{
+				return comboGroups.ComboMealItems
+					.Select(x => x.ComboPrices.Select(p => p.Price).FirstOrDefault())
+					.FirstOrDefault();
+			}
+
+			if (comboGroups.Name.Contains(TSConstants.Medium) || comboGroups.Name.Contains(TSConstants.JrSmall) || comboGroups.IsAllDrinks)
+			{
+				return GetFirstPriceFromItems(comboGroups, item => item.Tags is not null && item.IsMediumDefault);
+			}
+
+			if (comboGroups.Name.Contains(TSConstants.DrinksLarge))
+			{
+				return GetFirstPriceFromItems(comboGroups, item => item.Tags is not null && item.IsLargeDefault);
+			}
+
+			if (!comboGroups.Name.Contains(TSConstants.DrinksMedium) && !comboGroups.Name.Contains(TSConstants.DrinksLarge))
+			{
+				return GetFirstPriceFromItems(comboGroups, item => item.Tags is not null);
+			}
+
+			return 0;
+
+			//return comboGroups.ComboMealItems.Count() == 1
+			//	? comboGroups.ComboMealItems.Select(x => x.ComboPrices.Select(x => x.Price).FirstOrDefault()).FirstOrDefault()
+			//	: comboGroups.Name.Contains(TSConstants.Medium) || comboGroups.Name.Contains(TSConstants.JrSmall) || comboGroups.IsAllDrinks
+			//	? comboGroups.ComboMealItems
+			//		.Where(item => item.Tags is not null && item.IsMediumDefault)
+			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+			//		.FirstOrDefault()
+			//	: comboGroups.Name.Contains(TSConstants.DrinksLarge)
+			//	? comboGroups.ComboMealItems
+			//		.Where(item => item.Tags is not null && item.IsLargeDefault)
+			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+			//		.FirstOrDefault()
+			//	: !comboGroups.Name.Contains(TSConstants.DrinksMedium) && !comboGroups.Name.Contains(TSConstants.DrinksLarge)
+			//	? comboGroups.ComboMealItems
+			//		.Where(item => item.Tags is not null)
+			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+			//		.FirstOrDefault()
+			//		: 0;
+		}
+
+		private decimal GetFirstPriceFromItems(ComboGroups comboGroups, Func<ComboMealItems, bool> predicate)
+		{
+			return comboGroups.ComboMealItems
+				.Where(predicate)
+				.SelectMany(item => item.ComboPrices.Select(price => price.Price))
+				.FirstOrDefault();
 		}
 
 		private List<Kiosk.Menu.OptionReference> CreateCouponMealOption(List<ComboGroups> comboGroup, decimal mealPrice, Action<Kiosk.Menu.Option> addOptionToMenu)

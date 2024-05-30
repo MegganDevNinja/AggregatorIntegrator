@@ -61,6 +61,8 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken");
 		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
+
+		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 	}
 
 	public class Variants
@@ -79,6 +81,8 @@ namespace PoS.TransactionServices.DTO
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
 		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
+		public bool IsMediumDefault => Tags?.Any(x => x == "Default 2" || x == "Default 1") ?? false;
+		public bool IsLargeDefault => Tags?.Any(x => x == "Default 3") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
