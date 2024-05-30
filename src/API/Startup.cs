@@ -86,6 +86,7 @@ namespace API
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 			services.AddHostedService<TTLService>();
+			services.AddTransient<Settings>();
 
 			services.AddControllers();
             services.AddHealthChecks()
