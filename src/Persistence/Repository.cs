@@ -88,6 +88,19 @@ namespace Persistence
 			return Result.Success(store);
 		}
 
+		public async Task<Result<OheicsStore>> UpsertStore(OheicsStore store)
+		{
+			try
+			{
+				await _storesTableClient.UpsertEntityAsync(store);
+			}
+			catch(RequestFailedException ex)
+			{
+				return Result.Failure<OheicsStore>(ex.ErrorCode);
+			}
+			return Result.Success(store);
+		}
+
 		public async Task<Result<List<T>>> Get<T>() where T : class, ITableEntity
 		{
 			var client = _tableServiceClient.GetTableClient(typeof(T).Name);
