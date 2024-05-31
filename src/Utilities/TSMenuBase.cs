@@ -40,14 +40,19 @@ namespace Utilities
 
 			var tsMenu = new TSMenu();
 
-			 Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
-				p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
-				p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
+			Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
+			   p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
+			   p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
 
 			menu.Value.menuItems
-						.Select(x => new { tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(), name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value, menuItemId = x.menuItemId,
-						 prices = x.definitions?.FirstOrDefault()?.prices})
-						.Where(tag => tag.tag != null && tag.prices.Any() && !tag.tag.Contains("Promotions"))
+						.Select(x => new
+						{
+							tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(),
+							name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value,
+							menuItemId = x.menuItemId,
+							prices = x.definitions?.FirstOrDefault()?.prices
+						})
+						.Where(tag => tag.tag != null && tag.prices.Any() && tag.prices.Any(pricingSequenceCheck) && !tag.tag.Contains("Promotions"))
 						.GroupBy(x => x.tag)
 						.ToList()
 						.ForEach(item =>
@@ -69,10 +74,11 @@ namespace Utilities
 
 				switch (section.Title)
 				{
-					case "Cold Beverages" :
-					case "Shakes" :
-					case "Hot Beverages" :
-					case "Espresso Beverages" : PopulateBeverages(tsMenu, menu.Value, section, pricingSequenceCheck);
+					case "Cold Beverages":
+					case "Shakes":
+					case "Hot Beverages":
+					case "Espresso Beverages":
+						PopulateBeverages(tsMenu, menu.Value, section, pricingSequenceCheck);
 						break;
 					case "Desserts":
 						PopulateDessert(tsMenu, menu.Value, section, pricingSequenceCheck);
@@ -102,10 +108,14 @@ namespace Utilities
 
 			var familyMealsList = new List<string>
 			{
-				"king size combo 1",
-				"king size combo 2",
-				"king size combo 3",
-				"king size combo 4",
+				"Hamburger Value Meal",
+				"Cheeseburger Value Meal",
+				"Whopper Jr Value Meal",
+				"Chicken Burger Value Meal",
+				"Double Chilli Cheeseburger Value Meal",
+				"Double Cheeseburger Value Meal",
+				"Double Whopper Jr Value Meal",
+				"Crunch Burger Value Meal"
 			};
 
 			var kidsJuniorMealsList = new List<string>
@@ -163,10 +173,12 @@ namespace Utilities
 
 			foreach (var item in tsMenu.ComboMeals)
 			{
-				
+				if (familyMealsList.Any(familyMeal => familyMeal.Contains(item.Name, StringComparison.OrdinalIgnoreCase)))
+					continue;
+
 				if (item.ComboGroups.Any())
 				{
-					
+
 					var sides = item.ComboGroups.Where(x => x.Name == "Sides");
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
 					var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Med")));
@@ -175,7 +187,7 @@ namespace Utilities
 					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
 
-					if(unconventionalMeals.Any(item.SectionTitle.Contains))
+					if (unconventionalMeals.Any(item.SectionTitle.Contains))
 					{
 						if (item.SectionTitle == GetDescription(MenuSections.FamilyMeals))
 						{
@@ -222,7 +234,7 @@ namespace Utilities
 									Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 									CondimentGroups = mainItem.CondimentsGroups,
-									Prices =mainItem.AlaCarteItemPrices is not null ? mainItem.AlaCarteItemPrices.ToList() : new List<Prices>()
+									Prices = mainItem.AlaCarteItemPrices is not null ? mainItem.AlaCarteItemPrices.ToList() : new List<Prices>()
 								}
 
 							};
@@ -245,7 +257,7 @@ namespace Utilities
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									ImageUrl = x.ImageUrl, 
+									ImageUrl = x.ImageUrl,
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								})).ToList(),
 								Drinks = mediumDrinks.Select(x =>
@@ -357,7 +369,7 @@ namespace Utilities
 													}
 												}
 											})
-											.ToList()) ;
+											.ToList());
 		}
 
 		private void PopulateDessert(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
@@ -430,7 +442,7 @@ namespace Utilities
 												{
 													Name = menu.condimentGroups
 																		.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
-													
+
 
 													CondimentGroupRefId = x?.condimentGroupRef,
 													MaximumCount = x.maximumCount,

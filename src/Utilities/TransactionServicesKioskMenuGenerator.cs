@@ -12,6 +12,7 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
 using TransactionServices;
+using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
 using AddonItem = Kiosk.Menu.AddonItem;
 using AddOnReference = Kiosk.Menu.AddOnReference;
@@ -63,13 +64,18 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.KioskExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
-				ComboMealGeneration(tsMenu, section, menuSection);
-				FamilyMealGeneration(tsMenu, section, menuSection);
-				KingBoxMealGeneration(tsMenu, section, menuSection);
-				KidsMealGeneratrion(tsMenu, section, menuSection);
-				BeveragesGeneration(tsMenu, section, menuSection);
-				DessertGeneration(tsMenu, section, menuSection);
-				CouponMealGeneration(tsMenu, section, menuSection);
+
+				var title = GetValueFromDescription<MenuSections>(section.Title);
+				switch (title)
+				{
+					case MenuSections.Whoppers: case MenuSections.BeefBurgers: case MenuSections.ChickenBurgers: ComboMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.FamilyMeals: FamilyMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.KingsChicken: KingBoxMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.KidsJuniorMeals: KidsMealGeneratrion(tsMenu, section, menuSection); break;
+					case MenuSections.ColdBeverages: BeveragesGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.Coupon: CouponMealGeneration(tsMenu, section, menuSection); break;
+					default: break;
+				};
 			}
 
 			foreach (var option in kioskMenu.options)

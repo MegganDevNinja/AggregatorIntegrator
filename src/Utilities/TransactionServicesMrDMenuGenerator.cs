@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -47,18 +48,26 @@ namespace Utilities
 			_repository = repository;
 		}
 
-		public async Task MenuGenerator(string storeId)
+		public async Task MenuGenerator()
 		{
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
 			var menuResponseList = new List<MenuResponseModel>();
-			var oheicsStores = await _repository.GetStores();
-			var storeMenu = oheicsStores.Where(x => x.PartitionKey == storeId).FirstOrDefault();
 
-			var tsMenu = await GetTransactionServicesMenu(storeId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
-			var menu = PopulateMrDMenu(tsMenu.Value);
-			var result = await UploadMenu(menu, menuResponseList);
+			var menuTypeGenerations = _menuGenerationSettings.MrD.TSMenuDetail
+				.Select(async menuType =>
+				{
+					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
+					var menu = PopulateMrDMenu(tsMenu.Value);
+					var result = await UploadMenu(menu, menuResponseList);
+				});
+
+			foreach (var task in menuTypeGenerations)
+			{
+				await task.ConfigureAwait(false);
+			}
+
 		}
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
@@ -94,11 +103,16 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
-				ComboMealGeneration(tsMenu, section, menuSection);
-				FamilyMealGeneration(tsMenu, section, menuSection);
-				KingBoxMealGeneration(tsMenu, section, menuSection);
-				KidsMealGeneratrion(tsMenu, section, menuSection);
-				BeveragesGeneration(tsMenu, section, menuSection);
+				var title = GetValueFromDescription<MenuSections>(section.Title);
+				switch (title)
+				{
+					case MenuSections.Whoppers: case MenuSections.BeefBurgers : case MenuSections.ChickenBurgers : ComboMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.FamilyMeals:  FamilyMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.KingsChicken: KingBoxMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.KidsJuniorMeals: KidsMealGeneratrion(tsMenu, section, menuSection); break;
+					case MenuSections.ColdBeverages: BeveragesGeneration(tsMenu, section, menuSection); break;
+					default: break;
+				};
 
 			}
 
