@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Metadata.Ecma335;
-using System.Text;
-using System.Threading.Tasks;
-using AggregatorIntegrator.Contracts;
+﻿using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Response;
 using CSharpFunctionalExtensions;
 using Persistence;
@@ -39,6 +33,13 @@ namespace Kiosk
 				OrderStatus.PlacingOrder => OrderStatusResponse.Processing(requestOrderId, OrderStatus.PlacingOrder),
 			};
 		}
+
+		//public async Task<Result> RetryKioskOrder(string originalOrderId,Order retryOrder)
+		//{
+		//	var originalOrder = await _repository.Get(retryOrder.Id);
+		//	var test = await _repository.Update(originalOrder with { Ref = status.ToString() }).ConfigureAwait(false);
+		//	return;
+		//}
 
 		private OrderStatus ConvertStringToEnum(string status)
 		{
