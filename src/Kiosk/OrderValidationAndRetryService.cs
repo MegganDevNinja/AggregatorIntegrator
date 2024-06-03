@@ -5,6 +5,7 @@ using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Response;
 using CSharpFunctionalExtensions;
 using Persistence;
 
@@ -18,31 +19,26 @@ namespace Kiosk
 			_repository = repository;
 		}
 
-		public async Task<Result<string>> ValidateOrder(Order order)
+		public async Task<Result<OrderStatusResponse>> ValidateOrder(string requestOrderId,Order order)
 		{
 			var status = ConvertStringToEnum(order.Status);
-
 			return status switch
 			{
-				OrderStatus.Received => FormatProcessingStatusMessage(OrderStatus.Received),
-				OrderStatus.Retrieved => FormatProcessingStatusMessage(OrderStatus.Retrieved),
-				OrderStatus.SentToPoS => FormatProcessingStatusMessage(OrderStatus.SentToPoS),
-				OrderStatus.FailedSentToPoS => FormatFailedStatusMessage(OrderStatus.FailedSentToPoS),
-				OrderStatus.Declined => FormatFailedStatusMessage(OrderStatus.Declined),
-				OrderStatus.DeclineFailed => FormatFailedStatusMessage(OrderStatus.DeclineFailed),
-				OrderStatus.Confirmed => FormatProcessingStatusMessage(OrderStatus.Confirmed),
-				OrderStatus.ConfirmationFailed => FormatFailedStatusMessage(OrderStatus.ConfirmationFailed),
-				OrderStatus.Complete => FormatCompleteStatusMessage(OrderStatus.Complete),
-				OrderStatus.TimedOut => FormatFailedStatusMessage(OrderStatus.TimedOut),
-				OrderStatus.Failure => FormatFailedStatusMessage(OrderStatus.Failure),
-				OrderStatus.PreparingOrder => FormatProcessingStatusMessage(OrderStatus.PreparingOrder),
-				OrderStatus.PlacingOrder => FormatProcessingStatusMessage(OrderStatus.PlacingOrder),
+				OrderStatus.Received => OrderStatusResponse.Processing(requestOrderId, OrderStatus.Received),
+				OrderStatus.Retrieved => OrderStatusResponse.Processing(requestOrderId, OrderStatus.Retrieved),
+				OrderStatus.SentToPoS => OrderStatusResponse.Processing(requestOrderId, OrderStatus.SentToPoS),
+				OrderStatus.FailedSentToPoS => OrderStatusResponse.Failed(requestOrderId, OrderStatus.FailedSentToPoS),
+				OrderStatus.Declined => OrderStatusResponse.Failed(requestOrderId, OrderStatus.Declined),
+				OrderStatus.DeclineFailed => OrderStatusResponse.Failed(requestOrderId, OrderStatus.DeclineFailed),
+				OrderStatus.Confirmed => OrderStatusResponse.Completed(requestOrderId, OrderStatus.Confirmed),
+				OrderStatus.ConfirmationFailed => OrderStatusResponse.Completed(requestOrderId, OrderStatus.ConfirmationFailed),
+				OrderStatus.Complete => OrderStatusResponse.Completed(requestOrderId, OrderStatus.Complete),
+				OrderStatus.TimedOut => OrderStatusResponse.Failed(requestOrderId, OrderStatus.TimedOut),
+				OrderStatus.Failure => OrderStatusResponse.Failed(requestOrderId, OrderStatus.Failure),
+				OrderStatus.PreparingOrder => OrderStatusResponse.Processing(requestOrderId, OrderStatus.PreparingOrder),
+				OrderStatus.PlacingOrder => OrderStatusResponse.Processing(requestOrderId, OrderStatus.PlacingOrder),
 			};
 		}
-
-		string FormatProcessingStatusMessage(OrderStatus status) => $"Processing : Order in {status} Status";
-		string FormatFailedStatusMessage(OrderStatus status) => $"Failed : Order in {status} Status";
-		string FormatCompleteStatusMessage(OrderStatus status) => $"Complete : Order in {status} Status";
 
 		private OrderStatus ConvertStringToEnum(string status)
 		{

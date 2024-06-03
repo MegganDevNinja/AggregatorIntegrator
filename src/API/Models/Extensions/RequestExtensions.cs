@@ -81,8 +81,7 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
-			var uniqueId = $"{request.StoreId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
-			var rowKey = $"{uniqueId}{Constants.TableEntitySeperator}{request.Id}";
+			var rowKey = Utilities.KioskSystemUniqueId.KioskUniqueI(request.OrderId, request.StoreId);
 
 			var order = Order.CreateKioskOrder(
 				rowKey,

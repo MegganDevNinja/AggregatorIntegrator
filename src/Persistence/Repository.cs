@@ -59,7 +59,6 @@ namespace Persistence
         /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
         public virtual async Task<Order> Get(string id)
         {
-
             var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}

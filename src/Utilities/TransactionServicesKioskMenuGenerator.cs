@@ -68,12 +68,27 @@ namespace Utilities
 				var title = GetValueFromDescription<MenuSections>(section.Title);
 				switch (title)
 				{
-					case MenuSections.Whoppers: case MenuSections.BeefBurgers: case MenuSections.ChickenBurgers: ComboMealGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.FamilyMeals: FamilyMealGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.KingsChicken: KingBoxMealGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.KidsJuniorMeals: KidsMealGeneratrion(tsMenu, section, menuSection); break;
-					case MenuSections.ColdBeverages: BeveragesGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.Coupon: CouponMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.Whoppers: 
+					case MenuSections.BeefBurgers: 
+					case MenuSections.ChickenBurgers:
+					case MenuSections.Sides:
+						ComboMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.FamilyMeals: 
+						FamilyMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.KingsChicken: 
+						KingBoxMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.KidsJuniorMeals:
+						KidsMealGeneratrion(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.ColdBeverages: 
+						BeveragesGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.Coupon:
+						CouponMealGeneration(tsMenu, section, menuSection); 
+						break;
 					default: break;
 				};
 			}
@@ -91,7 +106,7 @@ namespace Utilities
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			//var filePath = @"C:\Users\Meggan.Diedericks\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			//var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
 			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			return kioskMenu;
