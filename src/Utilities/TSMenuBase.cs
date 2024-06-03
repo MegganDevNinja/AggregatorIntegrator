@@ -107,9 +107,6 @@ namespace Utilities
 
 			var familyMealsList = new List<string>
 			{
-				"king size combo 1",
-				"king size combo 2",
-				"king size combo 3",
 				"Hamburger Value Meal",
 				"Cheeseburger Value Meal",
 				"Whopper Jr Value Meal",
