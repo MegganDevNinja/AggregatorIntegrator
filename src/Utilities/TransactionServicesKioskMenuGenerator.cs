@@ -607,25 +607,6 @@ namespace Utilities
 			}
 
 			return 0;
-
-			//return comboGroups.ComboMealItems.Count() == 1
-			//	? comboGroups.ComboMealItems.Select(x => x.ComboPrices.Select(x => x.Price).FirstOrDefault()).FirstOrDefault()
-			//	: comboGroups.Name.Contains(TSConstants.Medium) || comboGroups.Name.Contains(TSConstants.JrSmall) || comboGroups.IsAllDrinks
-			//	? comboGroups.ComboMealItems
-			//		.Where(item => item.Tags is not null && item.IsMediumDefault)
-			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-			//		.FirstOrDefault()
-			//	: comboGroups.Name.Contains(TSConstants.DrinksLarge)
-			//	? comboGroups.ComboMealItems
-			//		.Where(item => item.Tags is not null && item.IsLargeDefault)
-			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-			//		.FirstOrDefault()
-			//	: !comboGroups.Name.Contains(TSConstants.DrinksMedium) && !comboGroups.Name.Contains(TSConstants.DrinksLarge)
-			//	? comboGroups.ComboMealItems
-			//		.Where(item => item.Tags is not null)
-			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-			//		.FirstOrDefault()
-			//		: 0;
 		}
 
 		private decimal GetFirstPriceFromItems(ComboGroups comboGroups, Func<ComboMealItems, bool> predicate)
