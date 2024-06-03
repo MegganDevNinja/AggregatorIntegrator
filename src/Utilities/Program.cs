@@ -247,7 +247,7 @@ do
 			case ConsoleKey.D:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMrDMenuGenerator>();
-					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
+					await menuGenerator.MenuGenerator().ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.Q:

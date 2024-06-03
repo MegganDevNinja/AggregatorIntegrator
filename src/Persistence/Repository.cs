@@ -59,7 +59,6 @@ namespace Persistence
         /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
         public virtual async Task<Order> Get(string id)
         {
-
             var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}
@@ -82,6 +81,19 @@ namespace Persistence
 				await _storesTableClient.AddEntityAsync(store);
 			}
 			catch (RequestFailedException ex)
+			{
+				return Result.Failure<OheicsStore>(ex.ErrorCode);
+			}
+			return Result.Success(store);
+		}
+
+		public async Task<Result<OheicsStore>> UpsertStore(OheicsStore store)
+		{
+			try
+			{
+				await _storesTableClient.UpsertEntityAsync(store);
+			}
+			catch(RequestFailedException ex)
 			{
 				return Result.Failure<OheicsStore>(ex.ErrorCode);
 			}

@@ -26,7 +26,7 @@ namespace Automation
 		{
 			try
 			{
-				await _mrDMenuGenerator.MenuGenerator("101015");
+				await _mrDMenuGenerator.MenuGenerator();
 			}
 			catch (Exception ex)
 			{

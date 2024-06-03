@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using API.Models;
@@ -59,16 +60,17 @@ namespace API.Controllers
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
-		[HttpPost("Status")]
-		public async Task<IActionResult> Status(string orderId) //=>
+		[HttpGet("{storeId}/Status/{orderId}")]
+		public async Task<IActionResult> Status(string orderId, string storeId) //=>
 		{
-			//var order = request.AsOrder();
-			var repoOrder = await _repository.Get(orderId);
+			var rowKey = KioskSystemUniqueId.KioskUniqueI(orderId, storeId);
+			
+			var repoOrder = await _repository.Get(rowKey);
 			if (repoOrder is null)
 				return BadRequest($"Error retrieving order for OrderId: {orderId}.");
-			var orderStatus =  await _orderValidationAndRetryService.ValidateOrder(repoOrder);
+			var orderStatus =  await _orderValidationAndRetryService.ValidateOrder(orderId, repoOrder);
 
-			return Ok(orderStatus);
+			return Ok(orderStatus.Value);
 
 		}
 

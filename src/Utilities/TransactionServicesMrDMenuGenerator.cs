@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -47,18 +48,26 @@ namespace Utilities
 			_repository = repository;
 		}
 
-		public async Task MenuGenerator(string storeId)
+		public async Task MenuGenerator()
 		{
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
 			var menuResponseList = new List<MenuResponseModel>();
-			var oheicsStores = await _repository.GetStores();
-			var storeMenu = oheicsStores.Where(x => x.PartitionKey == storeId).FirstOrDefault();
 
-			var tsMenu = await GetTransactionServicesMenu(storeId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
-			var menu = PopulateMrDMenu(tsMenu.Value);
-			var result = await UploadMenu(menu, menuResponseList);
+			var menuTypeGenerations = _menuGenerationSettings.MrD.TSMenuDetail
+				.Select(async menuType =>
+				{
+					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
+					var menu = PopulateMrDMenu(tsMenu.Value);
+					var result = await UploadMenu(menu, menuResponseList);
+				});
+
+			foreach (var task in menuTypeGenerations)
+			{
+				await task.ConfigureAwait(false);
+			}
+
 		}
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
@@ -94,11 +103,29 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
-				ComboMealGeneration(tsMenu, section, menuSection);
-				FamilyMealGeneration(tsMenu, section, menuSection);
-				KingBoxMealGeneration(tsMenu, section, menuSection);
-				KidsMealGeneratrion(tsMenu, section, menuSection);
-				BeveragesGeneration(tsMenu, section, menuSection);
+				var title = GetValueFromDescription<MenuSections>(section.Title);
+				switch (title)
+				{
+					case MenuSections.Whoppers: 
+					case MenuSections.BeefBurgers: 
+					case MenuSections.ChickenBurgers:
+					case MenuSections.Sides:
+						ComboMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.FamilyMeals: 
+						FamilyMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.KingsChicken: 
+						KingBoxMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.KidsJuniorMeals: 
+						KidsMealGeneratrion(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.ColdBeverages: 
+						BeveragesGeneration(tsMenu, section, menuSection); 
+						break;
+					default: break;
+				};
 
 			}
 
@@ -170,7 +197,7 @@ namespace Utilities
 				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-					var kidsOptions = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
+					
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
@@ -185,7 +212,7 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId}",
-							options = CreateKidsMealOption(kidsOptions, (m) => mrdMenu.options.Add(m))
+							options = CreateKidsMealOption(kidMealsFlattened, (m) => mrdMenu.options.Add(m))
 						}).ToList()
 					});
 				}
@@ -452,7 +479,7 @@ namespace Utilities
 			var optionList = new List<MrD.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemKidsMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
+				var mainItemOptions = !item.IsMainItem ? SideItemKidsMealOptions(item.ComboMealItems, item.Name) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups, item.Name);
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
 			}
@@ -652,7 +679,7 @@ namespace Utilities
 			return options;
 		}
 
-		private List<MrD.Menu.Option> MainItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		private List<MrD.Menu.Option> SideItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
 
@@ -666,11 +693,10 @@ namespace Utilities
 				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
-
 				category.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.Next(),
@@ -684,8 +710,47 @@ namespace Utilities
 
 			return options;
 		}
+		private List<MrD.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups,string mealName)
+		{
+			List<Option> options = new List<Option>();
 
-		private List<MrD.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+			foreach (var condiments in condimentsGroups.Condiments)
+			{
+				if (string.IsNullOrEmpty(condiments.Name))
+				{
+					continue;
+				}
+				MrD.Menu.Option category = new MrD.Menu.Option()
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = condiments.Name,
+					maximum_select = condiments.MaximumCount,
+					minimum_select = condiments.MinimumCount,
+					sku = condiments.CondimentGroupRefId.ToString(),
+					label = condiments.Name
+				};
+
+				foreach (var condimentItem in condiments.CondimentRefItems)
+				{
+					if (condimentItem.Prices is not null)
+					{
+						category.items.Add(new Item()
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem?.Name,
+							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+						});
+					}
+
+				}
+				options.Add(category);
+
+			}
+			return options;
+		}
+
+			private List<MrD.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
 
