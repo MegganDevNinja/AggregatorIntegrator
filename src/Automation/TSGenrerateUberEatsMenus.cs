@@ -26,7 +26,7 @@ namespace Automation
 		{
 			try
 			{
-			  await _uberMenuGenerator.MenuGenerator();
+			  await _uberMenuGenerator.CreateUberEatsMenu();
 			}
 			catch (Exception ex)
 			{
