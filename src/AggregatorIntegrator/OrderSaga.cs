@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
@@ -72,7 +73,13 @@ namespace AggregatorIntegrator
 		{
 
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
-			await RequestTimeout<OrderTimedOut>(context, TimeSpan.FromMinutes(10));
+
+			var timeout = message.Aggregator switch {
+				OrderAggregator.Kiosk => TimeSpan.FromSeconds(30),
+				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10)
+			};
+
+			await RequestTimeout<OrderTimedOut>(context, timeout);
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
@@ -115,6 +122,7 @@ namespace AggregatorIntegrator
 
 			if (message.isTsStore)
 			{
+				Data.PlacingOrder = true;
 				await context.Send(new TSPrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
 			}
 			else
