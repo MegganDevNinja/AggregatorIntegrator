@@ -18,6 +18,7 @@ namespace Utilities
 		private readonly ILogger<TSMenuBase> _logger;
 		protected readonly TransactionService _transactionService;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
+		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 
 		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, IOptions<MenuGenerationSettings> menuGenerationSettings)
 		{
