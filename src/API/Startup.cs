@@ -26,6 +26,7 @@ using Utilities;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.IO.Compression;
 using Kiosk;
+using API.Service;
 
 namespace API
 {

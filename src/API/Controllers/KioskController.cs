@@ -4,6 +4,7 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using API.Models;
 using API.Models.Extensions;
+using API.Service;
 using CSharpFunctionalExtensions;
 using Kiosk;
 using Microsoft.ApplicationInsights;
@@ -15,6 +16,7 @@ using NServiceBus;
 using Persistence;
 using UberEats.Order;
 using Utilities;
+using OrderValidationAndRetryService = API.Service.OrderValidationAndRetryService;
 
 namespace API.Controllers
 {
@@ -80,15 +82,12 @@ namespace API.Controllers
 		[HttpPost("Retry")]
 		public async Task<IActionResult> Retry(KioskOrderRequest retryRequest) //=>
 		{
-			var order = retryRequest.AsOrder();
-			var rowKey = KioskSystemUniqueId.KioskUniqueId(retryRequest.OrderId, retryRequest.StoreId);
-
-			var orderStatus = await _orderValidationAndRetryService.RetryKioskOrder(rowKey, order.Value);
+			var orderStatus = await _orderValidationAndRetryService.RetryKioskOrder(retryRequest);
 
 			if (orderStatus.IsFailure)
 				return BadRequest($"Error generating menu: {orderStatus.Error}");
 
-			return Ok(order);
+			return Ok($"Retry Order {retryRequest.OrderId} successfully received");
 
 		}
 		//	 Log(request)

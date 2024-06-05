@@ -102,6 +102,27 @@ namespace API.Models.Extensions
 			return order;
 		}
 
+		public static Result<Order> UpdateOrder(this KioskOrderRequest request, string rowKey)
+		{
+			var order = Order.UpdateKioskOrder(
+				rowKey,
+				request.OrderType,
+				request.StoreId,
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+					? AppendMainItemToOrder(x)
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+				OrderStatus.Received,
+				OrderAggregator.Kiosk,
+				request.Reference,
+				request.Tenders.Select(x => new Order.Tender
+				{
+					TenderId = x.TenderId,
+					Total = x.Total
+				}).ToList());
+
+			return order;
+		}
+
 		private static Order.Item AppendMainItemToOrder(KioskItem meal)
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
