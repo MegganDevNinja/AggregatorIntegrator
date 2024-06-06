@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
 using Common;
@@ -25,9 +26,11 @@ namespace UberEats.Extensions
 				items.Add(new AggregatorIntegrator.Contracts.Order.Item
 					(
 						meal.external_data.Split(SkuSplit)[0],
-						item.price.unit_price.amount,
+						Convert.ToDecimal(item.price.unit_price.formatted_amount),
 						item.quantity,
-						meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.AsModifiers(meal.title) : new List<AggregatorIntegrator.Contracts.Order.Item>(),
+						meal.selected_modifier_groups is not null 
+						? meal.selected_modifier_groups.AsModifiers(meal.title) 
+						: new List<AggregatorIntegrator.Contracts.Order.Item>(),
 						meal.title,
 						false,
 						false,
@@ -61,7 +64,7 @@ namespace UberEats.Extensions
 						new Selected_Items(
 							meal.external_data.Split(SkuSplit)[1].Trim(),
 							title,
-							new Price(new Unit_Price(meal.price.unit_price.amount)),
+							new Price(new Unit_Price(Convert.ToDecimal(meal.price.unit_price.formatted_amount))),
 							meal.quantity
 							)
 					}.ToArray()
@@ -81,9 +84,11 @@ namespace UberEats.Extensions
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
 														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data,
-														x.price.unit_price.amount,
+														Convert.ToDecimal(x.price.unit_price.formatted_amount),
 														x.quantity,
-														x.selected_modifier_groups is not null ? x.selected_modifier_groups.AsModifiers() : new List<AggregatorIntegrator.Contracts.Order.Item>(),
+														x.selected_modifier_groups is not null 
+														? x.selected_modifier_groups.AsModifiers() 
+														: new List<AggregatorIntegrator.Contracts.Order.Item>(),
 														x.title,
 														x.IsMainItem(mealTitle) ? true : false,
 														x.external_data.Contains("condiment") ? true : false

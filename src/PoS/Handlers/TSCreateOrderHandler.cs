@@ -23,12 +23,6 @@ namespace PoS.Handlers
 		private readonly Repository _repository;
 		private readonly TransactionService _transactionService;
 		private readonly ILogger _logger;
-		private readonly List<string> _retryScenarios = new List<string>
-		{
-			"Time-out",
-			"Timeout",
-			"Unable to contact the restaurant"
-		};
 
 		public TSCreateOrderHandler(ILogger<TSCreateOrderHandler> logger, Repository repository, TransactionService transactionService)
 		{
@@ -48,14 +42,13 @@ namespace PoS.Handlers
 
 			var orderId = RemoveSystemUniqueness(order.Id);
 
-
 			var request = new PostCheckRequest
 			{
 				header = new Header
 				{
 					orgShortName = "BKS",
-					locRef = order.StoreId, //this needs to change, but for now this is our test lab
-					rvcRef = rvcRef, // this needs to change based on the aggregator
+					locRef = order.StoreId, 
+					rvcRef = rvcRef,
 					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
 					? order.TSOrderType
 					: 4, //Delivery - this will always remain 4
@@ -173,21 +166,17 @@ namespace PoS.Handlers
 										}).ToList()
 								}).ToList();
 		}
+
 		//Kiosk = 1009(card), 3(Wicode), 901(cash send)
 		//MrD = 1005
 		//Uber = 1003
-
 		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
 		{
-
-			var test = aggregator switch
+			return aggregator switch
 			{
 				OrderAggregator.Kiosk => PopulateKioskTenders(order, aggregator),
 				_ => PopulateAggregatorTenders(order, aggregator)
 			};
-
-			return test;
-
 		}
 
 		private List<Tenders> PopulateAggregatorTenders(Order order, OrderAggregator aggregator)
@@ -198,7 +187,7 @@ namespace PoS.Handlers
 					{
 						tenderid = aggregator == OrderAggregator.MrD ? 1005 : 1003,
 						name = aggregator.ToString(),
-						total = order.Total,
+						total = order.OrderTotal,
 						chargeddiptotal = 0,
 						referencetext = default!
 					}
