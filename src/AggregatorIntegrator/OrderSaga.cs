@@ -75,7 +75,7 @@ namespace AggregatorIntegrator
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
 
 			var timeout = message.Aggregator switch {
-				OrderAggregator.Kiosk => TimeSpan.FromSeconds(30),
+				OrderAggregator.Kiosk => TimeSpan.FromSeconds(60),
 				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10)
 			};
 
