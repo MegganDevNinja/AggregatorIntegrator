@@ -18,13 +18,13 @@ namespace AggregatorIntegrator.Contracts
 			new(id, displayId, orderType, storeId, title, items, status, aggregator);
 
 
-		public static Order CreateKioskOrder(string id, int orderType, string storeId, string? tableNumber, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders) =>
-			new(id, orderType, storeId, tableNumber, items, status, aggregator, reference, tenders);
+		public static Order CreateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
+			IList<Tender> tenders, string? tableNumber) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber);
 
 		public static Order UpdateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders);
+			IList<Tender> tenders, string? tableNumber) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber);
 
 		private Order() { }
 
@@ -92,7 +92,7 @@ namespace AggregatorIntegrator.Contracts
 		}
 
 		
-		public Order(string id, int orderType, string storeId, string? tableNumber, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders)
+		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber)
 		{
 			Id = id;
 			Reference = reference;
