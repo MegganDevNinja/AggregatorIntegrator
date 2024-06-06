@@ -54,7 +54,8 @@ namespace API.Controllers
 				   Reference = request.Reference,
 				   Aggregator = OrderAggregator.Kiosk,
 				   OrderPaymentOption = request.OrderPaymentOption,
-				   IsTsStore = true
+				   IsTsStore = true,
+				   TableNumber = result?.TableNumber
 			   }))
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));

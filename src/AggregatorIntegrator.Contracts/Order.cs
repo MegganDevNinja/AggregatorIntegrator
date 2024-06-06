@@ -18,9 +18,9 @@ namespace AggregatorIntegrator.Contracts
 			new(id, displayId, orderType, storeId, title, items, status, aggregator);
 
 
-		public static Order CreateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
+		public static Order CreateKioskOrder(string id, int orderType, string storeId, string? tableNumber, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
 			IList<Tender> tenders) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders);
+			new(id, orderType, storeId, tableNumber, items, status, aggregator, reference, tenders);
 
 		private Order() { }
 
@@ -88,12 +88,13 @@ namespace AggregatorIntegrator.Contracts
 		}
 
 		
-		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders)
+		public Order(string id, int orderType, string storeId, string? tableNumber, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders)
 		{
 			Id = id;
 			Reference = reference;
 			TSOrderType = orderType;
 			StoreId = storeId;
+			TableNumber = tableNumber?.ToString();
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;
@@ -111,6 +112,8 @@ namespace AggregatorIntegrator.Contracts
 		public string Notes { get; set; } = default!;
 
 		public string StoreId { get; init; } = default!;
+
+		public string? TableNumber { get; set; }
 
 		public IReadOnlyList<Item> Items { get; init; } = default!;
 

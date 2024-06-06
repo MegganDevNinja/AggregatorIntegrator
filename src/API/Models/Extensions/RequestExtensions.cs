@@ -88,6 +88,7 @@ namespace API.Models.Extensions
 				rowKey,
 				request.OrderType,
 				request.StoreId,
+				request?.TableNumber,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),

@@ -44,6 +44,9 @@ namespace API.Models
 		[JsonPropertyName("items")]
 		public KioskItem[] Items { get; set; } = default!;
 
+		[JsonPropertyName("tableNumber")]
+		public string? TableNumber { get; set; } = default!;
+
 		[JsonPropertyName("total")]
 		public decimal Total { get; set; }
 

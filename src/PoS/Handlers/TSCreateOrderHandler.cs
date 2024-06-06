@@ -60,7 +60,8 @@ namespace PoS.Handlers
 					: 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033,//value for testing
-					checkName = $"{message.Aggregator} : {OrderExtensions.GetOrderId(orderId, message.DisplayId)}"
+					checkName = message.Aggregator == OrderAggregator.Kiosk && !(order.TableNumber == null) ? $"{message.Aggregator} : {OrderExtensions.GetOrderId(orderId, message.DisplayId)}(Tbl:{order?.TableNumber})"
+						: $"{message.Aggregator} : {OrderExtensions.GetOrderId(orderId, message.DisplayId)}"
 				},
 				menuItems = order.Items.Any(x => !x.IsComboMeal)
 				? GetAlaCarteItems(order)
