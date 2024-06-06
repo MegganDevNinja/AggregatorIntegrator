@@ -3,10 +3,9 @@ namespace Utilities
 {
 	public record KioskSystemUniqueId
 	{
-		public static string KioskUniqueId(string orderId, string storeId)
+		public static string KioskUniqueId(string orderId,string sessionId)
 		{
-			var uniqueId = $"{storeId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
-			return $"{uniqueId}{Common.Constants.TableEntitySeperator}{orderId}";
+			return $"{orderId}{Common.Constants.TableEntitySeperator}{sessionId}";
 		}
 	}
 }

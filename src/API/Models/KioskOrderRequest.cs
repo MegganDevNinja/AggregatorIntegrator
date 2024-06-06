@@ -49,5 +49,8 @@ namespace API.Models
 
 		[JsonPropertyName("OrderPaymentOption")]
 		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Card;
+
+		[JsonPropertyName("session_id")]
+		public string SessionId { get; set; } = default!;
 	}
 }

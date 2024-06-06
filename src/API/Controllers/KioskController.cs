@@ -65,53 +65,30 @@ namespace API.Controllers
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
 		[HttpGet("{storeId}/Status/{orderId}")]
-		public async Task<IActionResult> Status(string orderId, string storeId)
+		public async Task<IActionResult> Status(string orderId,string storeId,string sessionId)
 		{
-			var rowKey = KioskSystemUniqueId.KioskUniqueId(orderId, storeId);
+			var rowKey = KioskSystemUniqueId.KioskUniqueId(orderId,sessionId);
 			
 			var repoOrder = await _repository.Get(rowKey);
 			if (repoOrder is null)
-				return BadRequest($"Error retrieving order for OrderId: {orderId}.");
+				return BadRequest($"Error retrieving order for OrderId: {orderId}, SessionId:{sessionId} for Store:{storeId}");
 			var orderStatus =  await _orderValidationAndRetryService.ValidateOrder(orderId, repoOrder);
 
 			return Ok(orderStatus.Value);
 
 		}
 
-		//[TODO: Stefan] Still needs to be implemented
 		[HttpPost("Retry")]
-		public async Task<IActionResult> Retry(KioskOrderRequest retryRequest) //=>
+		public async Task<IActionResult> Retry(KioskOrderRequest retryRequest)
 		{
 			var orderStatus = await _orderValidationAndRetryService.RetryKioskOrder(retryRequest);
 
 			if (orderStatus.IsFailure)
-				return BadRequest($"Error generating menu: {orderStatus.Error}");
+				return BadRequest($"{orderStatus.Error}");
 
 			return Ok($"Retry Order {retryRequest.OrderId} successfully received");
 
 		}
-		//	 Log(request)
-		//	   .AsOrder()
-		//	   .Check(async x => await _repository.GetOrder(x))
-		//	   .Tap(async result => await _orderValidationAndRetryService.ValidateOrder(result))
-		//	   .TapError(error => _logger.LogError(error))
-		//	   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received : {result}") : BadRequest(result.Error));
-
-
-		//Log(request)
-		// .AsOrder()
-		// .Check(async x => await _repository.GetOrder(x))
-		// .Tap(async result => await _messageSession.Send(new PlaceOrder()
-		// {
-		//  OrderId = result.Id,
-		//  StoreId = result.StoreId,
-		//  Reference = request.Reference,
-		//  Aggregator = OrderAggregator.Kiosk,
-		//  OrderPaymentOption = request.OrderPaymentOption,
-		//  IsTsStore = true
-		// }))
-		// .TapError(error => _logger.LogError(error))
-		// .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
 	}
 

@@ -81,7 +81,7 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
-			var rowKey = Utilities.KioskSystemUniqueId.KioskUniqueId(request.OrderId, request.StoreId);
+			var rowKey = Utilities.KioskSystemUniqueId.KioskUniqueId(request.OrderId, request.SessionId);
 
 			var order = Order.CreateKioskOrder(
 				rowKey,

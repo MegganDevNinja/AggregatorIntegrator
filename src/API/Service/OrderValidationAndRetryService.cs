@@ -5,11 +5,15 @@ using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Response;
 using API.Models;
 using API.Models.Extensions;
+using Azure;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Graph;
 using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using Persistence.Entities;
+using PoS.Handlers;
 using UberEats.Order;
 using Utilities;
 
@@ -19,8 +23,10 @@ namespace API.Service
 	{
 		private readonly Repository _repository;
 		internal readonly IMessageSession _messageSession;
-		public OrderValidationAndRetryService(Repository repository, IMessageSession messageSession)
+		private readonly ILogger _logger;
+		public OrderValidationAndRetryService(ILogger<OrderValidationAndRetryService> logger, Repository repository, IMessageSession messageSession)
 		{
+			_logger = logger;
 			_repository = repository;
 			_messageSession = messageSession;
 		}
@@ -30,34 +36,33 @@ namespace API.Service
 			var status = ConvertStringToEnum(order.Status);
 			return status switch
 			{
-				OrderStatus.Received => OrderStatusResponse.Processing(requestOrderId, OrderStatus.Received),
-				OrderStatus.Retrieved => OrderStatusResponse.Processing(requestOrderId, OrderStatus.Retrieved),
-				OrderStatus.SentToPoS => OrderStatusResponse.Processing(requestOrderId, OrderStatus.SentToPoS),
-				OrderStatus.FailedSentToPoS => OrderStatusResponse.Failed(requestOrderId, OrderStatus.FailedSentToPoS),
-				OrderStatus.Declined => OrderStatusResponse.Failed(requestOrderId, OrderStatus.Declined),
-				OrderStatus.DeclineFailed => OrderStatusResponse.Failed(requestOrderId, OrderStatus.DeclineFailed),
-				OrderStatus.Confirmed => OrderStatusResponse.Completed(requestOrderId, OrderStatus.Confirmed),
-				OrderStatus.ConfirmationFailed => OrderStatusResponse.Completed(requestOrderId, OrderStatus.ConfirmationFailed),
-				OrderStatus.Complete => OrderStatusResponse.Completed(requestOrderId, OrderStatus.Complete),
-				OrderStatus.TimedOut => OrderStatusResponse.Failed(requestOrderId, OrderStatus.TimedOut),
-				OrderStatus.Failure => OrderStatusResponse.Failed(requestOrderId, OrderStatus.Failure),
-				OrderStatus.PreparingOrder => OrderStatusResponse.Processing(requestOrderId, OrderStatus.PreparingOrder),
-				OrderStatus.PlacingOrder => OrderStatusResponse.Processing(requestOrderId, OrderStatus.PlacingOrder),
+				OrderStatus.Received => OrderStatusResponse.Processing(requestOrderId, order.Reference, OrderStatus.Received),
+				OrderStatus.Retrieved => OrderStatusResponse.Processing(requestOrderId, order.Reference, OrderStatus.Retrieved),
+				OrderStatus.SentToPoS => OrderStatusResponse.Processing(requestOrderId, order.Reference, OrderStatus.SentToPoS),
+				OrderStatus.FailedSentToPoS => OrderStatusResponse.Failed(requestOrderId, order.Reference, OrderStatus.FailedSentToPoS),
+				OrderStatus.Declined => OrderStatusResponse.Failed(requestOrderId, order.Reference, OrderStatus.Declined),
+				OrderStatus.DeclineFailed => OrderStatusResponse.Failed(requestOrderId, order.Reference, OrderStatus.DeclineFailed),
+				OrderStatus.Confirmed => OrderStatusResponse.Completed(requestOrderId, order.Reference, OrderStatus.Confirmed),
+				OrderStatus.ConfirmationFailed => OrderStatusResponse.Completed(requestOrderId, order.Reference, OrderStatus.ConfirmationFailed),
+				OrderStatus.Complete => OrderStatusResponse.Completed(requestOrderId, order.Reference, OrderStatus.Complete),
+				OrderStatus.TimedOut => OrderStatusResponse.Failed(requestOrderId, order.Reference, OrderStatus.TimedOut),
+				OrderStatus.Failure => OrderStatusResponse.Failed(requestOrderId, order.Reference, OrderStatus.Failure),
+				OrderStatus.PreparingOrder => OrderStatusResponse.Processing(requestOrderId, order.Reference, OrderStatus.PreparingOrder),
+				OrderStatus.PlacingOrder => OrderStatusResponse.Processing(requestOrderId, order.Reference, OrderStatus.PlacingOrder),
 			};
 		}
 
-		//[TODO]: Initial POC implementation. Will be relooked at later on when things have gotten less hectic
-		// Decision was made for now to rather remove item from queue instead of allowing for a retry
 		public async Task<Result> RetryKioskOrder(KioskOrderRequest retryRequest)
 		{
 			try
 			{
-				var rowKey = KioskSystemUniqueId.KioskUniqueId(retryRequest.OrderId, retryRequest.StoreId);
+				var rowKey = KioskSystemUniqueId.KioskUniqueId(retryRequest.OrderId, retryRequest.SessionId);
 				var originalOrder = await _repository.Get(rowKey);
 				var originalOrderState = await ValidateOrder(rowKey, originalOrder);
 				if(originalOrderState.Value.SystemStatus != SystemStatus.Failed.ToString())
 				{
-					return Result.Success($"Original Order is currently in {originalOrderState.Value.SystemStatus} and cannot be retried at this point.");
+					_logger.LogTrace($"Original Order: {retryRequest.OrderId} SessionId: {retryRequest.SessionId} is currently in {originalOrderState.Value.SystemStatus} and cannot be retried at this point.");
+					return Result.Failure($"Original Order is currently in {originalOrderState.Value.SystemStatus} and cannot be retried at this point.");
 				}
 				var retryOrder = retryRequest.UpdateOrder(rowKey);
 				await _repository.Update(retryOrder.Value);
@@ -92,14 +97,14 @@ namespace API.Service
 					await _repository.Update(audit);
 				}
 
-				return Result.Success($"Retry Order {retryRequest.OrderId} successfully received and queued");
+				return Result.Success();
 			}
 			catch (Exception ex)
 			{
-				return Result.Failure($"Failed to inject Retry Order: {retryRequest.Id}. Exception: {ex.Message}");
+				_logger.LogTrace($"Failed injecting Retry Order: {retryRequest.OrderId}, SessionId:{retryRequest.SessionId} for Store: {retryRequest.StoreId}. Aggregator: {retryRequest.Aggregator} with error: {ex.Message}");
+				return Result.Failure($"Failed to inject Retry Order: {retryRequest.Id}");
 			}
 		}
-
 		private OrderStatus ConvertStringToEnum(string status)
 		{
 			OrderStatus result;
