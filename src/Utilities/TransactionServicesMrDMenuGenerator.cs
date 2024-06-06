@@ -129,9 +129,9 @@ namespace Utilities
 
 			}
 
-			//var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			//var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
+			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
+			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
 
 			foreach (var option in mrdMenu.options)
 			{

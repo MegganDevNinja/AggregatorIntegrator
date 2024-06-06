@@ -63,12 +63,6 @@ namespace Persistence
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}
 
-		public async Task<Result<Order>> GetOrder(Order order)
-		{
-			var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
-			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
-		}
-
 		public virtual async Task<List<OheicsStore>> GetStores()
 		{
 			return await _storesTableClient.QueryAsync<OheicsStore>().ToListAsync();
@@ -118,6 +112,41 @@ namespace Persistence
 			}
 
 			return Result.Success(results);
+		}
+
+		public async Task<Result<Response>> Add<T>(T data) where T : class, ITableEntity
+		{
+			var client = _tableServiceClient.GetTableClient(typeof(T).Name);
+			await client.CreateIfNotExistsAsync();
+			Response response;
+			try
+			{
+				
+				response = await client.AddEntityAsync(data);
+			}
+			catch (RequestFailedException ex)
+			{
+				return Result.Failure<Response>(ex.ErrorCode);
+			}
+
+			return Result.Success(response);
+		}
+
+		public async Task<Result<Response>> Update<T>(T data) where T : class, ITableEntity
+		{
+			var client = _tableServiceClient.GetTableClient(typeof(T).Name);
+			
+			Response response;
+			try
+			{
+				response = await client.UpsertEntityAsync(data);
+			}
+			catch (RequestFailedException ex)
+			{
+				return Result.Failure<Response>(ex.ErrorCode);
+			}
+
+			return Result.Success(response);
 		}
 	}
 }
