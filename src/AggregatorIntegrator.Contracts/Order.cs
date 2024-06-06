@@ -118,7 +118,9 @@ namespace AggregatorIntegrator.Contracts
 
 		public IReadOnlyList<Item> Items { get; init; } = default!;
 
-		public decimal Total => Items.Sum(x => x.Price * x.Quantity);
+		public decimal ComboTotal => Items.Sum(x => x.Price * x.Quantity);
+		public decimal OrderTotal => ComboTotal 
+			+ Items.Select(item => item.Modifiers.Select(modifier => modifier.Price).Sum()).FirstOrDefault();
 
 		public OrderAggregator Aggregator { get; set; }
 

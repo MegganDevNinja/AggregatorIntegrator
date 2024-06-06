@@ -74,14 +74,14 @@ namespace UberEats.Order
 
     public class Unit_Price
     {
-		public Unit_Price(int amount)
+		public Unit_Price(decimal amount)
 		{
 			this.amount = amount;
 		}
         
-		public int amount { get; set; }
+		public decimal amount { get; set; }
         public string currency_code { get; set; } = default!;
-		public string formatted_amount { get; set; } = default!;
+		public string formatted_amount  => (amount / 100).ToString("F2");
 	}
 
     public class Total_Price
