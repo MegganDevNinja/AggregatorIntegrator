@@ -48,6 +48,7 @@ namespace PoS.Handlers
 
 			var orderId = RemoveSystemUniqueness(order.Id);
 
+
 			var request = new PostCheckRequest
 			{
 				header = new Header

@@ -22,6 +22,10 @@ namespace AggregatorIntegrator.Contracts
 			IList<Tender> tenders) =>
 			new(id, orderType, storeId, tableNumber, items, status, aggregator, reference, tenders);
 
+		public static Order UpdateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
+			IList<Tender> tenders) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders);
+
 		private Order() { }
 
 		private Order(string id, string orderType, OrderStatus status, OrderAggregator aggregator)

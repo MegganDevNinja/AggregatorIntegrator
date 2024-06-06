@@ -81,14 +81,34 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
-			var uniqueId = $"{request.StoreId}{((DateTimeOffset)DateTime.UtcNow.Date).ToUnixTimeSeconds()}";
-			var rowKey = $"{uniqueId}{Constants.TableEntitySeperator}{request.Id}";
+			var rowKey = Utilities.KioskSystemUniqueId.KioskUniqueId(request.OrderId, request.StoreId);
 
 			var order = Order.CreateKioskOrder(
 				rowKey,
 				request.OrderType,
 				request.StoreId,
 				request?.TableNumber,
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+					? AppendMainItemToOrder(x)
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+				OrderStatus.Received,
+				OrderAggregator.Kiosk,
+				request.Reference,
+				request.Tenders.Select(x => new Order.Tender
+				{
+					TenderId = x.TenderId,
+					Total = x.Total
+				}).ToList());
+
+			return order;
+		}
+
+		public static Result<Order> UpdateOrder(this KioskOrderRequest request, string rowKey)
+		{
+			var order = Order.UpdateKioskOrder(
+				rowKey,
+				request.OrderType,
+				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),

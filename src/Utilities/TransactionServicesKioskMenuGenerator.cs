@@ -68,12 +68,27 @@ namespace Utilities
 				var title = GetValueFromDescription<MenuSections>(section.Title);
 				switch (title)
 				{
-					case MenuSections.Whoppers: case MenuSections.BeefBurgers: case MenuSections.ChickenBurgers: ComboMealGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.FamilyMeals: FamilyMealGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.KingsChicken: KingBoxMealGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.KidsJuniorMeals: KidsMealGeneratrion(tsMenu, section, menuSection); break;
-					case MenuSections.ColdBeverages: BeveragesGeneration(tsMenu, section, menuSection); break;
-					case MenuSections.Coupon: CouponMealGeneration(tsMenu, section, menuSection); break;
+					case MenuSections.Whoppers: 
+					case MenuSections.BeefBurgers: 
+					case MenuSections.ChickenBurgers:
+					case MenuSections.Sides:
+						ComboMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.FamilyMeals: 
+						FamilyMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.KingsChicken: 
+						KingBoxMealGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.KidsJuniorMeals:
+						KidsMealGeneratrion(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.ColdBeverages: 
+						BeveragesGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.Coupon:
+						CouponMealGeneration(tsMenu, section, menuSection); 
+						break;
 					default: break;
 				};
 			}
@@ -91,7 +106,7 @@ namespace Utilities
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			//var filePath = @"C:\Users\Meggan.Diedericks\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			//var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
 			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			return kioskMenu;
@@ -318,7 +333,7 @@ namespace Utilities
 				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-					var test = kidMealsFlattened.Where(x => x.Name.Contains("Sides") || x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
+					
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
@@ -333,7 +348,7 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)AltenrativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
-							options = CreateKidsMealOption(test, (m) => kioskMenu.options.Add(m))
+							options = CreateKidsMealOption(kidMealsFlattened, (m) => kioskMenu.options.Add(m))
 						}).ToList()
 					});
 				}
@@ -613,25 +628,6 @@ namespace Utilities
 			}
 
 			return 0;
-
-			//return comboGroups.ComboMealItems.Count() == 1
-			//	? comboGroups.ComboMealItems.Select(x => x.ComboPrices.Select(x => x.Price).FirstOrDefault()).FirstOrDefault()
-			//	: comboGroups.Name.Contains(TSConstants.Medium) || comboGroups.Name.Contains(TSConstants.JrSmall) || comboGroups.IsAllDrinks
-			//	? comboGroups.ComboMealItems
-			//		.Where(item => item.Tags is not null && item.IsMediumDefault)
-			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-			//		.FirstOrDefault()
-			//	: comboGroups.Name.Contains(TSConstants.DrinksLarge)
-			//	? comboGroups.ComboMealItems
-			//		.Where(item => item.Tags is not null && item.IsLargeDefault)
-			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-			//		.FirstOrDefault()
-			//	: !comboGroups.Name.Contains(TSConstants.DrinksMedium) && !comboGroups.Name.Contains(TSConstants.DrinksLarge)
-			//	? comboGroups.ComboMealItems
-			//		.Where(item => item.Tags is not null)
-			//		.SelectMany(item => item.ComboPrices.Select(price => price.Price))
-			//		.FirstOrDefault()
-			//		: 0;
 		}
 
 		private decimal GetFirstPriceFromItems(ComboGroups comboGroups, Func<ComboMealItems, bool> predicate)
@@ -708,7 +704,7 @@ namespace Utilities
 			var optionList = new List<Kiosk.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemKidsMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
+				var mainItemOptions = !item.IsMainItem ? SideItemKidsMealOptions(item.ComboMealItems, item.Name) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups, item.Name);
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 			}
@@ -916,13 +912,13 @@ namespace Utilities
 			return options;
 		}
 
-		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		private List<Kiosk.Menu.Option> SideItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
-			var optionId = _uniqueNumberGenerator.Next();
+
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
-				id = optionId,
+				id = _uniqueNumberGenerator.Next(),
 				name = mealName,
 				maximum_select = 1,
 				minimum_select = 1,
@@ -930,22 +926,60 @@ namespace Utilities
 				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
-			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
+			var defaultPrice = comboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 
 			foreach (var item in comboMealItems)
 			{
-
 				category.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = $"{item?.MenuRefId.ToString()}{ Constants.OptionsUniqunessIdentifier }{ optionId }",
+					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
 				});
 			}
 			options.Add(category);
 
+			return options;
+		}
+		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups, string mealName)
+		{
+			List<Option> options = new List<Option>();
+
+			foreach (var condiments in condimentsGroups.Condiments)
+			{
+				if (string.IsNullOrEmpty(condiments.Name))
+				{
+					continue;
+				}
+				Kiosk.Menu.Option category = new Kiosk.Menu.Option()
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = condiments.Name,
+					maximum_select = condiments.MaximumCount,
+					minimum_select = condiments.MinimumCount,
+					sku = condiments.CondimentGroupRefId.ToString(),
+					label = condiments.Name
+				};
+
+				foreach (var condimentItem in condiments.CondimentRefItems)
+				{
+					if (condimentItem.Prices is not null)
+					{
+						category.items.Add(new Item()
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem?.Name,
+							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+						});
+					}
+
+				}
+				options.Add(category);
+
+			}
 			return options;
 		}
 
