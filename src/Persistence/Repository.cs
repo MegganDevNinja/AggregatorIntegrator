@@ -14,24 +14,24 @@ using Persistence.Entities;
 namespace Persistence
 {
 	public class Repository
-    {
-        private readonly TableClient _tableClient;
+	{
+		private readonly TableClient _tableClient;
 		private readonly TableClient _storesTableClient;
 		private readonly TableServiceClient _tableServiceClient;
-        private const string SerializedDataColumnName = "data";
+		private const string SerializedDataColumnName = "data";
 
 		protected Repository() { }
 
-        public Repository(IOptions<Settings> options, TableServiceClient tableServiceClient)
-        {
-            _tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
+		public Repository(IOptions<Settings> options, TableServiceClient tableServiceClient)
+		{
+			_tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
 			_storesTableClient = new TableClient(options.Value.StorageConnectionString, Constants.StoresTableName);
 			_tableServiceClient = tableServiceClient ?? throw new ArgumentNullException(nameof(tableServiceClient));
 
 		}
 
-        public async Task<Result<Order>> Add(Order order)
-        {
+		public async Task<Result<Order>> Add(Order order)
+		{
 			try
 			{
 				await _tableClient.AddEntityAsync(new TableEntity(nameof(Order), order.Id)
@@ -44,22 +44,22 @@ namespace Persistence
 				return Result.Failure<Order>(ex.ErrorCode);
 			}
 			return Result.Success(order);
-        }
+		}
 
-        public virtual async Task Update(Order order)
-        {
+		public virtual async Task Update(Order order)
+		{
 
 			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
-			
-            qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
-            await _tableClient.UpdateEntityAsync(qEntity.Value,new ETag("*"));
+			qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
+
+			await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"));
 		}
-		
-        /// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
-        public virtual async Task<Order> Get(string id)
-        {
-            var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
+
+		/// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
+		public virtual async Task<Order> Get(string id)
+		{
+			var tableEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), id).ConfigureAwait(false);
 			return JsonConvert.DeserializeObject<Order>(tableEntity.Value.GetString(SerializedDataColumnName))!;
 		}
 
@@ -87,7 +87,7 @@ namespace Persistence
 			{
 				await _storesTableClient.UpsertEntityAsync(store);
 			}
-			catch(RequestFailedException ex)
+			catch (RequestFailedException ex)
 			{
 				return Result.Failure<OheicsStore>(ex.ErrorCode);
 			}
@@ -114,6 +114,28 @@ namespace Persistence
 			return Result.Success(results);
 		}
 
+		public async Task<Result<T>> Get<T>(string id) where T : class, ITableEntity
+		{
+			var client = _tableServiceClient.GetTableClient(typeof(T).Name);
+
+			try
+			{
+				var tableEntity = await client.GetEntityIfExistsAsync<T>(nameof(T), id).ConfigureAwait(false);
+				if (tableEntity.HasValue)
+				{
+					return Result.Success(tableEntity.Value)!;
+				}
+				else
+				{
+					return Result.Failure<T>("Entity not found.");
+				}
+			}
+			catch (RequestFailedException ex)
+			{
+				return Result.Failure<T>(ex.ErrorCode);
+			}
+		}
+
 		public async Task<Result<Response>> Add<T>(T data) where T : class, ITableEntity
 		{
 			var client = _tableServiceClient.GetTableClient(typeof(T).Name);
@@ -121,7 +143,7 @@ namespace Persistence
 			Response response;
 			try
 			{
-				
+
 				response = await client.AddEntityAsync(data);
 			}
 			catch (RequestFailedException ex)
@@ -135,7 +157,7 @@ namespace Persistence
 		public async Task<Result<Response>> Update<T>(T data) where T : class, ITableEntity
 		{
 			var client = _tableServiceClient.GetTableClient(typeof(T).Name);
-			
+
 			Response response;
 			try
 			{

@@ -5,7 +5,7 @@ namespace Utilities
 	{
 		public static string KioskUniqueId(string orderId,string sessionId)
 		{
-			return $"{orderId}{Common.Constants.TableEntitySeperator}{sessionId}";
+			return $"{sessionId}{Common.Constants.TableEntitySeperator}{orderId}";
 		}
 	}
 }
