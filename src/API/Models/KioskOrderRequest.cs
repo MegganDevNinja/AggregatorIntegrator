@@ -51,6 +51,6 @@ namespace API.Models
 		public OrderPaymentOption OrderPaymentOption { get; set; } = OrderPaymentOption.Card;
 
 		[JsonPropertyName("session_id")]
-		public string SessionId { get; set; } = default!;
+		public string SessionId { get; set; } = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
 	}
 }
