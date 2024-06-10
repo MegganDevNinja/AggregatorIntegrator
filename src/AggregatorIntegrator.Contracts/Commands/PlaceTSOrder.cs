@@ -4,7 +4,7 @@ using NServiceBus;
 
 namespace AggregatorIntegrator.Contracts.Commands
 {
-	[TimeToBeReceived("00:10:00")]
+	[TimeToBeReceived("00:00:40")]
 	public class PlaceTSOrder : ICommand
 	{
 		public string OrderId { get; set; } = default!;
