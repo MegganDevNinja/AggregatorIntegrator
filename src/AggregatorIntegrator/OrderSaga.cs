@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
@@ -72,14 +73,20 @@ namespace AggregatorIntegrator
 		{
 
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
-			await RequestTimeout<OrderTimedOut>(context, TimeSpan.FromMinutes(10));
+
+			var timeout = message.Aggregator switch {
+				OrderAggregator.Kiosk => TimeSpan.FromSeconds(28),
+				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10)
+			};
+
+			await RequestTimeout<OrderTimedOut>(context, timeout);
 
 			Data.Aggregator = message.Aggregator;
 			Data.StoreId = message.StoreId;
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
 			Data.OrderPaymentOption = message.OrderPaymentOption;
-
+			
 			switch(message.Aggregator)
 			{
 				case OrderAggregator.MrD:
@@ -88,6 +95,7 @@ namespace AggregatorIntegrator
 						OrderId = message.OrderId,
 						StoreId = message.StoreId,
 						NotificationEndpoint = message.NotificationEndpoint,
+						IsTsStore = message.IsTsStore,
 					});
 					break;
 				case OrderAggregator.UberEats:
@@ -100,7 +108,8 @@ namespace AggregatorIntegrator
 					await context.Send(new KioskPlaceOrder()
 					{
 						OrderId = message.OrderId,
-						StoreId = message.StoreId
+						StoreId = message.StoreId,
+						IsTsStore = message.IsTsStore
 					});
 					break;
 			}
@@ -110,7 +119,17 @@ namespace AggregatorIntegrator
 		{
 			Data.DisplayId = message.DisplayId;
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PreparingOrder, message.Aggregator, nameof(AggregatorOrderPlaced), context);
-			await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId , PaymentOption = Data.OrderPaymentOption});
+
+			if (message.IsTsStore)
+			{
+				Data.PlacingOrder = true;
+				await context.Send(new TSPrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
+			}
+			else
+			{
+				await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
+			}
+		
 		}
 
 		public async Task Handle(OrderPrepared message, IMessageHandlerContext context)

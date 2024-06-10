@@ -10,6 +10,7 @@ namespace Persistence.Entities
 
 		public string PartitionKey { get; set; }
 		public string RowKey { get; set; }
+		public string BkId { get; set; }
 		public string StoreName { get; set; }
 		public string Monday { get; set; }
 		public string Tuesday { get; set; }

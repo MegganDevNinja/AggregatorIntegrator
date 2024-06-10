@@ -176,38 +176,38 @@ do
 						//GenerateMrDMenu("2330", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
 				}
 				break;
-			case ConsoleKey.D6:
-				{
-					var oheicsService = services.GetRequiredService<OHEICSService>();
-					var modifiers = new List<Order.Item>()
-							{
-								new Order.Item
-								(
-									"27486",
-									10,
-									1,
-									new List<Order.Item>
-									{
-										new Order.Item("27409",0,1, new List<Order.Item>
-										{
-											new Order.Item("27217", 0, 1, null)
-										})
-									}
-								)
-							};
-					var result = await oheicsService.CreateOrder(Order.CreateOrder(
-						"123a",
-						"1",
-						"1526",
-						new List<Order.Item>
-						{
-									new Order.Item("26862", 0, 1, modifiers)
-						},
-						OrderStatus.SentToPoS,
-						OrderAggregator.MrD
-					)).ConfigureAwait(false);
-				}
-				break;
+			//case ConsoleKey.D6:
+			//	{
+			//		var oheicsService = services.GetRequiredService<OHEICSService>();
+			//		var modifiers = new List<Order.Item>()
+			//				{
+			//					new Order.Item
+			//					(
+			//						"27486",
+			//						10,
+			//						1,
+			//						new List<Order.Item>
+			//						{
+			//							new Order.Item("27409",0,1, new List<Order.Item>
+			//							{
+			//								new Order.Item("27217", 0, 1, null)
+			//							})
+			//						}
+			//					)
+			//				};
+			//		var result = await oheicsService.CreateOrder(Order.CreateOrder(
+			//			"123a",
+			//			"1",
+			//			"1526",
+			//			new List<Order.Item>
+			//			{
+			//						new Order.Item("26862", 0, 1, modifiers)
+			//			},
+			//			OrderStatus.SentToPoS,
+			//			OrderAggregator.MrD
+			//		)).ConfigureAwait(false);
+			//	}
+			//	break;
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
@@ -241,19 +241,19 @@ do
 			case ConsoleKey.T:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMenuGenerator>();
-					await menuGenerator.MenuGenerator().ConfigureAwait(false);
+					await menuGenerator.CreateUberEatsMenu().ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMrDMenuGenerator>();
-					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
+					await menuGenerator.MenuGenerator().ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.Q:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesKioskMenuGenerator>();
-					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
+					await menuGenerator.MenuGenerator("101017").ConfigureAwait(false);
 				}
 				break;
 			default:

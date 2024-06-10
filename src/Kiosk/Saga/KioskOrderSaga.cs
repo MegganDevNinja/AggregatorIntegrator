@@ -29,7 +29,7 @@ namespace Kiosk.Saga
 		public async Task Handle(KioskPlaceOrder message, IMessageHandlerContext context)
 		{
 			Data.OrderId = message.OrderId;
-			await context.Publish(new AggregatorIntegrator.Contracts.Events.AggregatorOrderPlaced() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.Kiosk });
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.AggregatorOrderPlaced() { OrderId = message.OrderId, StoreId = message.StoreId, Aggregator = OrderAggregator.Kiosk, IsTsStore = message.IsTsStore });
 		}
 
 		public async Task Handle(KioskConfirmOrder message, IMessageHandlerContext context)

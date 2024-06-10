@@ -46,7 +46,7 @@ namespace Kiosk
 				}
 			};
 
-			return await SendRequest<string, OrderConfirmedRequest>(request, $"{Urls.Webhook}", HttpMethod.Post);
+			return await SendRequest<string, OrderConfirmedRequest>(request, $"{Urls.Webhook}", HttpMethod.Post, orderId);
 		}
 
 		private async Task<Result> OrderDeclined(string orderId, string reference)
@@ -64,10 +64,10 @@ namespace Kiosk
 				}
 			};
 
-			return await SendRequest<string, OrderDeclinedRequest>(request, $"{Urls.Webhook}", HttpMethod.Post);
+			return await SendRequest<string, OrderDeclinedRequest>(request, $"{Urls.Webhook}", HttpMethod.Post, orderId);
 		}
 
-		private async Task<Result<T>> SendRequest<T, TRequest>(TRequest request, string endpoint, HttpMethod method) where TRequest : class
+		private async Task<Result<T>> SendRequest<T, TRequest>(TRequest request, string endpoint, HttpMethod method, string orderId) where TRequest : class
 		{
 			HttpResponseMessage httpResponse;
 			var req = new HttpRequestMessage(method, $"{endpoint}")
@@ -78,11 +78,11 @@ namespace Kiosk
 			try
 			{
 				httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
-				_logger.LogTrace("Kiosk Notification Response: {httpResponse}", httpResponse);
+				_logger.LogTrace("Kiosk Notification Response: {httpResponse} for order: {orderId}", httpResponse, orderId);
 			}
 			catch(Exception requestException)
 			{
-				_logger.LogTrace("Kiosk Notification Response Exception: {requestException}", requestException.Message);
+				_logger.LogTrace("Kiosk Notification Response Exception: {requestException} for order: {orderId}", requestException.Message, orderId);
 				return Result.Failure<T>($"Exception Thrown {nameof(request)}");
 			}
 			

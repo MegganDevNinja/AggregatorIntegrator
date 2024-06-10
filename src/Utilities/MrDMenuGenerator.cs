@@ -36,7 +36,7 @@ namespace Utilities
 				.Select(async menuType =>
 				{
 					var menu = await GenerateMrDMenu(menuType, OrderAggregator.MrD);
-					//var result = await UploadMenu(menu.Value, menuResponseList);
+					var result = await UploadMenu(menu.Value, menuResponseList);
 				});
 
 			foreach (var task in menuTypeGenerations)
@@ -247,10 +247,6 @@ namespace Utilities
 			mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, products));
 			var skuToVariantIds = PopulateSkuToVariantId(mrdMenu);
 			PopulateAddOnGroupAndItems(mrdMenu, products, skuToVariantIds);
-
-			var jsonObject = JsonConvert.SerializeObject(mrdMenu);
-			var filePath = @"C:\Users\stefan\Desktop\MenuGeneratorOutput\output_original.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
 
 			return mrdMenu;
 		}

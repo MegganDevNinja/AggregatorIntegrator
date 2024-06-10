@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
+using Common;
 using CSharpFunctionalExtensions;
 
 namespace API.Models.Extensions
@@ -16,10 +17,11 @@ namespace API.Models.Extensions
 				request.Id,
 				nameof(OrderType.Delivery),
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit)
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.SelectMany(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
-					OrderStatus.Received, OrderAggregator.MrD);
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+				OrderStatus.Received,
+				OrderAggregator.MrD);
 
 			order.AggregatorEndpoint = request.NotificationEndpoint;
 
@@ -30,9 +32,26 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null 
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem)) 
-				: new List<Order.Item> { Order.MainItem(mealMainItem) });
+			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+		}
+
+		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
+		{
+			return items.Where(x => x != null)
+							.Select(x =>
+							{
+								var isCondiment = x.Sku.Contains(Constants.MainItemCondimentsIdentifier);
+								var identifierToReplace = x.Sku.Contains(Constants.MainItemCondimentsIdentifier) ? Constants.MainItemCondimentsIdentifier :
+														x.Sku.Contains(Constants.OptionsUniqunessIdentifier) ? x.Sku.Substring(x.Sku.IndexOf("/*") != -1 ? x.Sku.IndexOf("/*") : x.Sku.Length) : string.Empty ;	
+
+								return new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ?  x.Sku.Replace(identifierToReplace, "") : x.Sku, x.Price, x.Quantity,
+								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
+								   string.Empty,
+								   false,
+								   isCondiment);
+							});
 		}
 
 		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
@@ -40,7 +59,7 @@ namespace API.Models.Extensions
 				request.order_id.ToString(),
 				request.order_type,
 				"1526",
-				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers())).ToList(),
+				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers(), string.Empty, false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Bolt);
 
@@ -62,16 +81,46 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this KioskOrderRequest request)
 		{
+			var rowKey = Utilities.KioskSystemUniqueId.KioskUniqueId(request.OrderId, request.SessionId);
+
 			var order = Order.CreateKioskOrder(
-				request.Id,
-				nameof(OrderType.Collection),
+				rowKey,
+				request.OrderType,
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit)
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>())).ToList(),
-				OrderStatus.Received, 
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+				OrderStatus.Received,
 				OrderAggregator.Kiosk,
-				request.Reference);
+				request.Reference,
+				request.Tenders.Select(x => new Order.Tender
+				{
+					TenderId = x.TenderId,
+					Total = x.Total
+				}).ToList(),
+				request?.TableNumber);
+
+			return order;
+		}
+
+		public static Result<Order> UpdateOrder(this KioskOrderRequest request, string rowKey)
+		{
+			var order = Order.UpdateKioskOrder(
+				rowKey,
+				request.OrderType,
+				request.StoreId,
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+					? AppendMainItemToOrder(x)
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+				OrderStatus.Received,
+				OrderAggregator.Kiosk,
+				request.Reference,
+				request.Tenders.Select(x => new Order.Tender
+				{
+					TenderId = x.TenderId,
+					Total = x.Total
+				}).ToList(),
+				request?.TableNumber);
 
 			return order;
 		}
@@ -82,19 +131,14 @@ namespace API.Models.Extensions
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
 				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) });
+				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
-		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
-		{
-			return items.Where(x => x != null)
-							.Select(x =>
-								new Order.Item(x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>()));
-		}
+
 
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
 		{
-			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>()));
+			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>(), string.Empty, false));
 		}
 	}
 }
