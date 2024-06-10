@@ -20,8 +20,6 @@ namespace Kiosk.Handlers
 
 		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
 		{
-			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
-
 			await _kioskService.OrderPlaced(message.OrderId, message.Reference)
 				.Match(
 					() => context.Publish(new KioskOrderConfirmed()
