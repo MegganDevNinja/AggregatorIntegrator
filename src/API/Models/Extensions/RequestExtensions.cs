@@ -97,7 +97,8 @@ namespace API.Models.Extensions
 				{
 					TenderId = x.TenderId,
 					Total = x.Total
-				}).ToList());
+				}).ToList(),
+				request?.TableNumber);
 
 			return order;
 		}
@@ -118,7 +119,8 @@ namespace API.Models.Extensions
 				{
 					TenderId = x.TenderId,
 					Total = x.Total
-				}).ToList());
+				}).ToList(),
+				request?.TableNumber);
 
 			return order;
 		}

@@ -19,12 +19,12 @@ namespace AggregatorIntegrator.Contracts
 
 
 		public static Order CreateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders);
+			IList<Tender> tenders, string? tableNumber) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber);
 
 		public static Order UpdateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders);
+			IList<Tender> tenders, string? tableNumber) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber);
 
 		private Order() { }
 
@@ -92,12 +92,13 @@ namespace AggregatorIntegrator.Contracts
 		}
 
 		
-		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders)
+		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber)
 		{
 			Id = id;
 			Reference = reference;
 			TSOrderType = orderType;
 			StoreId = storeId;
+			TableNumber = tableNumber?.ToString();
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;
@@ -116,6 +117,8 @@ namespace AggregatorIntegrator.Contracts
 
 		public string StoreId { get; init; } = default!;
 
+		public string? TableNumber { get; set; }
+
 		public IReadOnlyList<Item> Items { get; init; } = default!;
 
 		public decimal ComboTotal => Items.Sum(x => x.Price * x.Quantity);
@@ -131,6 +134,12 @@ namespace AggregatorIntegrator.Contracts
 		public string Reference { get; set; }
 
 		public IReadOnlyList<Tender> Tenders { get; set; } = default!;
+
+		public string OrderDisplayId => !string.IsNullOrEmpty(DisplayId) ? DisplayId : Id;
+
+		public string ReceiptText => (TableNumber == null) 
+			? $"{Aggregator} : {OrderDisplayId}"
+			: $"{Aggregator} : {OrderDisplayId}(Tbl:{TableNumber})";
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false, false);
 
