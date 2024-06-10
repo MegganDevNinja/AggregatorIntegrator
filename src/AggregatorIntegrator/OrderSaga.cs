@@ -120,7 +120,7 @@ namespace AggregatorIntegrator
 			Data.DisplayId = message.DisplayId;
 			await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PreparingOrder, message.Aggregator, nameof(AggregatorOrderPlaced), context);
 
-			if (message.isTsStore)
+			if (message.IsTsStore)
 			{
 				Data.PlacingOrder = true;
 				await context.Send(new TSPrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });

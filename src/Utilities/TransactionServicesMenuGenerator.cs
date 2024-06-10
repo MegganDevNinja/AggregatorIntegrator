@@ -1,10 +1,8 @@
-﻿using AggregatorIntegrator.Contracts;
-using Common;
+﻿using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
-using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
 using PoS;
@@ -38,15 +36,6 @@ namespace Utilities
 			"Chicken Tenders",
 			"Onion Rings",
 			"Chilli Cheese Bites"
-		};
-
-		public List<MenuSections> _excludedSections = new List<MenuSections>
-		{
-			MenuSections.HotBeverages,
-			MenuSections.EspressoBeverages,
-			MenuSections.Desserts,
-			MenuSections.Default,
-			MenuSections.Coupon
 		};
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
@@ -699,7 +688,7 @@ namespace Utilities
 				id = id.Length < 255 ? id : id.Substring(0, 255),
 				title = !string.IsNullOrEmpty(groupName) 
 				? new Title { translations = new Dictionary<string, string>() { { "Title", $"{groupName}" } } }
-				:  new Title { translations = new Dictionary<string, string>() { { "Title", $"to be updated - {menuItemId++}" } } },
+				:  new Title { translations = new Dictionary<string, string>() { { "Title", $"to be updated - {menuItemId++}" } } }, //[TODO] : Follow up with Jason
 				quantity_info = new Quantity_Info1()
 				{
 					quantity = new Quantity1()

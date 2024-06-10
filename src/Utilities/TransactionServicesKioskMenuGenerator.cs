@@ -30,7 +30,6 @@ namespace Utilities
 		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
-		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 		private int menuItemId = 1;
 
 		private KioskMenu kioskMenu = new KioskMenu();
@@ -81,10 +80,13 @@ namespace Utilities
 						KingBoxMealGeneration(tsMenu, section, menuSection); 
 						break;
 					case MenuSections.KidsJuniorMeals:
-						KidsMealGeneratrion(tsMenu, section, menuSection); 
+						KidsMealGeneration(tsMenu, section, menuSection); 
 						break;
-					case MenuSections.ColdBeverages: 
+					case MenuSections.ColdBeverages or MenuSections.HotBeverages or MenuSections.EspressoBeverages or MenuSections.Shakes: 
 						BeveragesGeneration(tsMenu, section, menuSection); 
+						break;
+					case MenuSections.Desserts:
+						DessertGeneration(tsMenu, section, menuSection);
 						break;
 					case MenuSections.Coupon:
 						CouponMealGeneration(tsMenu, section, menuSection); 
@@ -104,11 +106,6 @@ namespace Utilities
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
-
-			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			//var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
-
 			return kioskMenu;
 		}
 
@@ -304,7 +301,7 @@ namespace Utilities
 						{
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
-							price = (float)AltenrativeMainItemPricing(x),
+							price = (float)AlternativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
 							options = CreateKingBoxMealOption(x, (m) => kioskMenu.options.Add(m))
 						}).ToList()
@@ -317,7 +314,7 @@ namespace Utilities
 
 		}
 
-		private void KidsMealGeneratrion(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void KidsMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedKidsJuniorMeals = tsMenu.ComboMeals
 						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KidsJuniorMeals.Any())
@@ -346,7 +343,7 @@ namespace Utilities
 						{
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
-							price = (float)AltenrativeMainItemPricing(x),
+							price = (float)AlternativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
 							options = CreateKidsMealOption(kidMealsFlattened, (m) => kioskMenu.options.Add(m))
 						}).ToList()
@@ -863,7 +860,7 @@ namespace Utilities
 					sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 					//_default =  
 					image_url = item?.ImageUrl,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00, //[TODO] : Stefan Come back to this
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00,
 				});
 			}
 			options.Add(category);
@@ -936,7 +933,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
+					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
 				});
 			}
 			options.Add(category);
@@ -1041,7 +1038,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your burger - {mealName}", // [TODO] : Stefan Map Correctly : displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
+				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your burger - {mealName}", 
 				price_modifier = "0"
 			};
 
@@ -1083,7 +1080,7 @@ namespace Utilities
 			return burger + side + drink;
 		}
 
-		public double AltenrativeMainItemPricing(List<ComboGroups> meal)
+		public double AlternativeMainItemPricing(List<ComboGroups> meal)
 		{
 			var total = (decimal)0.00;
 			meal.ForEach(x =>
