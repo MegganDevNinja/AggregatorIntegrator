@@ -268,7 +268,7 @@ namespace Utilities
 										x => x.Meal
 									);
 
-			if (section.Title == "Sides")
+			if (section.Title == GetDescription(MenuSections.SidesAndDips))
 			{
 
 				groupedComboMeals = groupedComboMeals
