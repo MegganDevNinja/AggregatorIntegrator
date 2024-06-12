@@ -165,14 +165,14 @@ namespace Utilities
 				"Family Meals",
 				"King's Chicken",
 				"Kids Junior Meals",
-				"Coupon"
+				"Offers"
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
 			{
 				if (familyMealsList.Any(familyMeal => familyMeal.Contains(item.Name, StringComparison.OrdinalIgnoreCase)))
 					continue;
-
+			
 				if (item.ComboGroups.Any())
 				{
 
