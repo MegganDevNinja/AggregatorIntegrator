@@ -28,7 +28,7 @@ namespace Utilities
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{ 2, "Whoppers" },
-			{ 6,"Sides" },
+			{ 6,"Sides & Dips" },
 			{ 8, "Cold Beverages" },
 			{ 7, "Shakes" },
 			{ 3, "Beef Burgers" },
@@ -37,7 +37,7 @@ namespace Utilities
 			{ 1, "Family Meals" },
 			{ 5, "Kids Junior Meals" },
 			{ 9, "Desserts" },
-			{ 10, "Coupon"}
+			{ 10, "Offers"}
 
 		};
 

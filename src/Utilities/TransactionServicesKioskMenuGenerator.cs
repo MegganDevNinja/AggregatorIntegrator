@@ -70,7 +70,7 @@ namespace Utilities
 					case MenuSections.Whoppers: 
 					case MenuSections.BeefBurgers: 
 					case MenuSections.ChickenBurgers:
-					case MenuSections.Sides:
+					case MenuSections.SidesAndDips:
 						ComboMealGeneration(tsMenu, section, menuSection); 
 						break;
 					case MenuSections.FamilyMeals: 
@@ -88,7 +88,7 @@ namespace Utilities
 					case MenuSections.Desserts:
 						DessertGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.Coupon:
+					case MenuSections.Offers:
 						CouponMealGeneration(tsMenu, section, menuSection); 
 						break;
 					default: break;

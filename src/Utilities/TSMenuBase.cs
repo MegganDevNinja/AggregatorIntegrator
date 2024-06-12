@@ -230,7 +230,7 @@ namespace Utilities
 							});
 						}
 
-						if (item.SectionTitle == GetDescription(MenuSections.Coupon))
+						if (item.SectionTitle == GetDescription(MenuSections.Offers))
 						{
 							item.CouponMeals.AddRange(item.ComboGroups);
 						}
