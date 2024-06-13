@@ -75,12 +75,12 @@ namespace AggregatorIntegrator
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
 
 
-			context.MessageHeaders.TryGetValue("TimeReceived", out var timeReceived);
+			//context.MessageHeaders.TryGetValue("TimeReceived", out var timeReceived);
 
-			var kioskTime = SetKioskTimeOut(timeReceived);
+			//var kioskTime = SetKioskTimeOut(timeReceived);
 
 			var timeout = message.Aggregator switch {
-				OrderAggregator.Kiosk => TimeSpan.FromSeconds(kioskTime),
+				OrderAggregator.Kiosk => TimeSpan.FromSeconds(28),
 				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10)
 			};
 
