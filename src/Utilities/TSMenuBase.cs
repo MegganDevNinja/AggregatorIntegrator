@@ -283,7 +283,8 @@ namespace Utilities
 									ImageUrl = x.ImageUrl,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
+									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									DrinkType = x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 
 							};
@@ -315,7 +316,8 @@ namespace Utilities
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
+									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									DrinkType = x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 
 							};
