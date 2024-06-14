@@ -64,6 +64,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Kiosk", "Kiosk\Kiosk.csproj
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Kiosk.Contracts", "Kiosk.Contracts\Kiosk.Contracts.csproj", "{9DB081BD-2881-4937-A185-24685868307F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrderRouting", "OrderRouting\OrderRouting.csproj", "{F1D41969-DDAD-4507-A24C-9FCBFE520755}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -174,6 +176,10 @@ Global
 		{9DB081BD-2881-4937-A185-24685868307F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9DB081BD-2881-4937-A185-24685868307F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9DB081BD-2881-4937-A185-24685868307F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F1D41969-DDAD-4507-A24C-9FCBFE520755}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1D41969-DDAD-4507-A24C-9FCBFE520755}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F1D41969-DDAD-4507-A24C-9FCBFE520755}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F1D41969-DDAD-4507-A24C-9FCBFE520755}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -8,5 +8,6 @@
 		public const string MenuSummary = "/menus/summary";
 		public const string Menu = "/menus/";
 		public const string RedirectUri = "apiaccount://callback";
+		public const string Checks = "/checks";
 	}
 }

@@ -47,6 +47,9 @@ var host = new HostBuilder()
 	services.AddTransient<BlobStorageClient>();
 	services.AddTransient<MenuExporter>();
 	services.AddTransient<SharepointImageUploader>();
+	services.AddTransient<TransactionService>();
+	services.AddTransient<TransactionServicesMenuGenerator>();
+	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 
 	services.AddSingleton(serviceProvider =>
 			{
@@ -113,6 +116,16 @@ var host = new HostBuilder()
 		var settings = new Settings();
 		context.Configuration.Bind(nameof(Settings), settings);
 		config.BaseAddress = new Uri(settings.UberEatsLoginSettings.ApiEndpoint);
+	});
+
+	services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
+	{
+		config.BaseAddress = new Uri(context.Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
+	});
+
+	services.AddHttpClient(Common.Constants.TransationServiceAuthClient, config =>
+	{
+		config.BaseAddress = new Uri(context.Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
 	});
 })
 .Build();

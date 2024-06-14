@@ -8,5 +8,6 @@ namespace AggregatorIntegrator.Contracts.Events
 		public string StoreId { get; set; } = default!;
 		public OrderAggregator Aggregator { get; set; }
 		public string DisplayId { get; set; } = default!;
+		public bool IsTsStore { get; set; } = default;
 	}
 }
