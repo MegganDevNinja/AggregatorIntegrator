@@ -105,6 +105,7 @@ namespace Utilities
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
+
 			return kioskMenu;
 		}
 
@@ -113,7 +114,7 @@ namespace Utilities
 			var groupedComboMeals = tsMenu.ComboMeals
 									.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any()
 									&& !x.CouponMeals.Any())
-									.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+									.SelectMany(x => new[] { x.LargeMeal, x.MediumMeal, x.ALaCarte },
 												 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(
 										x => x.Name,
