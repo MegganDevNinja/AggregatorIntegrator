@@ -40,21 +40,19 @@ namespace PoS.Handlers
 				OrderAggregator.UberEats => 401
 			};
 
-			var orderId = RemoveSystemUniqueness(order.Id);
-
 			var request = new PostCheckRequest
 			{
 				header = new Header
 				{
 					orgShortName = "BKS",
-					locRef = order.StoreId, 
+					locRef = order.StoreId,
 					rvcRef = rvcRef,
 					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
 					? order.TSOrderType
 					: 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033,//value for testing
-					checkName = order.ReceiptText
+					checkName = order.ReceiptText.RemoveSystemUniqueness().StripKioskOrdernumber(message.Aggregator)
 				},
 				menuItems = order.Items.Any(x => !x.IsComboMeal)
 				? GetAlaCarteItems(order)
@@ -87,11 +85,6 @@ namespace PoS.Handlers
 				StoreId = order.StoreId,
 				DisplayId = message.DisplayId
 			});
-		}
-
-		private string RemoveSystemUniqueness(string id)
-		{
-			return id.Contains(Constants.TableEntitySeperator) ? id.Substring(id.IndexOf(Constants.TableEntitySeperator)+1) : id;
 		}
 
 		private static List<ComboMeals> GetComboMeals(Order order)
