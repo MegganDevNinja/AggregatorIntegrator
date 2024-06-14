@@ -109,7 +109,7 @@ namespace Utilities
 					case MenuSections.Whoppers: 
 					case MenuSections.BeefBurgers: 
 					case MenuSections.ChickenBurgers:
-					case MenuSections.Sides:
+					case MenuSections.SidesAndDips:
 						ComboMealGeneration(tsMenu, section, menuSection); 
 						break;
 					case MenuSections.FamilyMeals: 
@@ -268,7 +268,7 @@ namespace Utilities
 										x => x.Meal
 									);
 
-			if (section.Title == "Sides")
+			if (section.Title == GetDescription(MenuSections.SidesAndDips))
 			{
 
 				groupedComboMeals = groupedComboMeals

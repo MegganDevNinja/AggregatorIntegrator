@@ -52,16 +52,22 @@ namespace API.Controllers
 		   Log(request)
 			   .AsOrder()
 			   .Check(async x => await _repository.Add(x))
-			   .Tap(async result => await _messageSession.Send(new PlaceOrder()
-			   {
-				   OrderId = result.Id,
-				   StoreId = result.StoreId,
-				   Reference = request.Reference,
-				   Aggregator = OrderAggregator.Kiosk,
-				   OrderPaymentOption = request.OrderPaymentOption,
-				   IsTsStore = true,
-				   TableNumber = result?.TableNumber
-			   }))
+			   .Tap(async result => {
+
+				   var sendOptions = new SendOptions();
+				   sendOptions.SetHeader("ApiControllerName", "KioskController");
+				   sendOptions.SetHeader("TimeReceived", DateTimeOffset.UtcNow.ToString("o"));
+				   await _messageSession.Send(new PlaceOrder()
+				   {
+					   OrderId = result.Id,
+					   StoreId = result.StoreId,
+					   Reference = request.Reference,
+					   Aggregator = OrderAggregator.Kiosk,
+					   OrderPaymentOption = request.OrderPaymentOption,
+					   IsTsStore = true,
+					   TableNumber = result?.TableNumber
+				   },sendOptions);
+				   })
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 

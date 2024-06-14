@@ -165,14 +165,14 @@ namespace Utilities
 				"Family Meals",
 				"King's Chicken",
 				"Kids Junior Meals",
-				"Coupon"
+				"Offers"
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
 			{
 				if (familyMealsList.Any(familyMeal => familyMeal.Contains(item.Name, StringComparison.OrdinalIgnoreCase)))
 					continue;
-
+			
 				if (item.ComboGroups.Any())
 				{
 
@@ -230,7 +230,7 @@ namespace Utilities
 							});
 						}
 
-						if (item.SectionTitle == GetDescription(MenuSections.Coupon))
+						if (item.SectionTitle == GetDescription(MenuSections.Offers))
 						{
 							item.CouponMeals.AddRange(item.ComboGroups);
 						}
@@ -283,7 +283,8 @@ namespace Utilities
 									ImageUrl = x.ImageUrl,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
+									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									DrinkType = x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 
 							};
@@ -315,7 +316,8 @@ namespace Utilities
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
+									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									DrinkType = x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 
 							};
@@ -379,7 +381,7 @@ namespace Utilities
 		private void PopulateOutlierProducts(TSMenu tsMenu, MenuResponse menu, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.OutlierProducts.AddRange(menu.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == "Sides" && x.definitions.Any(x => x.tags.Any(y => y.Contains("Default"))))
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == "Sides & Dips" && x.definitions.Any(x => x.tags.Any(y => y.Contains("Default"))))
 											.SelectMany(x => new List<Meal>
 											{
 												new Meal

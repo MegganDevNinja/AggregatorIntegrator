@@ -387,7 +387,7 @@ namespace Utilities
 										x => x.Meal
 									);
 					break;
-				case MenuSections.Sides:
+				case MenuSections.SidesAndDips:
 					standardMeals = sectionMeals
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 									(x, meal) => new { x.Name, Meal = meal })
