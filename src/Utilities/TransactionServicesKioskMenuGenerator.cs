@@ -156,9 +156,9 @@ namespace Utilities
 					name = mealName,//meal.Key,
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
+					image_url = meal.FirstOrDefault(x => x.ALaCarte.ImageUrl is not null)?.ALaCarte.ImageUrl,
 					visible = true,
-					description = meal.FirstOrDefault()?.ALaCarte.Description,
+					description = meal.FirstOrDefault(x => x.ALaCarte.Description is not null)?.ALaCarte.Description,
 					variants = meal.Select(x =>
 					{
 						var itemName = !x.Name.Contains(mealName) ? $"{mealName} {x.Name}" : $"{x.Name}";
@@ -205,10 +205,10 @@ namespace Utilities
 			if (groupedFamilyComboMeals.Any())
 			{
 				//Family Meals Logic
-				var addOnSection = CreateAddOnSection(section.Title);
-
 				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
+					var addOnSection = CreateAddOnSection(section.Title);
+
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
 					var addOns = familyMealFlattened.Except(options).ToList();
@@ -430,9 +430,11 @@ namespace Utilities
 
 			if (groupedCouponMeals.Any())
 			{
-				var addOnSection = CreateAddOnSection(section.Title);
+				
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
+					var addOnSection = CreateAddOnSection(section.Title);
+
 					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(couponMeal.Key.Contains)
 						? couponMeal.SelectMany(x => x).ToList()
 						: new List<ComboGroups>();
