@@ -106,9 +106,9 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
-			System.IO.File.WriteAllText(filePath, jsonObject);
+			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
+			//var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			//System.IO.File.WriteAllText(filePath, jsonObject);
 
 			return kioskMenu;
 		}
