@@ -52,7 +52,7 @@ namespace PoS.Handlers
 					: 4, //Delivery - this will always remain 4
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033,//value for testing
-					checkName = order.ReceiptText.RemoveSystemUniqueness().StripKioskOrdernumber(message.Aggregator)
+					checkName = order.ReceiptText.RemoveSystemUniqueness()
 				},
 				menuItems = order.Items.Any(x => !x.IsComboMeal)
 				? GetAlaCarteItems(order)
