@@ -106,6 +106,10 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
+			var jsonObject = JsonConvert.SerializeObject(kioskMenu);
+			var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
+			System.IO.File.WriteAllText(filePath, jsonObject);
+
 			return kioskMenu;
 		}
 
@@ -205,10 +209,10 @@ namespace Utilities
 			if (groupedFamilyComboMeals.Any())
 			{
 				//Family Meals Logic
-				var addOnSection = CreateAddOnSection(section.Title);
-
 				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
+					var addOnSection = CreateAddOnSection(section.Title);
+
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
 					var addOns = familyMealFlattened.Except(options).ToList();
@@ -430,9 +434,11 @@ namespace Utilities
 
 			if (groupedCouponMeals.Any())
 			{
-				var addOnSection = CreateAddOnSection(section.Title);
+				
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
+					var addOnSection = CreateAddOnSection(section.Title);
+
 					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(couponMeal.Key.Contains)
 						? couponMeal.SelectMany(x => x).ToList()
 						: new List<ComboGroups>();
