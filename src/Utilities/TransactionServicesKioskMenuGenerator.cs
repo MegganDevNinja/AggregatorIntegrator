@@ -106,10 +106,6 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			//var jsonObject = JsonConvert.SerializeObject(kioskMenu);
-			//var filePath = @"C:\Users\Stefan\Desktop\MenuGeneratorOutput\output_Kiosk.txt";
-			//System.IO.File.WriteAllText(filePath, jsonObject);
-
 			return kioskMenu;
 		}
 
@@ -160,9 +156,9 @@ namespace Utilities
 					name = mealName,//meal.Key,
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
+					image_url = meal.FirstOrDefault(x => x.ALaCarte.ImageUrl is not null)?.ALaCarte.ImageUrl,
 					visible = true,
-					description = meal.FirstOrDefault()?.ALaCarte.Description,
+					description = meal.FirstOrDefault(x => x.ALaCarte.Description is not null)?.ALaCarte.Description,
 					variants = meal.Select(x =>
 					{
 						var itemName = !x.Name.Contains(mealName) ? $"{mealName} {x.Name}" : $"{x.Name}";
