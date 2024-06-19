@@ -138,8 +138,9 @@ namespace AggregatorIntegrator.Contracts
 		public string OrderDisplayId => !string.IsNullOrEmpty(DisplayId) ? DisplayId : Id;
 
 		public string ReceiptText => (TableNumber == null) 
-			? $"{Aggregator} : {OrderDisplayId}"
-			: $"{Aggregator} : {OrderDisplayId}(Tbl:{TableNumber})";
+			? $"{OrderDisplayId}"
+			: $"{OrderDisplayId}(Tbl:{TableNumber})";
+
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false, false);
 

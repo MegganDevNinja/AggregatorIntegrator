@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+﻿using System.Text.RegularExpressions;
 
 namespace Utilities
 {
@@ -15,8 +10,8 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Espresso Beverages",
-			"Coupon",
-			"Default"
+			"Default",
+			"Offers"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -33,7 +28,7 @@ namespace Utilities
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{ 2, "Whoppers" },
-			{ 6,"Sides" },
+			{ 6, "Sides & Dips" },
 			{ 8, "Cold Beverages" },
 			{ 7, "Shakes" },
 			{ 3, "Beef Burgers" },
@@ -42,7 +37,7 @@ namespace Utilities
 			{ 1, "Family Meals" },
 			{ 5, "Kids Junior Meals" },
 			{ 9, "Desserts" },
-			{ 10, "Coupon"}
+			{ 10, "Offers"}
 
 		};
 
@@ -59,19 +54,6 @@ namespace Utilities
 			"Peri-Peri Loaded Fries"
 		};
 
-		internal static List<string> CouponMeals = new List<string>
-		{
-			"W221AP1",
-			"W322AP13",
-			"W224AP2",
-			"W124AP11",
-			"W124AP10",
-			"W124AP9",
-			"W124AP8",
-			"W124AP6",
-			"W124AP3"
-		};
-
 		internal static string Medium = "Medium";
 		internal static string Large = "Large";
 		internal static string JrSmall = "Jr Small";
@@ -80,7 +62,7 @@ namespace Utilities
 		internal static string Fries = "Fries";
 		internal static string Sides = "Sides";
 		internal static string Drinks = "Drinks";
-		
+<
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
 		internal static Regex KioskBeverageExclusions = new Regex(@"\b(small|medium|large|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);

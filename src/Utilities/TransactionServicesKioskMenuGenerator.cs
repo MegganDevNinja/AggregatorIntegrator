@@ -10,7 +10,6 @@ using Newtonsoft.Json;
 using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
@@ -50,7 +49,7 @@ namespace Utilities
 			await signIn.StartAsync(CancellationToken.None);
 
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
-			
+
 			return JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
 		}
 
@@ -67,29 +66,29 @@ namespace Utilities
 				var title = GetValueFromDescription<MenuSections>(section.Title);
 				switch (title)
 				{
-					case MenuSections.Whoppers: 
-					case MenuSections.BeefBurgers: 
+					case MenuSections.Whoppers:
+					case MenuSections.BeefBurgers:
 					case MenuSections.ChickenBurgers:
-					case MenuSections.Sides:
-						ComboMealGeneration(tsMenu, section, menuSection); 
+					case MenuSections.SidesAndDips:
+						ComboMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.FamilyMeals: 
-						FamilyMealGeneration(tsMenu, section, menuSection); 
+					case MenuSections.FamilyMeals:
+						FamilyMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.KingsChicken: 
-						KingBoxMealGeneration(tsMenu, section, menuSection); 
+					case MenuSections.KingsChicken:
+						KingBoxMealGeneration(tsMenu, section, menuSection);
 						break;
 					case MenuSections.KidsJuniorMeals:
-						KidsMealGeneration(tsMenu, section, menuSection); 
+						KidsMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.ColdBeverages or MenuSections.HotBeverages or MenuSections.EspressoBeverages or MenuSections.Shakes: 
-						BeveragesGeneration(tsMenu, section, menuSection); 
+					case MenuSections.ColdBeverages or MenuSections.HotBeverages or MenuSections.EspressoBeverages or MenuSections.Shakes:
+						BeveragesGeneration(tsMenu, section, menuSection);
 						break;
 					case MenuSections.Desserts:
 						DessertGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.Coupon:
-						CouponMealGeneration(tsMenu, section, menuSection); 
+					case MenuSections.Offers:
+						CouponMealGeneration(tsMenu, section, menuSection);
 						break;
 					default: break;
 				};
@@ -106,6 +105,7 @@ namespace Utilities
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
+
 			return kioskMenu;
 		}
 
@@ -114,14 +114,14 @@ namespace Utilities
 			var groupedComboMeals = tsMenu.ComboMeals
 									.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any()
 									&& !x.CouponMeals.Any())
-									.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+									.SelectMany(x => new[] { x.LargeMeal, x.MediumMeal, x.ALaCarte },
 												 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(
 										x => x.Name,
 										x => x.Meal
 									);
 
-			if (section.Title == "Sides")
+			if (section.Title == "Sides & Dips")
 			{
 
 				groupedComboMeals = groupedComboMeals
@@ -156,20 +156,21 @@ namespace Utilities
 					name = mealName,//meal.Key,
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
+					image_url = meal.FirstOrDefault(x => x.ALaCarte.ImageUrl is not null)?.ALaCarte.ImageUrl,
 					visible = true,
-					description = meal.FirstOrDefault()?.ALaCarte.Description,
-					variants = meal.Select(x => {
-						var itemName = !x.Name.Contains(mealName) ? $"{mealName} {x.Name}" : $"{x.Name}";
-					return new Kiosk.Menu.Variant
+					description = meal.FirstOrDefault(x => x.ALaCarte.Description is not null)?.ALaCarte.Description,
+					variants = meal.Select(x =>
 					{
-						name = itemName,
-						id = _uniqueNumberGenerator.Next(),
-						price = (float)MainItemPricing(x),
-						sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId} - #{GenerateUniqueNumber(itemName)}#",
-						_default = x.Name == "Medium Meal" ? true : false,
-						options = CreateVarientOption(x, (m) => kioskMenu.options.Add(m))
-					};
+						var itemName = !x.Name.Contains(mealName) ? $"{mealName} {x.Name}" : $"{x.Name}";
+						return new Kiosk.Menu.Variant
+						{
+							name = itemName,
+							id = _uniqueNumberGenerator.Next(),
+							price = (float)MainItemPricing(x),
+							sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId} - #{GenerateUniqueNumber(itemName)}#",
+							_default = x.Name == "Medium Meal" ? true : false,
+							options = CreateVarientOption(x, (m) => kioskMenu.options.Add(m))
+						};
 					}).ToList()
 				});
 			}
@@ -179,7 +180,7 @@ namespace Utilities
 
 		public static long GenerateUniqueNumber(string input)
 		{
-			if (string.IsNullOrEmpty(input)) 
+			if (string.IsNullOrEmpty(input))
 			{
 				throw new ArgumentException("Input cannot be null or empty.", nameof(input));
 			}
@@ -204,10 +205,10 @@ namespace Utilities
 			if (groupedFamilyComboMeals.Any())
 			{
 				//Family Meals Logic
-				var addOnSection = CreateAddOnSection(section.Title);
-
 				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
+					var addOnSection = CreateAddOnSection(section.Title);
+
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
 					var addOns = familyMealFlattened.Except(options).ToList();
@@ -330,7 +331,7 @@ namespace Utilities
 				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-					
+
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
@@ -429,10 +430,12 @@ namespace Utilities
 
 			if (groupedCouponMeals.Any())
 			{
-				var addOnSection = CreateAddOnSection(section.Title);
+				
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
-					var flattenedCouponMeal = TSConstants.CouponMeals.Any(couponMeal.Key.Contains)
+					var addOnSection = CreateAddOnSection(section.Title);
+
+					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(couponMeal.Key.Contains)
 						? couponMeal.SelectMany(x => x).ToList()
 						: new List<ComboGroups>();
 
@@ -490,7 +493,7 @@ namespace Utilities
 								_default = true,
 								visible = true,
 								addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
-								options = CreateCouponMealOption(TSConstants.CouponMeals.Any(couponMeal.Key.Contains)
+								options = CreateCouponMealOption(_menuGenerationSettings.Coupons.Any(couponMeal.Key.Contains)
 								? options
 								: x,
 								mealPrice,
@@ -775,7 +778,7 @@ namespace Utilities
 				var sideSectionId = _uniqueNumberGenerator.Next();
 				Kiosk.Menu.Option sideOption = new Kiosk.Menu.Option()
 				{
-					
+
 					id = sideSectionId,
 					name = $"Standard Sides {mealName}",
 					maximum_select = 1,
@@ -821,7 +824,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
-						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqunessIdentifier}{drinkSectionId}",
+						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqunessIdentifier}{drinkSectionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(drink.DrinkType)}",
 						_default = drink.IsDefault,
 						image_url = drink.ImageUrl,
 						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)((decimal)drink.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
@@ -838,6 +841,7 @@ namespace Utilities
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
+			var isDrink = mealName.ToLower().Contains("drink"); 
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
 				id = optionId,
@@ -857,7 +861,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}"
+									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 					//_default =  
 					image_url = item?.ImageUrl,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)((decimal)item?.ComboPrices?.FirstOrDefault()?.Price - (decimal)defaultPrice) : (float)0.00,
@@ -912,6 +917,7 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> SideItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
+			var isDrink = mealName.ToLower().Contains("drink");
 
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
@@ -920,7 +926,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = $"{_uniqueNumberGenerator.Next()}",
-				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
+				label = (!isDrink) ? "Choose a side" : "Choose a drink"
 			};
 
 			var defaultPrice = comboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
@@ -931,7 +937,9 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = item?.MenuRefId.ToString(),
+					//sku = item?.MenuRefId.ToString(),
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}"
+									: $"{item?.MenuRefId.ToString()}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
 				});
@@ -984,6 +992,7 @@ namespace Utilities
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
+			var isDrink = mealName.ToLower().Contains("drink");
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
 				id = optionId,
@@ -991,7 +1000,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = $"{_uniqueNumberGenerator.Next()}",
-				label = mealName.ToLower().Contains("fries") ? $"Choose a fries size" : "Choose a 2L drink"
+				label = !isDrink ? $"Choose a fries size" : "Choose a 2L drink"
 			};
 
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems);
@@ -1003,7 +1012,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}" 
+									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqunessIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price : (float)0.00,
 				});
@@ -1038,7 +1048,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your burger - {mealName}", 
+				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your burger - {mealName}",
 				price_modifier = "0"
 			};
 
@@ -1144,6 +1154,18 @@ namespace Utilities
 		   .OrderBy(x => x.Match.Value)
 		   .Select(x => x.Tag)
 		   .FirstOrDefault();
+		}
+
+		private string BeverageTypeIdentifier(string drinkType)
+		{
+			return drinkType switch
+			{
+				Constants.HotBeverage or
+					Constants.EspressoBeverage => "H",
+				Constants.ColdBeverage => "C",
+				Constants.ShakeBeverage => "S",
+				_ => "C"
+			};
 		}
 
 	}

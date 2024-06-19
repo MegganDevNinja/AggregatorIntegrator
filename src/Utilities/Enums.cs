@@ -36,8 +36,8 @@ namespace Utilities
 			KidsJuniorMeals,
 			[Description("Shakes")]
 			Shakes,
-			[Description("Sides")]
-			Sides,
+			[Description("Sides & Dips")]
+			SidesAndDips,
 			[Description("Cold Beverages")]
 			ColdBeverages,
 			[Description("Upcoming Promos")]
@@ -50,8 +50,8 @@ namespace Utilities
 			Desserts,
 			[Description("Default")]
 			Default,
-			[Description("Coupon")]
-			Coupon
+			[Description("Offers")]
+			Offers
 
 		}
 
