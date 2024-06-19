@@ -22,7 +22,7 @@ namespace PoS.TransactionServices.DTO
 		public IEnumerable<string> ItemNames { get; set; }
 		public int MenuItemId { get; set; }
 		public List<SectionItems> SectionItems { get; set; } = new();
-		public string StripNumbers() => Regex.Replace(Title, @"[\d-]+", "").Trim();
+		public string StrippedTitle => Regex.Replace(Title, @"[\d-]+", "").Trim();
 	}
 
 	public class SectionItems

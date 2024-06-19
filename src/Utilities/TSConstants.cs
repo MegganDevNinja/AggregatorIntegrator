@@ -62,7 +62,7 @@ namespace Utilities
 		internal static string Fries = "Fries";
 		internal static string Sides = "Sides";
 		internal static string Drinks = "Drinks";
-<
+
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
 		internal static Regex KioskBeverageExclusions = new Regex(@"\b(small|medium|large|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);

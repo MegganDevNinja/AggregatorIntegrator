@@ -172,6 +172,8 @@ namespace Utilities
 
 			foreach (var item in tsMenu.ComboMeals)
 			{
+				if (string.IsNullOrEmpty(item.Name))
+					continue;
 				if (familyMealsList.Any(familyMeal => familyMeal.Contains(item.Name, StringComparison.OrdinalIgnoreCase)))
 					continue;
 			
@@ -180,8 +182,8 @@ namespace Utilities
 
 					var sides = item.ComboGroups.Where(x => x.Name == "Sides");
 					var drinks = item.ComboGroups.Where(x => x.Name == "Drinks");
-					var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Med")));
-					var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => y.MenuItemName.Contains("Lrg")));
+					var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => !y.MenuItemName.Contains("Lrg") && !y.MenuItemName.Contains(TSConstants.Large)));
+					var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y => !y.MenuItemName.Contains("Med")));
 					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault();
 					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
@@ -285,8 +287,8 @@ namespace Utilities
 									ImageUrl = x.ImageUrl,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
-									DrinkType = x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
+									IsDefault = x.Tags is null ? false : x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									DrinkType = x.Tags is null ? "Hot Beverages" : x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 
 							};
@@ -318,8 +320,8 @@ namespace Utilities
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
-									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
-									DrinkType = x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
+									IsDefault = x.Tags is null ? false : x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									DrinkType = x.Tags is null ? "Hot Beverages" : x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 
 							};

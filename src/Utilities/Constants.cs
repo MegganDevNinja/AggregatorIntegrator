@@ -27,10 +27,10 @@ namespace Utilities
 		public const string NinePieceTS = "9 Pc";
 		public const string SixPieceTS = "6 Pc";
 		public const string MainItemCondimentsIdentifier = "/001";
-		public const string OptionsUniqunessIdentifier = "/*";
+		public const string OptionsUniqueIdentifier = "/*";
 		public const string BeverageCategorySeperator = "--";
 
-		public const string HotBeverage = "Hot Beveragse";
+		public const string HotBeverage = "Hot Beverages";
 		public const string ColdBeverage = "Cold Beverages";
 		public const string ShakeBeverage = "Shakes";
 		public const string EspressoBeverage = "Espresso Beverages";
