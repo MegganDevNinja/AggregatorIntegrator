@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
@@ -21,12 +22,14 @@ namespace PoS.TransactionServices.DTO
 		public IEnumerable<string> ItemNames { get; set; }
 		public int MenuItemId { get; set; }
 		public List<SectionItems> SectionItems { get; set; } = new();
+		public string StripNumbers() => Regex.Replace(Title, @"[\d-]+", "").Trim();
 	}
 
 	public class SectionItems
 	{
 		public string ItemName { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
+		public List<string> Tags { get; set; } = new();
 	}
 
 	public class ComboMeals

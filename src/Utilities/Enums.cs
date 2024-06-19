@@ -26,6 +26,8 @@ namespace Utilities
 			KingsChicken,
 			[Description("Whoppers")]
 			Whoppers,
+			[Description("Whopper Jr. Cheese")]
+			WhopperJrCheese,
 			[Description("Beef Burgers")]
 			BeefBurgers,
 			[Description("Chicken Burgers")]

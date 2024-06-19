@@ -43,6 +43,7 @@ namespace Utilities
 						.Select(x => new
 						{
 							tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(),
+							tags = x.definitions.FirstOrDefault()?.tags,
 							name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value,
 							menuItemId = x.menuItemId,
 							prices = x.definitions?.FirstOrDefault()?.prices
@@ -59,7 +60,8 @@ namespace Utilities
 								SectionItems = section.Select(item => new SectionItems
 								{
 									MenuItemId = item.menuItemId,
-									ItemName = item.name
+									ItemName = item.name,
+									Tags = item?.tags
 								}).ToList()
 							});
 						});
@@ -291,7 +293,7 @@ namespace Utilities
 							var largeMeal = new Meal
 							{
 								Name = "Large Meal",
-								Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
+								Id = $"{item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault()} {TSConstants.Large}",
 								ALaCarte = new ALaCarte
 								{
 									Name = mainItem.MenuItemName,
