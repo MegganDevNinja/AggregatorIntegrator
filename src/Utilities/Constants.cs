@@ -34,6 +34,7 @@ namespace Utilities
 		public const string ColdBeverage = "Cold Beverages";
 		public const string ShakeBeverage = "Shakes";
 		public const string EspressoBeverage = "Espresso Beverages";
+		public const string Sides = "Sides";
 
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
@@ -77,11 +78,6 @@ namespace Utilities
 			"Original Chicken Chilli Cheese King Box"
 		};
 
-		public static List<string> SixPieceSides { get; set; } = new()
-		{
-			"Chicken Wings",
-			"Chilli Cheese Bites"
-		};
 
 		public static List<string> JrPromoInclusions { get; set; } = new List<string>
 		{

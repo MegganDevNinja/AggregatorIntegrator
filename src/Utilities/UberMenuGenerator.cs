@@ -274,7 +274,7 @@ namespace Utilities
 					else
 					{
 						//i.e. Whopper
-						var mainItem = CreateMainItem(sourceItem, availableImageFiles);
+						var mainItem = CreateMainItem(sourceItem, section.Title, availableImageFiles);
 
 						//Large, medium, A la carte
 						var variants = CreateVariants(sourceItem, mainItem);
@@ -309,7 +309,7 @@ namespace Utilities
 			return uberMenu;
 		}
 
-		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
+		private Item CreateMainItem(IGrouping<string, Product> productGroup, string sectionTitle, IEnumerable<string> fileNames)
 		{
 			return new Item
 			{
@@ -320,12 +320,12 @@ namespace Utilities
 				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(productGroup, false))
+					price = (int)Math.Truncate(MainItemPricing(productGroup, false, sectionTitle))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo)
+		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo, string sectionTitle = "")
 		{
 			double price = 0;
 			
@@ -346,47 +346,45 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = MainMealDefaultPrice(productGroup, isPromo);
+				price = MainMealDefaultPrice(productGroup, sectionTitle, isPromo);
 			}
 			return price;
 		}
 
-		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isPromo)
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, string sectionTitle, bool isPromo)
 		{
 			// Local function to encapsulate common selection logic
 			double SelectDefaultPriceForTitle(string titleCriteria)
 			{
-				var product = productGroup.FirstOrDefault(x => x.Title.Contains(titleCriteria));
-				return product?.RelatedProducts.SelectMany(rp => rp.RelatedProducts)
+				var product = titleCriteria == Constants.SandwichOnly
+					? productGroup.FirstOrDefault(x => x.MarketingDescription.Contains(titleCriteria))
+					: titleCriteria == Constants.Sides
+					? productGroup.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
+					: productGroup.FirstOrDefault(x => x.Title.Contains(titleCriteria));
+
+				return titleCriteria == Constants.SandwichOnly || titleCriteria == Constants.Sides
+					? product?.PriceInRandsAndCents ?? 0
+					: product?.RelatedProducts.SelectMany(rp => rp.RelatedProducts)
 						   .Where(rp => rp.IsDefault)
 						   .Sum(rp => rp.PriceInRandsAndCents) ?? 0;
 			}
 
-			// Check for Six Piece Side and return the corresponding price
-			if (Constants.SixPieceSides.Any(productGroup.Key.Contains))
-			{
-				return SelectDefaultPriceForTitle(Constants.SixPieceMedium);
-			}
-
-			// Check for Nine Piece Side and return the corresponding price
-			if (productGroup.Key.Contains(Constants.NinePieceSide))
-			{
-				return SelectDefaultPriceForTitle(Constants.NinePieceMedium);
-			}
-
-			// Check for Medium products with related products
+			// Check for default combo meal pricing
 			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
 			{
-				if (isPromo)
-					return productGroup.First().PriceInRandsAndCents;
-				else
-					return SelectDefaultPriceForTitle(Constants.Medium);
+				var titleCriteria = sectionTitle == Constants.Sides
+					? Constants.Sides
+					: Constants.SandwichOnly;
+
+				return isPromo
+					? productGroup.First().PriceInRandsAndCents
+					: SelectDefaultPriceForTitle(titleCriteria);
 			}
 
 			// Check for Medium products without related products
 			if (productGroup.Any(x => x.Title.Contains(Constants.Medium)))
 			{
-				return productGroup.First(x => x.Title.Contains(Constants.Medium)).PriceInRandsAndCents;
+				return productGroup.First(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large)).PriceInRandsAndCents;
 			}
 
 			// Default return when none of the above conditions are met
