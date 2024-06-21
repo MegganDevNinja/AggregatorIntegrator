@@ -29,7 +29,7 @@ namespace Utilities
 		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
-		private int menuItemId = 1;
+
 
 		private KioskMenu kioskMenu = new KioskMenu();
 
@@ -47,11 +47,13 @@ namespace Utilities
 		{
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
-
+			
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
-
+			
 			return JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
 		}
+
+		
 
 		private KioskMenu PopulateKioskMenu(TSMenu tsMenu, string menuType = "test")
 		{
@@ -109,6 +111,7 @@ namespace Utilities
 
 			return kioskMenu;
 		}
+
 
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
@@ -181,6 +184,7 @@ namespace Utilities
 			var addOnSection = CreateAddOnSection(section.Title);
 			foreach (var item in groupedComboMeals.Where(x => x.Key is not null).Select(y => y))
 			{
+				var mapSkuToVariantId = new Dictionary<string, int>();
 				var meals = item?.FirstOrDefault()?.Select(x => x);
 				foreach (var meal in meals)
 				{
@@ -190,21 +194,21 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						visible = true,
-						variants = meal.Select(x => new Kiosk.Menu.Variant
+						variants = meal.Select(x =>
 						{
-							name = x.Name,
-							id = _uniqueNumberGenerator.Next(),
-							sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : x.Id,
-							options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
-							visible = true
+							var variantId = _uniqueNumberGenerator.Next();
+							var sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : x.Id;
+							mapSkuToVariantId.Add(sku, variantId);
+							return new Kiosk.Menu.Variant
+							{
+								name = x.Name,
+								id = variantId,
+								sku = sku,
+								options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
+								visible = true
+							};
 						}).ToList()
 					});
-				}
-
-				if (addOnSection.items.Any())
-				{
-					kioskMenu.sections.Add(addOnSection);
-					kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 
 				menuSection.items.Add(new Item
@@ -217,7 +221,6 @@ namespace Utilities
 					// description = meal.FirstOrDefault()?.ComboMealItems?.FirstOrDefault(),
 					variants = item.SelectMany(meal => meal.Select(y =>
 					{
-						var mapSkuToVariantId = PopulateSkuToVariantId(kioskMenu);
 						return new Kiosk.Menu.Variant
 						{
 							name = y.Key,
@@ -230,6 +233,12 @@ namespace Utilities
 					})).ToList()
 
 				});
+			}
+			
+			if (addOnSection.items.Any())
+			{
+				kioskMenu.sections.Add(addOnSection);
+				kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 			}
 
 			AddMenuSection(menuSection);
