@@ -251,7 +251,7 @@ namespace Utilities
 									Name = mainItem.MenuItemName,
 									MenuItemId = mainItem.MenuRefId,
 									Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
-									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
+									ImageUrl = mainItem.ImageUrl,
 									CondimentGroups = mainItem.CondimentsGroups,
 									Prices = mainItem.AlaCarteItemPrices is not null ? mainItem.AlaCarteItemPrices.ToList() : new List<Prices>()
 								}
@@ -267,7 +267,8 @@ namespace Utilities
 									Name = mainItem.MenuItemName,
 									MenuItemId = mainItem.MenuRefId,
 									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.ComboPrices.ToList()
+									Prices = mainItem.ComboPrices.ToList(),
+									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 								},
 								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
 								new Sides
@@ -302,7 +303,8 @@ namespace Utilities
 									Name = mainItem.MenuItemName,
 									MenuItemId = mainItem.MenuRefId,
 									CondimentGroups = mainItem.CondimentsGroups,
-									Prices = mainItem.ComboPrices.ToList()
+									Prices = mainItem.ComboPrices.ToList(),
+									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 								},
 								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
 								new Sides

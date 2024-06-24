@@ -152,6 +152,7 @@ namespace Kiosk.Menu
 		public bool visible { get; set; }
 		public int id { get; set; }
 		public string sku { get; set; }
+		public string image_url { get; set; }
 		public List<OptionReference> options { get; set; } = new();
 
 		public List<AddOnReference> addons { get; set; } = new();

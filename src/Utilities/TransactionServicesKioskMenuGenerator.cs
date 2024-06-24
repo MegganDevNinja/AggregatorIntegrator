@@ -1,21 +1,25 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
 using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Graph;
 using Newtonsoft.Json;
 using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Orders;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
 using AddonItem = Kiosk.Menu.AddonItem;
 using AddOnReference = Kiosk.Menu.AddOnReference;
 using Item = Kiosk.Menu.Item;
+using JsonSerializer = Newtonsoft.Json.JsonSerializer;
 using Option = Kiosk.Menu.Option;
 using Section = Kiosk.Menu.Section;
 
@@ -109,6 +113,10 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
+			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
+
+
 			return kioskMenu;
 		}
 
@@ -182,6 +190,7 @@ namespace Utilities
 			//}
 
 			var addOnSection = CreateAddOnSection(section.Title);
+
 			foreach (var item in groupedComboMeals.Where(x => x.Key is not null).Select(y => y))
 			{
 				var mapSkuToVariantId = new Dictionary<string, int>();
@@ -204,8 +213,9 @@ namespace Utilities
 								name = x.Name,
 								id = variantId,
 								sku = sku,
+								image_url = x.ALaCarte.ImageUrl,
 								options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
-								visible = true
+								visible = true,
 							};
 						}).ToList()
 					});
@@ -216,9 +226,15 @@ namespace Utilities
 					name = item.Key.Replace("Meal", ""),
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					// image_url = meal.Select(x => x),
+					image_url = item
+							.SelectMany(x => x)
+							.Select(y => y.LastOrDefault(z => z.ALaCarte.ImageUrl is not null))
+							.FirstOrDefault().ALaCarte.ImageUrl,
 					visible = true,
-					// description = meal.FirstOrDefault()?.ComboMealItems?.FirstOrDefault(),
+					description = item
+							.SelectMany(x => x)
+							.Select(y => y.FirstOrDefault(z => z.ALaCarte.ImageUrl is not null))
+							.FirstOrDefault().ALaCarte.Description,
 					variants = item.SelectMany(meal => meal.Select(y =>
 					{
 						return new Kiosk.Menu.Variant
@@ -226,6 +242,7 @@ namespace Utilities
 							name = y.Key,
 							id = _uniqueNumberGenerator.Next(),
 							sku = _uniqueNumberGenerator.Next().ToString(),
+							image_url = y.Where(x => x.ALaCarte is not null).FirstOrDefault().ALaCarte.ImageUrl,
 							_default = true,
 							visible = true,
 							addons = CreateComboMealAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
@@ -881,6 +898,7 @@ namespace Utilities
 					name = condimentItem.Name,
 					sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 					price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+					image_url = condimentItem.ImageUrl,
 				}).ToList()
 			});
 
@@ -1234,6 +1252,7 @@ namespace Utilities
 
 		private void AddMenuSection(Section menuSection)
 		{
+			menuSection.image_url = menuSection.items.FirstOrDefault().image_url;
 			if (menuSection.items.Any())
 			{
 				kioskMenu.sections.Add(menuSection);
