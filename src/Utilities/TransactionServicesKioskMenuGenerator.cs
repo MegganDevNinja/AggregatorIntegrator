@@ -235,6 +235,7 @@ namespace Utilities
 							.SelectMany(x => x)
 							.Select(y => y.FirstOrDefault(z => z.ALaCarte.ImageUrl is not null))
 							.FirstOrDefault().ALaCarte.Description,
+					has_sub_menu = item.SelectMany(x => x).Count() > 1,
 					variants = item.SelectMany(meal => meal.Select(y =>
 					{
 						return new Kiosk.Menu.Variant

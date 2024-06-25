@@ -313,6 +313,7 @@ namespace Utilities
 									Name = x.MenuItemName,
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
+									ImageUrl = x.ImageUrl,
 									IsDefault = x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase))
 								})).ToList(),
 								Drinks = largeDrinks.Select(x =>
@@ -323,6 +324,7 @@ namespace Utilities
 									MenuItemId = x.MenuRefId,
 									Prices = x.ComboPrices.ToList(),
 									IsDefault = x.Tags is null ? false : x.Tags.Any(x => x.Contains("Default", StringComparison.OrdinalIgnoreCase)),
+									ImageUrl = x.ImageUrl,
 									DrinkType = x.Tags is null ? "Hot Beverages" : x.Tags.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString()
 								}).ToList()
 

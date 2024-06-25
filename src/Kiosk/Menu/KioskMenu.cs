@@ -141,6 +141,7 @@ namespace Kiosk.Menu
 		public string description { get; set; }
 		public List<Option> options { get; set; }
 		public bool collect_only { get; set; }
+		public bool has_sub_menu { get; set; } = default;
 	}
 
 	public class Variant
