@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
@@ -46,7 +47,7 @@ namespace API.Models.Extensions
 								var identifierToReplace = x.Sku.Contains(Constants.MainItemCondimentsIdentifier) ? Constants.MainItemCondimentsIdentifier :
 														x.Sku.Contains(Constants.OptionsUniqunessIdentifier) ? x.Sku.Substring(x.Sku.IndexOf("/*") != -1 ? x.Sku.IndexOf("/*") : x.Sku.Length) : string.Empty ;	
 
-								return new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ?  x.Sku.Replace(identifierToReplace, "") : x.Sku, x.Price, x.Quantity,
+								return new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ?  x.Sku.Replace(identifierToReplace, "").RemoveAlphaCharacters() : x.Sku.RemoveAlphaCharacters(), x.Price, x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
 								   string.Empty,
 								   false,
@@ -139,6 +140,11 @@ namespace API.Models.Extensions
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
 		{
 			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>(), string.Empty, false));
+		}
+
+		public static string RemoveAlphaCharacters(this string input)
+		{
+			return Regex.Replace(input, "[a-zA-Z]", string.Empty);
 		}
 	}
 }

@@ -12,6 +12,7 @@ namespace Kiosk.Menu
 		public Time_Categories[] time_categories { get; set; } = Array.Empty<Time_Categories>();
 		public List<Addon> addons { get; set; } = new();
 		public Featured_Items[] featured_items { get; set; } = Array.Empty<Featured_Items>();
+		public List<Section> variants { get; set; } = new();
 	}
 
 	public class Time_Categories

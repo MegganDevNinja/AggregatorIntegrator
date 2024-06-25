@@ -113,9 +113,8 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
+		    //var jsonData = JsonConvert.SerializeObject(kioskMenu);
 			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
-
 
 			return kioskMenu;
 		}
@@ -216,6 +215,7 @@ namespace Utilities
 								image_url = x.ALaCarte.ImageUrl,
 								options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
 								visible = true,
+								price = GetVariantPrice(x)
 							};
 						}).ToList()
 					});
@@ -255,8 +255,8 @@ namespace Utilities
 			
 			if (addOnSection.items.Any())
 			{
-				kioskMenu.sections.Add(addOnSection);
-				kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				kioskMenu.variants.Add(addOnSection);
+				kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 			}
 
 			AddMenuSection(menuSection);
