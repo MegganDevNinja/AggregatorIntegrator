@@ -130,6 +130,7 @@ namespace Kiosk.Menu
 		public float price { get; set; }
 		[JsonProperty("default")]
 		public bool _default { get; set; }
+		public bool has_identical_display { get; set; }
 		public string image_url { get; set; }
 		public int id { get; set; }
 		public string sku { get; set; }
@@ -148,6 +149,7 @@ namespace Kiosk.Menu
 	{
 		public string name { get; set; }
 		public bool _default { get; set; }
+		public bool has_identical_display { get; set; }
 		public float price { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }

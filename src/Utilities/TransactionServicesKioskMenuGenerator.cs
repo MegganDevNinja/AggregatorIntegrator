@@ -454,6 +454,7 @@ namespace Utilities
 						name = drink.Key,
 						id = _uniqueNumberGenerator.Next(),
 						sku = _uniqueNumberGenerator.Next().ToString(),
+						has_identical_display = true,
 						image_url = drink.FirstOrDefault()?.ImageUrl,
 						visible = true,
 						description = drink.FirstOrDefault()?.Description,
@@ -464,6 +465,7 @@ namespace Utilities
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = x.MenuItemId,
 							_default = x.Name.Contains("Small") ? true : false,
+							has_identical_display = true
 						}).ToList()
 					});
 				}
