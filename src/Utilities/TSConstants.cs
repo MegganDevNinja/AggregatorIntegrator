@@ -17,7 +17,8 @@ namespace Utilities
 		internal static List<string> IncludedSections = new List<string>
 		{
 			"Whopper",
-			"Kids Junior Meals"
+			"Kids Junior Meals",
+			"Beverages"
 		};
 
 		internal static List<string> KioskExcludedSections = new List<string>

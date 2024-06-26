@@ -68,33 +68,33 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => TSConstants.IncludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
-				var title = GetValueFromDescription<MenuSections>(section.StrippedTitle);
+				var title = GetValueFromDescription<KioskMenuSections>(section.StrippedTitle);
 
 				switch (title)
 				{
-					case MenuSections.Whoppers:
-					case MenuSections.WhopperJrCheese:
-					case MenuSections.BeefBurgers:
-					case MenuSections.ChickenBurgers:
-					case MenuSections.SidesAndDips:
+					case KioskMenuSections.Whoppers:
+					case KioskMenuSections.WhopperJrCheese:
+					case KioskMenuSections.BeefBurgers:
+					case KioskMenuSections.ChickenBurgers:
+					case KioskMenuSections.SidesAndDips:
 						ComboMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.FamilyMeals:
+					case KioskMenuSections.FamilyMeals:
 						FamilyMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.KingsChicken:
+					case KioskMenuSections.KingsChicken:
 						KingBoxMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.KidsJuniorMeals:
+					case KioskMenuSections.KidsJuniorMeals:
 						KidsMealGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.ColdBeverages or MenuSections.HotBeverages or MenuSections.EspressoBeverages or MenuSections.Shakes:
+					case KioskMenuSections.Beverages:
 						BeveragesGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.Desserts:
+					case KioskMenuSections.Desserts:
 						DessertGeneration(tsMenu, section, menuSection);
 						break;
-					case MenuSections.Offers:
+					case KioskMenuSections.Offers:
 						CouponMealGeneration(tsMenu, section, menuSection);
 						break;
 					default: break;
@@ -452,7 +452,13 @@ namespace Utilities
 		{
 			var beverages = tsMenu.Beverages
 								.Where(x => x.DrinkType == section.Title)
-								.GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim());
+								//.GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim()).ToList()
+								.GroupBy(z => z.DrinkTags.FirstOrDefault(x => x != section.Title))
+								.Select(y => new
+								{
+									Key = y.Key,
+									Drinks = y.ToList()
+								});
 
 			if (beverages.Any())
 			{
@@ -464,10 +470,10 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						has_identical_display = true,
-						image_url = drink.FirstOrDefault()?.ImageUrl,
+						image_url = drink.Drinks.FirstOrDefault()?.ImageUrl,
 						visible = true,
-						description = drink.FirstOrDefault()?.Description,
-						variants = drink.Select(x => new Kiosk.Menu.Variant
+						description = drink.Drinks.FirstOrDefault()?.Description,
+						variants = drink.Drinks.Select(x => new Kiosk.Menu.Variant
 						{
 							name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),

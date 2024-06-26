@@ -46,7 +46,7 @@ namespace Utilities
 			menu.Value.menuItems
 						.Select(x => new
 						{
-							tag = x.definitions.FirstOrDefault()?.tags?.FirstOrDefault(),
+							tag = x.definitions.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault(),
 							tags = x.definitions.FirstOrDefault()?.tags,
 							name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value,
 							menuItemId = x.menuItemId,
@@ -65,7 +65,7 @@ namespace Utilities
 								{
 									MenuItemId = item.menuItemId,
 									ItemName = item.name,
-									Tags = item?.tags
+									Tags = item?.tags.OrderBy(x => x).ToList()
 								}).ToList()
 							});
 						});
@@ -373,6 +373,7 @@ namespace Utilities
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
 													DrinkType = section.Title,
+													DrinkTags = x.definitions.FirstOrDefault()?.tags,
 													Prices = x.definitions.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
 														.Select(price => new Prices
 														{

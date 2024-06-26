@@ -55,6 +55,37 @@ namespace Utilities
 
 		}
 
+		public enum KioskMenuSections
+		{
+			[Description("Family Meals")]
+			FamilyMeals,
+			[Description("King's Chicken")]
+			KingsChicken,
+			[Description("Whoppers")]
+			Whoppers,
+			[Description("Whopper Jr. Cheese")]
+			WhopperJrCheese,
+			[Description("Beef Burgers")]
+			BeefBurgers,
+			[Description("Beverages")]
+			Beverages,
+			[Description("Chicken Burgers")]
+			ChickenBurgers,
+			[Description("Kids Junior Meals")]
+			KidsJuniorMeals,
+			[Description("Sides & Dips")]
+			SidesAndDips,
+			[Description("Upcoming Promos")]
+			UpcomingPromos,
+			[Description("Desserts")]
+			Desserts,
+			[Description("Default")]
+			Default,
+			[Description("Offers")]
+			Offers
+
+		}
+
 		public static string GetDescription(Enum value)
 		{
 			var field = value.GetType().GetField(value.ToString());
