@@ -51,13 +51,13 @@ namespace Utilities
 		{
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
-			
+
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
-			
+
 			return JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
 		}
 
-		
+
 
 		private KioskMenu PopulateKioskMenu(TSMenu tsMenu, string menuType = "test")
 		{
@@ -113,7 +113,7 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-		    //var jsonData = JsonConvert.SerializeObject(kioskMenu);
+			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
 			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
 
 			return kioskMenu;
@@ -252,7 +252,7 @@ namespace Utilities
 
 				});
 			}
-			
+
 			if (addOnSection.items.Any())
 			{
 				kioskMenu.variants.Add(addOnSection);
@@ -262,7 +262,7 @@ namespace Utilities
 			AddMenuSection(menuSection);
 		}
 
-		public static long GenerateUniqueNumber(string input)
+		private static long GenerateUniqueNumber(string input)
 		{
 			if (string.IsNullOrEmpty(input))
 			{
@@ -401,21 +401,29 @@ namespace Utilities
 
 		private void KidsMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
+
+			var sectionItemOrder = section.SectionItems
+									.OrderBy(si => si.Tags.Last())
+									.Select((si, index) => new { si.ItemName, Index = index })
+									.ToDictionary(si => si.ItemName, si => si.Index);
+
 			var groupedKidsJuniorMeals = tsMenu.ComboMeals
 						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KidsJuniorMeals.Any())
 						.SelectMany(x => new[] { x.KidsJuniorMeals },
 									 (x, meal) => new { x.Name, Meal = meal })
+						.OrderBy(group => sectionItemOrder.ContainsKey(group.Name) ? sectionItemOrder[group.Name] : int.MaxValue)
 						.ToLookup(
 							x => x.Name,
 							x => x.Meal
 						);
+						
 
 			if (groupedKidsJuniorMeals.Any())
 			{
 				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-
+					
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
@@ -424,6 +432,7 @@ namespace Utilities
 						description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
 						visible = true,
 						image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
+						has_sub_menu = false,
 						variants = meal.Select(x => new Kiosk.Menu.Variant
 						{
 							name = meal.Key,
@@ -516,7 +525,7 @@ namespace Utilities
 
 			if (groupedCouponMeals.Any())
 			{
-				
+
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
 					var addOnSection = CreateAddOnSection(section.Title);
@@ -976,7 +985,7 @@ namespace Utilities
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
-			var isDrink = mealName.ToLower().Contains("drink"); 
+			var isDrink = mealName.ToLower().Contains("drink");
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
 				id = optionId,
@@ -1147,7 +1156,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}" 
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}"
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price : (float)0.00,

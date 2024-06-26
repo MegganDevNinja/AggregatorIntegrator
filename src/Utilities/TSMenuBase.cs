@@ -7,6 +7,7 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
 using static Utilities.Enums;
+using MenuResponse = PoS.TransactionServices.Menus.MenuResponse;
 using Section = PoS.TransactionServices.DTO.Section;
 
 namespace Utilities
@@ -32,6 +33,9 @@ namespace Utilities
 			var menuSummaries = await _transactionService.GetMenuSummaries(LocRef, RvcRef);
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
+
+			//var jsonData = JsonConvert.SerializeObject(menu);
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\TS-Output.txt", jsonData);
 
 			var tsMenu = new TSMenu();
 
@@ -68,14 +72,9 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections)
 			{
-
-
-				switch (section.Title)
+				switch (section.StrippedTitle)
 				{
-					case "Cold Beverages":
-					case "Shakes":
-					case "Hot Beverages":
-					case "Espresso Beverages":
+					case "Beverages":
 						PopulateBeverages(tsMenu, menu.Value, section, pricingSequenceCheck);
 						break;
 					case "Desserts":
@@ -187,8 +186,8 @@ namespace Utilities
 					var mainItem = item.ComboGroups.FirstOrDefault().ComboMealItems.FirstOrDefault();
 					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
-
-					if (unconventionalMeals.Any(item.SectionTitle.Contains))
+					var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
+					if (unconventionalMeals.Any(title.Contains))
 					{
 						if (item.SectionTitle == GetDescription(MenuSections.FamilyMeals))
 						{
@@ -204,7 +203,7 @@ namespace Utilities
 							});
 						}
 
-						if (item.SectionTitle == GetDescription(MenuSections.KidsJuniorMeals))
+						if (title == GetDescription(MenuSections.KidsJuniorMeals))
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
 							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
