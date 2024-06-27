@@ -142,8 +142,20 @@ namespace Kiosk.Menu
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
 		public List<Option> options { get; set; }
+		public List<MealOptions> mealOptions { get; set; }
 		public bool collect_only { get; set; }
 		public bool has_sub_menu { get; set; } = default;
+	}
+
+	public class MealOptions
+	{
+		public int id { get; set; }
+		public string sku { get; set; }
+		public string name { get; set; }
+		public string image_url { get; set; }
+		public float price { get; set; }
+		public List<OptionReference> options { get; set; }
+		
 	}
 
 	public class Variant

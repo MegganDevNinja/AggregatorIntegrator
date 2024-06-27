@@ -362,7 +362,7 @@ namespace Utilities
 						visible = true
 					}
 				},
-				options = new List<Option>()
+				//options = new List<Option>()
 			};
 
 			if (product.RelatedProducts.Any())

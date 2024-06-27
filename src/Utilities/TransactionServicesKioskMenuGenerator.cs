@@ -194,31 +194,36 @@ namespace Utilities
 			{
 				var mapSkuToVariantId = new Dictionary<string, int>();
 				var meals = item?.FirstOrDefault()?.Select(x => x);
-				foreach (var meal in meals)
+				var variantCount = item.SelectMany(x => x).Count();
+
+				if (variantCount > 1)
 				{
-					addOnSection.items.Add(new Item
+					foreach (var meal in meals)
 					{
-						name = meal.Key.Replace("Meal", ""),
-						id = _uniqueNumberGenerator.Next(),
-						sku = _uniqueNumberGenerator.Next().ToString(),
-						visible = true,
-						variants = meal.Select(x =>
+						addOnSection.items.Add(new Item
 						{
-							var variantId = _uniqueNumberGenerator.Next();
-							var sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : x.Id;
-							mapSkuToVariantId.Add(sku, variantId);
-							return new Kiosk.Menu.Variant
+							name = meal.Key.Replace("Meal", ""),
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							visible = true,
+							variants = meal.Select(x =>
 							{
-								name = x.Name,
-								id = variantId,
-								sku = sku,
-								image_url = x.ALaCarte.ImageUrl,
-								options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
-								visible = true,
-								price = GetVariantPrice(x)
-							};
-						}).ToList()
-					});
+								var variantId = _uniqueNumberGenerator.Next();
+								var sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : x.Id;
+								mapSkuToVariantId.Add(sku, variantId);
+								return new Kiosk.Menu.Variant
+								{
+									name = x.Name,
+									id = variantId,
+									sku = sku,
+									image_url = x.ALaCarte.ImageUrl,
+									options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
+									visible = true,
+									price = GetVariantPrice(x)
+								};
+							}).ToList()
+						});
+					}
 				}
 
 				menuSection.items.Add(new Item
@@ -236,7 +241,7 @@ namespace Utilities
 							.Select(y => y.FirstOrDefault(z => z.ALaCarte.ImageUrl is not null))
 							.FirstOrDefault().ALaCarte.Description,
 					has_sub_menu = item.SelectMany(x => x).Count() > 1,
-					variants = item.SelectMany(meal => meal.Select(y =>
+					variants = variantCount > 1 ? item.SelectMany(meal => meal.Select(y =>
 					{
 						return new Kiosk.Menu.Variant
 						{
@@ -248,8 +253,8 @@ namespace Utilities
 							visible = true,
 							addons = CreateComboMealAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
 						};
-					})).ToList()
-
+					})).ToList() : new List<Kiosk.Menu.Variant>(),
+					mealOptions = variantCount < 2 ?  GenerateMealOptions(item,item.Key) : new List<MealOptions>()
 				});
 			}
 
@@ -260,6 +265,32 @@ namespace Utilities
 			}
 
 			AddMenuSection(menuSection);
+		}
+
+		private List<MealOptions> GenerateMealOptions(IGrouping<string, ILookup<string, Meal>> items, string alacarteItemName)
+		{
+			var mealOptions = new List<MealOptions>();
+
+			var options = items
+						.SelectMany(meal => meal)
+						.SelectMany(y => y);
+
+			foreach (var item in options)
+			{
+				var mealOption = new MealOptions
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = item.Name == "Only" ? $"{alacarteItemName} {item.Name}" : item.Name,
+					image_url = item.ALaCarte.ImageUrl,
+					sku = item.ALaCarte.MenuItemId,
+					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
+					price = GetVariantPrice(item)
+				};
+
+				mealOptions.Add(mealOption);
+			}
+
+			return mealOptions;
 		}
 
 		private static long GenerateUniqueNumber(string input)
@@ -416,14 +447,14 @@ namespace Utilities
 							x => x.Name,
 							x => x.Meal
 						);
-						
+
 
 			if (groupedKidsJuniorMeals.Any())
 			{
 				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-					
+
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
