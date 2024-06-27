@@ -297,7 +297,7 @@ namespace Utilities
 							var largeMeal = new Meal
 							{
 								Name = "Large Meal",
-								Id = $"{item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault()} {TSConstants.Large}",
+								Id = item.ComboGroups.Select(x => x.ComboMealId).FirstOrDefault(),
 								ALaCarte = new ALaCarte
 								{
 									Name = mainItem.MenuItemName,
