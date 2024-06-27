@@ -209,8 +209,15 @@ namespace Utilities
 							variants = meal.Select(x =>
 							{
 								var variantId = _uniqueNumberGenerator.Next();
-								var sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : x.Id;
-								mapSkuToVariantId.Add(sku, variantId);
+								var sku = string.IsNullOrEmpty(x.Id) 
+								? x.ALaCarte.MenuItemId 
+								: $"{x.Id} - {x.ALaCarte.MenuItemId}";
+
+								if (!mapSkuToVariantId.ContainsKey(sku))
+								{
+									mapSkuToVariantId.Add(sku, variantId);
+								}
+
 								return new Kiosk.Menu.Variant
 								{
 									name = x.Name,
@@ -243,11 +250,15 @@ namespace Utilities
 					has_sub_menu = item.SelectMany(x => x).Count() > 1,
 					variants = variantCount > 1 ? item.SelectMany(meal => meal.Select(y =>
 					{
+						var sku = string.IsNullOrEmpty(y?.FirstOrDefault()?.Id)
+							? y?.FirstOrDefault()?.ALaCarte.MenuItemId
+							: $"{y?.FirstOrDefault()?.Id} - {y?.FirstOrDefault()?.ALaCarte.MenuItemId}";
+
 						return new Kiosk.Menu.Variant
 						{
 							name = y.Key,
 							id = _uniqueNumberGenerator.Next(),
-							sku = _uniqueNumberGenerator.Next().ToString(),
+							sku = sku,
 							image_url = y.Where(x => x.ALaCarte is not null).FirstOrDefault().ALaCarte.ImageUrl,
 							_default = true,
 							visible = true,
@@ -837,7 +848,10 @@ namespace Utilities
 			{
 				if (item is not null)
 				{
-					var mealId = string.IsNullOrEmpty(item.Id) ? item.ALaCarte.MenuItemId : item.Id;
+					var mealId = string.IsNullOrEmpty(item.Id) 
+						? item.ALaCarte.MenuItemId 
+						: $"{item.Id} - {item.ALaCarte.MenuItemId}";
+
 					if (mapSkuToVariantId.ContainsKey(mealId))
 					{
 						var variantId = mapSkuToVariantId[mealId];
