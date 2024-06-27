@@ -113,8 +113,8 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
+			var jsonData = JsonConvert.SerializeObject(kioskMenu);
+			System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
 
 			return kioskMenu;
 		}
@@ -293,6 +293,27 @@ namespace Utilities
 			return mealOptions;
 		}
 
+		private List<MealOptions> GenerateKidsMealOptions(IGrouping<string, List<ComboGroups>> items)
+		{
+			var mealOptions = new List<MealOptions>();
+
+			var options = items
+						.SelectMany(meal => meal);
+
+				var mealOption = new MealOptions
+				{
+					name = items.Key,
+					id = _uniqueNumberGenerator.Next(),
+					price = (float)AlternativeMainItemPricing(options.ToList()),
+					sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
+					options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m))
+				};
+
+				mealOptions.Add(mealOption);
+
+			return mealOptions;
+		}
+
 		private static long GenerateUniqueNumber(string input)
 		{
 			if (string.IsNullOrEmpty(input))
@@ -464,14 +485,15 @@ namespace Utilities
 						visible = true,
 						image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 						has_sub_menu = false,
-						variants = meal.Select(x => new Kiosk.Menu.Variant
-						{
-							name = meal.Key,
-							id = _uniqueNumberGenerator.Next(),
-							price = (float)AlternativeMainItemPricing(x),
-							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
-							options = CreateKidsMealOption(kidMealsFlattened, (m) => kioskMenu.options.Add(m))
-						}).ToList()
+						//variants = meal.Select(x => new Kiosk.Menu.Variant
+						//{
+						//	name = meal.Key,
+						//	id = _uniqueNumberGenerator.Next(),
+						//	price = (float)AlternativeMainItemPricing(x),
+						//	sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
+						//	options = CreateKidsMealOption(kidMealsFlattened, (m) => kioskMenu.options.Add(m))
+						//}).ToList(),
+						mealOptions = GenerateKidsMealOptions(meal)
 					});
 				}
 
@@ -1005,7 +1027,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
-						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqueIdentifier}{drinkSectionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(drink.DrinkType)}",
+						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqueIdentifier}{drinkSectionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(drink.DrinkTags)}",
 						_default = drink.IsDefault,
 						image_url = drink.ImageUrl,
 						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)((decimal)drink.Prices?.FirstOrDefault()?.Price - (decimal)defaultPrice)) : (float)0.00
@@ -1042,7 +1064,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}"
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags)}"
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					//_default =  
 					image_url = item?.ImageUrl,
@@ -1119,7 +1141,7 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					//sku = item?.MenuRefId.ToString(),
-					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}"
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags)}"
 									: $"{item?.MenuRefId.ToString()}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
@@ -1193,7 +1215,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags?.Where(x => !x.Contains("Default", StringComparison.OrdinalIgnoreCase)).FirstOrDefault().ToString())}"
+					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags)}"
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price : (float)0.00,
@@ -1327,15 +1349,18 @@ namespace Utilities
 		   .FirstOrDefault();
 		}
 
-		private string BeverageTypeIdentifier(string drinkType)
+		private string BeverageTypeIdentifier(List<string> drinkTgas)
 		{
-			return drinkType switch
+
+			var secondTag = drinkTgas.OrderBy(x => x).Where(x => x.StartsWith("02")).FirstOrDefault();
+			var strippedTag = secondTag is not null ? Regex.Replace(secondTag, @"[\d-]", "") : string.Empty;
+			return strippedTag switch
 			{
 				Constants.HotBeverage or
 					Constants.EspressoBeverage => "H",
 				Constants.ColdBeverage => "C",
 				Constants.ShakeBeverage => "S",
-				_ => "C"
+				_ => ""
 			};
 		}
 
