@@ -210,7 +210,9 @@ namespace Utilities
 							{
 								var variantId = _uniqueNumberGenerator.Next();
 								var sku = string.IsNullOrEmpty(x.Id) 
-								? x.ALaCarte.MenuItemId 
+								? x.ALaCarte.MenuItemId
+								: x.Name.Contains(TSConstants.Large)
+								? $"{x.Id} - {x.ALaCarte.MenuItemId} - L"
 								: $"{x.Id} - {x.ALaCarte.MenuItemId}";
 
 								if (!mapSkuToVariantId.ContainsKey(sku))
@@ -252,6 +254,8 @@ namespace Utilities
 					{
 						var sku = string.IsNullOrEmpty(y?.FirstOrDefault()?.Id)
 							? y?.FirstOrDefault()?.ALaCarte.MenuItemId
+							: y.FirstOrDefault().Name.Contains(TSConstants.Large)
+							? $"{y?.FirstOrDefault()?.Id} - {y?.FirstOrDefault()?.ALaCarte.MenuItemId} - L"
 							: $"{y?.FirstOrDefault()?.Id} - {y?.FirstOrDefault()?.ALaCarte.MenuItemId}";
 
 						return new Kiosk.Menu.Variant
@@ -883,7 +887,9 @@ namespace Utilities
 							{
 								id = _uniqueNumberGenerator.Next(),
 								variant_id = variantId,
-								sku = $"{mealId}{Constants.OptionsUniqueIdentifier}{optionId}",
+								sku = item.Name.Contains(TSConstants.Large)
+								? $"{mealId}{Constants.OptionsUniqueIdentifier}{optionId} - L"
+								: $"{mealId}{Constants.OptionsUniqueIdentifier}{optionId}",
 								send_down_extras = true,
 								send_down_options = true,
 								price = GetVariantPrice(item)
