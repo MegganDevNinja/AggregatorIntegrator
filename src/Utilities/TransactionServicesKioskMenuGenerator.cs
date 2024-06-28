@@ -113,8 +113,8 @@ namespace Utilities
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
+			var jsonData = JsonConvert.SerializeObject(kioskMenu);
+			System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
 
 			return kioskMenu;
 		}
@@ -526,25 +526,30 @@ namespace Utilities
 			{
 				foreach (var drink in beverages.Where(x => x.Key is not null))
 				{
-					menuSection.items.Add(new Item
+					if (drink.Key.StartsWith("02"))//TODO : Find better way to do this in the Linq above
 					{
-						name = drink.Key,
-						id = _uniqueNumberGenerator.Next(),
-						sku = _uniqueNumberGenerator.Next().ToString(),
-						has_identical_display = true,
-						image_url = drink.Drinks.FirstOrDefault()?.ImageUrl,
-						visible = true,
-						description = drink.Drinks.FirstOrDefault()?.Description,
-						variants = drink.Drinks.Select(x => new Kiosk.Menu.Variant
+						var groupedDrinks = drink.Drinks.GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim()).ToList();
+						menuSection.items.Add(new Item
 						{
-							name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
+							name = Regex.Replace(drink.Key, @"[\d-]", ""),
 							id = _uniqueNumberGenerator.Next(),
-							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
-							sku = x.MenuItemId,
-							_default = x.Name.Contains("Small") ? true : false,
-							has_identical_display = true
-						}).ToList()
-					});
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							has_identical_display = true,
+							image_url = drink.Drinks.FirstOrDefault()?.ImageUrl,
+							visible = true,
+							description = drink.Drinks.FirstOrDefault()?.Description,
+							variants = groupedDrinks.SelectMany(x=>x).GroupBy(z => z.DrinkTags.OrderBy(o => o).LastOrDefault()).SelectMany(y => y).Select(x => new Kiosk.Menu.Variant
+							{
+								name = $"{x.Name}",
+								id = _uniqueNumberGenerator.Next(),
+								price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
+								sku = x.MenuItemId,
+								_default = x.Name.Contains("Small") ? true : false,
+								has_identical_display = true
+								//TODO Implement AddOns for size variants
+							}).ToList()
+						});
+					}
 				}
 
 				AddMenuSection(menuSection);
