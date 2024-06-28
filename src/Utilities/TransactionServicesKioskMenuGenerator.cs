@@ -252,17 +252,11 @@ namespace Utilities
 					has_sub_menu = item.SelectMany(x => x).Count() > 1,
 					variants = variantCount > 1 ? item.SelectMany(meal => meal.Select(y =>
 					{
-						var sku = string.IsNullOrEmpty(y?.FirstOrDefault()?.Id)
-							? y?.FirstOrDefault()?.ALaCarte.MenuItemId
-							: y.FirstOrDefault().Name.Contains(TSConstants.Large)
-							? $"{y?.FirstOrDefault()?.Id} - {y?.FirstOrDefault()?.ALaCarte.MenuItemId} - L"
-							: $"{y?.FirstOrDefault()?.Id} - {y?.FirstOrDefault()?.ALaCarte.MenuItemId}";
-
 						return new Kiosk.Menu.Variant
 						{
 							name = y.Key,
 							id = _uniqueNumberGenerator.Next(),
-							sku = sku,
+							sku = _uniqueNumberGenerator.Next().ToString(),
 							image_url = y.Where(x => x.ALaCarte is not null).FirstOrDefault().ALaCarte.ImageUrl,
 							_default = true,
 							visible = true,
