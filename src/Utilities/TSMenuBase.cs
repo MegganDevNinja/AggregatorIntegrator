@@ -365,7 +365,7 @@ namespace Utilities
 		private void PopulateBeverages(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.Beverages.AddRange(menu.menuItems 
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == section.Title)
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault() == section.Title)
 											.SelectMany(x => new List<Drinks>
 											{
 												new Drinks
