@@ -137,7 +137,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public string OrderDisplayId => !string.IsNullOrEmpty(DisplayId) ? DisplayId : Id;
 
-		public string ReceiptText => (TableNumber == null) 
+		public string ReceiptText => (string.IsNullOrEmpty(TableNumber)) 
 			? $"{OrderDisplayId}"
 			: $"{OrderDisplayId}(Tbl:{TableNumber})";
 

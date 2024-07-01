@@ -198,7 +198,7 @@ namespace Utilities
 					{
 						addOnSection.items.Add(new Item
 						{
-							name = meal.Key.Replace("Meal", ""),
+							name = meal.Key.Replace("Meal", "").Trim(),
 							id = _uniqueNumberGenerator.Next(),
 							sku = _uniqueNumberGenerator.Next().ToString(),
 							visible = true,
@@ -218,7 +218,9 @@ namespace Utilities
 
 								return new Kiosk.Menu.Variant
 								{
-									name = x.Name,
+									name = x.Name.Contains(TSConstants.Only) 
+									? $"Sandwich {x.Name}"
+									: x.Name,
 									id = variantId,
 									sku = sku,
 									image_url = x.ALaCarte.ImageUrl,
@@ -233,7 +235,7 @@ namespace Utilities
 
 				menuSection.items.Add(new Item
 				{
-					name = item.Key.Replace("Meal", ""),
+					name = item.Key.Replace("Meal", "").Trim(),
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = item
@@ -250,10 +252,10 @@ namespace Utilities
 					{
 						return new Kiosk.Menu.Variant
 						{
-							name = y.Key,
+							name = y.Key.Replace("Meal", "").Trim(),
 							id = _uniqueNumberGenerator.Next(),
 							sku = _uniqueNumberGenerator.Next().ToString(),
-							image_url = y.Where(x => x.ALaCarte is not null).FirstOrDefault().ALaCarte.ImageUrl,
+							image_url = y.Where(x => x.ALaCarte is not null).LastOrDefault().ALaCarte.ImageUrl,
 							_default = true,
 							visible = true,
 							addons = CreateComboMealAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
@@ -282,12 +284,19 @@ namespace Utilities
 
 			foreach (var item in options)
 			{
+				var sku = string.IsNullOrEmpty(item.Id)
+					? item.ALaCarte.MenuItemId
+					: item.Name.Contains(TSConstants.Large)
+					? $"{item.Id} - {item.ALaCarte.MenuItemId} - L"
+					: $"{item.Id} - {item.ALaCarte.MenuItemId}";
+
 				var mealOption = new MealOptions
 				{
 					id = _uniqueNumberGenerator.Next(),
-					name = item.Name == "Only" ? $"{alacarteItemName} {item.Name}" : item.Name,
+					name = item.Name.Contains(TSConstants.Only) 
+					? $"Sandwich {item.Name}" : item.Name,
 					image_url = item.ALaCarte.ImageUrl,
-					sku = item.ALaCarte.MenuItemId,
+					sku = sku,
 					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
 					price = GetVariantPrice(item)
 				};
@@ -1039,7 +1048,7 @@ namespace Utilities
 					label = $"Choose a {mealName.Substring(0, mealName.IndexOf(" ")).ToLower()} drink"
 				};
 				var defaultPrice = drinks.Any(x => x.IsDefault) ? drinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
-
+				
 				foreach (var drink in drinks)
 				{
 					drinkOption.items.Add(new Item()
