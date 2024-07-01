@@ -1,25 +1,21 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
 using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.Graph;
 using Newtonsoft.Json;
 using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Orders;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
 using AddonItem = Kiosk.Menu.AddonItem;
 using AddOnReference = Kiosk.Menu.AddOnReference;
 using Item = Kiosk.Menu.Item;
-using JsonSerializer = Newtonsoft.Json.JsonSerializer;
 using Option = Kiosk.Menu.Option;
 using Section = Kiosk.Menu.Section;
 
@@ -872,9 +868,13 @@ namespace Utilities
 						? item.ALaCarte.MenuItemId 
 						: $"{item.Id} - {item.ALaCarte.MenuItemId}";
 
-					if (mapSkuToVariantId.ContainsKey(mealId))
+					var addOnVariantId = item.Name.Contains(TSConstants.Large)
+					? $"{mealId} - L"
+					: $"{mealId}";
+
+					if (mapSkuToVariantId.ContainsKey(addOnVariantId))
 					{
-						var variantId = mapSkuToVariantId[mealId];
+						var variantId = mapSkuToVariantId[addOnVariantId];
 						if (variantId != 0)
 						{
 							addOnGroup.items.Add(new AddonItem()
