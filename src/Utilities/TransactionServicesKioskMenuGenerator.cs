@@ -205,7 +205,7 @@ namespace Utilities
 							variants = meal.Select(x =>
 							{
 								var variantId = _uniqueNumberGenerator.Next();
-								var sku = string.IsNullOrEmpty(x.Id) 
+								var sku = string.IsNullOrEmpty(x.Id)
 								? x.ALaCarte.MenuItemId
 								: x.Name.Contains(TSConstants.Large)
 								? $"{x.Id} - {x.ALaCarte.MenuItemId} - L"
@@ -261,7 +261,7 @@ namespace Utilities
 							addons = CreateComboMealAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
 						};
 					})).ToList() : new List<Kiosk.Menu.Variant>(),
-					mealOptions = variantCount < 2 ?  GenerateMealOptions(item,item.Key) : new List<MealOptions>()
+					mealOptions = variantCount < 2 ? GenerateMealOptions(item, item.Key) : new List<MealOptions>()
 				});
 			}
 
@@ -314,16 +314,16 @@ namespace Utilities
 			var options = items
 						.SelectMany(meal => meal);
 
-				var mealOption = new MealOptions
-				{
-					name = items.Key,
-					id = _uniqueNumberGenerator.Next(),
-					price = (float)AlternativeMainItemPricing(options.ToList()),
-					sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
-					options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m))
-				};
+			var mealOption = new MealOptions
+			{
+				name = items.Key,
+				id = _uniqueNumberGenerator.Next(),
+				price = (float)AlternativeMainItemPricing(options.ToList()),
+				sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
+				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m))
+			};
 
-				mealOptions.Add(mealOption);
+			mealOptions.Add(mealOption);
 
 			return mealOptions;
 		}
@@ -499,14 +499,6 @@ namespace Utilities
 						visible = true,
 						image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 						has_sub_menu = false,
-						//variants = meal.Select(x => new Kiosk.Menu.Variant
-						//{
-						//	name = meal.Key,
-						//	id = _uniqueNumberGenerator.Next(),
-						//	price = (float)AlternativeMainItemPricing(x),
-						//	sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
-						//	options = CreateKidsMealOption(kidMealsFlattened, (m) => kioskMenu.options.Add(m))
-						//}).ToList(),
 						mealOptions = GenerateKidsMealOptions(meal)
 					});
 				}
@@ -517,8 +509,11 @@ namespace Utilities
 		}
 		private void BeveragesGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
+
+			var mapSkuToVariantId = new Dictionary<string, int>();
+
 			var beverages = tsMenu.Beverages
-								.Where(x => x.DrinkType == section.Title)
+								.Where(x => x.DrinkType == section.Title && x.DrinkTags.Count > 2)
 								//.GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim()).ToList()
 								.GroupBy(z => z.DrinkTags.FirstOrDefault(x => x != section.Title))
 								.Select(y => new
@@ -529,11 +524,42 @@ namespace Utilities
 
 			if (beverages.Any())
 			{
+				var addOnSection = CreateAddOnSection(section.Title);
 				foreach (var drink in beverages.Where(x => x.Key is not null))
 				{
 					if (drink.Key.StartsWith("02"))//TODO : Find better way to do this in the Linq above
 					{
-						var groupedDrinks = drink.Drinks.GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim()).ToList();
+						var groupedDrinks = drink.Drinks.OrderBy(z => z.DrinkTags.LastOrDefault()).GroupBy(x => TSConstants.KioskBeverageExclusions.Replace(x.Name, "").Trim()).ToList();
+
+						addOnSection.items.Add(new Item
+						{
+							name = drink.Key,
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							visible = true,
+							variants = drink.Drinks.Select(x =>
+							{
+								var variantId = _uniqueNumberGenerator.Next();
+
+								if (!mapSkuToVariantId.ContainsKey(x.MenuItemId))
+								{
+									mapSkuToVariantId.Add(x.MenuItemId, variantId);
+								}
+
+								return new Kiosk.Menu.Variant
+								{
+									name = x.Name,
+									id = variantId,
+									sku = x.MenuItemId,
+									image_url = x.ImageUrl,
+									//options = CreateBeveragesAddOn(x, m => kioskMenu.options.Add(m)),
+									visible = true,
+									price = x.Prices.FirstOrDefault() is not null ? (float)x.Prices.FirstOrDefault().Price : default
+								};
+							}).ToList()
+						});
+						var test = groupedDrinks.SelectMany(x => x).OrderBy(z => z.DrinkTags.LastOrDefault());
+
 						menuSection.items.Add(new Item
 						{
 							name = Regex.Replace(drink.Key, @"[\d-]", ""),
@@ -543,18 +569,28 @@ namespace Utilities
 							image_url = drink.Drinks.FirstOrDefault()?.ImageUrl,
 							visible = true,
 							description = drink.Drinks.FirstOrDefault()?.Description,
-							variants = groupedDrinks.SelectMany(x=>x).GroupBy(z => z.DrinkTags.OrderBy(o => o).LastOrDefault()).SelectMany(y => y).Select(x => new Kiosk.Menu.Variant
+							variants = groupedDrinks.Select(y =>  
 							{
-								name = $"{x.Name}",
-								id = _uniqueNumberGenerator.Next(),
-								price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
-								sku = x.MenuItemId,
-								_default = x.Name.Contains("Small") ? true : false,
-								has_identical_display = true
-								//TODO Implement AddOns for size variants
+								return new Kiosk.Menu.Variant
+								{
+									name = $"{y.Key}",
+									id = _uniqueNumberGenerator.Next(),
+									price = default,//x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
+									sku = _uniqueNumberGenerator.Next().ToString(),//x.MenuItemId,
+									_default = false,//x.Name.Contains("Small") ? true : false,
+									has_identical_display = true,
+									addons = CreateBeveragesAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m),mapSkuToVariantId)
+									//TODO Implement AddOns for size variants
+								};
 							}).ToList()
 						});
 					}
+				}
+
+				if (addOnSection.items.Any())
+				{
+					kioskMenu.variants.Add(addOnSection);
+					kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 
 				AddMenuSection(menuSection);
@@ -878,8 +914,8 @@ namespace Utilities
 			{
 				if (item is not null)
 				{
-					var mealId = string.IsNullOrEmpty(item.Id) 
-						? item.ALaCarte.MenuItemId 
+					var mealId = string.IsNullOrEmpty(item.Id)
+						? item.ALaCarte.MenuItemId
 						: $"{item.Id} - {item.ALaCarte.MenuItemId}";
 
 					var addOnVariantId = item.Name.Contains(TSConstants.Large)
@@ -903,6 +939,56 @@ namespace Utilities
 								price = GetVariantPrice(item)
 							});
 						}
+					}
+				}
+			}
+			addOns.Add(addOnGroup);
+
+			return addOns;
+		}
+
+		private List<AddOnReference> CreateBeveragesAddOn(List<Drinks> Drinks, Action<Addon> addOptionToMenu, Dictionary<string, int> mapSkuToVariantId = default!)
+		{
+			var addOnList = new List<AddOnReference>();
+
+			var mainItemAddOns = Drinks != null ? MainBeveragesAddOns(Drinks, mapSkuToVariantId) : new List<Addon>();
+			mainItemAddOns.ForEach(option => addOptionToMenu(option));
+			addOnList.AddRange(mainItemAddOns.Select(x => new Kiosk.Menu.AddOnReference(x)));
+
+			return addOnList;
+		}
+
+		private List<Kiosk.Menu.Addon> MainBeveragesAddOns(List<Drinks> drinkItems, Dictionary<string, int> mapSkuToVariantId = default!)
+		{
+			List<Addon> addOns = new List<Addon>();
+			var optionId = _uniqueNumberGenerator.Next();
+
+			Kiosk.Menu.Addon addOnGroup = new Kiosk.Menu.Addon()
+			{
+				id = optionId,
+				maximum_select = 1,
+				minimum_select = 1,
+				sku = "No Sku",
+				label = "Choose your size",
+				price_modifier = "0"
+			};
+
+			foreach (var item in drinkItems)
+			{
+				if (item is not null)
+				{
+					var variantId = mapSkuToVariantId[item.MenuItemId];
+					if (variantId != 0)
+					{
+						addOnGroup.items.Add(new AddonItem()
+						{
+							id = _uniqueNumberGenerator.Next(),
+							variant_id = variantId,
+							sku = $"{item.MenuItemId}-B-{BeverageTypeIdentifier(item.DrinkTags)}",
+							send_down_extras = true,
+							send_down_options = true,
+							price = item.Prices.FirstOrDefault() != null ? (float)item.Prices.FirstOrDefault().Price : default
+						});
 					}
 				}
 			}
