@@ -1295,6 +1295,7 @@ namespace Utilities
 							name = condimentItem?.Name,
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
+							image_url = condimentItem.ImageUrl
 						});
 					}
 
