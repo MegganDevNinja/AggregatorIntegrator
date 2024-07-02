@@ -558,7 +558,6 @@ namespace Utilities
 								};
 							}).ToList()
 						});
-						var test = groupedDrinks.SelectMany(x => x).OrderBy(z => z.DrinkTags.LastOrDefault());
 
 						menuSection.items.Add(new Item
 						{
@@ -575,12 +574,12 @@ namespace Utilities
 								{
 									name = $"{y.Key}",
 									id = _uniqueNumberGenerator.Next(),
-									price = default,//x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
-									sku = _uniqueNumberGenerator.Next().ToString(),//x.MenuItemId,
-									_default = false,//x.Name.Contains("Small") ? true : false,
+									price = default,
+									sku = _uniqueNumberGenerator.Next().ToString(),
+									_default = false,
 									has_identical_display = true,
+									image_url = y.FirstOrDefault().ImageUrl,
 									addons = CreateBeveragesAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m),mapSkuToVariantId)
-									//TODO Implement AddOns for size variants
 								};
 							}).ToList()
 						});
