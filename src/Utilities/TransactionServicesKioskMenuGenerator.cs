@@ -1135,8 +1135,13 @@ namespace Utilities
 				};
 				var defaultPrice = drinks.Any(x => x.IsDefault) ? drinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 				
-				foreach (var drink in drinks)
-				{
+				var drinkCategories = drinks.SelectMany(drink => drink.DrinkTags.Where(tag => tag.StartsWith("02"))).OrderBy(x => x.Split("-")[1]).ToList();
+				var drinkGroups = drinks.GroupBy(drink =>
+						drinkCategories.IndexOf(drinkCategories?.FirstOrDefault(category => drink.DrinkTags.Contains(category))));
+				var orderedDrinks = drinkGroups.SelectMany(group => group.OrderBy(drink => drink.DrinkTags.LastOrDefault().Split("-")[1])).ToList();
+
+				foreach (var drink in orderedDrinks)
+				{	
 					drinkOption.items.Add(new Item()
 					{
 						id = _uniqueNumberGenerator.Next(),
