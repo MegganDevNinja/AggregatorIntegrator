@@ -152,6 +152,7 @@ namespace Kiosk.Menu
 		public int id { get; set; }
 		public string sku { get; set; }
 		public string name { get; set; }
+		public string subtitle { get; set; } = default!;
 		public string image_url { get; set; }
 		public float price { get; set; }
 		public List<OptionReference> options { get; set; }
@@ -161,6 +162,7 @@ namespace Kiosk.Menu
 	public class Variant
 	{
 		public string name { get; set; }
+		public string subtitle { get; set; } = default!;
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
 		public float price { get; set; }

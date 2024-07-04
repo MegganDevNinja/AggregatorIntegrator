@@ -216,11 +216,19 @@ namespace Utilities
 									mapSkuToVariantId.Add(sku, variantId);
 								}
 
+								var name = x.Name.Contains(TSConstants.Only)
+									? meal.Key
+									: x.Name.Contains(TSConstants.Medium)
+									? TSConstants.Medium
+									: TSConstants.LargeMealTitle;
+								var subtitle = x.Name.Contains(TSConstants.Medium)
+									? TSConstants.MediumMealSubtitle
+									: TSConstants.LargeMealSubtitle;
+
 								return new Kiosk.Menu.Variant
 								{
-									name = x.Name.Contains(TSConstants.Only) 
-									? $"Sandwich {x.Name}"
-									: x.Name,
+									name = name,
+									subtitle = subtitle,
 									id = variantId,
 									sku = sku,
 									image_url = x.ALaCarte.ImageUrl,
@@ -290,11 +298,20 @@ namespace Utilities
 					? $"{item.Id} - {item.ALaCarte.MenuItemId} - L"
 					: $"{item.Id} - {item.ALaCarte.MenuItemId}";
 
+				var name = item.Name.Contains(TSConstants.Only)
+									? alacarteItemName
+									: item.Name.Contains(TSConstants.Medium)
+									? TSConstants.Medium
+									: TSConstants.LargeMealTitle;
+				var subtitle = item.Name.Contains(TSConstants.Medium)
+					? TSConstants.MediumMealSubtitle
+					: TSConstants.LargeMealSubtitle;
+
 				var mealOption = new MealOptions
 				{
 					id = _uniqueNumberGenerator.Next(),
-					name = item.Name.Contains(TSConstants.Only) 
-					? $"Sandwich {item.Name}" : item.Name,
+					name = name,
+					subtitle = subtitle,
 					image_url = item.ALaCarte.ImageUrl,
 					sku = sku,
 					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
