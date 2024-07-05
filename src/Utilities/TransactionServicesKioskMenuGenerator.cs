@@ -129,7 +129,7 @@ namespace Utilities
 					.OrderBy(tag => tag).ToList();
 
 					var orderedGroup = group.OrderBy(item =>
-						mealOrderTags.IndexOf(mealOrderTags.FirstOrDefault(t => item.Tags.Contains(t)))
+						mealOrderTags.IndexOf(mealOrderTags.FirstOrDefault(t => item.Tags.LastOrDefault().Contains(t)))
 					);
 
 					return new
@@ -1264,7 +1264,7 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = $"{_uniqueNumberGenerator.Next()}",
-				label = (!isDrink) ? "Choose a side" : "Choose a drink"
+				label = (!isDrink) ? "Choose a side" : "Choose a drink",
 			};
 
 			var defaultPrice = comboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
@@ -1280,6 +1280,7 @@ namespace Utilities
 									: $"{item?.MenuRefId.ToString()}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
+					image_url = item.ImageUrl
 				});
 			}
 			options.Add(category);
