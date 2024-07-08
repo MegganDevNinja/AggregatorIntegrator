@@ -1119,7 +1119,7 @@ namespace Utilities
 					maximum_select = 1,
 					minimum_select = 1,
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = $"Choose a {mealName.Substring(0, mealName.IndexOf(" ")).ToLower()} side"
+					label = "Choose a side"
 				};
 				var defaultPrice = sides.Any(x => x.IsDefault) ? sides.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
@@ -1150,7 +1150,7 @@ namespace Utilities
 					maximum_select = 1,
 					minimum_select = 1,
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = $"Choose a {mealName.Substring(0, mealName.IndexOf(" ")).ToLower()} drink"
+					label = "Choose a drink"
 				};
 				var defaultPrice = drinks.Any(x => x.IsDefault) ? drinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 				
