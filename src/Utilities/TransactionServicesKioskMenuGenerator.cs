@@ -221,13 +221,15 @@ namespace Utilities
 									: x.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
 									: TSConstants.LargeMealTitle;
-								var subtitle = x.Name.Contains(TSConstants.Medium)
+								var subtitle = x.Name.Contains(TSConstants.Only)
+									? string.Empty
+									: x.Name.Contains(TSConstants.Medium)
 									? TSConstants.MediumMealSubtitle
 									: TSConstants.LargeMealSubtitle;
 
 								return new Kiosk.Menu.Variant
 								{
-									name = name,
+									name = name.Replace("Meal", "").Trim(),
 									subtitle = subtitle,
 									id = variantId,
 									sku = sku,
@@ -337,7 +339,8 @@ namespace Utilities
 				id = _uniqueNumberGenerator.Next(),
 				price = (float)AlternativeMainItemPricing(options.ToList()),
 				sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
-				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m))
+				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m)),
+				image_url = options.FirstOrDefault().ImageUrl 
 			};
 
 			mealOptions.Add(mealOption);
