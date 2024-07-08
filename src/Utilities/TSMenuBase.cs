@@ -141,7 +141,9 @@ namespace Utilities
 			var kingBoxMealsList = new List<string>
 			{
 				"Peri-Peri Crispy Chicken King Box",
-				"Peri-Peri Crispy Chicken Cheese King Box"
+				"Peri-Peri Crispy Chicken Cheese King Box",
+				"KingBox Peri Crispy Chicken Cheese",
+				"KingBox Peri Crispy Chicken"
 			};
 
 			var kingSizeComboDefaultItems = new List<string>

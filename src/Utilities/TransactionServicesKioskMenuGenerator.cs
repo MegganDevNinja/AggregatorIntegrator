@@ -50,7 +50,8 @@ namespace Utilities
 
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
 
-			return JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
+			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
+			return test;
 		}
 
 
@@ -61,7 +62,7 @@ namespace Utilities
 			kioskMenu.name = $"{MenuName} - {menuType}";
 			kioskMenu.menu_type = menuType;
 
-			foreach (var section in tsMenu.Sections.Where(x => TSConstants.IncludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
 				var title = GetValueFromDescription<KioskMenuSections>(section.StrippedTitle);
@@ -1018,11 +1019,18 @@ namespace Utilities
 
 		private static float GetVariantPrice(Meal item)
 		{
-			return item.Sides is null && item.Drinks is null
-											? (float)item.ALaCarte?.Prices?.FirstOrDefault()?.Price
-											: (float)item.ALaCarte.Prices?.FirstOrDefault()?.Price
-											+ (float)item.Sides.FirstOrDefault(x => x.IsDefault)?.Prices?.FirstOrDefault()?.Price
-											+ (float)item.Drinks?.FirstOrDefault(x => x.IsDefault)?.Prices?.FirstOrDefault()?.Price;
+			try
+			{
+				return item.Sides is null && item.Drinks is null
+												? (float)item.ALaCarte?.Prices?.FirstOrDefault()?.Price
+												: (float)item.ALaCarte.Prices?.FirstOrDefault()?.Price
+												+ (float)item.Sides.FirstOrDefault(x => x.IsDefault)?.Prices?.FirstOrDefault()?.Price
+												+ (float)item.Drinks?.FirstOrDefault(x => x.IsDefault)?.Prices?.FirstOrDefault()?.Price;
+			}
+			catch(Exception ex)
+			{
+				return 0;
+			}
 		}
 
 		private List<Kiosk.Menu.OptionReference> CreateAddOnVarientOption(ComboMealItems comboMeal, Action<Kiosk.Menu.Option> addOptionToMenu)
