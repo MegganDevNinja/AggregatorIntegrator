@@ -51,7 +51,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
       {
         name: 'managementSubnet'
         properties: {
-          addressPrefix: '10.0.0.0/24'
+          addressPrefix: '10.0.3.0/24'
           serviceEndpoints: [
             {
               service: 'Microsoft.Web'
@@ -65,7 +65,7 @@ resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
       {
         name: 'externalSubnet'
         properties: {
-          addressPrefix: '10.0.1.0/24'
+          addressPrefix: '10.0.4.0/24'
           serviceEndpoints: [
             {
               service: 'Microsoft.Web'
@@ -258,6 +258,21 @@ resource tracingHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
 resource kioskHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: kioskHost.name
 }
+
+module applicationGateway 'ApplicationGateway-Kiosk.bicep' = {
+  name: 'applicationGateway'
+  params: {
+    envName: EnvName
+    systemName: SystemName
+    apiKioskHostName: apiCreatedSite.properties.defaultHostName
+    location: webAppsLocation.location
+    identityId: managedIdentity.id
+    keyvaultUri: keyvault.properties.vaultUri
+    exisitngAppGatewayName : ''
+    existingVNet : ''
+  }
+}
+
 
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
   name: appConfigurationStoreSettings.name
