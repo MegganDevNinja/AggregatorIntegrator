@@ -113,7 +113,7 @@ resource workflowHostingPlan 'Microsoft.Web/serverfarms@2021-02-01' = if(DeployW
   }
 }
 
-module storage 'Storage.bicep' = {
+module storage 'Storage-Kiosk.bicep' = {
   name: 'StorageModule'
   params: {
     storageName: storageSettings.name
@@ -259,18 +259,6 @@ resource kioskHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: kioskHost.name
 }
 
-module applicationGateway 'ApplicationGateway.bicep' = {
-  name: 'applicationGateway'
-  params: {
-    envName: EnvName
-    systemName: SystemName
-    apiHostName: apiCreatedSite.properties.defaultHostName
-    location: webAppsLocation.location
-    identityId: managedIdentity.id
-    keyvaultUri: keyvault.properties.vaultUri
-  }
-}
-
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
   name: appConfigurationStoreSettings.name
   location: defaultLocation
@@ -287,7 +275,9 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     automationFunctionApps: automationFunctionApps
     devopsServicePrincipalId: devopsServicePrincipalId
     kioskHostCreatedSite: kioskHostCreatedSite
+    mrDHostCreatedSite: {}
     tracingHostCreatedSite: tracingHostCreatedSite
+    uberEatsHostCreatedSite: {}
     workflowHostCreatedSite: workflowHostCreatedSite
     stefanObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
     megganObjectId: 'd03f7825-4428-4d91-bcfe-52d38c137b81'
@@ -398,11 +388,10 @@ module workbooks 'Workbooks.bicep' = {
 
 output apiName string = apiSite.name
 output workflowHostName string = workflowHostSite.name
-output mrDHostName string = mrDHostSite.name
-output uberEatsHostName string = uberEatsHostSite.name
+output mrDHostName string = ''
+output uberEatsHostName string = ''
 output tracingHostName string = tracingHostSite.name
 output kioskHostName string = kioskHostSite.name
 output automationName string = functionAppSettings.name
-output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken
 output hostname string = automationFunctionApps.properties.defaultHostName
