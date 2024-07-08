@@ -1,0 +1,104 @@
+name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
+variables:
+  System.Debug: false
+trigger: 
+ branches:
+   include:
+     - main
+
+stages:
+    - template: settings/dev.yaml
+    - template: settings/prod.yaml
+    - stage: Build
+      pool:
+        vmImage: 'windows-latest'
+      dependsOn: []
+      jobs:
+        - job: Building
+          steps:
+            - task: DotNetCoreCLI@2
+              name: BuildAPI
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/API/API.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
+            - task: DotNetCoreCLI@2
+              name: BuildWorkflow
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
+            - task: DotNetCoreCLI@2
+              name: BuildAutomation
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/Automation/Automation.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/Automation/'
+            - task: DotNetCoreCLI@2
+              name: BuildTracing
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/TracingHost/TracingHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/TracingHost'
+            - task: DotNetCoreCLI@2
+              name: BuildKiosk
+              inputs:
+                command: publish
+                publishWebProjects: false
+                projects: '$(Build.SourcesDirectory)/src/KioskHost/KioskHost.csproj'
+                arguments: '--output $(Build.ArtifactStagingDirectory)/KioskHost/'
+            - publish: $(Build.SourcesDirectory)/deploy/environment/
+              artifact: environment
+            - publish: $(Build.ArtifactStagingDirectory)/WorkflowHost/
+              artifact: workflowhost
+            - publish: $(Build.ArtifactStagingDirectory)/TracingHost/
+              artifact: tracinghost
+            - publish: $(Build.ArtifactStagingDirectory)/KioskHost/
+              artifact: KioskHost
+            - publish: $(Build.ArtifactStagingDirectory)/Api/
+              artifact: api
+            - publish: $(Build.ArtifactStagingDirectory)/Automation/
+              artifact: Automation
+    - stage: Test
+      dependsOn: []
+      jobs:
+        - job: Testjobs
+          steps:
+          - bash: |
+              sudo rm -rf $SourceFolder/src/.learningtransport
+            displayName: 'Remove learning transport'
+            env: 
+              SourceFolder: $(Build.SourcesDirectory)
+          - task: DotNetCoreCLI@2
+            displayName: Test
+            inputs:
+              command: test
+              projects: '**/*.Tests.csproj'
+    - stage: Dev
+      dependsOn: [Build, devSettings]
+      jobs:
+        - template: Environment.yml
+          parameters:
+            environment_name: 'dev'
+            service_connection: 'sc-bk-dev'
+            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+            static_settings: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
+            app_service_plan: 'B1'
+            workflowhost_app_service_plan: 'B1'
+            deploy_workflow_appservice_plan: false
+    - stage: Prod
+      dependsOn: [Dev,prodSettings]
+      jobs:
+        - template: Environment.yml
+          parameters:
+            environment_name: 'prod'
+            service_connection: 'sc-bk-prod'
+            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+            static_settings: $[convertToJson(stageDependencies.prodSettings.LoadSettings.outputs)]
+            app_service_plan: 'B3'
+            workflowhost_app_service_plan: 'B3'
+            deploy_workflow_appservice_plan: true
