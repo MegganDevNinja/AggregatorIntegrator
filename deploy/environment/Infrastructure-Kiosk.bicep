@@ -268,8 +268,7 @@ module applicationGateway 'ApplicationGateway-Kiosk.bicep' = {
     location: webAppsLocation.location
     identityId: managedIdentity.id
     keyvaultUri: keyvault.properties.vaultUri
-    exisitngAppGatewayName : ''
-    existingVNet : ''
+    exisitngAppGatewayName : 'agw-aggint-${EnvName}'
   }
 }
 

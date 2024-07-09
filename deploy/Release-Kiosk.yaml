@@ -90,15 +90,3 @@ stages:
             app_service_plan: 'B1'
             workflowhost_app_service_plan: 'B1'
             deploy_workflow_appservice_plan: false
-    - stage: Prod
-      dependsOn: [Dev,prodSettings]
-      jobs:
-        - template: Environment.yml
-          parameters:
-            environment_name: 'prod'
-            service_connection: 'sc-bk-prod'
-            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
-            static_settings: $[convertToJson(stageDependencies.prodSettings.LoadSettings.outputs)]
-            app_service_plan: 'B3'
-            workflowhost_app_service_plan: 'B3'
-            deploy_workflow_appservice_plan: true
