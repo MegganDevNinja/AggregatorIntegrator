@@ -47,9 +47,9 @@ jobs:
                 scriptLocation: inlineScript
                 inlineScript: |
                   az deployment group create \
-                    --name 'Release' \
+                    --name 'Release-Kiosk' \
                     --resource-group '$(Resources_KioskResourceGroup)' \
-                    --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                    --template-file $(Pipeline.Workspace)/environment/kiosk/Infrastructure-Kiosk.bicep \
                     --parameters '{ \
                         "EnvName": {"value": "$(CurrentEnvironment)"},
                         "AppServicePlan": {"value": "$(appServicePlan)"},
@@ -62,7 +62,7 @@ jobs:
                   scriptType: bash
                   scriptLocation: inlineScript
                   inlineScript: |  
-                    deploymentoutputs=$(az deployment group show --resource-group '$(Resources_KioskResourceGroup)' --name 'Release' \
+                    deploymentoutputs=$(az deployment group show --resource-group '$(Resources_KioskResourceGroup)' --name 'Release-Kiosk' \
                     --query properties.outputs)
                     echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                       while IFS=$"\n" read -r c; do

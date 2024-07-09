@@ -175,7 +175,7 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   }
 }
 
-module apiSite 'Websites.bicep' = {
+module apiSite '../Websites.bicep' = {
   name:apiSiteSettings.name
   params:{
     serverFarmId:hostingPlan.id
@@ -192,7 +192,7 @@ module apiSite 'Websites.bicep' = {
   }
 }
 
-module workflowHostSite 'Websites.bicep' = {
+module workflowHostSite '../Websites.bicep' = {
   name:WorkflowHostSiteSettings.name
   params:{
     serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
@@ -209,7 +209,7 @@ module workflowHostSite 'Websites.bicep' = {
   }
 }
 
-module tracingHostSite 'Websites.bicep' = {
+module tracingHostSite '../Websites.bicep' = {
   name:tracingHost.name
   params:{
     serverFarmId:hostingPlan.id
@@ -226,7 +226,7 @@ module tracingHostSite 'Websites.bicep' = {
   }
 }
 
-module kioskHostSite 'Websites.bicep' = {
+module kioskHostSite '../Websites.bicep' = {
   name:kioskHost.name
   params:{
     serverFarmId:hostingPlan.id
@@ -281,7 +281,7 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
   }
 }
 
-module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
+module accessPolicies '../BicepVariables/InfrastructureVariables.bicep' = {
   name: 'accessPolicies'
   params:{
     managedIdentity : managedIdentity
@@ -387,7 +387,7 @@ resource AppInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
-module workbooks 'Workbooks.bicep' = {
+module workbooks '../Workbooks.bicep' = {
   name: 'workbooks'
   params: {
     workspaceId: logAnalyticalWorkspace.id
