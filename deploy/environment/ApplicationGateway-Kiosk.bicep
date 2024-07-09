@@ -7,7 +7,6 @@ param location string = resourceGroup().location
 param identityId string
 param keyvaultUri string
 param exisitngAppGatewayName string
-param existingVNet string
 var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', 'agw-${systemName}-${envName}')
 
 

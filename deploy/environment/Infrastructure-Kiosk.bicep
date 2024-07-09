@@ -5,7 +5,7 @@ param WorkflowAppServicePlan string = 'B1'
 param DeployWorkflowAppServicePlan bool
 param ScaleUpCronExpression string = '0 */5 * * * *'
 param ScaleDownCronExpression string = '5 0 * * *'
-var SystemName = 'aggint-kiosk'
+var SystemName = 'kioskint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var workflowHostingPlanName = 'plan-${SystemName}-workflowhost-${EnvName}'
 var WorkflowHostSiteSettings = {
