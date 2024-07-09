@@ -81,7 +81,7 @@ stages:
     - stage: Dev
       dependsOn: [Build, devSettings]
       jobs:
-        - template: Environment.yml
+        - template: Environment-Kiosk.yml
           parameters:
             environment_name: 'dev'
             service_connection: 'sc-bk-dev'
