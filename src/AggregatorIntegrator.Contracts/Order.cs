@@ -109,7 +109,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public string OrderType { get; init; } = default!; // Delivery or Collection
 
-		public int TSOrderType { get; init; } 
+		public int TSOrderType { get; init; } // 1 = Eat In / 2= Takeaway
 
 		public string Title { get; init; } = default!;
 
@@ -137,7 +137,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public string OrderDisplayId => !string.IsNullOrEmpty(DisplayId) ? DisplayId : Id;
 
-		public string ReceiptText => (string.IsNullOrEmpty(TableNumber)) 
+		public string ReceiptText => (TSOrderType == 2 || string.IsNullOrEmpty(TableNumber)) 
 			? $"{OrderDisplayId}"
 			: $"{OrderDisplayId}(Tbl:{TableNumber})";
 
