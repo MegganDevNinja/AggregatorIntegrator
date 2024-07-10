@@ -281,7 +281,7 @@ resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2
   }
 }
 
-module accessPolicies '../BicepVariables/InfrastructureVariables.bicep' = {
+module accessPolicies '../BicepVariables/InfrastructureVariables-Kiosk.bicep' = {
   name: 'accessPolicies'
   params:{
     managedIdentity : managedIdentity
@@ -289,9 +289,7 @@ module accessPolicies '../BicepVariables/InfrastructureVariables.bicep' = {
     automationFunctionApps: automationFunctionApps
     devopsServicePrincipalId: devopsServicePrincipalId
     kioskHostCreatedSite: kioskHostCreatedSite
-    mrDHostCreatedSite: {}
     tracingHostCreatedSite: tracingHostCreatedSite
-    uberEatsHostCreatedSite: {}
     workflowHostCreatedSite: workflowHostCreatedSite
     stefanObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
     megganObjectId: 'd03f7825-4428-4d91-bcfe-52d38c137b81'
