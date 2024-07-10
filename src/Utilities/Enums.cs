@@ -22,7 +22,7 @@ namespace Utilities
 		{
 			[Description("Family Meals")]
 			FamilyMeals,
-			[Description("King's Chicken")]
+			[Description("KingBox Whopper")]
 			KingsChicken,
 			[Description("Whoppers")]
 			Whoppers,
@@ -51,7 +51,9 @@ namespace Utilities
 			[Description("Default")]
 			Default,
 			[Description("Offers")]
-			Offers
+			Offers,
+			[Description("Favourites")]
+			Favourites
 
 		}
 
@@ -59,7 +61,7 @@ namespace Utilities
 		{
 			[Description("Family Meals")]
 			FamilyMeals,
-			[Description("King's Chicken")]
+			[Description("KingBox Whopper")]
 			KingsChicken,
 			[Description("Whoppers")]
 			Whoppers,
@@ -82,7 +84,9 @@ namespace Utilities
 			[Description("Default")]
 			Default,
 			[Description("Offers")]
-			Offers
+			Offers,
+			[Description("Favourites")]
+			Favourites
 
 		}
 

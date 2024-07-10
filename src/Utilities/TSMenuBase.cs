@@ -169,7 +169,21 @@ namespace Utilities
 				"Family Meals",
 				"King's Chicken",
 				"Kids Junior Meals",
-				"Offers"
+				"Offers",
+				"Peri-Peri Crispy Chicken King Box",
+				"Peri-Peri Crispy Chicken Cheese King Box",
+				"Peri-Peri Original Chicken King Box",
+				"Peri-Peri Original Chicken Cheese King Box",
+				"Whopper King Box",
+				"Big King King Box",
+				"Big King Chicken King Box",
+				"Original Chicken Chilli Cheese King Box",
+				"Extra Lomg Chilli Cheeseburger King Box",
+				"Fierce Whopper King Box",
+				"Fierce Chicken King Box",
+				"Fierce Whopper Junior King Box"
+
+
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
@@ -190,9 +204,10 @@ namespace Utilities
 					var mealName = menu.Value.menuItems.SelectMany(x => x.definitions.Where(x => x.consumerName?.FirstOrDefault().Value == item.Name)).FirstOrDefault();
 
 					var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
-					if (unconventionalMeals.Any(title.Contains))
+			
+					if (unconventionalMeals.Any(title.Contains) || unconventionalMeals.Any(item.Name.Contains))
 					{
-						if (item.SectionTitle == GetDescription(MenuSections.FamilyMeals))
+						if (title == GetDescription(MenuSections.FamilyMeals) && !item.Name.Contains("King Box"))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
@@ -221,7 +236,8 @@ namespace Utilities
 							});
 						}
 
-						if (item.SectionTitle == GetDescription(MenuSections.KingsChicken))
+						if (title == GetDescription(MenuSections.ChickenBurgers) || (title == GetDescription(MenuSections.FamilyMeals) && item.Name.Contains("King Box"))
+							|| title == GetDescription(MenuSections.Favourites))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
 							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
@@ -236,7 +252,7 @@ namespace Utilities
 							});
 						}
 
-						if (item.SectionTitle == GetDescription(MenuSections.Offers))
+						if (title == GetDescription(MenuSections.Offers))
 						{
 							item.CouponMeals.AddRange(item.ComboGroups);
 						}

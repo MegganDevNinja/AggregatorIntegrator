@@ -26,18 +26,20 @@ namespace Utilities
 		internal static List<string> KioskExcludedSections = new List<string>
 		{
 			"Promotions",
-			"Default"
+			"Default",
+			"Savers",
+			"Offers"
 		};
 
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{ 2, "Whoppers" },
 			{ 6, "Sides & Dips" },
-			{ 8, "Cold Beverages" },
+			{ 8, "Beverages" },
 			{ 7, "Shakes" },
 			{ 3, "Beef Burgers" },
 			{ 4, "Chicken Burgers" },
-			{ 0 ,"King's Chicken" },
+			{ 0 ,"Favourites" },
 			{ 1, "Family Meals" },
 			{ 5, "Kids Junior Meals" },
 			{ 9, "Desserts" },
