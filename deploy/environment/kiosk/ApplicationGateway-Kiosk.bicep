@@ -7,14 +7,12 @@ param location string = resourceGroup().location
 param identityId string
 param keyvaultUri string
 param exisitngAppGatewayName string
-param resourceGroupName string = 'your-resource-group-name'
-param existingSubscriptionId string = 'your-existing-subscription-id'
 var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', '${exisitngAppGatewayName}')
 
 
 
 resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-03-01' existing = {
-  scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
+  scope: resourceGroup(subscription().subscriptionId, 'aggint-dev')
   name: exisitngAppGatewayName
 }
 
