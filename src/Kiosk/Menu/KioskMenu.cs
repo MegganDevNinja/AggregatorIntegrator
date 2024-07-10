@@ -155,6 +155,7 @@ namespace Kiosk.Menu
 		public string subtitle { get; set; } = default!;
 		public string image_url { get; set; }
 		public float price { get; set; }
+		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; }
 		
 	}
@@ -171,6 +172,7 @@ namespace Kiosk.Menu
 		public int id { get; set; }
 		public string sku { get; set; }
 		public string image_url { get; set; }
+		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; } = new();
 
 		public List<AddOnReference> addons { get; set; } = new();

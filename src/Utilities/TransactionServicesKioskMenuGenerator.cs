@@ -235,11 +235,16 @@ namespace Utilities
 									? TSConstants.MediumMealSubtitle
 									: TSConstants.LargeMealSubtitle;
 
+								var printName = x.Name.Contains(TSConstants.Only)
+									? $"{x.ALaCarte.Name}"
+									: $"{x.ALaCarte.Name}({name.Replace("Meal", "").Trim()})";
+
 								return new Kiosk.Menu.Variant
 								{
 									name = name.Replace("Meal", "").Trim(),
 									subtitle = subtitle,
 									id = variantId,
+									print_name = printName,
 									sku = sku,
 									image_url = x.ALaCarte.ImageUrl,
 									options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
@@ -317,11 +322,16 @@ namespace Utilities
 					? TSConstants.MediumMealSubtitle
 					: TSConstants.LargeMealSubtitle;
 
+				var printName = item.Name.Contains(TSConstants.Only)
+									? $"{item.ALaCarte.Name}"
+									: $"{item.ALaCarte.Name}({name.Replace("Meal", "").Trim()})";
+
 				var mealOption = new MealOptions
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = name,
 					subtitle = subtitle,
+					print_name = printName,
 					image_url = item.ALaCarte.ImageUrl,
 					sku = sku,
 					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
