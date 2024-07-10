@@ -7,7 +7,7 @@ param location string = resourceGroup().location
 param identityId string
 param keyvaultUri string
 param exisitngAppGatewayName string
-var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', 'agw-${systemName}-${envName}')
+var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', '${exisitngAppGatewayName}')
 
 
 resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-03-01' existing = {
@@ -36,9 +36,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
   properties:{
     sku: existingAppGateway.properties.sku
-    enableHttp2:true
-    frontendIPConfigurations:existingAppGateway.properties.frontendIPConfigurations
-    frontendPorts:existingAppGateway.properties.frontendPorts
+    enableHttp2: existingAppGateway.properties.enableHttp2
     gatewayIPConfigurations: concat(existingAppGateway.properties.gatewayIPConfigurations,[
       {
         name: 'agw-kiosk-ip-config'
