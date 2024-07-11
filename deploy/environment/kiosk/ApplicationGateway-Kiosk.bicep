@@ -156,7 +156,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
             id:'${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
           }
           urlPathMap: {
-            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/urlPathMaps', exisitngAppGatewayName, 'urlPathMap')
+            id:'${applicationGatewayId}/urlPathMaps/urlPathMap'
           }
         }
       }
