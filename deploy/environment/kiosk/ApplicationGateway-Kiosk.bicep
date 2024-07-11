@@ -90,10 +90,14 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'HttpsKioskListner'
         properties: {
-          frontendIPConfiguration: existingAppGateway.properties.frontendIPConfigurations[0]
-          frontendPort: existingAppGateway.properties.frontendPorts[0]
+          frontendIPConfiguration: {
+            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/frontendIPConfigurations', 'fe-ip-dev')
+          }
+          frontendPort: {
+            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/frontendPorts', 'port_443')
+          }
           protocol: 'Https'
-          sslCertificate:existingAppGateway.properties.sslCertificates[0]
+          sslCertificate:resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', 'cert-aggint-dev-agw')
         }
       }
     ])
