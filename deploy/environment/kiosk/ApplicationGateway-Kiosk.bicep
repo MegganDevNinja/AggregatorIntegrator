@@ -43,16 +43,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     enableHttp2: existingAppGateway.properties.enableHttp2
     frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
     frontendPorts: existingAppGateway.properties.frontendPorts
-    gatewayIPConfigurations: concat(existingAppGateway.properties.gatewayIPConfigurations,[
-      {
-        name: 'agw-kiosk-ip-config'
-        properties:{
-          subnet:{
-            id:externalSubnet.id
-          }
-        }
-      }
-    ])
+    gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
         name:'bp-api-kiosk-${envName}'
