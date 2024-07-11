@@ -130,19 +130,16 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         }
       }
     ]
-    requestRoutingRules:concat(existingAppGateway.properties.requestRoutingRules, [
+    requestRoutingRules: concat(existingAppGateway.properties.requestRoutingRules, [
       {
-        name:'HttpsListnerKiosk'
-        properties:{
-          ruleType:'PathBasedRouting'
-          httpListener:{
-            id:'${applicationGatewayId}/httpListeners/Https'
+        name: 'HttpsListnerKiosk'
+        properties: {
+          ruleType: 'PathBasedRouting'
+          httpListener: {
+            id: existingAppGateway.properties.httpListeners[0].id
           }
-          backendAddressPool:{
-            id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
-          }
-          backendHttpSettings:{
-            id:'${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
+          urlPathMap: {
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/urlPathMaps', exisitngAppGatewayName, 'urlPathMap')
           }
         }
       }
