@@ -97,7 +97,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
             id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/frontendPorts', '${exisitngAppGatewayName}', 'port_443')
           }
           protocol: 'Https'
-          sslCertificate:resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
+          sslCertificate:{
+           id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
+          }
         }
       }
     ])
