@@ -9,10 +9,12 @@ param keyvaultUri string
 param exisitngAppGatewayName string
 var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', '${exisitngAppGatewayName}')
 
+var existingSubscriptionId = subscription().subscriptionId
+
 
 
 resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-03-01' existing = {
-  scope: resourceGroup(subscription().subscriptionId, 'aggint-dev')
+  scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
   name: exisitngAppGatewayName
 }
 
@@ -99,10 +101,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'urlPathMap'
         properties: {
           defaultBackendAddressPool: {
-            id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-${envName}')
+            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-${envName}')
           }
           defaultBackendHttpSettings: {
-            id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_internal')
+            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_internal')
           }
           pathRules: [
             {
@@ -112,10 +114,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   '/*'
                 ]
                 backendAddressPool: {
-                  id: resourceId('aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-${envName}','bp-api-${envName}')
+                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-${envName}')
                 }
                 backendHttpSettings: {
-                  id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_internal')
+                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_internal')
                 }
               }
             }
@@ -126,10 +128,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   '/Kiosk*'
                 ]
                 backendAddressPool: {
-                  id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-kiosk-${envName}','bp-api-kiosk-${envName}')
+                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-kiosk-${envName}')
                 }
                 backendHttpSettings: {
-                  id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_kiosk_internal')
+                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_kiosk_internal')
                 }
               }
             }
