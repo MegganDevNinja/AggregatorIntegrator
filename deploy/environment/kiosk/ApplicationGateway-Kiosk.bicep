@@ -27,6 +27,18 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
   name: 'externalSubnet'
 }
 
+resource pipApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
+  name: 'pip-${systemName}-agw-${envName}'
+  location: location
+  sku:{
+    name: 'Standard'
+    tier: 'Regional'
+  }
+  properties:{
+    publicIPAllocationMethod: 'Static'
+  }
+}
+
 
 resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' = {
   name: exisitngAppGatewayName
@@ -41,7 +53,16 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   properties:{
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
-    frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
+    frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
+      {
+        name: 'fe-ip-kiosk-${envName}'
+        properties: {
+          publicIPAddress: {
+            id: pipApplicationGateway.id
+          }
+        }
+      }
+    ])
     frontendPorts: existingAppGateway.properties.frontendPorts
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
@@ -90,7 +111,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'HttpsKioskListner'
         properties: {
-          frontendIPConfiguration: existingAppGateway.properties.frontendIPConfigurations[0]
+          frontendIPConfiguration: {
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendIPConfigurations', exisitngAppGatewayName, 'newFrontendIpConfig1')
+          }
           frontendPort: existingAppGateway.properties.frontendPorts[0]
           protocol: 'Https'
           sslCertificate:{
