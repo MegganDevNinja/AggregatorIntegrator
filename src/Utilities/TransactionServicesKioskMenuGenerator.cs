@@ -555,14 +555,15 @@ namespace Utilities
 		{
 
 			var mapSkuToVariantId = new Dictionary<string, int>();
-
+			
 			var beverages = tsMenu.Beverages
-								.Where(x => x.DrinkType == section.Title && x.DrinkTags.Count > 2)
-								.GroupBy(z => z.DrinkTags.FirstOrDefault(x => x != section.Title))
+								.Where(x => x.DrinkTags.Count > 2)
+								.GroupBy(z => z.DrinkTags.FirstOrDefault(tag => tag.StartsWith("02")))
 								.Select(y => new
 								{
 									Key = y.Key,
-									Drinks = y.ToList()
+									Drinks = y
+									.OrderBy(z => z.DrinkTags.FirstOrDefault(p => p.StartsWith("03"))).ToList()
 								});
 
 			if (beverages.Any())
