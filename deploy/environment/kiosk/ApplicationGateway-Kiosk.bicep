@@ -128,11 +128,11 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                 paths: [
                   '/Kiosk*'
                 ]
-                backendAddressPool: {
-                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}', 'bp-api-kiosk-${envName}')
+                backendAddressPool:{
+                  id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
                 }
-                backendHttpSettings: {
-                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection','${exisitngAppGatewayName}', 'https_kiosk_internal')
+                backendHttpSettings:{
+                  id:'${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
                 }
               }
             }
