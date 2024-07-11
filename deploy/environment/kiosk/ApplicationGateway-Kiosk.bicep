@@ -111,8 +111,8 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'HttpsKioskListner'
         properties: {
-          frontendIPConfiguration: {
-            id: '${applicationGatewayId}/frontendIPConfigurationsfe-ip-kiosk-${envName}'
+          frontendIPConfiguration:{
+            id:'${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
           }
           frontendPort: existingAppGateway.properties.frontendPorts[0]
           protocol: 'Https'
