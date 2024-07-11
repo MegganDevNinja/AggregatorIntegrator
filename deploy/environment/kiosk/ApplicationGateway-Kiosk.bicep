@@ -112,7 +112,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   '/*'
                 ]
                 backendAddressPool: {
-                  id: resourceId('aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-${envName}')
+                  id: resourceId('aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-${envName}','bp-api-${envName}')
                 }
                 backendHttpSettings: {
                   id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_internal')
@@ -126,7 +126,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   '/Kiosk*'
                 ]
                 backendAddressPool: {
-                  id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-kiosk-${envName}')
+                  id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'bp-api-kiosk-${envName}','bp-api-kiosk-${envName}')
                 }
                 backendHttpSettings: {
                   id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'https_kiosk_internal')
