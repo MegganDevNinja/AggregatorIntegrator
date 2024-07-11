@@ -135,7 +135,6 @@ namespace Utilities
 								.ToList()
 								.OrderBy(tag => tag).ToList();
 
-
 								var orderedGroup = group.OrderBy(item =>
 									mealOrderTags.IndexOf(mealOrderTags.FirstOrDefault(t => item.Tags.LastOrDefault().Contains(t)))
 								);
@@ -398,12 +397,11 @@ namespace Utilities
 
 			if (groupedFamilyComboMeals.Any())
 			{
+				var addOnSection = CreateAddOnSection(section.Title);
 				//Family Meals Logic
 				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
-					var addOnSection = CreateAddOnSection(section.Title);
-
-					var familyMealFlattened = familyMeal.SelectMany(x => x);
+					var familyMealFlattened = familyMeal.SelectMany(x => x).ToList();
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Drink")).ToList();
 					var addOns = familyMealFlattened.Except(options).ToList();
 
@@ -433,12 +431,6 @@ namespace Utilities
 						});
 					}
 
-					if (addOnSection.items.Any())
-					{
-						kioskMenu.sections.Add(addOnSection);
-						kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-					}
-
 					menuSection.items.Add(new Item
 					{
 						name = familyMeal.Key,
@@ -456,12 +448,18 @@ namespace Utilities
 								id = _uniqueNumberGenerator.Next(),
 								price = (float)MainFamilyMealItemPricing(x),
 								sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId} - #{GenerateUniqueNumber(familyMeal.Key)}#",
-								options = CreateFamilyMealOption(options, (m) => kioskMenu.options.Add(m)),
-								addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
+								options = CreateFamilyMealOption(familyMealFlattened, (m) => kioskMenu.options.Add(m)),
+								//addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
 								visible = true
 							};
 						}).ToList()
 					});
+				}
+
+				if (addOnSection.items.Any())
+				{
+					kioskMenu.variants.Add(addOnSection);
+					kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 
 				AddMenuSection(menuSection);
@@ -502,8 +500,10 @@ namespace Utilities
 						}).ToList()
 					});
 				}
-
-				AddMenuSection(menuSection);
+				if (menuSection.name != "Chicken Burgers" && menuSection.name != "Family Meals")
+				{
+					AddMenuSection(menuSection);
+				}
 
 			}
 
@@ -568,7 +568,7 @@ namespace Utilities
 			if (beverages.Any())
 			{
 				var addOnSection = CreateAddOnSection(section.Title);
-				foreach (var drink in beverages.Where(x => x.Key is not null))
+				foreach (var drink in beverages)
 				{
 					if (drink.Key.StartsWith("02"))//TODO : Find better way to do this in the Linq above
 					{
@@ -660,7 +660,8 @@ namespace Utilities
 							name = !x.Name.Contains(dessert.Key) ? $"{dessert.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
-							sku = x.MenuItemId
+							sku = x.MenuItemId,
+							image_url = x.ImageUrl
 						}).ToList()
 					});
 				}
