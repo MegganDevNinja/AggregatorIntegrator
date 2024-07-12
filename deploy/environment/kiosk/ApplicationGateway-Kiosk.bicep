@@ -148,6 +148,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         properties:{
           priority: 200
           ruleType:'PathBasedRouting'
+          httpListener:existingAppGateway.properties.httpListeners[0]
           backendAddressPool:{
             id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
           }
