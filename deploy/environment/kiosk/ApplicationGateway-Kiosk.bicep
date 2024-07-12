@@ -193,6 +193,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
   dependsOn: [
     existingAppGateway
+    pipKioskApplicationGateway
   ]
 }
 
