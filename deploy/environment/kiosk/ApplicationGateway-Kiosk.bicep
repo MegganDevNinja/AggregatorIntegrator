@@ -13,7 +13,7 @@ var existingSubscriptionId = subscription().subscriptionId
 
 
 
-resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-03-01' existing = {
+resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
   scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
   name: exisitngAppGatewayName
 }
@@ -28,7 +28,7 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
 }
 
 resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
-  name: 'pip-kiosk-${systemName}-agw-${envName}'
+  name: 'pip-${systemName}-agw-${envName}'
   location: location
   sku:{
     name: 'Standard'
@@ -57,6 +57,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'fe-ip-kiosk-${envName}'
         properties: {
+          privateIPAllocationMethod:'Dynamic'
           publicIPAddress: {
             id: pipKioskApplicationGateway.id
           }
