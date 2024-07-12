@@ -28,7 +28,7 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
 }
 
 resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
-  name: 'pip-${systemName}-agw-${envName}'
+  name: 'pip-kiosk-${systemName}-agw-${envName}'
   location: location
   sku:{
     name: 'Standard'
