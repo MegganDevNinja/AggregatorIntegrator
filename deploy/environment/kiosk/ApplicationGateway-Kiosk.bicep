@@ -53,17 +53,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   properties:{
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
-    frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
-      {
-        name: 'fe-ip-kiosk-${envName}'
-        properties: {
-          privateIPAllocationMethod:'Dynamic'
-          publicIPAddress: {
-            id: pipKioskApplicationGateway.id
-          }
-        }
-      }
-    ])
+    frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
     frontendPorts: existingAppGateway.properties.frontendPorts
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
@@ -108,21 +98,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       }
     ])
     sslCertificates: existingAppGateway.properties.sslCertificates
-    httpListeners: concat(existingAppGateway.properties.httpListeners, [
-      {
-        name: 'HttpsKioskListner'
-        properties: {
-          frontendIPConfiguration:{
-            id:'${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
-          }
-          frontendPort: existingAppGateway.properties.frontendPorts[0]
-          protocol: 'Https'
-          sslCertificate:{
-           id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
-          }
-        }
-      }
-    ])
+    httpListeners: existingAppGateway.properties.httpListeners
     urlPathMaps: [
       {
         name: 'urlPathMap'
@@ -172,9 +148,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         properties:{
           priority: 200
           ruleType:'PathBasedRouting'
-          httpListener:{
-            id:'${applicationGatewayId}/httpListeners/HttpsKioskListner'
-          }
           backendAddressPool:{
             id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
           }
@@ -193,7 +166,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
   dependsOn: [
     existingAppGateway
-    pipKioskApplicationGateway
   ]
 }
 
