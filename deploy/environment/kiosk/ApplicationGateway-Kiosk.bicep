@@ -47,25 +47,8 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   properties: {
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
-    frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
-      {
-        name: 'fe-ip-kiosk-${envName}'
-        properties: {
-          privateIPAllocationMethod: 'Dynamic'
-          publicIPAddress: {
-            id: pipKioskApplicationGateway.id
-          }
-        }
-      }
-    ])
-    frontendPorts: [
-      {
-        name: 'port_444'
-        properties: {
-          port: 444
-        }
-      }
-    ]
+    frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
+    frontendPorts: existingAppGateway.properties.frontendPorts
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
@@ -114,10 +97,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'HttpsKioskListner'
         properties: {
           frontendIPConfiguration: {
-            id: '${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
+            id: existingAppGateway.properties.frontendIPConfigurations[0]
           }
           frontendPort: {
-            id: '${applicationGatewayId}/frontendPorts/port_444'
+            id: existingAppGateway.properties.frontendPorts[0]
           }
           protocol: 'Https'
           sslCertificate: {
