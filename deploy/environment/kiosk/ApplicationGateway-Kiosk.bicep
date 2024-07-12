@@ -156,7 +156,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'HttpsListnerKiosk'
         properties: {
-          priority: 200
+          priority: 110
           ruleType: 'PathBasedRouting'
           httpListener: {
             id: '${applicationGatewayId}/httpListeners/HttpsKioskListner'
