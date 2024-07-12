@@ -122,7 +122,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           frontendIPConfiguration:{
             id:'${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
           }
-          frontendPort: '${applicationGatewayId}/frontendPorts/port_444'
+          frontendPort: {
+           id: '${applicationGatewayId}/frontendPorts/port_444'
+          }
           protocol: 'Https'
           sslCertificate:{
            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
