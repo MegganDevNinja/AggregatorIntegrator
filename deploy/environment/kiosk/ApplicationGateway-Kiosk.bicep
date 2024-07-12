@@ -100,7 +100,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
             id:resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendIPConfigurations', exisitngAppGatewayName, 'fe-ip-${envName}')
           }
           frontendPort: {
-            id: existingAppGateway.properties.frontendPorts[0]
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendPorts', exisitngAppGatewayName, 'port_443')
           }
           protocol: 'Https'
           sslCertificate: {
