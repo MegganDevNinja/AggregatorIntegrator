@@ -1,5 +1,3 @@
-//Dependant on aggint-dev Application gateway
-//This just add the properties to it
 param systemName string
 param envName string
 param apiKioskHostName string
@@ -7,11 +5,9 @@ param location string = resourceGroup().location
 param identityId string
 param keyvaultUri string
 param exisitngAppGatewayName string
+
 var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', '${exisitngAppGatewayName}')
-
 var existingSubscriptionId = subscription().subscriptionId
-
-
 
 resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
   scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
@@ -30,65 +26,63 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
 resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
   name: 'pip-${systemName}-agw-${envName}'
   location: location
-  sku:{
+  sku: {
     name: 'Standard'
     tier: 'Regional'
   }
-  properties:{
+  properties: {
     publicIPAllocationMethod: 'Static'
   }
 }
 
-
 resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' = {
   name: exisitngAppGatewayName
   location: location
-  identity:{
-    type:'UserAssigned'
-    userAssignedIdentities:{
-      '${identityId}':{
-      }
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${identityId}': {}
     }
   }
-  properties:{
+  properties: {
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
     frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
       {
         name: 'fe-ip-kiosk-${envName}'
         properties: {
-          privateIPAllocationMethod:'Dynamic'
+          privateIPAllocationMethod: 'Dynamic'
           publicIPAddress: {
             id: pipKioskApplicationGateway.id
           }
         }
       }
     ])
-    frontendPorts:[
+    frontendPorts: [
       {
         name: 'port_444'
-        properties:{
-          port:444
+        properties: {
+          port: 444
         }
       }
     ]
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
-        name:'bp-api-kiosk-${envName}'
-        properties:{
-           backendAddresses:[
+        name: 'bp-api-kiosk-${envName}'
+        properties: {
+          backendAddresses: [
             {
               fqdn: apiKioskHostName
             }
-           ]
+          ]
         }
       }
     ])
-    probes: concat(existingAppGateway.properties.probes,[
+    probes: concat(existingAppGateway.properties.probes, [
       {
         name: 'apigw-be-kiosk-probe'
-        properties:{
+        properties: {
           protocol: 'Https'
           port: 443
           path: '/health'
@@ -99,12 +93,12 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         }
       }
     ])
-    backendHttpSettingsCollection: concat(existingAppGateway.properties.backendHttpSettingsCollection,[
+    backendHttpSettingsCollection: concat(existingAppGateway.properties.backendHttpSettingsCollection, [
       {
         name: 'https_kiosk_internal'
-        properties:{
+        properties: {
           port: 443
-          protocol:'Https'
+          protocol: 'Https'
           cookieBasedAffinity: 'Disabled'
           pickHostNameFromBackendAddress: true
           requestTimeout: 90
@@ -119,15 +113,15 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       {
         name: 'HttpsKioskListner'
         properties: {
-          frontendIPConfiguration:{
-            id:'${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
+          frontendIPConfiguration: {
+            id: '${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
           }
           frontendPort: {
-           id: '${applicationGatewayId}/frontendPorts/port_444'
+            id: '${applicationGatewayId}/frontendPorts/port_444'
           }
           protocol: 'Https'
-          sslCertificate:{
-           id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
+          sslCertificate: {
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
           }
         }
       }
@@ -137,10 +131,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'urlPathMap'
         properties: {
           defaultBackendAddressPool: {
-            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}','bp-api-${envName}')
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}', 'bp-api-${envName}')
           }
           defaultBackendHttpSettings: {
-            id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection','${exisitngAppGatewayName}', 'https_internal')
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendHttpSettingsCollection', '${exisitngAppGatewayName}', 'https_internal')
           }
           pathRules: [
             {
@@ -150,10 +144,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   '/*'
                 ]
                 backendAddressPool: {
-                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}','bp-api-${envName}')
+                  id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}', 'bp-api-${envName}')
                 }
                 backendHttpSettings: {
-                  id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection','${exisitngAppGatewayName}', 'https_internal')
+                  id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendHttpSettingsCollection', '${exisitngAppGatewayName}', 'https_internal')
                 }
               }
             }
@@ -163,11 +157,11 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                 paths: [
                   '/Kiosk*'
                 ]
-                backendAddressPool:{
-                  id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
+                backendAddressPool: {
+                  id: '${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
                 }
-                backendHttpSettings:{
-                  id:'${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
+                backendHttpSettings: {
+                  id: '${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
                 }
               }
             }
@@ -175,33 +169,33 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         }
       }
     ]
-    requestRoutingRules:concat(existingAppGateway.properties.requestRoutingRules, [
+    requestRoutingRules: concat(existingAppGateway.properties.requestRoutingRules, [
       {
-        name:'HttpsListnerKiosk'
-        properties:{
+        name: 'HttpsListnerKiosk'
+        properties: {
           priority: 200
-          ruleType:'PathBasedRouting'
-          httpListener:{
-            id:'${applicationGatewayId}/httpListeners/HttpsKioskListner'
+          ruleType: 'PathBasedRouting'
+          httpListener: {
+            id: '${applicationGatewayId}/httpListeners/HttpsKioskListner'
           }
-          backendAddressPool:{
-            id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
+          backendAddressPool: {
+            id: '${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
           }
-          backendHttpSettings:{
-            id:'${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
+          backendHttpSettings: {
+            id: '${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
           }
           urlPathMap: {
-            id:'${applicationGatewayId}/urlPathMaps/urlPathMap'
+            id: '${applicationGatewayId}/urlPathMaps/urlPathMap'
           }
         }
       }
     ])
-    webApplicationFirewallConfiguration:existingAppGateway.properties.webApplicationFirewallConfiguration
+    webApplicationFirewallConfiguration: existingAppGateway.properties.webApplicationFirewallConfiguration
     forceFirewallPolicyAssociation: existingAppGateway.properties.forceFirewallPolicyAssociation
-    firewallPolicy:existingAppGateway.properties.firewallPolicy
+    firewallPolicy: existingAppGateway.properties.firewallPolicy
   }
   dependsOn: [
     existingAppGateway
+    pipKioskApplicationGateway
   ]
 }
-
