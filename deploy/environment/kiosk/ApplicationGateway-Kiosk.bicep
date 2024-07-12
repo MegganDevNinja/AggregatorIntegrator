@@ -98,7 +98,21 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
       }
     ])
     sslCertificates: existingAppGateway.properties.sslCertificates
-    httpListeners: existingAppGateway.properties.httpListeners
+    httpListeners: concat(existingAppGateway.properties.httpListeners, [
+      {
+        name: 'HttpsKioskListner'
+        properties: {
+          frontendIPConfiguration:{
+            id:'${applicationGatewayId}/frontendIPConfigurations/fe-ip-kiosk-${envName}'
+          }
+          frontendPort: existingAppGateway.properties.frontendPorts[0]
+          protocol: 'Https'
+          sslCertificate:{
+           id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/sslCertificates', '${exisitngAppGatewayName}', 'cert-aggint-dev-agw')
+          }
+        }
+      }
+    ])
     urlPathMaps: [
       {
         name: 'urlPathMap'
@@ -148,7 +162,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         properties:{
           priority: 200
           ruleType:'PathBasedRouting'
-          httpListener:existingAppGateway.properties.httpListeners[0]
+          httpListener:{
+            id:'${applicationGatewayId}/httpListeners/HttpsKioskListner'
+          }
           backendAddressPool:{
             id:'${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
           }
