@@ -53,8 +53,25 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   properties:{
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
-    frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
-    frontendPorts: existingAppGateway.properties.frontendPorts
+    frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
+      {
+        name: 'fe-ip-kiosk-${envName}'
+        properties: {
+          privateIPAllocationMethod:'Dynamic'
+          publicIPAddress: {
+            id: pipKioskApplicationGateway.id
+          }
+        }
+      }
+    ])
+    frontendPorts:[
+      {
+        name: 'port_444'
+        properties:{
+          port:444
+        }
+      }
+    ]
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
