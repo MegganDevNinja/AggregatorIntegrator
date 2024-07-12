@@ -97,7 +97,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'HttpsKioskListner'
         properties: {
           frontendIPConfiguration: {
-            id: existingAppGateway.properties.frontendIPConfigurations[0]
+            id:resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendIPConfigurations', exisitngAppGatewayName, 'fe-ip-${envName}')
           }
           frontendPort: {
             id: existingAppGateway.properties.frontendPorts[0]
