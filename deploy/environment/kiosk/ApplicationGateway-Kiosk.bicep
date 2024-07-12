@@ -48,7 +48,14 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
     frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
-    frontendPorts: existingAppGateway.properties.frontendPorts
+    frontendPorts: [
+      {
+        name: 'port_444'
+        properties:{
+          port:444
+        }
+      }
+    ]
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
@@ -99,8 +106,8 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           frontendIPConfiguration: {
             id:resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendIPConfigurations', exisitngAppGatewayName, 'fe-ip-${envName}')
           }
-          frontendPort: {
-            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendPorts', exisitngAppGatewayName, 'port_443')
+          frontendPort: frontendPort:{
+            id:'${applicationGatewayId}/frontendPorts/port_444'
           }
           protocol: 'Https'
           sslCertificate: {
