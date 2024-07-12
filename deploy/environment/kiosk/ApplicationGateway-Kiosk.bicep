@@ -6,7 +6,7 @@ param identityId string
 param keyvaultUri string
 param exisitngAppGatewayName string
 
-var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', '${exisitngAppGatewayName}')
+var applicationGatewayId = resourceId('Microsoft.Network/applicationGateways', exisitngAppGatewayName)
 var existingSubscriptionId = subscription().subscriptionId
 
 resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
@@ -23,16 +23,9 @@ resource externalSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' e
   name: 'externalSubnet'
 }
 
-resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
-  name: 'pip-${systemName}-agw-${envName}'
-  location: location
-  sku: {
-    name: 'Standard'
-    tier: 'Regional'
-  }
-  properties: {
-    publicIPAllocationMethod: 'Static'
-  }
+resource existingPip 'Microsoft.Network/publicIPAddresses@2021-05-01' existing = {
+  name: 'pip-aggint-agw-dev'
+  scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
 }
 
 resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' = {
@@ -47,12 +40,21 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   properties: {
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
-    frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
+    frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
+      {
+        name: 'fe-ip-${envName}'
+        properties: {
+          publicIPAddress: {
+            id: existingPip.id
+          }
+        }
+      }
+    ])
     frontendPorts: [
       {
         name: 'port_444'
-        properties:{
-          port:444
+        properties: {
+          port: 444
         }
       }
     ]
@@ -104,10 +106,10 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'HttpsKioskListner'
         properties: {
           frontendIPConfiguration: {
-            id:resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendIPConfigurations', exisitngAppGatewayName, 'fe-ip-${envName}')
+            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/frontendIPConfigurations', exisitngAppGatewayName, 'fe-ip-${envName}')
           }
-          frontendPort: frontendPort:{
-            id:'${applicationGatewayId}/frontendPorts/port_444'
+          frontendPort: {
+            id: '${applicationGatewayId}/frontendPorts/port_444'
           }
           protocol: 'Https'
           sslCertificate: {
@@ -186,6 +188,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
   dependsOn: [
     existingAppGateway
-    pipKioskApplicationGateway
+    existingPip
   ]
 }
