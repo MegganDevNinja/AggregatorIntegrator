@@ -67,7 +67,6 @@ module updateUrlPathMap 'modules/updateUrlPathMap.bicep' = {
     pathRuleName: pathRuleName
     backendPoolId: existingBackendPool.id
     httpSettingsId: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', applicationGatewayName, backendHttpSettingsName)
-    routingPath: routingPath
     existingSubscriptionId : existingSubscriptionId
   }
 }

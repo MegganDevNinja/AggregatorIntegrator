@@ -3,7 +3,6 @@ param applicationGatewayName string
 param pathRuleName string
 param backendPoolId string
 param httpSettingsId string
-param routingPath string
 param existingSubscriptionId string
 
 // Resource for Application Gateway
