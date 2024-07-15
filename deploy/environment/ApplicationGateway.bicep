@@ -136,6 +136,18 @@ resource pipApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' 
   }
 }
 
+resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
+  name: 'pip-kiosk-${systemName}-agw-${envName}'
+  location: location
+  sku:{
+    name: 'Standard'
+    tier: 'Regional'
+  }
+  properties:{
+    publicIPAllocationMethod: 'Static'
+  }
+}
+
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' existing = {
   name: 'vnet-${systemName}-${envName}'
 }
