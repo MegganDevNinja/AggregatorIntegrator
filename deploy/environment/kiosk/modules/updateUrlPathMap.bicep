@@ -7,12 +7,12 @@ param routingPath string
 param existingSubscriptionId string
 
 // Resource for Application Gateway
-resource appGw 'Microsoft.Network/applicationGateways@2021-08-01' existing = {
+resource appGw 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
   name: applicationGatewayName
 }
 
 // URL Path Map
-resource urlPathMap 'Microsoft.Network/applicationGateways/urlPathMaps@2021-08-01' = {
+resource urlPathMap 'Microsoft.Network/applicationGateways/urlPathMaps@2021-05-01' = {
   parent: appGw
   name: 'urlPathMap'
   properties: {

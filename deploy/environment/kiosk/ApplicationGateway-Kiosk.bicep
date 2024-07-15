@@ -12,13 +12,13 @@ param routingPath string
 var existingSubscriptionId = subscription().subscriptionId
 
 // Resource for Application Gateway
-resource appGw 'Microsoft.Network/applicationGateways@2021-08-01' existing = {
+resource appGw 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
   name: applicationGatewayName
   scope: resourceGroup(resourceGroupName)
 }
 
 // Fetch existing Backend Address Pool
-resource existingBackendPool 'Microsoft.Network/applicationGateways/backendAddressPools@2021-08-01' existing = {
+resource existingBackendPool 'Microsoft.Network/applicationGateways/backendAddressPools@2021-05-01' existing = {
   parent: appGw
   name: backendPoolName
 }
