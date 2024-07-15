@@ -40,24 +40,8 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   properties: {
     sku: existingAppGateway.properties.sku
     enableHttp2: existingAppGateway.properties.enableHttp2
-    frontendIPConfigurations: concat(existingAppGateway.properties.frontendIPConfigurations, [
-      {
-        name: 'fe-ip-${envName}'
-        properties: {
-          publicIPAddress: {
-            id: existingPip.id
-          }
-        }
-      }
-    ])
-    frontendPorts: [
-      {
-        name: 'port_444'
-        properties: {
-          port: 444
-        }
-      }
-    ]
+    frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
+    frontendPorts: existingAppGateway.properties.frontendPorts
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
     backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
