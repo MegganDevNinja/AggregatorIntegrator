@@ -28,6 +28,18 @@ resource existingPip 'Microsoft.Network/publicIPAddresses@2021-05-01' existing =
   scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
 }
 
+resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
+  name: 'pip-kiosk-${systemName}-agw-${envName}'
+  location: location
+  sku:{
+    name: 'Standard'
+    tier: 'Regional'
+  }
+  properties:{
+    publicIPAllocationMethod: 'Static'
+  }
+}
+
 resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' = {
   name: exisitngAppGatewayName
   location: location
@@ -45,7 +57,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'fe-kiosk-ip-${envName}'
         properties: {
           publicIPAddress: {
-            id: existingPip.id
+            id: pipKioskApplicationGateway.id
           }
         }
       }
@@ -188,6 +200,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
   }
   dependsOn: [
     existingAppGateway
-    existingPip
+    pipKioskApplicationGateway
   ]
 }
