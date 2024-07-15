@@ -188,27 +188,12 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           }
         }
       }
-      {
-        name:'fe-kiosk-ip-${envName}'
-        properties:{
-          privateIPAllocationMethod:'Dynamic'
-          publicIPAddress:{
-            id:pipKioskApplicationGateway.id
-          }
-        }
-      }
     ]
     frontendPorts:[
       {
         name: 'port_443'
         properties:{
           port:443
-        }
-      }
-      {
-        name: 'port_444'
-        properties:{
-          port:444
         }
       }
     ]
