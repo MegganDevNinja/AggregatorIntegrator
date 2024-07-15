@@ -210,9 +210,11 @@ namespace Utilities
 						if (title == GetDescription(MenuSections.FamilyMeals) && !item.Name.Contains("King Box"))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
-							item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							//item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
 							item.FamilyCombos.ForEach(combo =>
 							{
+								combo.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
+								combo.ImageUrl = mealName.images?.FirstOrDefault()?.url;
 								combo.ComboMealItems.ToList().ForEach(comboMealItem =>
 								{
 									comboMealItem.IsDefault = kingSizeComboDefaultItems.Any(item => item.Contains(comboMealItem.MenuItemName))
@@ -410,7 +412,7 @@ namespace Utilities
 		private void PopulateOutlierProducts(TSMenu tsMenu, MenuResponse menu, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.OutlierProducts.AddRange(menu.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == "Sides & Dips" && x.definitions.Any(x => x.tags.Any(y => y.Contains("Default"))))
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == "01-19-Sides & Dips" && x.definitions.Any(x => x.tags.Any(y => y.Contains("Default"))))
 											.SelectMany(x => new List<Meal>
 											{
 												new Meal
