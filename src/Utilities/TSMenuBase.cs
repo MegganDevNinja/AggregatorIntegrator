@@ -179,11 +179,6 @@ namespace Utilities
 				"Big King Chicken King Box",
 				"Original Chicken Chilli Cheese King Box",
 				"Extra Lomg Chilli Cheeseburger King Box",
-				"Fierce Whopper King Box",
-				"Fierce Chicken King Box",
-				"Fierce Whopper Junior King Box"
-
-
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
@@ -226,10 +221,12 @@ namespace Utilities
 						if (title == GetDescription(MenuSections.KidsJuniorMeals))
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
-							item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
+							//item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							//item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
 							item.KidsJuniorMeals.ForEach(meal =>
 							{
+								meal.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
+								meal.ImageUrl = mealName?.images?.FirstOrDefault()?.url;
 								meal.ComboMealItems.ToList().ForEach(comboMealItem =>
 								{
 									comboMealItem.IsDefault = kingJrDefaultItems.Any(item => item.Contains(comboMealItem.MenuItemName))
@@ -242,10 +239,12 @@ namespace Utilities
 							|| title == GetDescription(MenuSections.Favourites))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
-							item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
+							//item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
+							//item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
 							item.KingBoxMeals.ForEach(kingBoxMeal =>
 							{
+								kingBoxMeal.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
+								kingBoxMeal.ImageUrl = mealName?.images?.FirstOrDefault()?.url;
 								kingBoxMeal.ComboMealItems.ToList().ForEach(comboMealItem =>
 								{
 									comboMealItem.IsDefault = kingBoxDefaultItems.Any(item => item.Contains(comboMealItem.MenuItemName))
