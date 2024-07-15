@@ -41,9 +41,16 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
     frontendPorts: existingAppGateway.properties.frontendPorts
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
-    backendAddressPools: union(existingBackendPool.properties.backendAddresses, [
+    backendAddressPools: concat(existingAppGateway.properties.backendAddressPools, [
       {
-        fqdn: 'wa-kioskint-api-dev.azurewebsites.net'
+        name: 'bp-api-kiosk-${envName}'
+        properties: {
+          backendAddresses: [
+            {
+              fqdn: apiKioskHostName
+            }
+          ]
+        }
       }
     ])
     probes: existingAppGateway.properties.probes
