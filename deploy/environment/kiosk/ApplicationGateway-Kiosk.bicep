@@ -41,7 +41,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
     frontendIPConfigurations: existingAppGateway.properties.frontendIPConfigurations
     frontendPorts: existingAppGateway.properties.frontendPorts
     gatewayIPConfigurations: existingAppGateway.properties.gatewayIPConfigurations
-    backendAddressPools: concat(existingBackendPool.properties.backendAddressPools, [
+    backendAddressPools: concat([existingBackendPool], [
       {
         name: 'bp-api-kiosk-${envName}'
         properties: {
