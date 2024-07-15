@@ -262,16 +262,13 @@ resource kioskHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
 module applicationGateway 'ApplicationGateway-Kiosk.bicep' = {
   name: 'applicationGateway'
   params: {
-    resourceGroupName: 'aggint-dev'
-    applicationGatewayName : 'agw-aggint-${EnvName}'
-    backendPoolName : 'bp-api-${EnvName}'
-    backendHttpSettingsName : 'https_internal'
-    frontendPortName : 'port_443'
-    httpListenerName : 'HttpsKioskListner'
-    pathRuleSetName : 'kiosk'
-    pathRuleName : 'kiosk'
-    routingPath : ''
-
+    envName: EnvName
+    systemName: SystemName
+    apiKioskHostName: apiCreatedSite.properties.defaultHostName
+    location: webAppsLocation.location
+    identityId: managedIdentity.id
+    keyvaultUri: keyvault.properties.vaultUri
+    exisitngAppGatewayName : 'agw-aggint-${EnvName}'
   }
 }
 
