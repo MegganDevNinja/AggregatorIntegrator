@@ -15,13 +15,13 @@ resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-05-01' e
 }
 
 // Fetch existing Backend Address Pool
-resource existingBackendPool 'Microsoft.Network/applicationGateways/backendAddressPools@2021-08-01' existing = {
+resource existingBackendPool 'Microsoft.Network/applicationGateways/backendAddressPools@2021-05-01' existing = {
   parent: existingAppGateway
-  name: 'be-api-${envName}'
+  name: 'bp-api-${envName}'
 }
 
 // Fetch existing Frontend IP Configuration
-resource frontendIpConfiguration 'Microsoft.Network/applicationGateways/frontendIPConfigurations@2021-08-01' existing = {
+resource frontendIpConfiguration 'Microsoft.Network/applicationGateways/frontendIPConfigurations@2021-05-01' existing = {
   parent: existingAppGateway
   name: 'fe-ip-${envName}'
 }
