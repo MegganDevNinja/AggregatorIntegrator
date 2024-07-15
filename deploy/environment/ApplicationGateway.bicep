@@ -136,6 +136,18 @@ resource pipApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' 
   }
 }
 
+resource pipKioskApplicationGateway 'Microsoft.Network/publicIPAddresses@2021-05-01' = {
+  name: 'pip-kiosk-${systemName}-agw-${envName}'
+  location: location
+  sku:{
+    name: 'Standard'
+    tier: 'Regional'
+  }
+  properties:{
+    publicIPAllocationMethod: 'Static'
+  }
+}
+
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' existing = {
   name: 'vnet-${systemName}-${envName}'
 }
@@ -176,12 +188,27 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           }
         }
       }
+      {
+        name:'fe-kiosk-ip-${envName}'
+        properties:{
+          privateIPAllocationMethod:'Dynamic'
+          publicIPAddress:{
+            id:pipKioskApplicationGateway.id
+          }
+        }
+      }
     ]
     frontendPorts:[
       {
         name: 'port_443'
         properties:{
           port:443
+        }
+      }
+      {
+        name: 'port_444'
+        properties:{
+          port:444
         }
       }
     ]
