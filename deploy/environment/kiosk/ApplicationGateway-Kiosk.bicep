@@ -85,7 +85,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name: 'urlPathMap'
         properties: {
           defaultBackendAddressPool: {
-            id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}', 'bp-api-${envName}')
+            id: existingBackendPool.id
           }
           defaultBackendHttpSettings: {
             id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendHttpSettingsCollection', '${exisitngAppGatewayName}', 'https_internal')
@@ -98,7 +98,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   '/*'
                 ]
                 backendAddressPool: {
-                  id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendAddressPools', '${exisitngAppGatewayName}', 'bp-api-${envName}')
+                  id: existingBackendPool.id
                 }
                 backendHttpSettings: {
                   id: resourceId(existingSubscriptionId, 'aggint-dev', 'Microsoft.Network/applicationGateways/backendHttpSettingsCollection', '${exisitngAppGatewayName}', 'https_internal')
