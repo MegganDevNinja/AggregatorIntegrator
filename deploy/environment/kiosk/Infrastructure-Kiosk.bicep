@@ -259,20 +259,6 @@ resource kioskHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: kioskHost.name
 }
 
-module applicationGateway 'ApplicationGateway-Kiosk.bicep' = {
-  name: 'applicationGateway'
-  params: {
-    envName: EnvName
-    systemName: SystemName
-    apiKioskHostName: apiCreatedSite.properties.defaultHostName
-    location: webAppsLocation.location
-    identityId: managedIdentity.id
-    keyvaultUri: keyvault.properties.vaultUri
-    exisitngAppGatewayName : 'agw-aggint-${EnvName}'
-  }
-}
-
-
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
   name: appConfigurationStoreSettings.name
   location: defaultLocation

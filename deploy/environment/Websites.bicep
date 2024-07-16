@@ -1,5 +1,6 @@
 param siteName string
 param serverFarmId string
+var addIpRestriction = true
 param connectionStrings object = {
   AppInsights: ''
   AppConfiguration: ''
@@ -9,6 +10,20 @@ param siteSecurity object = {
   vnetName: ''
 }
 param defaultLocation string = resourceGroup().location
+
+resource appGateway 'Microsoft.Network/applicationGateways@2021-08-01' existing = {
+  name: 'agw-aggint-dev'
+  scope: resourceGroup('aggint-dev')
+}
+
+var publicIpResourceId = appGateway.properties.frontendIPConfigurations[0].properties.publicIPAddress.id
+
+// Get the Public IP address associated with the Application Gateway
+resource publicIp 'Microsoft.Network/publicIPAddresses@2021-08-01' existing = {
+  name: appGateway.properties.frontendIPConfigurations[0].properties.publicIPAddress.id
+  scope: resourceGroup('aggint-dev')
+}
+
 
 resource webSite 'Microsoft.Web/sites@2021-02-01' = {
   name: siteName
@@ -27,7 +42,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
       netFrameworkVersion: 'v5.0'
       healthCheckPath: '/health'
       numberOfWorkers: 1
-      ipSecurityRestrictions: [
+      ipSecurityRestrictions: concat([
         {
           ipAddress: 'Any'
           action: 'Deny'
@@ -65,7 +80,15 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
           name: 'Deny All'
           ipAddress: 'Any'
         }
-      ]
+      ], addIpRestriction ? [
+        {
+          ipAddress: publicIp.properties.ipAddress
+          action: 'Allow'
+          tag: 'Default'
+          priority: 100
+          name: 'AllowAppGateway'
+        }
+      ] : [])
     }
   }
 }
