@@ -313,6 +313,7 @@ module applicationGateway 'ApplicationGateway.bicep' = {
     envName: EnvName
     systemName: SystemName
     apiHostName: apiCreatedSite.properties.defaultHostName
+    apiKioskHostName: apiCreatedSite.properties.defaultHostName
     location: webAppsLocation.location
     identityId: managedIdentity.id
     keyvaultUri: keyvault.properties.vaultUri

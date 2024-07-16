@@ -1,6 +1,7 @@
 param systemName string
 param envName string
 param apiHostName string
+param apiKioskHostName string
 param location string = resourceGroup().location
 param identityId string
 param keyvaultUri string
@@ -206,6 +207,16 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
            ]
         }
       }
+      {
+        name:'bp-kiosk-api-${envName}'
+        properties:{
+           backendAddresses:[
+            {
+              fqdn: apiKioskHostName
+            }
+           ]
+        }
+      }
     ]
     probes: [
       {
@@ -261,6 +272,49 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         }
       }
     ]
+    urlPathMaps: [
+      {
+        name: 'urlPathMap'
+        properties: {
+          defaultBackendAddressPool: {
+            id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'agw-${systemName}-${envName}', 'bp-api-${envName}')
+          }
+          defaultBackendHttpSettings: {
+            id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'agw-${systemName}-${envName}', 'https_internal')
+          }
+          pathRules: [
+            {
+              name: 'pathRule1'
+              properties: {
+                paths: [
+                  '/*'
+                ]
+                backendAddressPool: {
+                  id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'agw-${systemName}-${envName}', 'bp-api-${envName}')
+                }
+                backendHttpSettings: {
+                  id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'agw-${systemName}-${envName}', 'https_internal')
+                }
+              }
+            }
+            {
+              name: 'pathRule2'
+              properties: {
+                paths: [
+                  '/Kiosk*'
+                ]
+                backendAddressPool: {
+                  id: '${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
+                }
+                backendHttpSettings: {
+                  id: '${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
     requestRoutingRules:[
       {
         name:'HttpsListner'
@@ -275,6 +329,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           }
           backendHttpSettings:{
             id:'${applicationGatewayId}/backendHttpSettingsCollection/https_internal'
+          }
+          urlPathMap: {
+            id: '${applicationGatewayId}/urlPathMaps/urlPathMap'
           }
         }
       }
