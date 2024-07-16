@@ -11,20 +11,6 @@ param siteSecurity object = {
 }
 param defaultLocation string = resourceGroup().location
 
-resource appGateway 'Microsoft.Network/applicationGateways@2021-08-01' existing = {
-  name: 'agw-aggint-dev'
-  scope: resourceGroup('aggint-dev')
-}
-
-var publicIpResourceId = appGateway.properties.frontendIPConfigurations[0].properties.publicIPAddress.id
-
-// Get the Public IP address associated with the Application Gateway
-resource publicIp 'Microsoft.Network/publicIPAddresses@2021-08-01' existing = {
-  name: appGateway.properties.frontendIPConfigurations[0].properties.publicIPAddress.id
-  scope: resourceGroup('aggint-dev')
-}
-
-
 resource webSite 'Microsoft.Web/sites@2021-02-01' = {
   name: siteName
   location: defaultLocation
@@ -82,7 +68,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
         }
       ], addIpRestriction ? [
         {
-          ipAddress: publicIp.properties.ipAddress
+          ipAddress: '10.0.1.0/24'
           action: 'Allow'
           tag: 'Default'
           priority: 100
