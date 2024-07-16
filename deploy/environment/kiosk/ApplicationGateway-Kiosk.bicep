@@ -14,6 +14,10 @@ resource existingAppGateway 'Microsoft.Network/applicationGateways@2021-05-01' e
   name: exisitngAppGatewayName
 }
 
+resource appGw 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
+  name: exisitngAppGatewayName
+}
+
 // Fetch existing Backend Address Pool
 resource existingBackendPool 'Microsoft.Network/applicationGateways/backendAddressPools@2021-05-01' existing = {
   parent: existingAppGateway
@@ -26,26 +30,56 @@ resource frontendIpConfiguration 'Microsoft.Network/applicationGateways/frontend
   name: 'fe-ip-${envName}'
 }
 
-
-module updateUrlPathMap 'modules/updateUrlPathMap.bicep' = {
-  name: 'updateUrlPathMap'
-  scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
-  params: {
-    applicationGatewayName: exisitngAppGatewayName
-    pathRuleName: 'Rule1'
-    backendPoolId: existingBackendPool.id
-    httpSettingsId: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
-    existingSubscriptionId : existingSubscriptionId
+resource appGwPathRuleSet 'Microsoft.Network/applicationGateways/urlPathMaps@2022-05-01' = {
+  name: 'urlPathMap1'
+  parent: appGw
+  properties: {
+    defaultBackendAddressPool: {
+      id: existingBackendPool.id
+    }
+    defaultBackendHttpSettings: {
+      id: resourceId('Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
+    }
+    pathRules: [
+      {
+        name: 'rule1'
+        paths: [
+          '/path1/*'
+        ]
+        backendAddressPool: {
+          id: existingBackendPool.id
+        }
+        backendHttpSettings: {
+          id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
+        }
+      }
+      {
+        name: 'rule2'
+        paths: [
+          '/path2/*'
+        ]
+        backendAddressPool: {
+          id: existingBackendPool.id
+        }
+        backendHttpSettings: {
+          id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
+        }
+      }
+    ]
   }
 }
 
-module updateRequestRoutingRule 'modules/updateRequestRoutingRule.bicep' = {
-  name: 'updateRequestRoutingRule'
-  scope: resourceGroup(existingSubscriptionId, 'aggint-dev')
-  params: {
-    applicationGatewayName: exisitngAppGatewayName
-    pathRuleSetName: 'RuleSet1'
-    httpListenerId: resourceId('Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
+resource appGwRoutingRule 'Microsoft.Network/applicationGateways/requestRoutingRules@2022-05-01' = {
+  name: 'routingRule1'
+  parent: appGw
+  properties: {
+    ruleType: 'PathBasedRouting'
+    httpListener: {
+      id: resourceId('Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
+    }
+    urlPathMap: {
+      id: appGwPathRuleSet.id
+    }
   }
 }
 
