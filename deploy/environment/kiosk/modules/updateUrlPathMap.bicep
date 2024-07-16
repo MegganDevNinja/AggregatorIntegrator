@@ -13,7 +13,7 @@ resource appGw 'Microsoft.Network/applicationGateways@2021-05-01' existing = {
 // URL Path Map
 resource urlPathMap 'Microsoft.Network/applicationGateways/urlPathMaps@2021-05-01' = {
   parent: appGw
-  name: 'urlPathMap'
+  name: 'Test'
   properties: {
     defaultBackendAddressPool: {
       id: backendPoolId
