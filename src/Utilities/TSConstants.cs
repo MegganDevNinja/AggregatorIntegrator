@@ -63,6 +63,7 @@ namespace Utilities
 		internal static string Medium = "Medium";
 		internal static string Large = "Large";
 		internal static string JrSmall = "Jr Small";
+		internal static string Small = "Small";
 		internal static string DrinksMedium = "Drinks Medium";
 		internal static string DrinksLarge = "Drinks Large";
 		internal static string Fries = "Fries";

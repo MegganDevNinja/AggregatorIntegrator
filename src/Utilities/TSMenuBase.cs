@@ -94,8 +94,8 @@ namespace Utilities
 			{
 				"Med Fries",
 				"Onion Rings 6 Piece",
-				"Nacho Cheese Loaded Fries",
-				"Peri-Peri Loaded Fries"
+				"Loaded Fries",
+				"Peri-Peri Loaded Fries",
 			};
 
 			var largeSidesList = new List<string>
@@ -289,7 +289,7 @@ namespace Utilities
 									Prices = mainItem.ComboPrices.ToList(),
 									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 								},
-								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => mediumSidesList.Any(y => side.MenuItemName == y))).SelectMany(sideItem => sideItem.Select(x =>
 								new Sides
 								{
 									GroupName = sides.FirstOrDefault().Name,
@@ -326,7 +326,7 @@ namespace Utilities
 									Prices = mainItem.ComboPrices.ToList(),
 									ImageUrl = mealName?.images?.Select(x => x.url).FirstOrDefault(),
 								},
-								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName.Contains(y)))).SelectMany(sideItem => sideItem.Select(x =>
+								Sides = sides.Select(sides => sides.ComboMealItems.Where(side => largeSidesList.Any(y => side.MenuItemName == y))).SelectMany(sideItem => sideItem.Select(x =>
 								new Sides
 								{
 									GroupName = sides.FirstOrDefault().Name,

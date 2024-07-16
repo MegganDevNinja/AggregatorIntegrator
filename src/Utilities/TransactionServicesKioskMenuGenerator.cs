@@ -133,7 +133,7 @@ namespace Utilities
 							{
 								Key = meal.Key,
 								OrderedItems = meal.Where(item => !item.ItemName.Contains("King Box"))
-											.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03")))
+										.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03")))
 							})
 							.SelectMany(group => group.OrderedItems
 								.Join(tsMenu.ComboMeals,
@@ -141,7 +141,7 @@ namespace Utilities
 									  comboMeal => comboMeal.Name,
 									  (sectionItem, comboMeal) => new 
 									  {
-										  Section = !string.IsNullOrEmpty(group.Key) ? Regex.Replace(group.Key, @"[\d-]", "").Replace("Piece", "").Trim() : string.Empty,
+										  Section = !string.IsNullOrEmpty(group.Key) ? Regex.Replace(group.Key, @"[\d-]", "").Replace("Piece", "").Trim() : comboMeal.Name,
 										  ComboMeal = comboMeal
 									  }))
 							.GroupBy(x => x.Section)
@@ -203,7 +203,7 @@ namespace Utilities
 									mapSkuToVariantId.Add(sku, variantId);
 								}
 
-								var name = section.Title == "Sides & Dips" && x.Name.Contains(TSConstants.Only)
+								var name = section.Title.Contains("Sides & Dips") && x.Name.Contains(TSConstants.Only)
 									? $"{meal.Key.Replace("Meal", "").Trim()} {TSConstants.Only}"
 									: x.Name.Contains(TSConstants.Only)
 									? $"{meal.Key.Replace("Meal", "").Trim()} Sandwich Only"
@@ -294,14 +294,14 @@ namespace Utilities
 					? $"{item.Id} - {item.ALaCarte.MenuItemId} - L"
 					: $"{item.Id} - {item.ALaCarte.MenuItemId}";
 
-				var name = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Fries)
+				var name = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Small)
 									? alacarteItemName
 									: item.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
 									: TSConstants.LargeMealTitle;
 				var subtitle = item.Name.Contains(TSConstants.Medium) && !item.Name.Contains(TSConstants.Fries)
 					? TSConstants.MediumMealSubtitle
-					: item.Name.Contains(TSConstants.Fries)
+					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only)
 					? string.Empty
 					: TSConstants.LargeMealSubtitle;
 
