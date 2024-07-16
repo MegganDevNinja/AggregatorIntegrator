@@ -320,7 +320,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         name:'HttpsListner'
         properties:{
           priority: 100
-          ruleType:'Basic'
+          ruleType:'PathBasedRouting'
           httpListener:{
             id:'${applicationGatewayId}/httpListeners/Https'
           }
