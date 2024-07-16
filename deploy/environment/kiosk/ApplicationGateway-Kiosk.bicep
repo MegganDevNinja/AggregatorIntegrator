@@ -38,7 +38,7 @@ resource appGwPathRuleSet 'Microsoft.Network/applicationGateways/urlPathMaps@202
       id: existingBackendPool.id
     }
     defaultBackendHttpSettings: {
-      id: resourceId('Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
+      id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
     }
     pathRules: [
       {
@@ -50,7 +50,7 @@ resource appGwPathRuleSet 'Microsoft.Network/applicationGateways/urlPathMaps@202
           id: existingBackendPool.id
         }
         backendHttpSettings: {
-          id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
+          id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
         }
       }
       {
@@ -62,7 +62,7 @@ resource appGwPathRuleSet 'Microsoft.Network/applicationGateways/urlPathMaps@202
           id: existingBackendPool.id
         }
         backendHttpSettings: {
-          id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
+          id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/backendHttpSettingsCollection', exisitngAppGatewayName, 'https_internal')
         }
       }
     ]
@@ -75,7 +75,7 @@ resource appGwRoutingRule 'Microsoft.Network/applicationGateways/requestRoutingR
   properties: {
     ruleType: 'PathBasedRouting'
     httpListener: {
-      id: resourceId('Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
+      id: resourceId(existingSubscriptionId,'aggint-dev','Microsoft.Network/applicationGateways/httpListeners', exisitngAppGatewayName, 'HttpsListner')
     }
     urlPathMap: {
       id: appGwPathRuleSet.id
