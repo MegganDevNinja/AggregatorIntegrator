@@ -324,9 +324,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           httpListener:{
             id:'${applicationGatewayId}/httpListeners/Https'
           }
-          backendAddressPool:{
-            id:'${applicationGatewayId}/backendAddressPools/bp-api-${envName}'
-          }
           urlPathMap: {
             id: '${applicationGatewayId}/urlPathMaps/urlPathMap'
           }
