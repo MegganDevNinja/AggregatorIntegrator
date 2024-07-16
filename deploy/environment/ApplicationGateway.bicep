@@ -208,7 +208,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
         }
       }
       {
-        name:'bp-kiosk-api-${envName}'
+        name:'bp-api-kiosk-${envName}'
         properties:{
            backendAddresses:[
             {
