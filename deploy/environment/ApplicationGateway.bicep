@@ -307,7 +307,7 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                   id: '${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
                 }
                 backendHttpSettings: {
-                  id: '${applicationGatewayId}/backendHttpSettingsCollection/https_kiosk_internal'
+                  id: '${applicationGatewayId}/backendHttpSettingsCollection/https_internal'
                 }
               }
             }
