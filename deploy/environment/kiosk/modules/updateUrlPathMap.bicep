@@ -21,7 +21,7 @@ resource urlPathMap 'Microsoft.Network/applicationGateways/urlPathMaps@2021-05-0
     defaultBackendHttpSettings: {
       id: httpSettingsId
     }
-    pathRules: [
+    pathRules: concat(appGw.properties.backendHttpSettingsCollection,[
       {
         name: 'pathRule1'
         properties: {
@@ -50,6 +50,6 @@ resource urlPathMap 'Microsoft.Network/applicationGateways/urlPathMaps@2021-05-0
           }
         }
       }
-    ]
+    ])
   }
 }
