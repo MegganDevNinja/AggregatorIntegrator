@@ -292,6 +292,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                 backendAddressPool: {
                   id: resourceId('Microsoft.Network/applicationGateways/backendAddressPools', 'agw-${systemName}-${envName}', 'bp-api-${envName}')
                 }
+                backendHttpSettings: {
+                  id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'agw-${systemName}-${envName}', 'https_internal')
+                }
               }
             }
             {
@@ -302,6 +305,9 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                 ]
                 backendAddressPool: {
                   id: '${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
+                }
+                backendHttpSettings: {
+                  id: '${applicationGatewayId}/backendHttpSettingsCollection/https_internal'
                 }
               }
             }
@@ -320,9 +326,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
           }
           backendAddressPool:{
             id:'${applicationGatewayId}/backendAddressPools/bp-api-${envName}'
-          }
-          backendHttpSettings:{
-            id:'${applicationGatewayId}/backendHttpSettingsCollection/https_internal'
           }
           urlPathMap: {
             id: '${applicationGatewayId}/urlPathMaps/urlPathMap'
