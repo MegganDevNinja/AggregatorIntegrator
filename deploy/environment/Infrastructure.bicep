@@ -187,6 +187,7 @@ module apiSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:apiSiteSettings.name
     defaultLocation: webAppsLocation.location
+    addIpRestriction : false
     siteSecurity:{
       accessibleVnetId: externalSubnet.id
       vnetName: externalSubnet.name
@@ -204,6 +205,7 @@ module workflowHostSite 'Websites.bicep' = {
     serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
+    addIpRestriction : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -221,6 +223,7 @@ module mrDHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:mrDHost.name
     defaultLocation: webAppsLocation.location
+    addIpRestriction : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -237,6 +240,7 @@ module uberEatsHostSite 'Websites.bicep' = {
   params:{
     serverFarmId:hostingPlan.id
     siteName:uberEatsHost.name
+    addIpRestriction : false
     defaultLocation: webAppsLocation.location
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
@@ -255,6 +259,7 @@ module tracingHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:tracingHost.name
     defaultLocation: webAppsLocation.location
+    addIpRestriction : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -272,6 +277,7 @@ module kioskHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:kioskHost.name
     defaultLocation: webAppsLocation.location
+    addIpRestriction : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name

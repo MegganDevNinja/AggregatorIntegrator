@@ -1,6 +1,6 @@
 param siteName string
 param serverFarmId string
-var addIpRestriction = true
+param addIpRestriction bool
 param connectionStrings object = {
   AppInsights: ''
   AppConfiguration: ''
@@ -8,6 +8,7 @@ param connectionStrings object = {
 param siteSecurity object = {
   accessibleVnetId: ''
   vnetName: ''
+  aggintVnetId: ''
 }
 param defaultLocation string = resourceGroup().location
 
@@ -68,11 +69,11 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
         }
       ], addIpRestriction ? [
         {
-          ipAddress: '10.0.1.0/24'
+          name: 'aggint-${siteSecurity.vnetName}'
+          vnetSubnetResourceId:siteSecurity.aggintVnetId
           action: 'Allow'
           tag: 'Default'
           priority: 304
-          name: 'AllowAppGateway'
         }
       ] : [])
     }
