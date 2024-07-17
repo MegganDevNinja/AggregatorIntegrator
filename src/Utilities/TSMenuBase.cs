@@ -200,12 +200,11 @@ namespace Utilities
 
 					var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
 			
-					if (unconventionalMeals.Any(title.Contains) || unconventionalMeals.Any(item.Name.Contains))
+					if (unconventionalMeals.Any(title.Contains) || unconventionalMeals.Any(meal => item.Name == meal))
 					{
 						if (title == GetDescription(MenuSections.FamilyMeals) && !item.Name.Contains("King Box"))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
-							//item.FamilyCombos.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
 							item.FamilyCombos.ForEach(combo =>
 							{
 								combo.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
@@ -221,8 +220,6 @@ namespace Utilities
 						if (title == GetDescription(MenuSections.KidsJuniorMeals))
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
-							//item.KidsJuniorMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							//item.KidsJuniorMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
 							item.KidsJuniorMeals.ForEach(meal =>
 							{
 								meal.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
@@ -239,8 +236,6 @@ namespace Utilities
 							|| title == GetDescription(MenuSections.Favourites))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
-							//item.KingBoxMeals.ForEach(x => x.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty);
-							//item.KingBoxMeals.ForEach(x => x.ImageUrl = mealName?.images?.FirstOrDefault()?.url);
 							item.KingBoxMeals.ForEach(kingBoxMeal =>
 							{
 								kingBoxMeal.Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
