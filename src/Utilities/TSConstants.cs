@@ -11,35 +11,36 @@ namespace Utilities
 			"Hot Beverages",
 			"Espresso Beverages",
 			"Default",
-			"Offers"
+			"Offers",
+			"Favourites",
+			"Savers"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
 		{
-			"Whopper",
-			"Kids Junior Meals",
-			"Beverages"
+			"Offers"
 		};
 
 		internal static List<string> KioskExcludedSections = new List<string>
 		{
 			"Promotions",
-			"Default"
+			"Default",
+			"Savers"
 		};
 
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{ 2, "Whoppers" },
-			{ 6, "Sides & Dips" },
-			{ 8, "Cold Beverages" },
-			{ 7, "Shakes" },
+			{ 6, "Kids Junior Meals" },
+			{ 8, "Sides & Dips" },
+			{ 7, "Desserts" },
 			{ 3, "Beef Burgers" },
 			{ 4, "Chicken Burgers" },
-			{ 0 ,"King's Chicken" },
-			{ 1, "Family Meals" },
-			{ 5, "Kids Junior Meals" },
-			{ 9, "Desserts" },
-			{ 10, "Offers"}
+			{ 0 ,"Offers" },
+			{ 1, "Favourites" },
+			{ 5, "Family Meals" },
+			{ 9, "Savers" },
+			{ 10, "Beverages"}
 
 		};
 
@@ -59,9 +60,11 @@ namespace Utilities
 		internal static string Medium = "Medium";
 		internal static string Large = "Large";
 		internal static string JrSmall = "Jr Small";
+		internal static string Small = "Small";
 		internal static string DrinksMedium = "Drinks Medium";
 		internal static string DrinksLarge = "Drinks Large";
 		internal static string Fries = "Fries";
+		internal static string MozzarellaSticks = "Mozzarella Sticks";
 		internal static string Sides = "Sides";
 		internal static string Drinks = "Drinks";
 		internal static string Only = "Only";
