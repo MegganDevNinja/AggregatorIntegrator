@@ -71,7 +71,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
           ipAddress: '10.0.1.0/24'
           action: 'Allow'
           tag: 'Default'
-          priority: 100
+          priority: 304
           name: 'AllowAppGateway'
         }
       ] : [])
