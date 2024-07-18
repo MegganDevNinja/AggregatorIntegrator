@@ -40,6 +40,18 @@ var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
 
 var vnetId = resourceId('aggint-dev', 'Microsoft.Network/virtualNetworks', 'vnet-aggint-dev')
 
+resource existingSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
+  name: 'vnet-aggint-dev/externalSubnet'
+  scope: resourceGroup('aggint-dev')
+}
+
+resource existingManagementSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
+  name: 'vnet-aggint-dev/managementSubnet'
+  scope: resourceGroup('aggint-dev')
+}
+
+
+
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
   location: webAppsLocation.location
@@ -187,7 +199,7 @@ module apiSite '../Websites.bicep' = {
     siteSecurity:{
       accessibleVnetId: externalSubnet.id
       vnetName: externalSubnet.name
-      aggintVnetId: vnetId
+      aggintVnetId: existingSubnet.id
 
     }
     connectionStrings:{
@@ -207,7 +219,7 @@ module workflowHostSite '../Websites.bicep' = {
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
-      aggintVnetId: vnetId
+      aggintVnetId: existingManagementSubnet.id
     }
     connectionStrings:{
       AppInsights: AppInsights.properties.ConnectionString
@@ -226,7 +238,7 @@ module tracingHostSite '../Websites.bicep' = {
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
-      aggintVnetId: vnetId
+      aggintVnetId: existingManagementSubnet.id
     }
     connectionStrings:{
       AppInsights: AppInsights.properties.ConnectionString
@@ -245,7 +257,7 @@ module kioskHostSite '../Websites.bicep' = {
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
-      aggintVnetId: vnetId
+      aggintVnetId: existingManagementSubnet.id
     }
     connectionStrings:{
       AppInsights: AppInsights.properties.ConnectionString
