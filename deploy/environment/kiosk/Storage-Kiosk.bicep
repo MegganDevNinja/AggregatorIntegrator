@@ -121,6 +121,11 @@ resource apiDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2
   parent: storageAccountTables
 }
 
+resource kioskProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
+  name: 'kioskprocessordelay'
+  parent: storageAccountTables
+}
+
 resource tracingOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2022-09-01' = {
   name: 'tracingprocessordelay'
   parent: storageAccountTables

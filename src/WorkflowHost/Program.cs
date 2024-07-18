@@ -15,6 +15,7 @@ using MrD.Contracts.Commands;
 using NServiceBus;
 using Tracing.Contracts;
 using UberEats.Contracts.Commands;
+using static CSharpFunctionalExtensions.Result;
 
 namespace WorkflowHost
 {
@@ -31,6 +32,8 @@ namespace WorkflowHost
 				{
 					var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
+					var queueSettings = new QueueSettings();
+					context.Configuration.GetSection("Setting:QueueSettings").Bind(queueSettings);
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
 					
@@ -67,14 +70,14 @@ namespace WorkflowHost
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
 
-					endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
-					endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
-					endpointConfiguration.AuditSagaStateChanges(Constants.AuditQueueName);
+					endpointConfiguration.SendFailedMessagesTo(queueSettings.Error);
+					endpointConfiguration.AuditProcessedMessagesTo(queueSettings.Audit);
+					endpointConfiguration.AuditSagaStateChanges(queueSettings.Audit);
 
 					var metrics = endpointConfiguration.EnableMetrics();
 
 					metrics.SendMetricDataToServiceControl(
-						serviceControlMetricsAddress: Constants.MetricsQueueName,
+						serviceControlMetricsAddress: queueSettings.Monitoring,
 						interval: TimeSpan.FromSeconds(10));
 
 					return endpointConfiguration;
