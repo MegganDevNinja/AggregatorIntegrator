@@ -83,9 +83,9 @@ namespace PoS.TransactionServices.DTO
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
-		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
-		public bool IsMediumDefault => Tags?.Any(x => x == "Default 2" || x == "Default 1") ?? false;
-		public bool IsLargeDefault => Tags?.Any(x => x == "Default 3") ?? false;
+		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 02" || x == "Default 03") ?? false;
+		public bool IsMediumDefault => Tags?.Any(x => x == "Default 02" || x == "Default 01") ?? false;
+		public bool IsLargeDefault => Tags?.Any(x => x == "Default 03") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
@@ -165,6 +165,7 @@ namespace PoS.TransactionServices.DTO
 		public string MenuItemId { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 		public bool IsDefault { get; set; } = default!;
+		public List<string> Tags { get; set; } = new();
 	}
 
 	public class DrinkGroups
