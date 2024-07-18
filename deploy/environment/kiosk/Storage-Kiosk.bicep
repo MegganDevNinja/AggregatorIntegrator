@@ -61,6 +61,11 @@ resource storageAccountQueuesTracing 'Microsoft.Storage/storageAccounts/queueSer
   parent: storageAccountQueues
 }
 
+resource storageAccountQueuesMonitoring 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
+  name: '${systemName}-monitoring'
+  parent: storageAccountQueues
+}
+
 resource storageAccountQueuesError 'Microsoft.Storage/storageAccounts/queueServices/queues@2021-06-01' = {
   name: '${systemName}-error'
   parent: storageAccountQueues
