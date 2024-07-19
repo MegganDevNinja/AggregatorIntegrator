@@ -31,7 +31,7 @@ namespace TracingHost
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.Tracing);
 
 					var queueSettings = new QueueSettings();
-					context.Configuration.GetSection("Settings:QueueSettings").Bind(queueSettings);
+					context.Configuration.GetSection("Setting:QueueSettings").Bind(queueSettings);
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
