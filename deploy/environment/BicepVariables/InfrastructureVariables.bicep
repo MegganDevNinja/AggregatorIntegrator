@@ -4,7 +4,6 @@ param workflowHostCreatedSite object
 param mrDHostCreatedSite object
 param uberEatsHostCreatedSite object
 param tracingHostCreatedSite object
-param kioskHostCreatedSite object
 param automationFunctionApps object
 param devopsServicePrincipalId string
 param stefanObjectId string
@@ -70,16 +69,6 @@ output  DevAccessPolicies array = [
   }
   {
     objectId: tracingHostCreatedSite.identity.principalId
-    tenantId: subscription().tenantId
-    permissions: {
-      secrets: [
-        'get'
-        'list'
-      ]
-    }
-  }
-  {
-    objectId: kioskHostCreatedSite.identity.principalId
     tenantId: subscription().tenantId
     permissions: {
       secrets: [
@@ -243,16 +232,6 @@ output  ProdAccessPolicies array = [
   }
   {
     objectId: tracingHostCreatedSite.identity.principalId
-    tenantId: subscription().tenantId
-    permissions: {
-      secrets: [
-        'get'
-        'list'
-      ]
-    }
-  }
-  {
-    objectId: kioskHostCreatedSite.identity.principalId
     tenantId: subscription().tenantId
     permissions: {
       secrets: [

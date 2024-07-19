@@ -38,19 +38,15 @@ var functionAppSettings = {
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
 
-var vnetId = resourceId('aggint-dev', 'Microsoft.Network/virtualNetworks', 'vnet-aggint-dev')
-
 resource existingSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
-  name: 'vnet-aggint-dev/externalSubnet'
-  scope: resourceGroup('aggint-dev')
+  name: 'vnet-aggint-${EnvName}/externalSubnet'
+  scope: resourceGroup('aggint-${EnvName}')
 }
 
 resource existingManagementSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
-  name: 'vnet-aggint-dev/managementSubnet'
-  scope: resourceGroup('aggint-dev')
+  name: 'vnet-aggint-${EnvName}/managementSubnet'
+  scope: resourceGroup('aggint-${EnvName}')
 }
-
-
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -195,7 +191,7 @@ module apiSite '../Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:apiSiteSettings.name
     defaultLocation: webAppsLocation.location
-    addIpRestriction : true
+    addIpRuleForKiosk : true
     siteSecurity:{
       accessibleVnetId: externalSubnet.id
       vnetName: externalSubnet.name
@@ -215,7 +211,7 @@ module workflowHostSite '../Websites.bicep' = {
     serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
-    addIpRestriction : true
+    addIpRuleForKiosk : true
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -233,7 +229,7 @@ module tracingHostSite '../Websites.bicep' = {
   params:{
     serverFarmId:hostingPlan.id
     siteName:tracingHost.name
-    addIpRestriction : true
+    addIpRuleForKiosk : true
     defaultLocation: webAppsLocation.location
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
@@ -253,7 +249,7 @@ module kioskHostSite '../Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:kioskHost.name
     defaultLocation: webAppsLocation.location
-    addIpRestriction : true
+    addIpRuleForKiosk : true
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
