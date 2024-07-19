@@ -167,9 +167,9 @@ namespace Utilities
 			var unconventionalMeals = new List<string>
 			{
 				"Family Meals",
-				"King's Chicken",
 				"Kids Junior Meals",
 				"Offers",
+				"Savers",
 				"Peri-Peri Crispy Chicken King Box",
 				"Peri-Peri Crispy Chicken Cheese King Box",
 				"Peri-Peri Original Chicken King Box",
@@ -185,9 +185,7 @@ namespace Utilities
 			{
 				if (string.IsNullOrEmpty(item.Name))
 					continue;
-				if (familyMealsList.Any(familyMeal => familyMeal.Contains(item.Name, StringComparison.OrdinalIgnoreCase)))
-					continue;
-			
+
 				if (item.ComboGroups.Any())
 				{
 
@@ -251,6 +249,27 @@ namespace Utilities
 						if (title == GetDescription(MenuSections.Offers))
 						{
 							item.CouponMeals.AddRange(item.ComboGroups);
+							item.CouponMeals.ForEach(couponMeal =>
+							{
+								couponMeal.ImageUrl = mealName?.images?.FirstOrDefault()?.url;
+								couponMeal.ComboMealItems.ToList().ForEach(comboMealItem =>
+								{
+									comboMealItem.IsDefault = IsLowestDefaultItem(couponMeal.ComboMealItems, comboMealItem);
+								});
+							});
+						}
+
+						if(title == GetDescription(KioskMenuSections.Savers))
+						{
+							item.SaversMeals.AddRange(item.ComboGroups);
+							item.SaversMeals.ForEach(saversMeal =>
+							{
+								saversMeal.ImageUrl = mealName?.images?.FirstOrDefault()?.url;
+								saversMeal.ComboMealItems.ToList().ForEach(comboMealItem =>
+								{
+									comboMealItem.IsDefault = IsLowestDefaultItem(saversMeal.ComboMealItems, comboMealItem);
+								});
+							});
 						}
 					}
 					else
@@ -359,20 +378,9 @@ namespace Utilities
 
 		public bool IsLowestDefaultItem(IEnumerable<ComboMealItems> comboMealItems, ComboMealItems comboMealItem)
 		{
-			Regex regex = new Regex(@"\d+");
-
-			var lowestTag = comboMealItems
-		   .Where(item => item != null && item.Tags != null)
-		   .SelectMany(item => item.Tags.Where(tag => tag != null))
-		   .Select(tag => new
-		   {
-			   Tag = tag,
-			   Match = regex.Match(tag)
-		   })
-		   .Where(x => x.Match.Success && int.TryParse(x.Match.Value, out int num))
-		   .OrderBy(x => x.Match.Value)
-		   .Select(x => x.Tag)
-		   ?.FirstOrDefault();
+			var lowestTag = comboMealItems.Select(item => item)
+				.Where(item => item.Tags is not null && item.Tags.Any(tag => tag.StartsWith("Default")))
+				.Select(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("Default"))).FirstOrDefault();
 
 			return !string.IsNullOrEmpty(lowestTag) && comboMealItem.Tags is not null && comboMealItem.Tags.Any(tag => tag.Contains(lowestTag));
 		}
@@ -452,7 +460,8 @@ namespace Utilities
 															Price = price.price,
 															PricingTier = price.priceSequence
 														})
-														.ToList() ?? new List<Prices>()
+														.ToList() ?? new List<Prices>(),
+													Tags = x.definitions.FirstOrDefault()?.tags
 												}
 											})
 											.ToList());

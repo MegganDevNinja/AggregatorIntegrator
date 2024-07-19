@@ -86,7 +86,9 @@ namespace Utilities
 			[Description("Offers")]
 			Offers,
 			[Description("Favourites")]
-			Favourites
+			Favourites,
+			[Description("Savers")]
+			Savers
 
 		}
 

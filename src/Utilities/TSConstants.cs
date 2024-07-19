@@ -24,8 +24,7 @@ namespace Utilities
 		internal static List<string> KioskExcludedSections = new List<string>
 		{
 			"Promotions",
-			"Default",
-			"Savers"
+			"Default"
 		};
 
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
@@ -71,6 +70,7 @@ namespace Utilities
 		internal static string LargeMealTitle = "Go Large";
 		internal static string LargeMealSubtitle = "Large Side & Drink";
 		internal static string MediumMealSubtitle = "Medium Side & Drink";
+		internal static string Coupon = "Coupon";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
