@@ -45,6 +45,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<ComboGroups> CouponMeals { get; set; } = new();
+		public List<ComboGroups> SaversMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
@@ -56,6 +57,7 @@ namespace PoS.TransactionServices.DTO
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
+		public bool UnconventionalCouponGroup => Name == "Sml Hot Chocolate";
 
 		public List<Variants> MealVariants { get; set; } = new();
 		public bool IsMainItem => Name.ToLower().Contains("burger") 
@@ -63,7 +65,8 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken");
-		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken")
+			|| Name.ToLower().Contains("value");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 	}

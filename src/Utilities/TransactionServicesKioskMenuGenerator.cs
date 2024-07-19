@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Common;
@@ -52,6 +51,7 @@ namespace Utilities
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
 
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
 		}
 
@@ -81,6 +81,7 @@ namespace Utilities
 						FamilyMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.Favourites:
+					case KioskMenuSections.Savers:
 						KingBoxMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.KidsJuniorMeals:
@@ -127,7 +128,7 @@ namespace Utilities
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = section.SectionItems
-							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1)
+							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
 							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 							.Select(meal => new
 							{
@@ -465,6 +466,17 @@ namespace Utilities
 							x => x.Meal
 						);
 
+			if (section?.StrippedTitle == "Savers")
+			{
+				groupedKingBoxComboMeals = tsMenu.ComboMeals
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.SaversMeals.Any())
+											.SelectMany(x => new[] { x.SaversMeals },
+														 (x, meal) => new { x.Name, Meal = meal })
+											.ToLookup(
+												x => x.Name,
+												x => x.Meal
+											);
+			}
 
 			if (groupedKingBoxComboMeals.Any())
 			{
@@ -735,7 +747,7 @@ namespace Utilities
 								sku = x.Select(y => y.ComboMealId).FirstOrDefault(),
 								_default = true,
 								visible = true,
-								//addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
+								image_url = couponMeal.FirstOrDefault()?.FirstOrDefault().ImageUrl,
 								options = CreateCouponMealOption(flattenedCouponMeal, mealPrice, (m) => kioskMenu.options.Add(m))
 							};
 						}).ToList()
@@ -790,23 +802,27 @@ namespace Utilities
 		private static List<decimal> GetAllSidesDrinksPrices(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
 		{
 			return comboGroup.Except(defaultMainItems)
-								.SelectMany(group => group.ComboMealItems)
+								.Select(group => group.ComboMealItems.FirstOrDefault())
 								.SelectMany(item => item.ComboPrices.Select(price => price.Price))
 								.ToList();
 		}
 
 		private static List<decimal> GetDefaultSidesDrinksPrices(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
 		{
+			var unconventionalGroups = comboGroup.Where(group => group.UnconventionalCouponGroup)
+				.SelectMany(group => group.ComboMealItems.SelectMany(prices => prices.ComboPrices.Select(price => price.Price))).ToList();
+
 			return comboGroup.Any(x => x.Name.Contains(TSConstants.Large))
 							? comboGroup.Except(defaultMainItems)
 								.SelectMany(group => group.ComboMealItems)
 								.Where(item => item.Tags is not null && item.IsLargeDefault)
-								.SelectMany(item => item.ComboPrices.Select(x => x.Price)).ToList()
+								.SelectMany(item => item.ComboPrices.Select(x => x.Price))
+								.ToList().Concat(unconventionalGroups).ToList()
 							: comboGroup.Except(defaultMainItems)
 								 .SelectMany(group => group.ComboMealItems)
 								 .Where(item => item.Tags is not null && item.IsMediumDefault)
 								 .SelectMany(item => item.ComboPrices.Select(price => price.Price))
-								 .ToList();
+								 .ToList().Concat(unconventionalGroups).ToList();
 		}
 
 		private decimal CalculateDefaultMainItemsPrice(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
@@ -846,7 +862,8 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = comboMealItem?.MenuItemName,
 					sku = $"{comboMealItem?.MenuRefId.ToString()} - {TSConstants.Coupon}",
-					price = comboMealItem.Tags is null ? 0 : (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice
+					price = comboMealItem.Tags is null ? 0 : (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice,
+					image_url = comboMealItem.ImageUrl
 				});
 
 				if (!isDrink && !isSide)

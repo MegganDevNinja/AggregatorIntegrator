@@ -24,8 +24,7 @@ namespace Utilities
 		internal static List<string> KioskExcludedSections = new List<string>
 		{
 			"Promotions",
-			"Default",
-			"Savers"
+			"Default"
 		};
 
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>

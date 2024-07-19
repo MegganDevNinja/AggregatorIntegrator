@@ -167,9 +167,9 @@ namespace Utilities
 			var unconventionalMeals = new List<string>
 			{
 				"Family Meals",
-				"King's Chicken",
 				"Kids Junior Meals",
 				"Offers",
+				"Savers",
 				"Peri-Peri Crispy Chicken King Box",
 				"Peri-Peri Crispy Chicken Cheese King Box",
 				"Peri-Peri Original Chicken King Box",
@@ -185,9 +185,7 @@ namespace Utilities
 			{
 				if (string.IsNullOrEmpty(item.Name))
 					continue;
-				if (familyMealsList.Any(familyMeal => familyMeal.Contains(item.Name, StringComparison.OrdinalIgnoreCase)))
-					continue;
-			
+
 				if (item.ComboGroups.Any())
 				{
 
@@ -257,6 +255,19 @@ namespace Utilities
 								couponMeal.ComboMealItems.ToList().ForEach(comboMealItem =>
 								{
 									comboMealItem.IsDefault = IsLowestDefaultItem(couponMeal.ComboMealItems, comboMealItem);
+								});
+							});
+						}
+
+						if(title == GetDescription(KioskMenuSections.Savers))
+						{
+							item.SaversMeals.AddRange(item.ComboGroups);
+							item.SaversMeals.ForEach(saversMeal =>
+							{
+								saversMeal.ImageUrl = mealName?.images?.FirstOrDefault()?.url;
+								saversMeal.ComboMealItems.ToList().ForEach(comboMealItem =>
+								{
+									comboMealItem.IsDefault = IsLowestDefaultItem(saversMeal.ComboMealItems, comboMealItem);
 								});
 							});
 						}
