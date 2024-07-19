@@ -65,7 +65,7 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken");
-		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken")
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri")
 			|| Name.ToLower().Contains("value");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;

@@ -200,10 +200,10 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var entities = new List<UberEats.Menu.Entity>();
-				var sectionTitle = GetValueFromDescription<MenuSections>(section.Title);
+				var sectionTitle = GetValueFromDescription<MenuSections>(section.StrippedTitle);
 				bool isKidsJrMeals = sectionTitle == MenuSections.KidsJuniorMeals;
 				bool isFamilyMeals = sectionTitle == MenuSections.FamilyMeals;
-				bool isKingBoxMeals = sectionTitle == MenuSections.KingsChicken;
+				bool isKingBoxMeals = sectionTitle == MenuSections.Favourites || sectionTitle == MenuSections.ChickenBurgers;
 				var promoItems = _menuGenerationSettings.SectionMappings
 							.Where(x => x.Title == GetDescription(MenuSections.UpcomingPromos));
 
@@ -328,7 +328,7 @@ namespace Utilities
 				categories.Add(new UberEats.Menu.Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
-					title = new Title().CreateTitle(section.Title),
+					title = new Title().CreateTitle(section.StrippedTitle),
 					entities = entities
 				});
 			}
@@ -343,7 +343,7 @@ namespace Utilities
 
 			var sectionMeals = tsMenu.ComboMeals.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name));
 
-			if(section.Title == "Sides")
+			if(section.StrippedTitle == "Sides & Dips")
 			{
 				var fries = tsMenu.OutlierProducts.Where(x => section.SectionItems.Any(y => y.MenuItemId == x.ALaCarte.MenuItemId));
 				sectionMeals = sectionMeals.Append(new ComboMeals
@@ -359,6 +359,13 @@ namespace Utilities
 			comboMeals = Enumerable.Empty<List<ComboGroups>>().ToLookup(cg => cg.Select(x => x.Name)?.FirstOrDefault());
 			standardMeals = Enumerable.Empty<Meal>().ToLookup(m => m.Name);
 			beverages = new List<IGrouping<string, Drinks>>();
+			var test = tsMenu.Beverages.Where(x => !x.DrinkTags.Any(tag => tag.Contains("Hot Beverages")))
+				.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim())
+				.Select(x => new
+				{
+					x.Key,
+					Drinks = x.OrderBy(x => x.DrinkTags[1].Split("-")[1]).ToList()
+				});
 
 			switch (sectionTitle)
 			{
@@ -379,13 +386,20 @@ namespace Utilities
 										x => x.Meal
 									);
 					break;
-				case MenuSections.KingsChicken:
-					comboMeals = sectionMeals.SelectMany(x => new[] { x.KingBoxMeals },
+				case MenuSections.Favourites:
+				case MenuSections.ChickenBurgers:
+					comboMeals = sectionMeals.Where(meal => meal.Name.Contains("King Box")).SelectMany(x => new[] { x.KingBoxMeals },
 								 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(
 										x => x.Name,
 										x => x.Meal
 									);
+					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+								 (x, meal) => new { x.Name, Meal = meal })
+								.ToLookup(
+									x => x.Name,
+									x => x.Meal
+								);
 					break;
 				case MenuSections.SidesAndDips:
 					standardMeals = sectionMeals
@@ -396,18 +410,19 @@ namespace Utilities
 									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
 									.ToLookup(x => x.Key, x => x.Item);
 					break;
-				case MenuSections.ColdBeverages:
-					beverages = tsMenu.Beverages.Where(x => x.DrinkType != "Hot Beverages" && x.DrinkType != "Espresso Beverages").Where(x => !x.Name.Contains("Shake"))
+				case MenuSections.Beverages:
+					beverages = tsMenu.Beverages.Where(x => !x.DrinkTags.Any(tag => tag.Contains("Hot Beverages")))
+						//.OrderBy(x => x.DrinkTags.Where(tag => tag.StartsWith("02")))
 						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "")
 						.Trim());
 					break;
 				case MenuSections.Shakes:
-					beverages = tsMenu.Beverages.Where(x => x.DrinkType != "Hot Beverages" && x.DrinkType != "Espresso Beverages").Where(x => x.Name.Contains("Shake"))
+					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Shakes"))).Where(x => x.Name.Contains("Shake"))
 						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "")
 						.Trim());
 					break;
 				default:
-					standardMeals = sectionMeals.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 								 (x, meal) => new { x.Name, Meal = meal })
 								.ToLookup(
 									x => x.Name,
@@ -660,7 +675,7 @@ namespace Utilities
 		{
 			var variantModifierItems = new List<Item>();
 
-			foreach (var drink in drinks)
+			foreach (var drink in drinks.Where(drink => !drink.DrinkTags.Any(tag => tag.Contains("Hot Beverages"))))
 			{
 				var defaultPrice = drinks.Where(x => x.IsDefault).FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 				var price = drink.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
@@ -853,7 +868,9 @@ namespace Utilities
 				external_data = beverage.MenuItemId,
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(beverage.Prices.FirstOrDefault().PriceInRandsAndCents - mainMenuItem.price_info.price)
+					price = beverage.Prices.Any() 
+					? (int)Math.Truncate(beverage.Prices.FirstOrDefault().PriceInRandsAndCents - mainMenuItem.price_info.price)
+					: 0
 				}
 			};
 

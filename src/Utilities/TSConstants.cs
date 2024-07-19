@@ -12,7 +12,6 @@ namespace Utilities
 			"Espresso Beverages",
 			"Default",
 			"Offers",
-			"Favourites",
 			"Savers"
 		};
 
