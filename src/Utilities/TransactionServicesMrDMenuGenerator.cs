@@ -60,6 +60,10 @@ namespace Utilities
 				{
 					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
 					var menu = PopulateMrDMenu(tsMenu.Value);
+
+					var test = JsonConvert.SerializeObject(menu);
+					System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-MrD.json", test);
+
 					var result = await UploadMenu(menu, menuResponseList);
 				});
 
@@ -100,13 +104,14 @@ namespace Utilities
 			mrdMenu.name = $"{MenuName} - {menuType}";
 			mrdMenu.menu_type = menuType;
 
-			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
-				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
-				var title = GetValueFromDescription<MenuSections>(section.Title);
+				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
+				var title = GetValueFromDescription<MenuSections>(section.StrippedTitle);
 				switch (title)
 				{
-					case MenuSections.Whoppers: 
+					case MenuSections.Whoppers:
+					case MenuSections.WhopperJrCheese:
 					case MenuSections.BeefBurgers: 
 					case MenuSections.ChickenBurgers:
 					case MenuSections.SidesAndDips:
@@ -115,13 +120,15 @@ namespace Utilities
 					case MenuSections.FamilyMeals: 
 						FamilyMealGeneration(tsMenu, section, menuSection); 
 						break;
-					case MenuSections.KingsChicken: 
+					case MenuSections.KingsChicken:
+					case MenuSections.Favourites:
+					case MenuSections.Savers:
 						KingBoxMealGeneration(tsMenu, section, menuSection); 
 						break;
 					case MenuSections.KidsJuniorMeals: 
 						KidsMealGeneratrion(tsMenu, section, menuSection); 
 						break;
-					case MenuSections.ColdBeverages: 
+					case MenuSections.Beverages: 
 						BeveragesGeneration(tsMenu, section, menuSection); 
 						break;
 					default: break;
@@ -229,6 +236,18 @@ namespace Utilities
 												x => x.Meal
 											);
 
+			if (section?.StrippedTitle == "Savers")
+			{
+				groupedKingBoxComboMeals = tsMenu.ComboMeals
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.SaversMeals.Any())
+											.SelectMany(x => new[] { x.SaversMeals },
+														 (x, meal) => new { x.Name, Meal = meal })
+											.ToLookup(
+												x => x.Name,
+												x => x.Meal
+											);
+			}
+
 			if (groupedKingBoxComboMeals.Any())
 			{
 				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
@@ -260,7 +279,8 @@ namespace Utilities
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = tsMenu.ComboMeals
-									.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
+									.Where(x => x != null && section.SectionItems.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03"))).Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
+									//.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 									.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 												 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(

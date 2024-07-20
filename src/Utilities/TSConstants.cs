@@ -12,8 +12,8 @@ namespace Utilities
 			"Espresso Beverages",
 			"Default",
 			"Offers",
-			"Favourites",
-			"Savers"
+			//"Favourites",
+			//"Savers"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
