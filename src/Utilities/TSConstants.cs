@@ -12,8 +12,8 @@ namespace Utilities
 			"Espresso Beverages",
 			"Default",
 			"Offers",
-			//"Favourites",
-			//"Savers"
+			"Favourites",
+			"Savers"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -40,6 +40,19 @@ namespace Utilities
 			{ 5, "Family Meals" },
 			{ 9, "Savers" },
 			{ 10, "Beverages"}
+
+		};
+
+		internal static Dictionary<int, string> MrDDisplayOrder = new Dictionary<int, string>
+		{
+			{ 3, "Whoppers" },
+			{ 6, "Kids Junior Meals" },
+			{ 7, "Sides & Dips" },
+			{ 4, "Beef Burgers" },
+			{ 5, "Chicken Burgers" },
+			{ 2, "Family Meals" },
+			{ 8, "Beverages"},
+			{ 9, "Shakes"}
 
 		};
 
