@@ -42,6 +42,19 @@ namespace Utilities
 
 		};
 
+		internal static Dictionary<int, string> MrDDisplayOrder = new Dictionary<int, string>
+		{
+			{ 3, "Whoppers" },
+			{ 6, "Kids Junior Meals" },
+			{ 7, "Sides & Dips" },
+			{ 4, "Beef Burgers" },
+			{ 5, "Chicken Burgers" },
+			{ 2, "Family Meals" },
+			{ 8, "Beverages"},
+			{ 9, "Shakes"}
+
+		};
+
 		internal static List<string> SideGroups = new List<string>
 		{
 			"Chicken Wings",

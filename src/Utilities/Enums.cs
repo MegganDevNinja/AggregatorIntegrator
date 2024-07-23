@@ -55,7 +55,9 @@ namespace Utilities
 			[Description("Favourites")]
 			Favourites,
 			[Description("Beverages")]
-			Beverages
+			Beverages,
+			[Description("Savers")]
+			Savers
 
 		}
 
