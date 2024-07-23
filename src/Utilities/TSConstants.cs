@@ -29,7 +29,7 @@ namespace Utilities
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{ 2, "Whoppers" },
-			{ 6, "Kids Junior Meals" },
+			{ 6, "King Jr.® Meals" },
 			{ 8, "Sides & Dips" },
 			{ 7, "Desserts" },
 			{ 3, "Beef Burgers" },
@@ -45,7 +45,7 @@ namespace Utilities
 		internal static Dictionary<int, string> MrDDisplayOrder = new Dictionary<int, string>
 		{
 			{ 3, "Whoppers" },
-			{ 6, "Kids Junior Meals" },
+			{ 6, "King Jr.® Meals" },
 			{ 7, "Sides & Dips" },
 			{ 4, "Beef Burgers" },
 			{ 5, "Chicken Burgers" },

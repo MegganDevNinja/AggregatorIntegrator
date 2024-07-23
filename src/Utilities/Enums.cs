@@ -32,7 +32,7 @@ namespace Utilities
 			BeefBurgers,
 			[Description("Chicken Burgers")]
 			ChickenBurgers,
-			[Description("Kids Junior Meals")]
+			[Description("King Jr.® Meals")]
 			KidsJuniorMeals,
 			[Description("Shakes")]
 			Shakes,
@@ -77,7 +77,7 @@ namespace Utilities
 			Beverages,
 			[Description("Chicken Burgers")]
 			ChickenBurgers,
-			[Description("Kids Junior Meals")]
+			[Description("King Jr.® Meals")]
 			KidsJuniorMeals,
 			[Description("Sides & Dips")]
 			SidesAndDips,

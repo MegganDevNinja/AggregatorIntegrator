@@ -167,7 +167,7 @@ namespace Utilities
 			var unconventionalMeals = new List<string>
 			{
 				"Family Meals",
-				"Kids Junior Meals",
+				"King Jr.® Meals",
 				"Offers",
 				"Savers",
 				"Peri-Peri Crispy Chicken King Box",
