@@ -196,6 +196,12 @@ namespace Utilities
 
 			uberMenu.menus.Add(menu);
 			var categories = new List<Category>();
+		
+			tsMenu.Sections.Add(new Section
+			{
+				Title = "Shakes",
+				SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
+			});
 
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
@@ -338,7 +344,8 @@ namespace Utilities
 			return uberMenu;
 		}
 
-		private void GetSectionItems(TSMenu tsMenu, Section? section, MenuSections sectionTitle, out ILookup<string, List<ComboGroups>> comboMeals, out ILookup<string, Meal> standardMeals, out IEnumerable<IGrouping<string, Drinks>> beverages)
+		private void GetSectionItems(TSMenu tsMenu, Section? section, MenuSections sectionTitle, out ILookup<string, List<ComboGroups>> comboMeals, out ILookup<string, Meal> standardMeals, 
+			out IEnumerable<IGrouping<string, Drinks>> beverages)
 		{
 
 			var sectionMeals = tsMenu.ComboMeals.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name));
@@ -359,13 +366,6 @@ namespace Utilities
 			comboMeals = Enumerable.Empty<List<ComboGroups>>().ToLookup(cg => cg.Select(x => x.Name)?.FirstOrDefault());
 			standardMeals = Enumerable.Empty<Meal>().ToLookup(m => m.Name);
 			beverages = new List<IGrouping<string, Drinks>>();
-			var test = tsMenu.Beverages.Where(x => !x.DrinkTags.Any(tag => tag.Contains("Hot Beverages")))
-				.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim())
-				.Select(x => new
-				{
-					x.Key,
-					Drinks = x.OrderBy(x => x.DrinkTags[1].Split("-")[1]).ToList()
-				});
 
 			switch (sectionTitle)
 			{
@@ -411,15 +411,13 @@ namespace Utilities
 									.ToLookup(x => x.Key, x => x.Item);
 					break;
 				case MenuSections.Beverages:
-					beverages = tsMenu.Beverages.Where(x => !x.DrinkTags.Any(tag => tag.Contains("Hot Beverages")))
-						//.OrderBy(x => x.DrinkTags.Where(tag => tag.StartsWith("02")))
-						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "")
-						.Trim());
+					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Cold Beverages")) 
+					&& !x.Name.Contains("Pepsi Max Float"))
+							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
 					break;
 				case MenuSections.Shakes:
-					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Shakes"))).Where(x => x.Name.Contains("Shake"))
-						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "")
-						.Trim());
+					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Shakes")))
+					.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
 					break;
 				default:
 					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
@@ -492,39 +490,14 @@ namespace Utilities
 		public double BeveragesMainItemPricing(IGrouping<string, Drinks> beverages)
 		{
 			double price = 0;
-			if (beverages.Count() < 3)
-				price = beverages.FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
-			else
-				price = beverages.Where(x => x.Name.Contains(Constants.Medium)).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
-			
+			price = beverages.FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 			return price;
 		}
 
 		public double MainItemPricing(IGrouping<string, Meal> meal, bool isPromoPricing)
 		{
 			double price = 0;
-			if(meal.Count() > 3)
-			{
-				var mediumMeal = meal.Key == Constants.NinePieceSide ?
-					meal.Where(x => x.ALaCarte.Name.Contains(Constants.NinePieceTS) || x.ALaCarte.Name.Contains(Constants.NinePiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault()
-					: meal.Where(x => x.ALaCarte.Name.Contains(Constants.SixPieceTS) || x.ALaCarte.Name.Contains(Constants.SixPiece)).Where(x => x.Name.Contains(Constants.Medium)).FirstOrDefault();
-				var alaCarte = mediumMeal.ALaCarte.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
-				var defaultSide = mediumMeal.Sides.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
-				var defaultDrink = mediumMeal.Drinks.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault()).FirstOrDefault();
-				price = alaCarte + defaultSide + defaultDrink;
-			}
-			else
-			{
-				var burger = meal.Where(x => x.Name.Contains(Constants.Medium)).Select(x => x.ALaCarte.Prices.Select(x => Math.Truncate(x.PriceInRandsAndCents)).FirstOrDefault()).FirstOrDefault();
-				var sides = meal.Any(x => x.Sides is not null) ?
-					meal.Where(x => x.Name.Contains(Constants.Medium)).SelectMany(x => x.Sides.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault())).FirstOrDefault()
-					: 0;
-				var drinks = meal.Any(x => x.Drinks is not null) ?
-					meal.Where(x => x.Name.Contains(Constants.Medium)).SelectMany(x => x.Drinks.Where(x => x.IsDefault).Select(x => x.Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault())).FirstOrDefault()
-					: 0;
-				price = burger + sides + drinks;
-			}
-		
+			price = meal.FirstOrDefault().ALaCarte.Prices.FirstOrDefault().PriceInRandsAndCents;
 			return price;
 		}
 
@@ -602,7 +575,7 @@ namespace Utilities
 		public double VariantPricing(Meal product, Item mainMeal = default!)
 		{
 			double price = 0;
-			var mainItem = product.ALaCarte.Prices.Any() ? product.ALaCarte.Prices.FirstOrDefault().PriceInRandsAndCents : 0;
+			var mainItem = product.ALaCarte.Prices.Any() ? Math.Truncate(product.ALaCarte.Prices.FirstOrDefault().PriceInRandsAndCents) : 0;
 			
 			if (product.Name.Contains("Only"))
 			{
@@ -868,7 +841,7 @@ namespace Utilities
 				external_data = beverage.MenuItemId,
 				price_info = new Price_Info
 				{
-					price = beverage.Prices.Any() 
+					price = beverage.Prices.Any()
 					? (int)Math.Truncate(beverage.Prices.FirstOrDefault().PriceInRandsAndCents - mainMenuItem.price_info.price)
 					: 0
 				}
