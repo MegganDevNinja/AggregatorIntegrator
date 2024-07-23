@@ -53,9 +53,9 @@ namespace Utilities
 							menuItemId = x.menuItemId,
 							prices = x.definitions?.FirstOrDefault()?.prices
 						})
-						.Where(tag => tag.tag != null && tag.prices.Any() && tag.prices.Any(pricingSequenceCheck) && !tag.tag.Contains("Promotions"))
+						.Where(tag => tag.tag != null && tag.prices.Any() && tag.prices.Any(pricingSequenceCheck) && !tag.tag.Contains("Promotions") && !tag.tag.Contains("Default"))
 						.GroupBy(x => x.tag)
-						.OrderBy(g => TSConstants.DisplayOrder.FirstOrDefault(d => d.Value == g.Key).Key)
+						.OrderBy(g => g?.Key?.Split("-")[1])
 						.ToList()
 						.ForEach(section =>
 						{

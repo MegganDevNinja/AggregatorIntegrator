@@ -34,6 +34,7 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
+		private bool ignoreShakes = false;
 
 		private MrDMenu mrdMenu = new MrDMenu();
 
@@ -59,7 +60,13 @@ namespace Utilities
 				.Select(async menuType =>
 				{
 					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
+					ignoreShakes = menuType.MenuType == "NoShakes";
+					mrdMenu = new MrDMenu();
 					var menu = PopulateMrDMenu(tsMenu.Value);
+
+					//var test = JsonConvert.SerializeObject(menu);
+					//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-MrD.json", test);
+
 					var result = await UploadMenu(menu, menuResponseList);
 				});
 
@@ -100,13 +107,14 @@ namespace Utilities
 			mrdMenu.name = $"{MenuName} - {menuType}";
 			mrdMenu.menu_type = menuType;
 
-			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
-				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
-				var title = GetValueFromDescription<MenuSections>(section.Title);
+				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
+				var title = GetValueFromDescription<MenuSections>(section.StrippedTitle);
 				switch (title)
 				{
-					case MenuSections.Whoppers: 
+					case MenuSections.Whoppers:
+					case MenuSections.WhopperJrCheese:
 					case MenuSections.BeefBurgers: 
 					case MenuSections.ChickenBurgers:
 					case MenuSections.SidesAndDips:
@@ -115,13 +123,15 @@ namespace Utilities
 					case MenuSections.FamilyMeals: 
 						FamilyMealGeneration(tsMenu, section, menuSection); 
 						break;
-					case MenuSections.KingsChicken: 
+					case MenuSections.KingsChicken:
+					case MenuSections.Favourites:
+					case MenuSections.Savers:
 						KingBoxMealGeneration(tsMenu, section, menuSection); 
 						break;
 					case MenuSections.KidsJuniorMeals: 
 						KidsMealGeneratrion(tsMenu, section, menuSection); 
 						break;
-					case MenuSections.ColdBeverages: 
+					case MenuSections.Beverages: 
 						BeveragesGeneration(tsMenu, section, menuSection); 
 						break;
 					default: break;
@@ -138,7 +148,7 @@ namespace Utilities
 			}
 
 			//SetDisplay Order
-			mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
+			mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.MrDDisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			return mrdMenu;
@@ -147,7 +157,9 @@ namespace Utilities
 		private void BeveragesGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var beverages = tsMenu.Beverages
-							.Where(x => x.DrinkType == section.Title)
+							.Where(x => x.DrinkType == section.Title
+										&& !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes"))
+										&& !x.Name.Contains("Float"))
 							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
 
 			if (beverages.Any())
@@ -174,6 +186,37 @@ namespace Utilities
 				}
 
 				AddMenuSection(menuSection);
+			}
+
+			if (!ignoreShakes)
+			{
+				var shakeMenuSection = new Section() { name = "Shakes", sku = _uniqueNumberGenerator.Next().ToString() };
+				var shakes = tsMenu.Beverages
+							.Where(x => x.DrinkTags.Any(y => y.Contains("Shakes")))
+							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+
+				foreach (var drink in shakes.Where(x => x.Key is not null))
+				{
+					shakeMenuSection.items.Add(new Item
+					{
+						name = drink.Key,
+						id = _uniqueNumberGenerator.Next(),
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						image_url = drink.FirstOrDefault()?.ImageUrl,
+						visible = true,
+						description = drink.FirstOrDefault()?.Description,
+						variants = drink.Select(x => new MrD.Menu.Variant
+						{
+							name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
+							id = _uniqueNumberGenerator.Next(),
+							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
+							sku = x.MenuItemId,
+							_default = x.Name.Contains("Small") ? true : false,
+						}).ToList()
+					});
+				}
+
+				AddMenuSection(shakeMenuSection);
 			}
 		}
 
@@ -229,6 +272,18 @@ namespace Utilities
 												x => x.Meal
 											);
 
+			if (section?.StrippedTitle == "Savers")
+			{
+				groupedKingBoxComboMeals = tsMenu.ComboMeals
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.SaversMeals.Any())
+											.SelectMany(x => new[] { x.SaversMeals },
+														 (x, meal) => new { x.Name, Meal = meal })
+											.ToLookup(
+												x => x.Name,
+												x => x.Meal
+											);
+			}
+
 			if (groupedKingBoxComboMeals.Any())
 			{
 				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
@@ -260,7 +315,8 @@ namespace Utilities
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = tsMenu.ComboMeals
-									.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
+									.Where(x => x != null && section.SectionItems.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03"))).Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
+									//.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 									.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 												 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(
@@ -268,7 +324,7 @@ namespace Utilities
 										x => x.Meal
 									);
 
-			if (section.Title == GetDescription(MenuSections.SidesAndDips))
+			if (section.StrippedTitle == GetDescription(MenuSections.SidesAndDips))
 			{
 
 				groupedComboMeals = groupedComboMeals
@@ -553,7 +609,7 @@ namespace Utilities
 					maximum_select = 1,
 					minimum_select = 1,
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = $"Choose a {mealName.Substring(0, mealName.IndexOf(" ")).ToLower()} side"
+					label = $"Choose a {GetMealSize(mealName).ToLower()} side"
 				};
 				var defaultPrice = sides.Any(x => x.IsDefault) ? sides.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
@@ -582,11 +638,11 @@ namespace Utilities
 					maximum_select = 1,
 					minimum_select = 1,
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = $"Choose a {mealName.Substring(0, mealName.IndexOf(" ")).ToLower()} drink"
+					label = $"Choose a {GetMealSize(mealName).ToLower()} drink"
 				};
 				var defaultPrice = drinks.Any(x => x.IsDefault) ? drinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var drink in drinks)
+				foreach (var drink in drinks.Where(x => ignoreShakes ? !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes")) : !x.DrinkTags.Any(y => y.Contains("Hot"))))
 				{
 					drinkOption.items.Add(new Item()
 					{
@@ -602,6 +658,11 @@ namespace Utilities
 			}
 
 			return options;
+		}
+
+		private string GetMealSize(string mealName)
+		{
+			return mealName.ToLower().Contains("medium") ? "medium" : "large";
 		}
 
 		private List<MrD.Menu.Option> MainItemKingBoxMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
