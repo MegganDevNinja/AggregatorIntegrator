@@ -96,7 +96,7 @@ namespace Utilities
 					MenuType = menu.menu_type,
 					MenuId = menuResult.Value.ToString()
 				});
-				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} uploaded");
+				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{ignoreShakes} uploaded");
 			}
 			return (menuResult, menuResponseList);
 		}
@@ -306,13 +306,21 @@ namespace Utilities
 						}).ToList()
 					});
 				}
-
-				AddMenuSection(menuSection);
+				if (menuSection.name != "Chicken Burgers" && menuSection.name != "Family Meals")
+				{
+					AddMenuSection(menuSection);
+				}
 
 			}
 		}
 
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		{
+			DefaultComboMeals(tsMenu, section, menuSection);
+			KingBoxMealGeneration(tsMenu, section, menuSection);
+		}
+
+		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = tsMenu.ComboMeals
 									.Where(x => x != null && section.SectionItems.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03"))).Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
@@ -912,7 +920,9 @@ namespace Utilities
 				}
 				else
 				{
-					total += (decimal)x.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
+					total += (decimal)x.ComboMealItems.Where(x => x.Tags is not null
+						&& x.Tags.Any(x => x.Contains("Default")))
+					.Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
 				}
 			});
 
