@@ -9,9 +9,6 @@ using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
-using PoS.Exceptions;
-using PoS.Extensions;
-using PoS.OHEICS;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
 using Condiments = PoS.TransactionServices.Orders.Condiments;
@@ -118,8 +115,8 @@ namespace PoS.Handlers
 											quantity = condiment.Quantity,
 											unitPrice = condiment.Price
 										}).ToList()
-									}).FirstOrDefault(),
-									sideItems = x.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
+									}).FirstOrDefault() ?? new MainItem(),
+									sideItems = x.Modifiers.Where(modifier => !modifier.IsMainItem && !modifier.IsCondiment).Select(y =>
 									new SideItems
 									{
 										menuItemId = Convert.ToInt32(y.Sku),

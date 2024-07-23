@@ -144,7 +144,9 @@ namespace UberEats.Order
 			|| title.ToLower().Contains("king box")
 			|| title.ToLower().Contains("nuggets") && !mealTitle.ToLower().Contains("king size")
 			|| title.ToLower().Contains("wings") && !mealTitle.ToLower().Contains("king box")
-			|| title.ToLower().Contains("bites");
+			|| title.ToLower().Contains("bites")
+			|| title.ToLower().Contains("chicken burger") && mealTitle.ToLower().Contains("king size")
+			|| title.ToLower().Contains("cheeseburger") && mealTitle.ToLower().Contains("king size");
 
 	}
 
