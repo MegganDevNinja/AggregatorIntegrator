@@ -19,12 +19,12 @@ namespace AggregatorIntegrator.Contracts
 
 
 		public static Order CreateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders, string? tableNumber) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber);
+			IList<Tender> tenders, string? tableNumber, bool isKioskOrder) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber, isKioskOrder);
 
 		public static Order UpdateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders, string? tableNumber) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber);
+			IList<Tender> tenders, string? tableNumber, bool isKioskOrder) =>
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber,isKioskOrder);
 
 		private Order() { }
 
@@ -92,7 +92,7 @@ namespace AggregatorIntegrator.Contracts
 		}
 
 		
-		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber)
+		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber, bool isKioskOrder)
 		{
 			Id = id;
 			Reference = reference;
@@ -103,6 +103,7 @@ namespace AggregatorIntegrator.Contracts
 			Status = status.ToString();
 			Aggregator = aggregator;
 			Tenders = tenders.ToList();
+			IsKioskOrder = isKioskOrder;
 		}
 
 		public string Id { get; init; } = default!;
@@ -140,6 +141,8 @@ namespace AggregatorIntegrator.Contracts
 		public string ReceiptText => (TSOrderType == 2 || string.IsNullOrEmpty(TableNumber)) 
 			? $"{OrderDisplayId}"
 			: $"{OrderDisplayId}(Tbl:{TableNumber})";
+
+		public bool IsKioskOrder { get; set; } = false;
 
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false, false);
