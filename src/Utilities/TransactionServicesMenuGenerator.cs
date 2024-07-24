@@ -196,12 +196,27 @@ namespace Utilities
 
 			uberMenu.menus.Add(menu);
 			var categories = new List<Category>();
-		
+
 			tsMenu.Sections.Add(new Section
 			{
 				Title = "Shakes",
 				SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
 			});
+
+			var promo = _menuGenerationSettings.SectionMappings
+							.FirstOrDefault(x => x.Title == GetDescription(MenuSections.UpcomingPromos));
+
+			if(promo.Items.Any() && promo.Items is not null)
+			{
+				var promoItems = tsMenu.Sections.SelectMany(section => section.SectionItems
+				.Where(sectionItem => promo.Items.Any(item => item == sectionItem.ItemName.Replace("Meal", "").Trim())));
+
+				tsMenu.Sections.Add(new Section
+				{
+					Title = Constants.UpcomingPromos,
+					SectionItems = promoItems.ToList()
+				});
+			}
 
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
@@ -210,8 +225,6 @@ namespace Utilities
 				bool isKidsJrMeals = sectionTitle == MenuSections.KidsJuniorMeals;
 				bool isFamilyMeals = sectionTitle == MenuSections.FamilyMeals;
 				bool isKingBoxMeals = sectionTitle == MenuSections.Favourites || sectionTitle == MenuSections.ChickenBurgers;
-				var promoItems = _menuGenerationSettings.SectionMappings
-							.Where(x => x.Title == GetDescription(MenuSections.UpcomingPromos));
 
 				ILookup<string, List<ComboGroups>> comboMeals;
 				ILookup<string, Meal> standardMeals;
@@ -220,7 +233,7 @@ namespace Utilities
 
 				foreach (var meal in standardMeals)
 				{
-					if (promoItems.Any() && promoItems.FirstOrDefault().Items.Any(x => x.Equals(meal.Key.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase)))
+					if (section.StrippedTitle == Constants.UpcomingPromos)
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
@@ -277,22 +290,25 @@ namespace Utilities
 							entities.Add(promoItem.AsEntity());
 						}
 					}
+					else
+					{
 
-					var mainItem = CreateStandardMealMainItem(meal);
-					//Large, medium, A la carte
-					var variants = CreateStandardMealVariants(meal, mainItem);
+						var mainItem = CreateStandardMealMainItem(meal);
+						//Large, medium, A la carte
+						var variants = CreateStandardMealVariants(meal, mainItem);
 
-					//Main modifier group i.e. Select Meal Type
-					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+						//Main modifier group i.e. Select Meal Type
+						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
-					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-					uberMenu.modifier_groups.Add(modifierGroup);
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
 
-					uberMenu.items.Add(mainItem);
-					uberMenu.items.AddRange(variants.Select(x => x.Item));
-					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-					entities.Add(mainItem.AsEntity());
+						uberMenu.items.Add(mainItem);
+						uberMenu.items.AddRange(variants.Select(x => x.Item));
+						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+						entities.Add(mainItem.AsEntity());
+					}
 				}
 
 				foreach (var meal in comboMeals)
@@ -337,6 +353,8 @@ namespace Utilities
 					title = new Title().CreateTitle(section.StrippedTitle),
 					entities = entities
 				});
+					
+
 			}
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
@@ -517,6 +535,16 @@ namespace Utilities
 		{
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
+			
+			var condimentGroups = meal.IsPromo
+					? meal.ALaCarte.CondimentGroups.Condiments.Where(condiment => condiment.CondimentGroupRefId != 251)
+					: meal.ALaCarte.CondimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
+			var sides = meal.IsPromo && meal.Sides is not null ?
+				meal.Sides.Where(side => side.IsDefault).ToList()
+				: meal.Sides;
+			var drinks = meal.IsPromo && meal.Drinks is not null
+				? meal.Drinks.Where(drink => drink.IsDefault).ToList()
+				: meal.Drinks;
 
 			var item = new Item()
 			{
@@ -531,7 +559,7 @@ namespace Utilities
 			//burger modifiers
 			if (meal.Name.Contains("Only"))
 			{
-				foreach (var condimentGroup in meal.ALaCarte.CondimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId))
+				foreach (var condimentGroup in condimentGroups)
 				{
 					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
 					variantModifierItems.AddRange(burgerModifiers);
@@ -540,7 +568,7 @@ namespace Utilities
 			}
 			else
 			{
-				foreach (var condimentGroup in meal.ALaCarte.CondimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId))
+				foreach (var condimentGroup in condimentGroups)
 				{
 					//burger modifiers
 					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
@@ -548,18 +576,18 @@ namespace Utilities
 					variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, burgerModifiers, meal.Name));
 				}
 
-				if (meal.Sides is not null && meal.Sides.Any())
+				if (sides is not null && sides.Any())
 				{
-					var sides = SideModifierItems(meal.Sides, meal.Name, item, meal.IsPromo);
-					variantModifierItems.AddRange(sides);
-					variantModifierGroups.Add(CreateVariantModifierGroup(meal.Sides.FirstOrDefault().GroupName, 1, 1, sides, meal.Name));
+					var sideModifierItems = SideModifierItems(sides, meal.Name, item, meal.IsPromo);
+					variantModifierItems.AddRange(sideModifierItems);
+					variantModifierGroups.Add(CreateVariantModifierGroup(meal.Sides.FirstOrDefault().GroupName, 1, 1, sideModifierItems, meal.Name));
 				}
 
-				if (meal.Drinks is not null && meal.Drinks.Any())
+				if (drinks is not null && drinks.Any())
 				{
-					var drinks = DrinkModifierItems(meal.Drinks, meal.Name, item, meal.IsPromo);
-					variantModifierItems.AddRange(drinks);
-					variantModifierGroups.Add(CreateVariantModifierGroup(meal.Drinks.FirstOrDefault().GroupName ?? string.Empty, 1, 1, drinks, meal.Name));
+					var drinkModifierItems = DrinkModifierItems(drinks, meal.Name, item, meal.IsPromo);
+					variantModifierItems.AddRange(drinkModifierItems);
+					variantModifierGroups.Add(CreateVariantModifierGroup(meal.Drinks.FirstOrDefault().GroupName ?? string.Empty, 1, 1, drinkModifierItems, meal.Name));
 				}
 			}
 

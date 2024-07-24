@@ -123,7 +123,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public decimal ComboTotal => Items.Sum(x => x.Price * x.Quantity);
 		public decimal OrderTotal => ComboTotal 
-			+ Items.Select(item => item.Modifiers.Select(modifier => modifier.Price).Sum()).FirstOrDefault();
+			+ Items.Select(item => item.Modifiers.Select(modifier => modifier.Price * modifier.Quantity).Sum()).FirstOrDefault();
 
 		public OrderAggregator Aggregator { get; set; }
 
@@ -135,11 +135,14 @@ namespace AggregatorIntegrator.Contracts
 
 		public IReadOnlyList<Tender> Tenders { get; set; } = default!;
 
-		public string OrderDisplayId => !string.IsNullOrEmpty(DisplayId) ? DisplayId : Id;
+		public string OrderDisplayId(string displayId) => !string.IsNullOrEmpty(displayId) ? displayId : Id;
 
-		public string ReceiptText => (TSOrderType == 2 || string.IsNullOrEmpty(TableNumber)) 
-			? $"{OrderDisplayId}"
-			: $"{OrderDisplayId}(Tbl:{TableNumber})";
+		public string ReceiptText(int orderType, string displayId) => 
+			orderType == 2 
+			|| orderType == 4 
+			|| string.IsNullOrEmpty(TableNumber) 
+			? OrderDisplayId(displayId)
+			: $"{OrderDisplayId(displayId)}(Tbl:{TableNumber})";
 
 
 		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false, false);

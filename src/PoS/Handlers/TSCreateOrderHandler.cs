@@ -36,6 +36,9 @@ namespace PoS.Handlers
 				OrderAggregator.MrD => 301,
 				OrderAggregator.UberEats => 401
 			};
+			var orderType = message.Aggregator == OrderAggregator.Kiosk
+				? order.TSOrderType
+				: 4; //Delivery will always remain 4
 
 			var request = new PostCheckRequest
 			{
@@ -44,12 +47,10 @@ namespace PoS.Handlers
 					orgShortName = "BKS",
 					locRef = order.StoreId,
 					rvcRef = rvcRef,
-					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
-					? order.TSOrderType
-					: 4, //Delivery - this will always remain 4
+					orderTypeRef = orderType, 
 					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 					checkEmployeeRef = 11033,//value for testing
-					checkName = order.ReceiptText.RemoveSystemUniqueness()
+					checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness()
 				},
 				menuItems = order.Items.Any(x => !x.IsComboMeal)
 				? GetAlaCarteItems(order)
@@ -98,7 +99,7 @@ namespace PoS.Handlers
 										name = x.Name,
 										quantity = x.Quantity,
 										unitPrice = x.Price,
-										total = x.Price
+										total = x.Price * x.Quantity
 									},
 									mainItem = x.Modifiers.Where(x => x.IsMainItem).Select(item =>
 									new MainItem
@@ -107,13 +108,15 @@ namespace PoS.Handlers
 										name = item?.Name,
 										quantity = item.Quantity,
 										unitPrice = item.Price,
+										total = item.Price * item.Quantity,
 										condiments = x.Modifiers.Where(x => x.IsCondiment)
 										.Select(condiment => new Condiments
 										{
 											condimentId = Convert.ToInt32(condiment.Sku),
 											name = condiment.Name,
 											quantity = condiment.Quantity,
-											unitPrice = condiment.Price
+											unitPrice = condiment.Price,
+											total = condiment.Price * condiment.Quantity
 										}).ToList()
 									}).FirstOrDefault() ?? new MainItem(),
 									sideItems = x.Modifiers.Where(modifier => !modifier.IsMainItem && !modifier.IsCondiment).Select(y =>
@@ -123,13 +126,15 @@ namespace PoS.Handlers
 										name = y.Name,
 										quantity = y.Quantity,
 										unitPrice = y.Price,
+										total = y.Price * y.Quantity,
 										condiments = y.Modifiers.Where(x => x.IsCondiment)
 														.Select(condiment => new Condiments
 														{
 															condimentId = Convert.ToInt32(condiment.Sku),
 															name = condiment.Name,
 															quantity = condiment.Quantity,
-															unitPrice = condiment.Price
+															unitPrice = condiment.Price,
+															total = condiment.Price * condiment.Quantity
 														}).ToList()
 									}).ToList(),
 								}).ToList();

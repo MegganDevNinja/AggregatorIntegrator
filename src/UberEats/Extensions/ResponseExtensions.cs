@@ -21,7 +21,7 @@ namespace UberEats.Extensions
 			{
 				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
 				//Add burger to meal
-				AddMainItemToMeal(meal, item.title);
+				AddMainItemToMeal(meal, item);
 				
 				items.Add(new AggregatorIntegrator.Contracts.Order.Item
 					(
@@ -29,7 +29,7 @@ namespace UberEats.Extensions
 						Convert.ToDecimal(item.price.unit_price.formatted_amount),
 						item.quantity,
 						meal.selected_modifier_groups is not null 
-						? meal.selected_modifier_groups.AsModifiers(meal.title) 
+						? meal.selected_modifier_groups.AsModifiers(meal.title, item.quantity) 
 						: new List<AggregatorIntegrator.Contracts.Order.Item>(),
 						meal.title,
 						false,
@@ -51,7 +51,7 @@ namespace UberEats.Extensions
 			return order;
 		}
 
-		private static void AddMainItemToMeal(Selected_Items meal, string title)
+		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item)
 		{
 			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
 
@@ -63,9 +63,9 @@ namespace UberEats.Extensions
 					{
 						new Selected_Items(
 							meal.external_data.Split(SkuSplit)[1].Trim(),
-							title,
-							new Price(new Unit_Price(Convert.ToDecimal(meal.price.unit_price.formatted_amount))),
-							meal.quantity
+							item.title,
+							new Price(new Unit_Price(Convert.ToDecimal(0))),
+							item.quantity
 							)
 					}.ToArray()
 
@@ -75,7 +75,7 @@ namespace UberEats.Extensions
 			}
 		}
 
-		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items, string mealTitle = "")
+		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items, string mealTitle = "", int quantity = 0)
 		{
 			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
 
@@ -85,7 +85,7 @@ namespace UberEats.Extensions
 													new AggregatorIntegrator.Contracts.Order.Item(
 														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data,
 														Convert.ToDecimal(x.price.unit_price.formatted_amount),
-														x.quantity,
+														quantity,
 														x.selected_modifier_groups is not null 
 														? x.selected_modifier_groups.AsModifiers() 
 														: new List<AggregatorIntegrator.Contracts.Order.Item>(),
