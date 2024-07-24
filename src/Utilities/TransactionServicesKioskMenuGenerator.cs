@@ -837,11 +837,13 @@ namespace Utilities
 		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, decimal mealPrice)
 		{
 			List<Option> options = new List<Option>();
+			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = comboGroups.Name.Contains("Drinks");
 			var isSide = comboGroups.Name.Contains("Fries");
+
 			var mealOption = new Option
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = optionId,
 				name = comboGroups.Name,
 				maximum_select = comboGroups.Count,
 				minimum_select = comboGroups.Count,
@@ -861,7 +863,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = comboMealItem?.MenuItemName,
-					sku = $"{comboMealItem?.MenuRefId.ToString()} - {TSConstants.Coupon}",
+					sku = isDrink ? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(comboMealItem?.Tags)}"
+									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = comboMealItem.Tags is null ? 0 : (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice,
 					image_url = comboMealItem.ImageUrl
 				});
@@ -870,29 +873,24 @@ namespace Utilities
 				{
 					foreach (var condimentGroup in comboMealItem.CondimentsGroups.Condiments)
 					{
-						var condimentOption = new Kiosk.Menu.Option()
-						{
-							id = _uniqueNumberGenerator.Next(),
-							name = condimentGroup.Name,
-							maximum_select = 0,
-							minimum_select = 0,
-							sku = $"{_uniqueNumberGenerator.Next()}",
-							label = isDrink ? condimentGroup.Name : $"{comboMealItem.MenuItemName}: {condimentGroup.Name}"
-						};
-
-						foreach (var condimentItem in condimentGroup.CondimentRefItems)
-						{
-							condimentOption.items.Add(new Item
+						mealOption.items?.FirstOrDefault(x => x?.sku?.Split("/")[0] == comboMealItem?.MenuRefId)
+							.options.Add(new Kiosk.Menu.Option
 							{
 								id = _uniqueNumberGenerator.Next(),
-								name = condimentItem.Name,
-								sku = condimentItem.CondimentId,
-								image_url = condimentItem.ImageUrl,
-								price = (float)condimentItem.Prices?.FirstOrDefault()?.Price
+								name = condimentGroup.Name,
+								maximum_select = 0,
+								minimum_select = 0,
+								sku = $"{_uniqueNumberGenerator.Next()}",
+								label = condimentGroup.Name,
+								items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
+								{
+									id = _uniqueNumberGenerator.Next(),
+									name = condimentItem.Name,
+									sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+									image_url = condimentItem.ImageUrl,
+									price = (float)condimentItem.Prices?.FirstOrDefault()?.Price
+								}).ToList()
 							});
-						}
-
-						options.Add(condimentOption);
 					}
 				}
 			}
@@ -1451,37 +1449,33 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags)}"
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)lowestDefaultPrice,
+					price = item.Tags is null ? 0 : (float)item.ComboPrices.FirstOrDefault().Price - (float)lowestDefaultPrice,
 					image_url = item.ImageUrl
 				});
 
 				if (!isDrink && !isSide)
 				{
+					
 					foreach (var condimentGroup in item.CondimentsGroups.Condiments)
 					{
-						var condimentOption = new Kiosk.Menu.Option()
-						{
-							id = _uniqueNumberGenerator.Next(),
-							name = condimentGroup.Name,
-							maximum_select = 0,
-							minimum_select = 0,
-							sku = $"{_uniqueNumberGenerator.Next()}",
-							label = isDrink ? condimentGroup.Name : $"{item.MenuItemName}: {condimentGroup.Name}"
-						};
-
-						foreach (var condimentItem in condimentGroup.CondimentRefItems)
-						{
-							condimentOption.items.Add(new Item
+						category.items?.FirstOrDefault(x => x?.sku?.Split("/")[0] == item?.MenuRefId)
+							.options.Add(new Kiosk.Menu.Option
 							{
 								id = _uniqueNumberGenerator.Next(),
-								name = condimentItem.Name,
-								sku = condimentItem.CondimentId,
-								image_url = condimentItem.ImageUrl,
-								price = (float)condimentItem.Prices?.FirstOrDefault()?.Price
+								name = condimentGroup.Name,
+								maximum_select = 0,
+								minimum_select = 0,
+								sku = $"{_uniqueNumberGenerator.Next()}",
+								label = condimentGroup.Name,
+								items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
+								{
+									id = _uniqueNumberGenerator.Next(),
+									name = condimentItem.Name,
+									sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+									image_url = condimentItem.ImageUrl,
+									price = (float)condimentItem.Prices?.FirstOrDefault()?.Price
+								}).ToList()
 							});
-						}
-
-						options.Add(condimentOption);
 					}
 				}
 			}

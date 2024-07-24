@@ -161,6 +161,8 @@ namespace Utilities
 			{
 				"Peri Crispy Chicken",
 				"Peri Crispy Chicken Cheese",
+				"Peri Original Chicken",
+				"Peri Original Chicken Cheese",
 				"Chicken Wings 2 Pc"
 			};
 
