@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
+using Kiosk.Contracts.Commands;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
 using Persistence;
@@ -72,6 +73,18 @@ namespace PoS.Handlers
 					StoreId = order.StoreId,
 					DisplayId = message.DisplayId,
 					Error = response.Error,
+				});
+
+				return;
+			}
+
+			if (order.IsKioskOrder)
+			{
+				await context.Publish(new ConfirmOrder
+				{
+					OrderId = message.OrderId,
+					StoreId = order.StoreId,
+					Reference = order.Reference,
 				});
 
 				return;

@@ -36,7 +36,9 @@ namespace WorkflowHost
 					context.Configuration.GetSection("Setting:QueueSettings").Bind(queueSettings);
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
-					
+
+					endpointConfiguration.LimitMessageProcessingConcurrencyTo(15);
+
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					
 					//Needs to be 2 minutes to give oheics time to finish processing

@@ -831,7 +831,7 @@ namespace Utilities
 
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems);
 			var defaultPrice = comboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
-			defaultPrice = defaultPrice ?? comboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price;
+			defaultPrice = lowestDefaultMeal is null ? comboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price : defaultPrice;
 
 			foreach (var item in comboMealItems)
 			{
