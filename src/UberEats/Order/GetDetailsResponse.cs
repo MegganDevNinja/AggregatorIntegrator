@@ -140,13 +140,13 @@ namespace UberEats.Order
         public Price price { get; set; } = default!;
 		public int default_quantity { get; set; }
 		public Selected_Modifier_Groups[] selected_modifier_groups { get; set; } = default!;
-		public bool IsMainItem(string mealTitle) => title.ToLower().Contains("meal")
+		public bool IsMainItem(string mealTitle, string id = "") => title.ToLower().Contains("meal")
 			|| title.ToLower().Contains("king box")
 			|| title.ToLower().Contains("nuggets") && !mealTitle.ToLower().Contains("king size")
 			|| title.ToLower().Contains("wings") && !mealTitle.ToLower().Contains("king box")
 			|| title.ToLower().Contains("bites")
-			|| title.ToLower().Contains("chicken burger") && mealTitle.ToLower().Contains("king size")
-			|| title.ToLower().Contains("cheeseburger") && mealTitle.ToLower().Contains("king size");
+			|| title.ToLower().Contains("chicken burger") || title.ToLower().Contains("cheeseburger") && mealTitle.ToLower().Contains("king size") 
+			&& id.Contains("King Cheese/ Chicken Burger");
 
 	}
 

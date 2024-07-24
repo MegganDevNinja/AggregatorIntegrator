@@ -84,13 +84,15 @@ namespace UberEats.Extensions
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
 														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data,
-														Convert.ToDecimal(x.price.unit_price.formatted_amount),
+														x.IsMainItem(mealTitle)
+														? 0
+														: Convert.ToDecimal(x.price.unit_price.formatted_amount),
 														quantity,
 														x.selected_modifier_groups is not null 
 														? x.selected_modifier_groups.AsModifiers() 
 														: new List<AggregatorIntegrator.Contracts.Order.Item>(),
 														x.title,
-														x.IsMainItem(mealTitle) ? true : false,
+														x.IsMainItem(mealTitle, x.id) ? true : false,
 														x.external_data.Contains("condiment") ? true : false
 														)));
 			}
