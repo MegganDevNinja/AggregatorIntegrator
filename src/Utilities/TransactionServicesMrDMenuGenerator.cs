@@ -831,6 +831,7 @@ namespace Utilities
 
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems);
 			var defaultPrice = comboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
+			defaultPrice = defaultPrice ?? comboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price;
 
 			foreach (var item in comboMealItems)
 			{
@@ -841,7 +842,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = item?.MenuRefId.ToString(),
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
-					price = item.Tags is not null && !item.Tags.Any(x => x.Contains(lowestDefaultMeal)) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
+					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)defaultPrice,
 				});
 			}
 			options.Add(category);
@@ -952,7 +953,7 @@ namespace Utilities
 
 		public static string? FindLowestDefaultItem(IEnumerable<ComboMealItems> comboMealItems)
 		{
-			Regex regex = new Regex(@"\d+");
+			Regex regex = new Regex(@"Default \d+");
 
 			return comboMealItems
 		   .Where(item => item != null && item.Tags != null)
@@ -960,9 +961,10 @@ namespace Utilities
 		   .Select(tag => new
 		   {
 			   Tag = tag,
-			   Match = regex.Match(tag)
+			   Match = regex.Match(tag),
+			   Success = regex.Match(tag).Success
 		   })
-		   .Where(x => x.Match.Success && int.TryParse(x.Match.Value, out int num))
+		   .Where(x => x.Match.Success)
 		   .OrderBy(x => x.Match.Value)
 		   .Select(x => x.Tag)
 		   .FirstOrDefault();
