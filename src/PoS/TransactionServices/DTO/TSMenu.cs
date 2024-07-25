@@ -65,7 +65,8 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("king peri crispy chicken")
-			|| Name.ToLower().Contains("king peri original chicken");
+			|| Name.ToLower().Contains("king peri original chicken")
+			|| Name.ToLower().Contains("original chicken chilli cheese");
 
 
 		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri")
