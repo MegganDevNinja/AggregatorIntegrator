@@ -37,7 +37,7 @@ namespace API.Models.Extensions
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+				? meal.Modifiers.AsModifiers(meal.Quantity).Append(Order.MainItem(mealMainItem,meal.Quantity))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
