@@ -161,7 +161,7 @@ namespace PoS.Handlers
 									menuItemId = Convert.ToInt32(x.Sku),
 									definitionSequence = 1,
 									name = x.Name,
-									quantity = 1,
+									quantity = x.Quantity,
 									unitPrice = x.Price,
 									condiments = x.Modifiers.Where(x => x.IsCondiment)
 										.Select(y => new Condiments
@@ -170,7 +170,7 @@ namespace PoS.Handlers
 											name = y.Name,
 											quantity = y.Quantity,
 											unitPrice = y.Price,
-											total = y.Price
+											total = y.Price * y.Quantity
 										}).ToList()
 								}).ToList();
 		}
