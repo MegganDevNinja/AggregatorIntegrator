@@ -60,9 +60,9 @@ namespace Utilities
 				.Select(async menuType =>
 				{
 					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
-					ignoreShakes = menuType.MenuType == "NoShakes";
+					ignoreShakes = menuType.MenuType.Contains("no-shakes");
 					mrdMenu = new MrDMenu();
-					var menu = PopulateMrDMenu(tsMenu.Value);
+					var menu = PopulateMrDMenu(tsMenu.Value, menuType.MenuType);
 
 					//var test = JsonConvert.SerializeObject(menu);
 					//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-MrD.json", test);
