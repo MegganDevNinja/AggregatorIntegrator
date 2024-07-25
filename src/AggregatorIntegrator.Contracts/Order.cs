@@ -124,7 +124,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public decimal ComboTotal => Items.Sum(x => x.Price * x.Quantity);
 		public decimal OrderTotal => ComboTotal 
-			+ Items.Select(item => item.Modifiers.Select(modifier => modifier.Price * modifier.Quantity).Sum()).FirstOrDefault();
+			+ Items.SelectMany(item => item.Modifiers).Sum(modifier => modifier.Price * modifier.Quantity);
 
 		public OrderAggregator Aggregator { get; set; }
 

@@ -180,7 +180,7 @@ namespace Utilities
 				"Big King King Box",
 				"Big King Chicken King Box",
 				"Original Chicken Chilli Cheese King Box",
-				"Extra Lomg Chilli Cheeseburger King Box",
+				"Extra Long Chilli Cheeseburger King Box",
 			};
 
 			foreach (var item in tsMenu.ComboMeals)
