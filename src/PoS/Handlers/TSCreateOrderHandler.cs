@@ -220,7 +220,7 @@ namespace PoS.Handlers
 				{
 					new Tenders
 					{
-						tenderid = 901,
+						tenderid = 911,
 						name = aggregator.ToString(),
 						total = 0,
 						chargeddiptotal = 0,
