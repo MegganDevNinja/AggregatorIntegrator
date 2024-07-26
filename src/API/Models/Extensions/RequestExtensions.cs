@@ -135,11 +135,13 @@ namespace API.Models.Extensions
 
 		private static Order.Item AppendMainItemToOrder(KioskItem meal)
 		{
-			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
-
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+			var mealMainItem = meal.Sku.Split(SkuSplit)[1].Trim();
+			
+			var kiokMeal = new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers().Where(x => x.Sku != mealMainItem).Append(Order.MainItem(mealMainItem))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+
+			return kiokMeal;
 		}
 
 
