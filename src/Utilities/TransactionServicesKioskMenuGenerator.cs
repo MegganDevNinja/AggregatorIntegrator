@@ -1293,7 +1293,7 @@ namespace Utilities
 					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags)}"
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}", 
 					image_url = item?.ImageUrl,
-					price = item.Tags is null ? 0 : (float)item.ComboPrices.FirstOrDefault().Price - (float)lowestDefaultPrice,
+					price = item.Tags is null && !item.MenuItemName.ToLower().Contains("wings") ? 0 : (float)item.ComboPrices.FirstOrDefault().Price - (float)lowestDefaultPrice,
 				});
 			}
 			options.Add(category);
