@@ -44,7 +44,7 @@ namespace WorkflowHost
 					//Needs to be 2 minutes to give oheics time to finish processing
 					transport.MessageInvisibleTime(TimeSpan.FromMinutes(2));
 					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.OrderProcessor.ToLower()}delay");
-					transport.MaximumWaitTimeWhenIdle(TimeSpan.FromMinutes(5));
+					transport.MaximumWaitTimeWhenIdle(TimeSpan.FromSeconds(60));
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
