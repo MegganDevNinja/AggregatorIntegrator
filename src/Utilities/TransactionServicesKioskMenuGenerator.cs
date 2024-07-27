@@ -51,7 +51,7 @@ namespace Utilities
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
 
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.json", test);
 			return test;
 		}
 
@@ -1346,6 +1346,7 @@ namespace Utilities
 		{
 			List<Option> options = new List<Option>();
 			var isDrink = mealName.ToLower().Contains("drink");
+			var optionId = _uniqueNumberGenerator.Next();
 
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
@@ -1367,7 +1368,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					//sku = item?.MenuRefId.ToString(),
 					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags)}"
-									: $"{item?.MenuRefId.ToString()}",
+									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00,
 					image_url = item.ImageUrl
