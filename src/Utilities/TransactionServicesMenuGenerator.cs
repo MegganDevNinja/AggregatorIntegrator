@@ -63,6 +63,20 @@ namespace Utilities
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
 				var tsMenu = await GetTransactionServicesMenu(detail.StoreId, detail.RvcRef);
+				
+				if(tsMenu.IsFailure)
+				{
+					_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
+					return new List<MenuResponseModel>
+					{
+						new MenuResponseModel
+						{
+							Error = tsMenu.Error,
+							Message = $"Failed to retrieve menu: {tsMenu.Error}"
+						}
+					};
+				}
+
 				generatedMenus.Add((await PopulateUberEatsMenu(tsMenu.Value, detail.MenuType), detail.MenuType));
 			}
 

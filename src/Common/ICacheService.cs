@@ -10,9 +10,10 @@ namespace Common
 	public interface ICacheService
 	{
 		string? Get();
+		string? GetRefreshToken();
 		string? Get(OrderAggregator aggregator);
 		void Set(OrderAggregator aggregator, string token);
-		void Set(string refreshToken);
-		TimeSpan? GetTTL();
+		void Set(string accessToken, string refreshToken);
+		TimeSpan? GetTokenExpiryTime();
 	}
 }

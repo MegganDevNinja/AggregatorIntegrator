@@ -50,6 +50,12 @@ namespace Utilities
 
 			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
 
+			if(tsMenu.IsFailure)
+			{
+				_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
+				return $"Failed to retrieve menu:{tsMenu.Error}";
+			}
+
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
 			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.json", test);
 			return test;

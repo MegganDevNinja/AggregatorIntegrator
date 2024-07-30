@@ -1,16 +1,13 @@
 ﻿using System.Text.RegularExpressions;
-using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD;
 using MrD.Menu;
-using Newtonsoft.Json;
 using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using Utilities.Models;
 using static Utilities.Enums;
@@ -59,7 +56,14 @@ namespace Utilities
 			var menuTypeGenerations = _menuGenerationSettings.MrD.TSMenuDetail
 				.Select(async menuType =>
 				{
-					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Idin MenuSumarry call
+					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Id in MenuSummary call
+
+					if (tsMenu.IsFailure)
+					{
+						_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
+						GetFailedMenuResponse(tsMenu.Error);
+					}
+
 					ignoreShakes = menuType.MenuType.Contains("no-shakes");
 					mrdMenu = new MrDMenu();
 					var menu = PopulateMrDMenu(tsMenu.Value, menuType.MenuType);
@@ -74,7 +78,18 @@ namespace Utilities
 			{
 				await task.ConfigureAwait(false);
 			}
+		}
 
+		public List<MenuResponseModel> GetFailedMenuResponse(string error)
+		{
+			return new List<MenuResponseModel>
+			{
+				new MenuResponseModel
+				{
+					 Error = error,
+					 Message = $"Failed to retrieve menu: {error}"
+				}
+			};
 		}
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
@@ -160,6 +175,7 @@ namespace Utilities
 							.Where(x => x.DrinkType == section.Title
 										&& !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes"))
 										&& !x.Name.Contains("Float"))
+							.OrderBy(x => x.DrinkTags.FirstOrDefault(tag => tag.StartsWith("03")))
 							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
 
 			if (beverages.Any())
@@ -322,40 +338,40 @@ namespace Utilities
 
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
-			var groupedComboMeals = tsMenu.ComboMeals
-									.Where(x => x != null && section.SectionItems.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03"))).Any(y => y.ItemName == x.Name) && !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any())
-									//.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
-									.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-												 (x, meal) => new { x.Name, Meal = meal })
-									.ToLookup(
-										x => x.Name,
-										x => x.Meal
-									);
+			var groupedComboMeals = section.SectionItems
+							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
+							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
+							.Select(meal => new
+							{
+								Key = meal.Key,
+								OrderedItems = meal.Where(item => !item.ItemName.Contains("King Box"))
+										.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03")))
+							})
+							.SelectMany(x => x.OrderedItems
+							.Join(tsMenu.ComboMeals.Where(x => !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any()),
+							section => section.ItemName,
+							comboMeal => comboMeal.Name,
+							(section, comboMeal) => new
+							{
+								section.ItemName,
+								ComboMeal = comboMeal
+							})
+							.SelectMany(x => new[] { x.ComboMeal.ALaCarte, x.ComboMeal.MediumMeal, x.ComboMeal.LargeMeal },
+							(x, meal) => new { x.ItemName, Meal = meal })
+							.ToLookup(x => x.ItemName, x => x.Meal))
+							.ToList();
 
 			if (section.StrippedTitle == GetDescription(MenuSections.SidesAndDips))
 			{
+				groupedComboMeals = groupedComboMeals.GroupBy(x => TSConstants.SideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+									.ToLookup(x => x.Key, x => x.Item).ToList();
 
-				groupedComboMeals = groupedComboMeals
-							.GroupBy(x =>
-							{
-								var matchingGroups = TSConstants.SideGroups.Where(sideGroup => x.Key is not null && x.Key.Contains(sideGroup));
-								return matchingGroups.Any() ? matchingGroups.OrderByDescending(g => g.Length).First() : x.Key;
-							})
-							.SelectMany(grp => grp.SelectMany(x => x.Select(item =>
-							{
-								var replaceValue = x.Key is not null ? item.Name.Replace(x.Key, "") : "";
-								item.Name = $"{x.Key} {replaceValue}";
-								return new { grp.Key, Item = item };
-							}))).Where(x => x.Key is not null)
-							.ToLookup(x => x.Key, x => x.Item);
+				var fries = tsMenu.OutlierProducts
+				.GroupBy(product => TSConstants.DessertExclusions.Replace(product.Name, "").Trim())
+				.ToList();
 
-				var groupedComboMealsDictionary = groupedComboMeals.ToDictionary(group => group.Key, group => group.ToList());
-
-				groupedComboMealsDictionary.Add("Fries", tsMenu.OutlierProducts.ToList());
-
-				groupedComboMeals = groupedComboMealsDictionary
-									.SelectMany(pair => pair.Value.Select(item => new { pair.Key, Item = item }))
-									.ToLookup(item => item.Key, item => item.Item);
+				groupedComboMeals = groupedComboMeals.Concat(fries).ToList();
 			}
 
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
@@ -370,7 +386,7 @@ namespace Utilities
 					description = meal.FirstOrDefault()?.ALaCarte.Description,
 					variants = meal.Select(x => new MrD.Menu.Variant
 					{
-						name = !x.Name.Contains(meal.Key) ? $"{meal.Key} {x.Name}" : $"{x.Name}",
+						name = $"{x.ALaCarte.Name} {x.Name}",
 						id = _uniqueNumberGenerator.Next(),
 						price = (float)MainItemPricing(x),
 						sku = string.IsNullOrEmpty(x.Id) ? x.ALaCarte.MenuItemId : $"{x.Id} - {x.ALaCarte.MenuItemId}",

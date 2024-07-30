@@ -5,7 +5,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
-using Azure;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -111,14 +110,14 @@ namespace PoS
 				_logger.LogTrace($"Error generating Transaction Services Auth token:{response.status} - {response.message} - {response.code}");
 				return Result.Failure(httpResponse.StatusCode.ToString());
 			}
-			_cacheService.Set(response.refresh_token);
+			_cacheService.Set(response.id_token, response.refresh_token);
 
 			return Result.Success();
 		}
 
 		public async Task<Result<TokenResponse>> GetAccessToken()
 		{
-			var refreshToken = _cacheService.Get();
+			var refreshToken = _cacheService.GetRefreshToken();
 
 			if (string.IsNullOrEmpty(refreshToken))
 			{
@@ -143,12 +142,11 @@ namespace PoS
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
-				_logger.LogTrace($"Error generating Transaction Services Auth token:{response.status} - {response.message} - {response.code}");
+				_logger.LogTrace($"Failed to retrieve Transaction Services access token:{response.status} - {response.message} - {response.code}");
 				return Result.Failure<TokenResponse>($"{response}");
 			}
 
-			_cacheService.Set(response.refresh_token);
-			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(response.token_type, response.id_token);
+			_cacheService.Set(response.id_token, response.refresh_token);
 
 			return Result.Success(response);
 		}
@@ -225,7 +223,8 @@ namespace PoS
 
 		public async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string LocRef, string RvcRef)
 		{
-			await GetAccessToken();
+			await SetupAccessToken();
+
 			var request = new MenuSummariesRequest
 			{
 				OrgShortName = _settings.TSApiSettings.OrgShortName,
@@ -250,7 +249,7 @@ namespace PoS
 
 		public async Task<Result<MenuResponse>> GetMenu(string menuId, string orgShortName, string locRef, string rvcRef)
 		{
-			await GetAccessToken();
+			await SetupAccessToken();
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuRequest(menuId, orgShortName, locRef, rvcRef, HttpMethod.Get, Urls.Menu)).ConfigureAwait(false);
 
@@ -296,13 +295,7 @@ namespace PoS
 		{
 			try
 			{
-				var tokenResult = await GetAccessToken();
-
-				if (!tokenResult.IsSuccess)
-				{
-					_logger.LogTrace($"Error Rertieving Access Token to TS for Posting Check:{tokenResult.Value.message} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
-					return Result.Failure<PostCheckResponse>($"{tokenResult}");
-				}
+				await SetupAccessToken();
 
 				var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
 
@@ -318,12 +311,42 @@ namespace PoS
 
 				return Result.Success(response);
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
 				_logger.LogError($"Exception Posting Check:{ex.Message} - LocRef : {locRef} - RvcRef: {rvcRef} - {request.header.checkName}, Exception: {ex}");
 				return Result.Failure<PostCheckResponse>($"{ex.Message}");
 			}
 		}
+
+		private async Task<Result<TokenResponse>> SetupAccessToken()
+		{
+			Result<TokenResponse> tokenResponse = new TokenResponse();
+			var accessToken = _cacheService.Get();
+
+			if (string.IsNullOrEmpty(accessToken))
+			{
+				tokenResponse = await GetAccessToken();
+			}
+
+			if(tokenResponse.IsFailure)
+			{
+				_logger.LogTrace($"Failed to retrieve new access token from TS: {tokenResponse.Value.message}");
+				return Result.Failure<TokenResponse>($"{tokenResponse}");
+			}
+
+			SetAuthenticationHeader(tokenResponse, accessToken);
+
+			return tokenResponse;
+		}
+
+		private void SetAuthenticationHeader(Result<TokenResponse> tokenResponse, string? accessToken)
+		{
+			var token = tokenResponse.Value.id_token ?? accessToken;
+			var tokenType = tokenResponse.Value.token_type ?? Constants.TokenType;
+
+			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(tokenType, token);
+		}
+
 		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);

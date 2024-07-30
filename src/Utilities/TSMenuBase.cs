@@ -32,6 +32,13 @@ namespace Utilities
 		protected async Task<Result<TSMenu>> GetTransactionServicesMenu(string LocRef, string RvcRef)
 		{
 			var menuSummaries = await _transactionService.GetMenuSummaries(LocRef, RvcRef);
+
+			if(menuSummaries.IsFailure)
+			{
+				_logger.LogError($"Error retrieving menu summaries: {menuSummaries.Error}");
+				return Result.Failure<TSMenu>(menuSummaries.Error);
+			}
+
 			var menu = await _transactionService.GetMenu(menuSummaries.Value.items[0].menuId, menuSummaries.Value.items[0].orgShortName,
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
