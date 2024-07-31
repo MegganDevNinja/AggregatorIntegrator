@@ -7,8 +7,8 @@ namespace Kiosk.Saga
 {
 	public class KioskOrderSaga : Saga<KioskData>,
 								IAmStartedByMessages<KioskPlaceOrder>,
+								IAmStartedByMessages<KioskOrderConfirmed>,
 								IHandleMessages<KioskConfirmOrder>,
-								IHandleMessages<KioskOrderConfirmed>,
 								IHandleMessages<KioskOrderConfirmedFailed>,
 								IHandleMessages<KioskDeclineOrder>,
 								IHandleMessages<KioskOrderDeclined>,

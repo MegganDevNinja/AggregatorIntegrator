@@ -110,11 +110,14 @@ namespace AggregatorIntegrator
 					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
 					break;
 				case OrderAggregator.Kiosk:
-					await context.Send(new KioskPlaceOrder()
+					Data.PlacingOrder = true;
+					await context.Send(new TSPrepareOrder()
 					{
 						OrderId = message.OrderId,
-						StoreId = message.StoreId,
-						IsTsStore = message.IsTsStore
+						DisplayId = Data.DisplayId,
+						PaymentOption = Data.OrderPaymentOption,
+						Aggregator = message.Aggregator,
+
 					});
 					break;
 			}
