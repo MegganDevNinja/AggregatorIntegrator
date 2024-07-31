@@ -57,7 +57,7 @@ namespace Utilities
 			}
 
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.json", test);
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
 		}
 
@@ -88,7 +88,7 @@ namespace Utilities
 						break;
 					case KioskMenuSections.Favourites:
 					case KioskMenuSections.Savers:
-						KingBoxMealGeneration(tsMenu, section, menuSection);
+						FavouritesMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.KidsJuniorMeals:
 						KidsMealGeneration(tsMenu, section, menuSection);
@@ -461,8 +461,15 @@ namespace Utilities
 			}
 		}
 
+		private void FavouritesMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		{
+			KingBoxMealGeneration(tsMenu, section, menuSection);
+			CouponMealGeneration(tsMenu, section, menuSection);
+		}
+
 		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
+			
 			var groupedKingBoxComboMeals = tsMenu.ComboMeals
 						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingBoxMeals.Any())
 						.SelectMany(x => new[] { x.KingBoxMeals },
@@ -701,6 +708,7 @@ namespace Utilities
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
 					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(couponMeal.Key.Contains)
+						|| couponMeal.Key.Contains("2")
 						? couponMeal.SelectMany(x => x).ToList()
 						: new List<ComboGroups>();
 
@@ -764,7 +772,10 @@ namespace Utilities
 					kioskMenu.variants.Add(addOnSection);
 					kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
-				AddMenuSection(menuSection);
+				if (menuSection.name != "Favourites")
+				{
+					AddMenuSection(menuSection);
+				}
 			}
 		}
 
