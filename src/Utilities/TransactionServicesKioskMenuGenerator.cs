@@ -873,8 +873,10 @@ namespace Utilities
 			};
 
 			var defaultPrice = GetCouponDefaultPrice(comboGroups);
-
-			foreach (var comboMealItem in comboGroups.ComboMealItems)
+			var comboMealItems = isDrink
+				? comboGroups.ComboMealItems.Where(item => item.Tags is not null)
+				: comboGroups.ComboMealItems;
+			foreach (var comboMealItem in comboMealItems)
 			{
 				mealOption.items.Add(new Item
 				{
@@ -1441,7 +1443,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = mealName.ToLower().Contains("drink");
-			var isSide = mealName.ToLower().Contains("sides");
+			var isSide = mealName.ToLower().Contains("sides") || mealName.ToLower().Contains("fries small");
 			
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
