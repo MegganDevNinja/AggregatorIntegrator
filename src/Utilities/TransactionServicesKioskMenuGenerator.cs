@@ -1444,6 +1444,7 @@ namespace Utilities
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = mealName.ToLower().Contains("drink");
 			var isSide = mealName.ToLower().Contains("sides") || mealName.ToLower().Contains("fries small");
+			var isNuggets = mealName.ToLower().Contains("nuggets");
 			
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
@@ -1452,8 +1453,10 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = $"{_uniqueNumberGenerator.Next()}",
-				label = !isDrink && !isSide
-				? $"Choose a Burger"
+				label = isNuggets
+				? "Choose Your Nuggets"
+				: !isDrink && !isSide
+				? "Choose Your Burger"
 				: isDrink
 				? "Choose Your Drink"
 				: "Choose Your Side"
@@ -1461,6 +1464,13 @@ namespace Utilities
 
 			var lowestDefaultPrice = FindLowestDefaultPrice(comboMealItems);
 
+			comboMealItems = isDrink
+				? comboMealItems.Where(item => item.Tags is not null)
+					.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
+					.Select(groupedDrinks => groupedDrinks.OrderBy(drink => drink?.Tags?.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
+					.SelectMany(drinks => drinks).ToList()
+				: comboMealItems;
+			
 			foreach (var item in comboMealItems)
 			{
 				category.items.Add(new Item()

@@ -81,13 +81,10 @@ namespace Utilities
 			//Cache menus
 			var menuMappings = new Dictionary<string, UberEatsMenu>();
 
-			//Classic
+			//Classic, Halaal, Classic NoShakes, Halaal NoShakes
 			if (menus.Count > 0) menuMappings[menus[0].Item2] = menus[0].Item1;
-			//Halaal
 			if (menus.Count > 1) menuMappings[menus[1].Item2] = menus[1].Item1;
-			//ClassicTest
 			if (menus.Count > 2) menuMappings[menus[2].Item2] = menus[2].Item1;
-			//HalaalTest
 			if (menus.Count > 3) menuMappings[menus[3].Item2] = menus[3].Item1;
 
 
@@ -101,7 +98,9 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-					var menuType = $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
+					var menuType = x.oheicsUberStore.NoShakes 
+					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
+					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try
 					{
 						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
@@ -161,9 +160,9 @@ namespace Utilities
 											_aggregator,
 											(p) =>
 											{
-												if (int.Parse(menuDetail.MenuTypeId) == (int)MenuTypeId.Halaal)
+												if (menuDetail.Exclusions.Any())
 												{
-													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
+													return !menuDetail.Exclusions.Any(exclusion => p.Title.Contains(exclusion, StringComparison.OrdinalIgnoreCase));
 												}
 												return true;
 											});
@@ -192,8 +191,11 @@ namespace Utilities
 
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
+			var sections = menuType.Contains(Constants.ShakeBeverage)
+				? _menuGenerationSettings.SectionMappings.Where(x => !x.Title.Contains(Constants.ShakeBeverage) && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains))
+				: _menuGenerationSettings.SectionMappings.Where(x => !Constants.HotBeveragesAndDessert.Any(x.Title.Contains));
 
-			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => !Constants.HotBeveragesAndDessert.Any(x.Title.Contains)))
+			foreach (var section in sections)
 			{
 				//Remove OnlineAggregatorExclusions from sections items
 				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
