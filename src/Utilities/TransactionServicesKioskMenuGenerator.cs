@@ -55,7 +55,7 @@ namespace Utilities
 				_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
 				return $"Failed to retrieve menu:{tsMenu.Error}";
 			}
-
+			
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
 			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
@@ -407,7 +407,7 @@ namespace Utilities
 							sku = _uniqueNumberGenerator.Next().ToString(),
 							visible = true,
 							image_url = meal.ImageUrl,
-							variants = meal.ComboMealItems.Select(x =>
+							variants = meal.ComboMealItems.Where(item => !item.MenuItemName.Contains("Bacon")).Select(x =>
 							{
 								return new Kiosk.Menu.Variant
 								{
@@ -856,7 +856,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = comboGroups.Name.Contains("Drinks");
-			var isSide = comboGroups.Name.Contains("Fries");
+			var isSide = comboGroups.Name.Contains("Fries") || comboGroups.Name.Contains("Sides");
 
 			var mealOption = new Option
 			{
@@ -875,6 +875,8 @@ namespace Utilities
 			var defaultPrice = GetCouponDefaultPrice(comboGroups);
 			var comboMealItems = isDrink
 				? comboGroups.ComboMealItems.Where(item => item.Tags is not null)
+				: isSide
+				? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains("Bacon"))
 				: comboGroups.ComboMealItems;
 			foreach (var comboMealItem in comboMealItems)
 			{
@@ -1469,6 +1471,8 @@ namespace Utilities
 					.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 					.Select(groupedDrinks => groupedDrinks.OrderBy(drink => drink?.Tags?.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
 					.SelectMany(drinks => drinks).ToList()
+				: isSide
+				? comboMealItems.Where(item => !item.MenuItemName.Contains("Bacon"))
 				: comboMealItems;
 			
 			foreach (var item in comboMealItems)
