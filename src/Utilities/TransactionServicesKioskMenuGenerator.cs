@@ -119,7 +119,7 @@ namespace Utilities
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 
 			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\Kiosk-Output.txt", jsonData);
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.txtKiosk-Output.txt", jsonData);
 
 			return kioskMenu;
 		}
@@ -1470,10 +1470,11 @@ namespace Utilities
 			var lowestDefaultPrice = FindLowestDefaultPrice(comboMealItems);
 
 			comboMealItems = isDrink
-				? comboMealItems.Where(item => item.Tags is not null)
+				? comboMealItems.Count() > 2 ?
+				comboMealItems.Where(item => item.Tags is not null)
 					.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 					.Select(groupedDrinks => groupedDrinks.OrderBy(drink => drink?.Tags?.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
-					.SelectMany(drinks => drinks).ToList()
+					.SelectMany(drinks => drinks).ToList() : comboMealItems
 				: isSide
 				? comboMealItems.Where(item => !item.MenuItemName.Contains("Bacon"))
 				: comboMealItems;

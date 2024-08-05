@@ -43,7 +43,7 @@ namespace Utilities
 				menuSummaries.Value.items[0].locRef, menuSummaries.Value.items[0].rvcRef);
 
 			//var jsonData = JsonConvert.SerializeObject(menu);
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\Kiosk\TS-Output.txt", jsonData);
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.txt", jsonData);
 
 			var tsMenu = new TSMenu();
 
