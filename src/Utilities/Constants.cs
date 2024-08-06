@@ -34,6 +34,7 @@ namespace Utilities
 		public const string ColdBeverage = "Cold Beverages";
 		public const string ShakeBeverage = "Shakes";
 		public const string EspressoBeverage = "Espresso Beverages";
+		public const string FamilyFeast = "Family Feast W324AP5";
 
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{

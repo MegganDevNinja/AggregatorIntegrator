@@ -232,7 +232,7 @@ namespace Utilities
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };
 
 				//Remove OnlineAggregatorExclusions from sections items
-				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
+				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) || x.Contains(Constants.FamilyFeast));
 
 				menuSection.items.AddRange(section.Items.Join(products,
 															(item) => item,

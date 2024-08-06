@@ -441,7 +441,7 @@ namespace Utilities
 								name = familyMeal.Key,
 								id = _uniqueNumberGenerator.Next(),
 								price = (float)MainFamilyMealItemPricing(x),
-								sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId} - #{GenerateUniqueNumber(familyMeal.Key)}#",
+								sku = x.FirstOrDefault().ComboMealId,
 								image_url = familyMeal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 								options = CreateFamilyMealOption(familyMealFlattened, (m) => kioskMenu.options.Add(m)),
 								//addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
@@ -1140,7 +1140,7 @@ namespace Utilities
 			var optionList = new List<Kiosk.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
+				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, item.Name, item.Count) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 				
@@ -1443,7 +1443,7 @@ namespace Utilities
 			return options;
 		}
 
-		private List<Kiosk.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		private List<Kiosk.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName, int count)
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
@@ -1455,8 +1455,8 @@ namespace Utilities
 			{
 				id = optionId,
 				name = mealName,
-				maximum_select = 1,
-				minimum_select = 1,
+				maximum_select = count,
+				minimum_select = count,
 				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = isNuggets
 				? "Choose Your Nuggets"

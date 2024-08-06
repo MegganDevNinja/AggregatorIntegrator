@@ -15,5 +15,10 @@ namespace API.Models
 
 		[JsonPropertyName("modifiers")]
 		public MrDItem[]? Modifiers { get; set; }
+		public bool IsKingSizeCombo => Sku == "1007074"
+			|| Sku == "1007068"
+			|| Sku == "1007070"
+			|| Sku == "1007072";
+
 	}
 }
