@@ -40,27 +40,43 @@ namespace PoS.Handlers
 			var orderType = message.Aggregator == OrderAggregator.Kiosk
 				? order.TSOrderType
 				: 4; //Delivery will always remain 4
+			var request = new PostCheckRequest();
 
-			var request = new PostCheckRequest
+			try
 			{
-				header = new Header
+				request = new PostCheckRequest
 				{
-					orgShortName = "BKS",
-					locRef = order.StoreId,
-					rvcRef = rvcRef,
-					orderTypeRef = orderType, 
-					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-					checkEmployeeRef = 11033,//value for testing
-					checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness()
-				},
-				menuItems = order.Items.Any(x => !x.IsComboMeal)
-				? GetAlaCarteItems(order)
-				: new List<MenuItems>(),
-				tenders = GetTenderDetails(order, message.Aggregator),
-				comboMeals = order.Items.Any(x => x.IsComboMeal)
-				? GetComboMeals(order)
-				: new List<ComboMeals>()
-			};
+					header = new Header
+					{
+						orgShortName = "BKS",
+						locRef = order.StoreId,
+						rvcRef = rvcRef,
+						orderTypeRef = orderType,
+						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
+						checkEmployeeRef = 11033,//value for testing
+						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness()
+					},
+					menuItems = order.Items.Any(x => !x.IsComboMeal)
+					? GetAlaCarteItems(order)
+					: new List<MenuItems>(),
+					tenders = GetTenderDetails(order, message.Aggregator),
+					comboMeals = order.Items.Any(x => x.IsComboMeal)
+					? GetComboMeals(order)
+					: new List<ComboMeals>()
+				};
+			}
+			catch(Exception ex)
+			{
+				_logger.LogTrace($"Error creating post check request, could not place order with TS: {ex.Message}");
+				await context.Publish(new OrderAbandoned
+				{
+					OrderId = message.OrderId,
+					StoreId = order.StoreId,
+					DisplayId = message.DisplayId,
+					Error = ex.Message
+				});
+				return;
+			}
 
 			var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, rvcRef.ToString());
 
@@ -117,7 +133,7 @@ namespace PoS.Handlers
 									mainItem = x.Modifiers.Where(x => x.IsMainItem).Select(item =>
 									new MainItem
 									{
-										menuItemId = Convert.ToInt32(item?.Sku),
+										menuItemId = Convert.ToInt32(item?.Sku.Trim()),
 										name = item?.Name,
 										quantity = item.Quantity,
 										unitPrice = item.Price,

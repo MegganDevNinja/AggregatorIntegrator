@@ -417,11 +417,8 @@ namespace Utilities
 									sku = x?.MenuRefId.ToString(),
 									options = CreateAddOnVarientOption(x, (m) => kioskMenu.options.Add(m)),
 									visible = true
-
 								};
-							}
-							).ToList()
-
+							}).ToList()
 						});
 					}
 
@@ -444,7 +441,6 @@ namespace Utilities
 								sku = x.FirstOrDefault().ComboMealId,
 								image_url = familyMeal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 								options = CreateFamilyMealOption(familyMealFlattened, (m) => kioskMenu.options.Add(m)),
-								//addons = CreateFamilyMealAddOn(addOns, (m) => kioskMenu.addons.Add(m), mapSkuToVariantId),
 								visible = true,
 							};
 						}).ToList()
@@ -1606,18 +1602,33 @@ namespace Utilities
 			return (double)total;
 		}
 
-		public double MainFamilyMealItemPricing(List<ComboGroups> meal)
+		public double MainFamilyMealItemPricing(List<ComboGroups> mealGroups)
 		{
-			var totalFamilyMeal = 0.00;
-
-			meal.Select(x =>
+			var totalFamilyMeal = 0.00m;
+			
+			foreach (var group in mealGroups)
 			{
-				totalFamilyMeal += (double)x.ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price;
-				return totalFamilyMeal;
-			}).ToList();
+				if(group.Name != "Sides" && group.Name != "Drinks" && !group.Name.Contains("Fries"))
+				{
+					if(group.Name == "King Whopper Jr")
+					{
+						totalFamilyMeal += group.ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price;
+					}
+					else
+					{
+						totalFamilyMeal += group.ComboMealItems.Where(item => item.IsDefaultKingSizeComboItems)
+						.SelectMany(item => item.ComboPrices).Sum(combo => combo.Price) * group.Count;
+					}
+				}
+				else
+				{
+					totalFamilyMeal += group.ComboMealItems.FirstOrDefault(item => item.IsMediumDefault).ComboPrices
+					.FirstOrDefault().Price * group.Count;
+				}
+				
+			}
 
-
-			return totalFamilyMeal;
+			return (double)totalFamilyMeal;
 		}
 
 		public double MainAddOnItemPricing(ComboMealItems meal)
