@@ -67,7 +67,7 @@ namespace PoS.Handlers
 			}
 			catch(Exception ex)
 			{
-				_logger.LogTrace($"Error creating post check request, could not place order with TS: {ex.Message}");
+				_logger.LogTrace($"Error creating post check request for orderId {message.OrderId}, could not place order with TS: {ex.Message}");
 				await context.Publish(new OrderAbandoned
 				{
 					OrderId = message.OrderId,

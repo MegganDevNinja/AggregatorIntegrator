@@ -19,6 +19,7 @@ namespace API.Models
 			|| Sku == "1007068"
 			|| Sku == "1007070"
 			|| Sku == "1007072";
+		public bool IsKingSizeCombo4 => Sku == "1007074";
 
 	}
 }
