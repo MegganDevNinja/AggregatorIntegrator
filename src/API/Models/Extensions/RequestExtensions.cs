@@ -65,8 +65,9 @@ namespace API.Models.Extensions
 		private static IEnumerable<Order.Item> AsKioskModifiers(this MrDItem[] items, bool isKingCombo = false, bool isKingSizeCombo4 = false)
 		{
 			var processedSkus = new HashSet<string>();
-			
-			if(isKingSizeCombo4)
+			bool hasReturnedTrue = false;
+
+			if (isKingSizeCombo4)
 			{
 				var dips = items.Where(item => item.IsDip);
 				var nuggets = items.Where(item => item.IsNuggets);
@@ -78,12 +79,12 @@ namespace API.Models.Extensions
 							.Select(x =>
 							{
 								var sku = x.Sku.Substring(0, 7);
-
+				
 								return new Order.Item(sku, x.Price, x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
 								   string.Empty,
 								   isKingCombo 
-								   ? x.IsKingSizeCmbMainItem(sku, processedSkus)
+								   ? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
 								   ? true 
 								   : false 
 								   : false,

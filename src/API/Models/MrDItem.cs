@@ -25,12 +25,6 @@ namespace API.Models
 			"1004001"
 		};
 
-		private HashSet<string> _kingSizeCombo4MainItems = new HashSet<string>
-		{
-			"1004007",
-			"1002003"
-		};
-
 		public bool IsDip => Sku.Contains("9201001")
 			|| Sku.Contains("9201003")
 			|| Sku.Contains("9201004")
@@ -41,14 +35,18 @@ namespace API.Models
 
 		public bool IsNuggets => Sku.Contains("1004805");
 
-		public bool IsKingSizeCmbMainItem(string sku, HashSet<string> processedSkus)
+		public bool IsKingSizeCmbMainItem(string sku, HashSet<string> processedSkus, ref bool hasReturnedTrue)
 		{
-			if (_kingSizeCmbMainItems.Contains(sku) && !processedSkus.Contains(sku) && _kingSizeCombo4MainItems.Contains(sku))
+			if (hasReturnedTrue)
+				return false;
+
+			if (_kingSizeCmbMainItems.Contains(sku) && !processedSkus.Contains(sku))
 			{
 				processedSkus.Add(sku);
-				return true;
+				hasReturnedTrue = true;
+				return hasReturnedTrue;
 			}
-			return false;
+			return hasReturnedTrue;
 		}
 
 
