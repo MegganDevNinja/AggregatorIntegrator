@@ -57,7 +57,7 @@ namespace Utilities
 			}
 			
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
 		}
 
@@ -1497,8 +1497,8 @@ namespace Utilities
 							{
 								id = _uniqueNumberGenerator.Next(),
 								name = condimentGroup.Name,
-								maximum_select = 0,
-								minimum_select = 0,
+								maximum_select = condimentGroup.MaximumCount,
+								minimum_select = condimentGroup.MinimumCount,
 								sku = $"{_uniqueNumberGenerator.Next()}",
 								label = condimentGroup.Name,
 								items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
