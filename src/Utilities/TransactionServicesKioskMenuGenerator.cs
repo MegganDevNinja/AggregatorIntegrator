@@ -57,7 +57,7 @@ namespace Utilities
 			}
 			
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
 		}
 
