@@ -76,7 +76,7 @@ namespace API.Models.Extensions
 								var sku = x.Sku.Substring(0, 7);
 				
 								return new Order.Item(sku, x.Price, x.Quantity,
-								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
+								   x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(),
 								   string.Empty,
 								   isKingCombo 
 								   ? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
