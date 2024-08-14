@@ -64,6 +64,7 @@ namespace API.Models.Extensions
 		{
 			var processedSkus = new HashSet<string>();
 			bool hasReturnedTrue = false;
+			bool couponHasReturnedTrue = false;
 
 			if (isKingSizeCombo4)
 			{
@@ -83,8 +84,8 @@ namespace API.Models.Extensions
 								   string.Empty,
 								   isKingCombo 
 								   ? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
-								   : x.IsMainItem(x.Sku, processedSkus, ref hasReturnedTrue)
-								   ? true
+								   : x.Sku.Contains(Constants.MainItemIdentifier)
+								   ? x.IsMainItem(x, ref couponHasReturnedTrue)
 								   : false,
 								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
 							});

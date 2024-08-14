@@ -50,16 +50,20 @@ namespace API.Models
 			return hasReturnedTrue;
 		}
 
-		public bool IsMainItem(string sku, HashSet<string> processedSkus, ref bool hasReturnedTrue)
+		public bool IsMainItem(MrDItem item, ref bool couponHasReturnedTrue)
 		{
-			if (hasReturnedTrue)
-				return hasReturnedTrue = false;
+			if (couponHasReturnedTrue)
+				return false;
 
-			if (sku.Contains(Constants.MainItemIdentifier))
-				return hasReturnedTrue = true;
+			if (item.Sku.Contains(Constants.MainItemIdentifier))
+			{
+				couponHasReturnedTrue = true;
+				return true;
+			}
 
-			return hasReturnedTrue;
+			return false;
 		}
+
 
 	}
 }
