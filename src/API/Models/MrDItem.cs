@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using Common;
 
 namespace API.Models
 {
@@ -49,6 +50,16 @@ namespace API.Models
 			return hasReturnedTrue;
 		}
 
+		public bool IsMainItem(string sku, HashSet<string> processedSkus, ref bool hasReturnedTrue)
+		{
+			if (hasReturnedTrue)
+				return hasReturnedTrue = false;
+
+			if (sku.Contains(Constants.MainItemIdentifier))
+				return hasReturnedTrue = true;
+
+			return hasReturnedTrue;
+		}
 
 	}
 }

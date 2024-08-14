@@ -83,8 +83,8 @@ namespace API.Models.Extensions
 								   string.Empty,
 								   isKingCombo 
 								   ? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
-								   ? true 
-								   : false 
+								   : x.IsMainItem(x.Sku, processedSkus, ref hasReturnedTrue)
+								   ? true
 								   : false,
 								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
 							});
@@ -126,7 +126,7 @@ namespace API.Models.Extensions
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo, x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
-					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo)).ToList(),
+					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo || x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,

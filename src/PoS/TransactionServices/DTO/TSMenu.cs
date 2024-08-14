@@ -56,6 +56,7 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
+		public bool IsMainGroup { get; set; }
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
 		public bool UnconventionalCouponGroup => Name == "Sml Hot Chocolate";
 
@@ -105,6 +106,7 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king"
 			|| MenuItemName.ToLower() == "pepsi max 2l";
+		public bool IsMainItem { get; set; }
 
 	}
 

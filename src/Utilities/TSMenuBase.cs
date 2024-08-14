@@ -494,6 +494,7 @@ namespace Utilities
 										Name = comboGroup.name,
 										ComboMealId = meal.comboMealId.ToString(),
 										Count = comboGroup.count,
+										IsMainGroup = comboGroup.isMainGroup,
 										ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),

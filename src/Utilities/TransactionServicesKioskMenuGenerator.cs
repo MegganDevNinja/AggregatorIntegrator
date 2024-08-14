@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Net.WebSockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Common;
@@ -847,12 +848,13 @@ namespace Utilities
 							: 0;
 		}
 
-		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, decimal mealPrice)
+		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, List<ComboGroups> comboGroupsList)
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = comboGroups.Name.Contains("Drinks");
 			var isSide = comboGroups.Name.Contains("Fries") || comboGroups.Name.Contains("Sides");
+			bool hasReturnedTrue = false;
 
 			var mealOption = new Option
 			{
@@ -879,11 +881,24 @@ namespace Utilities
 				: comboGroups.ComboMealItems;
 			foreach (var comboMealItem in comboMealItems)
 			{
+				var alaCarte = comboGroupsList.Count() == 1;
+				
+				if (!isSide && !isDrink && comboMealItems.Where(item => item.IsMainItem).Count() == 0 && !alaCarte)
+				{
+					CheckMainItem(isDrink, isSide, ref hasReturnedTrue);
+					if(hasReturnedTrue)
+					{
+						comboMealItem.IsMainItem = true;
+					}
+				}
+
 				mealOption.items.Add(new Item
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = comboMealItem?.MenuItemName,
 					sku = isDrink ? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(comboMealItem?.Tags)}"
+									: comboMealItem.IsMainItem
+									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.CouponMainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = comboMealItem.Tags is null && !isSide ? 0 : (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice,
 					image_url = comboMealItem.ImageUrl
@@ -914,10 +929,18 @@ namespace Utilities
 					}
 				}
 			}
-			
+
 			options.Add(mealOption);
 			options.Reverse();
 			return options;
+		}
+
+		private bool CheckMainItem(bool isDrink, bool isSide, ref bool hasReturnedTrue)
+		{
+			if (hasReturnedTrue)
+				return hasReturnedTrue = false;
+
+			return hasReturnedTrue = !isSide && !isDrink;
 		}
 
 		private decimal GetCouponDefaultPrice(ComboGroups comboGroups)
@@ -960,7 +983,7 @@ namespace Utilities
 			var optionList = new List<Kiosk.Menu.OptionReference>();
 			foreach (var item in comboGroup)
 			{
-				var mainItemOptions = comboGroup is not null ? MainItemCouponMealOptions(item, mealPrice) : new List<Option>();
+				var mainItemOptions = comboGroup is not null ? MainItemCouponMealOptions(item, comboGroup) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 			}

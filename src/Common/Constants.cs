@@ -50,6 +50,7 @@
 
 		public const string MainItemCondimentsIdentifier = "/001";
 		public const string OptionsUniqunessIdentifier = "/*";
+		public const string MainItemIdentifier = "--M";
 
 		public const string TableEntitySeperator = "|";
 	}
