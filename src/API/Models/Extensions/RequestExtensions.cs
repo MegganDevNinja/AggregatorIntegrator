@@ -67,6 +67,9 @@ namespace API.Models.Extensions
 
 			if (isKingSizeCombo4)
 			{
+				var dips = items.Where(item => item.IsDip);
+				var nuggets = items.Where(item => item.IsNuggets);
+				nuggets.FirstOrDefault().Modifiers = dips.ToArray();
 				items = items.Where(item => !item.IsDip).ToArray();
 			}
 
@@ -123,7 +126,7 @@ namespace API.Models.Extensions
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo, x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
-					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo ? true : false)).ToList(),
+					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,
