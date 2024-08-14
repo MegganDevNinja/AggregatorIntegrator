@@ -215,7 +215,7 @@ namespace Utilities
 								var name = section.Title.Contains("Sides & Dips") && x.Name.Contains(TSConstants.Only)
 									? $"{meal.Key.Replace("Meal", "").Trim()} {TSConstants.Only}"
 									: x.Name.Contains(TSConstants.Only)
-									? $"{meal.Key.Replace("Meal", "").Trim()} Sandwich Only"
+									? $"{meal.Key.Replace("Meal", "").Trim()}"
 									: x.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
 									: TSConstants.LargeMealTitle;
@@ -305,7 +305,7 @@ namespace Utilities
 
 				var name = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Fries)
 									? item.ALaCarte.Name.Contains(TSConstants.Fries) || item.ALaCarte.Name.Contains(TSConstants.MozzarellaSticks) 
-									? item.ALaCarte.Name : $"{item.ALaCarte.Name} Sandwich {TSConstants.Only}"
+									? item.ALaCarte.Name : $"{item.ALaCarte.Name}"
 									: item.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
 									: TSConstants.LargeMealTitle;
@@ -852,7 +852,7 @@ namespace Utilities
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
-			var isDrink = comboGroups.Name.Contains("Drinks");
+			var isDrink = comboGroups.Name.Contains("Drinks") || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew");
 			var isSide = comboGroups.Name.Contains("Fries") || comboGroups.Name.Contains("Sides");
 			bool hasReturnedTrue = false;
 
@@ -886,7 +886,7 @@ namespace Utilities
 				if (!isSide && !isDrink && comboMealItems.Where(item => item.IsMainItem).Count() == 0 && !alaCarte)
 				{
 					CheckMainItem(isDrink, isSide, ref hasReturnedTrue);
-					if(hasReturnedTrue)
+					if (hasReturnedTrue)
 					{
 						comboMealItem.IsMainItem = true;
 					}
@@ -900,7 +900,7 @@ namespace Utilities
 									: comboMealItem.IsMainItem
 									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.CouponMainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = comboMealItem.Tags is null && !isSide ? 0 : (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice,
+					price = comboMealItem.Tags is null && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : (float)comboMealItem.ComboPrices.Select(x => x.Price).FirstOrDefault() - (float)defaultPrice,
 					image_url = comboMealItem.ImageUrl
 				});
 
