@@ -15,13 +15,11 @@ namespace API.Models.Extensions
 		public static Result<Order> AsOrder(this MrDOrderRequest request)
 		{
 
-			var isKingCombo = request.Items.Any(x => x.Sku.Contains("1007074"));
-
 			var order = Order.CreateOrder(
 				request.Id,
 				nameof(OrderType.Delivery),
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.SelectMany(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
 				OrderStatus.Received,
@@ -37,7 +35,7 @@ namespace API.Models.Extensions
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem,meal.Quantity))
+				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
@@ -69,9 +67,6 @@ namespace API.Models.Extensions
 
 			if (isKingSizeCombo4)
 			{
-				var dips = items.Where(item => item.IsDip);
-				var nuggets = items.Where(item => item.IsNuggets);
-				nuggets.FirstOrDefault().Modifiers = dips.ToArray();
 				items = items.Where(item => !item.IsDip).ToArray();
 			}
 
@@ -125,7 +120,7 @@ namespace API.Models.Extensions
 				rowKey,
 				request.OrderType,
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo, x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
 					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo ? true : false)).ToList(),
@@ -149,9 +144,9 @@ namespace API.Models.Extensions
 				rowKey,
 				request.OrderType,
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,
@@ -171,7 +166,7 @@ namespace API.Models.Extensions
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1].Trim();
 			
 			var kioskMeal = new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
+				? meal.Modifiers.AsKioskModifiers().Append(Order.MainItem(mealMainItem))
 				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 
 			return kioskMeal;
