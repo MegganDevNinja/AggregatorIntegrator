@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
 {
@@ -114,6 +113,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public int PricingTier { get; set; }
 		public decimal Price { get; set; }
+		public decimal FormattedPrice => decimal.Parse(Price.ToString("F2"));
 
 		public double PriceInRandsAndCents => (double)Price * 100;
 	}

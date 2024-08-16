@@ -108,7 +108,7 @@ namespace Kiosk.Menu
 		public string sku { get; set; }
 		public int orderindex { get; set; }
 		public bool send_down_extras { get; set; }
-		public float price { get; set; }
+		public decimal? price { get; set; }
 		public List<Option> options { get; set; }
 	}
 
@@ -128,7 +128,7 @@ namespace Kiosk.Menu
 	public class Item
 	{
 		public string name { get; set; }
-		public float price { get; set; }
+		public decimal? price { get; set; }
 		[JsonProperty("default")]
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
@@ -154,7 +154,7 @@ namespace Kiosk.Menu
 		public string name { get; set; }
 		public string subtitle { get; set; } = default!;
 		public string image_url { get; set; }
-		public float price { get; set; }
+		public decimal? price { get; set; }
 		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; }
 		
@@ -166,7 +166,7 @@ namespace Kiosk.Menu
 		public string subtitle { get; set; } = default!;
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
-		public float price { get; set; }
+		public decimal? price { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int id { get; set; }

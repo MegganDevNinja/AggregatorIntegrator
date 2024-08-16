@@ -296,10 +296,12 @@ namespace PoS
 			try
 			{
 				await SetupAccessToken();
-
+				
 				var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
 
 				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				_logger.LogTrace("Response from TS Place Order endpoint: {placeOrderResponse}", JsonConvert.SerializeObject(body));
 
 				var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
 
@@ -350,6 +352,7 @@ namespace PoS
 		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);
+			_logger.LogTrace("Sending to TS place order endpoint:{jsonRequest}", jsonRequest);
 			
 			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
 			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);

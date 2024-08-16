@@ -72,7 +72,6 @@ namespace API
 			});
 			services.AddFeatureManagement(Configuration);
 			services.AddScoped<Repository>();
-			services.AddTransient<KioskMenuGenerator>();
 			services.AddTransient<OHEICSService>();
 			services.AddTransient<BlobStorageClient>();
 			services.AddTransient<UberMenuGenerator>();

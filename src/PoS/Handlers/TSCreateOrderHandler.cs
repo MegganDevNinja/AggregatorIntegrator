@@ -54,7 +54,8 @@ namespace PoS.Handlers
 						orderTypeRef = orderType,
 						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
 						checkEmployeeRef = 11033,//value for testing
-						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness()
+						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness(),
+						guestCount = 1
 					},
 					menuItems = order.Items.Any(x => !x.IsComboMeal)
 					? GetAlaCarteItems(order)
