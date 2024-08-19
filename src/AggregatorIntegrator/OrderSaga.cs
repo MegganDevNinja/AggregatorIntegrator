@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Threading;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
@@ -71,17 +70,31 @@ namespace AggregatorIntegrator
 		
 		public async Task Handle(Contracts.Commands.PlaceOrder message, IMessageHandlerContext context)
 		{
-
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
 
+			TimeSpan timeInQueue = TimeSpan.Zero;
 
-			//context.MessageHeaders.TryGetValue("TimeReceived", out var timeReceived);
+			if (message.Aggregator == OrderAggregator.Kiosk)
+			{
+				timeInQueue = CheckMessageTimeInQueue(context, message);
+				if (timeInQueue > TimeSpan.FromSeconds(28))
+				{
+					await context.Publish(new OrderAbandoned
+					{
+						OrderId = message.OrderId,
+						StoreId = message.StoreId,
+						Error = "Order Abandoned due to message being in the queue for too long"
+					});
+					return;
+				}
+				timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
+			}
 
-			//var kioskTime = SetKioskTimeOut(timeReceived);
-
-			var timeout = message.Aggregator switch {
-				OrderAggregator.Kiosk => TimeSpan.FromSeconds(28),
-				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10)
+			var timeout = message.Aggregator switch
+			{
+				OrderAggregator.Kiosk => TimeSpan.FromSeconds(timeInQueue.Seconds),
+				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10),
+				_ => throw new NotImplementedException()
 			};
 
 			await RequestTimeout<OrderTimedOut>(context, timeout);
@@ -91,8 +104,13 @@ namespace AggregatorIntegrator
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
 			Data.OrderPaymentOption = message.OrderPaymentOption;
-			
-			switch(message.Aggregator)
+
+			await PlaceOrder(message, context);
+		}
+
+		private async Task PlaceOrder(Contracts.Commands.PlaceOrder message, IMessageHandlerContext context)
+		{
+			switch (message.Aggregator)
 			{
 				case OrderAggregator.MrD:
 					await context.Send(new MrDPlaceOrder()
@@ -123,15 +141,13 @@ namespace AggregatorIntegrator
 			}
 		}
 
-		private double SetKioskTimeOut(string timeReceived)
+		private TimeSpan CheckMessageTimeInQueue(IMessageHandlerContext context, Contracts.Commands.PlaceOrder message)
 		{
-			if(DateTimeOffset.TryParse(timeReceived, out var orderTime))
-			{
-				var calcTimeout = 30 - (DateTimeOffset.UtcNow.Second - orderTime.Second);
-				return calcTimeout;
-			}
+			context.MessageHeaders.TryGetValue("TimeReceived", out var timeReceived);
 
-			return 0;
+			DateTime.TryParse(timeReceived, out var messageTimeReceived);
+
+			return DateTime.Now - messageTimeReceived;
 		}
 
 		public async Task Handle(AggregatorOrderPlaced message, IMessageHandlerContext context)
