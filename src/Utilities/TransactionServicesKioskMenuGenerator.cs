@@ -58,7 +58,7 @@ namespace Utilities
 			}
 			
 			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
 		}
 
@@ -905,7 +905,11 @@ namespace Utilities
 
 				if (!isDrink && !isSide)
 				{
-					foreach (var condimentGroup in comboMealItem.CondimentsGroups.Condiments)
+					var orderedCondimentGroups = comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
+					? comboMealItem.CondimentsGroups.Condiments
+					: comboMealItem.CondimentsGroups.Condiments.OrderBy(x => x.CondimentGroupRefId);
+					
+					foreach (var condimentGroup in orderedCondimentGroups)
 					{
 						mealOption.items?.FirstOrDefault(x => x?.sku?.Split("/")[0] == comboMealItem?.MenuRefId)
 							.options.Add(new Kiosk.Menu.Option
