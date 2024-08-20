@@ -1,5 +1,4 @@
-﻿using System.Net.WebSockets;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Common;
@@ -847,13 +846,13 @@ namespace Utilities
 							: 0;
 		}
 
-		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, List<ComboGroups> comboGroupsList)
+		private List<Option> MainItemCouponMealOptions(ComboGroups comboGroups, List<ComboGroups> comboGroupsList, ref int mainItemCount, ref bool mainItemCheckComplete)
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = comboGroups.Name.Contains("Drinks") || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew");
 			var isSide = comboGroups.Name.Contains("Fries") || comboGroups.Name.Contains("Sides");
-			bool hasReturnedTrue = false;
+			var isMainItem = false;
 
 			var mealOption = new Option
 			{
@@ -881,14 +880,11 @@ namespace Utilities
 			foreach (var comboMealItem in comboMealItems)
 			{
 				var alaCarte = comboGroupsList.Count() == 1;
+				var isMainGroup = comboGroupsList.Any(group => group.IsMainGroup && group.ComboMealItems.Any(item => item.MenuRefId == comboMealItem.MenuRefId));
 				
-				if (!isSide && !isDrink && comboMealItems.Where(item => item.IsMainItem).Count() == 0 && !alaCarte)
+				if (isMainGroup && !alaCarte && !mainItemCheckComplete)
 				{
-					CheckMainItem(isDrink, isSide, ref hasReturnedTrue);
-					if (hasReturnedTrue)
-					{
-						comboMealItem.IsMainItem = true;
-					}
+					isMainItem = CheckMainItem(isMainGroup, ref mainItemCount, ref mainItemCheckComplete, comboMealItems.Count());
 				}
 
 				mealOption.items.Add(new Item
@@ -896,8 +892,8 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = comboMealItem?.MenuItemName,
 					sku = isDrink ? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(comboMealItem?.Tags)}"
-									: comboMealItem.IsMainItem
-									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.CouponMainItemIdentifier}"
+									: isMainItem
+									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = comboMealItem.Tags is null && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
 					image_url = comboMealItem.ImageUrl
@@ -938,12 +934,21 @@ namespace Utilities
 			return options;
 		}
 
-		private bool CheckMainItem(bool isDrink, bool isSide, ref bool hasReturnedTrue)
+		private bool CheckMainItem(bool isMainGroup, ref int mainItemCount, ref bool mainItemCheckComplete, int comboGroupCount)
 		{
-			if (hasReturnedTrue)
-				return hasReturnedTrue = false;
+			if(isMainGroup)
+			{
+				mainItemCount++;
+				
+				if(mainItemCount == comboGroupCount)
+				{
+					mainItemCheckComplete = true;
+				}
 
-			return hasReturnedTrue = !isSide && !isDrink;
+				return true;
+			}
+
+			return false;
 		}
 
 		private decimal GetCouponDefaultPrice(ComboGroups comboGroups)
@@ -984,9 +989,12 @@ namespace Utilities
 		private List<Kiosk.Menu.OptionReference> CreateCouponMealOption(List<ComboGroups> comboGroup, decimal mealPrice, Action<Kiosk.Menu.Option> addOptionToMenu)
 		{
 			var optionList = new List<Kiosk.Menu.OptionReference>();
+			var mainItemCount = 0;
+			var mainItemCheckComplete = false;
+
 			foreach (var item in comboGroup)
 			{
-				var mainItemOptions = comboGroup is not null ? MainItemCouponMealOptions(item, comboGroup) : new List<Option>();
+				var mainItemOptions = comboGroup is not null ? MainItemCouponMealOptions(item, comboGroup, ref mainItemCount, ref mainItemCheckComplete) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 			}
@@ -1153,9 +1161,12 @@ namespace Utilities
 		private List<Kiosk.Menu.OptionReference> CreateFamilyMealOption(List<ComboGroups> comboGroups, Action<Kiosk.Menu.Option> addOptionToMenu)
 		{
 			var optionList = new List<Kiosk.Menu.OptionReference>();
+			var comboMainItemCount = 0;
+			var comboMainItemCheckComplete = false;
+
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, item.Name, item.Count) : new List<Option>();
+				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, comboGroups, item.Name, item.Count, ref comboMainItemCount, ref comboMainItemCheckComplete) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 				
@@ -1458,13 +1469,14 @@ namespace Utilities
 			return options;
 		}
 
-		private List<Kiosk.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName, int count)
+		private List<Kiosk.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, List<ComboGroups> comboGroupsList, string mealName, int count, ref int comboMainItemCount, ref bool comboMainItemCheckComplete)
 		{
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = mealName.ToLower().Contains("drink");
 			var isSide = mealName.ToLower().Contains("sides") || mealName.ToLower().Contains("fries small");
 			var isNuggets = mealName.ToLower().Contains("nuggets");
+			var isMainItem = false;
 			
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
@@ -1496,12 +1508,22 @@ namespace Utilities
 			
 			foreach (var item in comboMealItems)
 			{
+				var isMainGroup = comboGroupsList.Any(group => group.IsMainGroup && group.ComboMealItems.Any(item => item.MenuRefId == item.MenuRefId));
+
+				if (isMainGroup && !comboMainItemCheckComplete)
+				{
+					isMainItem = CheckMainItem(isMainGroup, ref comboMainItemCount, ref comboMainItemCheckComplete, comboMealItems.Count());
+				}
+
 				category.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags)}"
-									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
+					sku = isDrink 
+					? $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags)}"
+					: isMainItem
+					? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
+					: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = item.Tags is null && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
 					image_url = item.ImageUrl
 				});

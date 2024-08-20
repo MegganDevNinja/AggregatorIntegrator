@@ -82,11 +82,14 @@ namespace API.Models.Extensions
 								return new Order.Item(sku, x.Price, x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(),
 								   string.Empty,
-								   isKingCombo 
-								   ? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
-								   : x.Sku.Contains(Constants.MainItemIdentifier)
-								   ? x.IsMainItem(x, ref couponHasReturnedTrue)
+								   x.Sku.Contains(Constants.MainItemIdentifier)
+								   ? true
 								   : false,
+								   //isKingCombo 
+								   //? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
+								   //: x.Sku.Contains(Constants.MainItemIdentifier)
+								   //? x.IsMainItem(x, ref couponHasReturnedTrue)
+								   //: false,
 								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
 							});
 		}

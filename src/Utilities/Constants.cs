@@ -29,7 +29,7 @@ namespace Utilities
 		public const string MainItemCondimentsIdentifier = "/001";
 		public const string OptionsUniqueIdentifier = "/*";
 		public const string BeverageCategorySeperator = "--";
-		public const string CouponMainItemIdentifier = "--M";
+		public const string MainItemIdentifier = "--M";
 
 		public const string HotBeverage = "Hot Beverages";
 		public const string ColdBeverage = "Cold Beverages";
