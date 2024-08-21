@@ -60,7 +60,7 @@ namespace API.Models.Extensions
 
 
 
-		private static IEnumerable<Order.Item> AsKioskModifiers(this MrDItem[] items, bool isKingCombo = false, bool isKingSizeCombo4 = false)
+		private static IEnumerable<Order.Item> AsKioskModifiers(this MrDItem[] items, bool isKingSizeCombo4 = false)
 		{
 			var processedSkus = new HashSet<string>();
 			bool hasReturnedTrue = false;
@@ -85,11 +85,6 @@ namespace API.Models.Extensions
 								   x.Sku.Contains(Constants.MainItemIdentifier)
 								   ? true
 								   : false,
-								   //isKingCombo 
-								   //? x.IsKingSizeCmbMainItem(sku, processedSkus, ref hasReturnedTrue)
-								   //: x.Sku.Contains(Constants.MainItemIdentifier)
-								   //? x.IsMainItem(x, ref couponHasReturnedTrue)
-								   //: false,
 								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
 							});
 		}
@@ -129,7 +124,7 @@ namespace API.Models.Extensions
 				request.StoreId,
 				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo, x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
 					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo || x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,

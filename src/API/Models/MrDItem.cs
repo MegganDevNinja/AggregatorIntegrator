@@ -18,14 +18,6 @@ namespace API.Models
 		[JsonPropertyName("modifiers")]
 		public MrDItem[]? Modifiers { get; set; }
 
-		private static readonly HashSet<string> _kingSizeCmbMainItems = new HashSet<string>
-		{
-			"1004007", 
-			"1002003", 
-			"1001001", 
-			"1004001"
-		};
-
 		public bool IsDip => Sku.Contains("9201001")
 			|| Sku.Contains("9201003")
 			|| Sku.Contains("9201004")
@@ -35,35 +27,6 @@ namespace API.Models
 			|| Sku.Contains("9202004");
 
 		public bool IsNuggets => Sku.Contains("1004805");
-
-		public bool IsKingSizeCmbMainItem(string sku, HashSet<string> processedSkus, ref bool hasReturnedTrue)
-		{
-			if (hasReturnedTrue)
-				return false;
-
-			if (_kingSizeCmbMainItems.Contains(sku) && !processedSkus.Contains(sku))
-			{
-				processedSkus.Add(sku);
-				hasReturnedTrue = true;
-				return hasReturnedTrue;
-			}
-			return hasReturnedTrue;
-		}
-
-		public bool IsMainItem(MrDItem item, ref bool couponHasReturnedTrue)
-		{
-			if (couponHasReturnedTrue)
-				return false;
-
-			if (item.Sku.Contains(Constants.MainItemIdentifier))
-			{
-				couponHasReturnedTrue = true;
-				return true;
-			}
-
-			return false;
-		}
-
 
 	}
 }
