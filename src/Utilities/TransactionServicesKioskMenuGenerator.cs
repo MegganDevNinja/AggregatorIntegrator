@@ -903,7 +903,7 @@ namespace Utilities
 				{
 					var orderedCondimentGroups = comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 					? comboMealItem.CondimentsGroups.Condiments
-					: comboMealItem.CondimentsGroups.Condiments.OrderBy(x => x.CondimentGroupRefId);
+					: comboMealItem.CondimentsGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 					
 					foreach (var condimentGroup in orderedCondimentGroups)
 					{
@@ -1216,7 +1216,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var orderedCondimentGroups = condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 				? condimentGroups.Condiments
-				: condimentGroups.Condiments.OrderBy(x => x.CondimentGroupRefId);
+				: condimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 			var condiments = orderedCondimentGroups.Select(condiment => new Option
 			{
 				id = _uniqueNumberGenerator.Next(),
