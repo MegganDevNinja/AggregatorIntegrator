@@ -140,6 +140,7 @@ namespace Utilities
 				"Cheeseburger",
 				"Chicken Nuggets 4 Pc",
 				"Chicken Nuggets 6 Pc",
+				"King Jr Chicken Nuggets 4 Piece",
 				"Double Cheeseburger",
 				"Chicken Burger",
 				"Whopper Jr."
@@ -534,7 +535,7 @@ namespace Utilities
 																		.SelectMany(cg => cg.condimentItemRefs
 																		.SelectMany(cir =>
 																		{
-																			var ci = menu.condimentItems.FirstOrDefault(ci => ci.condimentId == cir);
+																			var ci = menu.condimentItems.FirstOrDefault(ci => ci.condimentId == cir && ci.definitions.FirstOrDefault()?.prices is not null);
 
 																			return ci.definitions
 																						.Take(1)

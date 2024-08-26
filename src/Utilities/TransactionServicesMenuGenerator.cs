@@ -109,7 +109,7 @@ namespace Utilities
 			await Task.WhenAll(uberStores.Value.stores
 				.Join(
 						oheicsUberStores,
-						(uberStore) => uberStore.merchant_store_id,
+						(uberStore) => uberStore.merchant_store_id.Trim(),
 						(oheicsUberStore) => oheicsUberStore.BKId,
 						(uberStore, oheicsUberStore) => new { uberStore, oheicsUberStore })
 				.Select(async x =>
@@ -172,7 +172,7 @@ namespace Utilities
 		{
 
 			var serviceAvailability = new UberEats.Menu.Menu().service_availability;
-			var storeHours = allStoresHours.FirstOrDefault(x => x.BkId == storeId);
+			var storeHours = allStoresHours.FirstOrDefault(x => x.BkId == storeId.Trim());
 
 			foreach (var storeHoursData in storeHours.StoreHoursData)
 			{

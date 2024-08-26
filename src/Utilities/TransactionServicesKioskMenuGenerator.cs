@@ -1619,19 +1619,26 @@ namespace Utilities
 		public decimal AlternativeMainItemPricing(List<ComboGroups> meal)
 		{
 			var total = (decimal)0.00;
-			meal.ForEach(x =>
+			try
 			{
-				if (x.IsMainItem)
+				meal.ForEach(x =>
 				{
-					total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.FormattedPrice;
-				}
-				else
-				{
+					if (x.IsMainItem)
+					{
+						total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.FormattedPrice;
+					}
+					else
+					{
 						total += (decimal)x.ComboMealItems.Where(x => x.Tags is not null
 						&& x.Tags.Any(x => x.Contains("Default")))
 						.Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.FormattedPrice;
-				}
-			});
+					}
+				});
+			}
+			catch(Exception ex)
+			{
+
+			}
 
 			return total;
 		}

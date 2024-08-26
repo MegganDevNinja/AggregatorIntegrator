@@ -929,19 +929,26 @@ namespace Utilities
 		public double AltenrativeMainItemPricing(List<ComboGroups> meal)
 		{
 			var total = (decimal)0.00;
-			meal.ForEach(x =>
+			try
 			{
-				if (x.IsMainItem)
+				meal.ForEach(x =>
 				{
-					total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.Price;
-				}
-				else
-				{
-					total += (decimal)x.ComboMealItems.Where(x => x.Tags is not null
-						&& x.Tags.Any(x => x.Contains("Default")))
-					.Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
-				}
-			});
+					if (x.IsMainItem)
+					{
+						total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.Price;
+					}
+					else
+					{
+						total += (decimal)x.ComboMealItems.Where(x => x?.Tags is not null
+							&& x.Tags.Any(x => x.Contains("Default")))
+						.Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
+					}
+				});
+			}
+			catch(Exception ex)
+			{
+
+			}
 
 			return (double)total;
 		}
