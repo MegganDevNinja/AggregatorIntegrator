@@ -125,12 +125,13 @@ namespace UberEats.Order
 		{
 				
 		}
-		public Selected_Items(string externalData, string title, Price price, int quantity)
+		public Selected_Items(string externalData, string title, Price price, int quantity, bool isMealMainItem)
 		{
 			external_data = externalData;
 			this.title = title;
 			this.price = price;
 			this.quantity = quantity;
+			IsMealMainItem = isMealMainItem;
 		}
 
         public string id { get; set; } = default!;
@@ -147,6 +148,7 @@ namespace UberEats.Order
 			|| title.ToLower().Contains("bites")
 			|| title.ToLower().Contains("chicken burger") || title.ToLower().Contains("cheeseburger") && mealTitle.ToLower().Contains("king size") 
 			&& id.Contains("King Cheese/ Chicken Burger");
+		public bool IsMealMainItem { get; set; }
 
 	}
 

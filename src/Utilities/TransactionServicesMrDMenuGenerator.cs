@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD;
 using MrD.Menu;
+using Newtonsoft.Json;
 using Persistence;
 using PoS;
 using PoS.TransactionServices.DTO;
@@ -437,7 +438,7 @@ namespace Utilities
 							name = familyMeal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainFamilyMealItemPricing(x),
-							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealId}",
+							sku = x.FirstOrDefault()?.ComboMealId,
 							options = CreateFamilyMealOption(options, (m) => mrdMenu.options.Add(m)),
 							addons = CreateFamilyMealAddOn(addOns, (m) => mrdMenu.addons.Add(m)),
 							visible = true
@@ -476,7 +477,7 @@ namespace Utilities
 					{
 						x.items.ForEach(item =>
 						{
-							_ = variantIdDictionary.TryGetValue(item.sku, out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
+							_ = variantIdDictionary.TryGetValue(item.sku.Replace("--M", ""), out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
 						});
 
 					});
@@ -540,9 +541,12 @@ namespace Utilities
 		private List<MrD.Menu.OptionReference> CreateFamilyMealOption(List<ComboGroups> comboGroups, Action<MrD.Menu.Option> addOptionToMenu)
 		{
 			var optionList = new List<MrD.Menu.OptionReference>();
+			var mainItemCheckComplete = false;
+			var mainItemCount = 0;
+
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item.ComboMealItems, item.Name) : new List<Option>();
+				var mainItemOptions = comboGroups != null ? MainItemFamilyMealOptions(item, item.Name, ref mainItemCheckComplete, ref mainItemCount) : new List<Option>();
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
 			}
@@ -831,7 +835,7 @@ namespace Utilities
 			return options;
 		}
 
-			private List<MrD.Menu.Option> MainItemFamilyMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		private List<MrD.Menu.Option> MainItemFamilyMealOptions(ComboGroups comboGroups, string mealName, ref bool mainItemCheckComplete, ref int mainItemCount)
 		{
 			List<Option> options = new List<Option>();
 
@@ -845,19 +849,21 @@ namespace Utilities
 				label = mealName.ToLower().Contains("fries") ? $"Choose a fries size" : mealName.ToLower().Contains("sides") ? "Choose a side" : "Choose a 2L drink"
 			};
 
-			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems);
-			var defaultPrice = comboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
-			defaultPrice = lowestDefaultMeal is null ? comboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price : defaultPrice;
+			var lowestDefaultMeal = FindLowestDefaultItem(comboGroups.ComboMealItems);
+			var defaultPrice = comboGroups.ComboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboGroups.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
+			defaultPrice = lowestDefaultMeal is null ? comboGroups.ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price : defaultPrice;
 
-			foreach (var item in comboMealItems)
+			foreach (var item in comboGroups.ComboMealItems)
 			{
 
 				category.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
-					sku = item?.MenuRefId.ToString(),
-					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
+					sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups)
+					? $"{item?.MenuRefId}{Constants.MainItemIdentifier}"
+					: item?.MenuRefId.ToString(),
+					_default = item?.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)defaultPrice,
 				});
 			}
@@ -869,9 +875,12 @@ namespace Utilities
 		private List<AddOnReference> CreateFamilyMealAddOn(List<ComboGroups> comboGroups, Action<Addon> addOptionToMenu)
 		{
 			var addOnList = new List<AddOnReference>();
+			var mainItemCheckComplete = false;
+			var mainItemCount = 0;
+
 			foreach (var item in comboGroups)
 			{
-				var mainItemAddOns = comboGroups != null ? MainItemFamilyMealAddOns(item.ComboMealItems, item.Name) : new List<Addon>();
+				var mainItemAddOns = comboGroups != null ? MainItemFamilyMealAddOns(item, ref mainItemCheckComplete, ref mainItemCount) : new List<Addon>();
 				mainItemAddOns.ForEach(option => addOptionToMenu(option));
 				addOnList.AddRange(mainItemAddOns.Select(x => new MrD.Menu.AddOnReference(x)));
 			}
@@ -879,22 +888,23 @@ namespace Utilities
 
 		}
 
-		private List<MrD.Menu.Addon> MainItemFamilyMealAddOns(IEnumerable<ComboMealItems> comboMealItems, string mealName)
+		private List<MrD.Menu.Addon> MainItemFamilyMealAddOns(ComboGroups comboGroups,
+			ref bool mainItemCheckComplete, ref int mainItemCount)
 		{
 			List<Addon> options = new List<Addon>();
 
 			MrD.Menu.Addon category = new MrD.Menu.Addon()
 			{
 				id = _uniqueNumberGenerator.Next(),
-				name = mealName,
+				name = comboGroups.Name,
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = mealName.Contains("Nuggets") ? "Nuggets" : $"Choose your - {mealName}",
+				label = comboGroups.Name.Contains("Nuggets") ? "Nuggets" : $"Choose your - {comboGroups.Name}",
 				price_modifier = "0"
 			};
 
-			foreach (var item in comboMealItems)
+			foreach (var item in comboGroups.ComboMealItems)
 			{
 				if (item.ComboPrices is not null)
 				{
@@ -902,7 +912,9 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						variant_id = 0,
-						sku = item.MenuRefId.ToString(),
+						sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups)
+						? $"{item.MenuRefId}{Constants.MainItemIdentifier}"
+						: item.MenuRefId.ToString(),
 						send_down_extras = true,
 						send_down_options = true,
 						price = 0.00F
@@ -913,6 +925,25 @@ namespace Utilities
 			options.Add(category);
 
 			return options;
+		}
+
+		private bool IsMainItem(ref bool mainItemCheckComplete, ref int mainItemCount, ComboGroups comboGroups)
+		{
+			if (mainItemCheckComplete)
+				return false;
+
+			if (comboGroups.IsMainGroup)
+			{
+				mainItemCount++;
+
+				if (mainItemCount == comboGroups.ComboMealItems.Count())
+				{
+					mainItemCheckComplete = true;
+				}
+				return true;
+			}
+
+			return false;
 		}
 
 

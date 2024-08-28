@@ -17,11 +17,12 @@ namespace UberEats.Extensions
 		{
 			var items = new List<AggregatorIntegrator.Contracts.Order.Item>();
 			var meal = new Selected_Items();
+			var isTsStore = response.store.merchant_store_id.Length > 4;
 			foreach (var item in response.cart.items)
 			{
 				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
 				//Add burger to meal
-				AddMainItemToMeal(meal, item);
+				AddMainItemToMeal(meal, item, isTsStore);
 				
 				items.Add(new AggregatorIntegrator.Contracts.Order.Item
 					(
@@ -29,7 +30,7 @@ namespace UberEats.Extensions
 						Convert.ToDecimal(item.price.unit_price.formatted_amount),
 						item.quantity,
 						meal.selected_modifier_groups is not null 
-						? meal.selected_modifier_groups.AsModifiers(meal.title, item.quantity) 
+						? meal.selected_modifier_groups.AsModifiers(item.quantity, isTsStore) 
 						: new List<AggregatorIntegrator.Contracts.Order.Item>(),
 						meal.title,
 						false,
@@ -51,7 +52,7 @@ namespace UberEats.Extensions
 			return order;
 		}
 
-		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item)
+		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item, bool isTsStore)
 		{
 			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
 
@@ -65,7 +66,8 @@ namespace UberEats.Extensions
 							meal.external_data.Split(SkuSplit)[1].Trim(),
 							item.title,
 							new Price(new Unit_Price(Convert.ToDecimal(0))),
-							item.quantity
+							isTsStore ? 1 : meal.quantity,
+							true
 							)
 					}.ToArray()
 
@@ -75,7 +77,7 @@ namespace UberEats.Extensions
 			}
 		}
 
-		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items, string mealTitle = "", int quantity = 0)
+		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items, int quantity = 0, bool isTsStore = false)
 		{
 			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
 
@@ -83,17 +85,18 @@ namespace UberEats.Extensions
 			{
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
-														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data,
-														x.IsMainItem(mealTitle)
+														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data.Replace(Constants.MainItemIdentifier, ""),
+														x.IsMealMainItem 
 														? 0
 														: Convert.ToDecimal(x.price.unit_price.formatted_amount),
-														quantity,
+														isTsStore && x.IsMealMainItem ? 1 : quantity,
 														x.selected_modifier_groups is not null 
 														? x.selected_modifier_groups.AsModifiers() 
 														: new List<AggregatorIntegrator.Contracts.Order.Item>(),
 														x.title,
-														x.IsMainItem(mealTitle, x.id) ? true : false,
-														x.external_data.Contains("condiment") ? true : false
+														x.IsMealMainItem || x.external_data.Contains(Constants.MainItemIdentifier),
+														x.external_data.Contains("condiment"),
+														x.external_data.Contains(Constants.MainItemIdentifier)
 														)));
 			}
 			

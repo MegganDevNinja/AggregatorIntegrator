@@ -752,6 +752,9 @@ namespace Utilities
 			var variantModifierGroups = new List<Modifier_Groups>();
 			var variantModifierItems = new List<Item>();
 			var variants = new List<Variant>();
+			var mainItemCheckComplete = false;
+			var mainItemCount = 0;
+
 			var item = new Item
 			{
 				id = $"{mainMenuItem.title.translations.FirstOrDefault().Value} - {menuItemId++}",
@@ -782,7 +785,7 @@ namespace Utilities
 				foreach (var group in comboGroups.SelectMany(x => x).Where(x => !x.IsMainItem))
 				{
 					//Sides, Drinks
-					var sideDrinkGroups = VariantModifierItems(group, isKidsJrMeals, isKingBoxMeals);
+					var sideDrinkGroups = VariantModifierItems(group, isKidsJrMeals, isKingBoxMeals, ref mainItemCheckComplete, ref mainItemCount);
 					variantModifierItems.AddRange(sideDrinkGroups);
 					variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, 1, 1, sideDrinkGroups, item.title.translations.FirstOrDefault().Value));
 				}
@@ -793,7 +796,7 @@ namespace Utilities
 				foreach (var group in comboGroups.SelectMany(x => x))
 				{
 					//Burgers
-					var burgers = VariantModifierItems(group, false, false);
+					var burgers = VariantModifierItems(group, false, false, ref mainItemCheckComplete, ref mainItemCount, isFamilyMeals);
 					variantModifierItems.AddRange(burgers);
 					variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, 1, 1, burgers, item.title.translations.FirstOrDefault().Value));
 
@@ -832,7 +835,7 @@ namespace Utilities
 				foreach (var comboGroup in comboGroups.SelectMany(x => x).Where(x => !x.IsMainItem))
 				{
 					//Burgers
-					var burgers = VariantModifierItems(comboGroup, isKidsJrMeals, isKingBoxMeals);
+					var burgers = VariantModifierItems(comboGroup, isKidsJrMeals, isKingBoxMeals, ref mainItemCheckComplete, ref mainItemCount);
 					variantModifierItems.AddRange(burgers);
 					variantModifierGroups.Add(CreateVariantModifierGroup(comboGroup.Name, 1, 1, burgers, item.title.translations.FirstOrDefault().Value));
 				}
@@ -897,7 +900,7 @@ namespace Utilities
 			};
 		}
 
-		private List<Item> VariantModifierItems(ComboGroups variantGroup, bool kidsJrMeals, bool kingBoxMeals)
+		private List<Item> VariantModifierItems(ComboGroups variantGroup, bool kidsJrMeals, bool kingBoxMeals, ref bool mainItemCheckComplete, ref int mainItemCount, bool isFamilyMeal = false)
 		{
 			var variantModifierItems = new List<Item>();
 
@@ -919,7 +922,9 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.MenuItemName),
-					external_data = item.MenuRefId,
+					external_data = isFamilyMeal && IsMainItem(ref mainItemCheckComplete, ref mainItemCount, variantGroup) 
+					? $"{item.MenuRefId}{Constants.MainItemIdentifier}" 
+					: item.MenuRefId,
 					price_info = new Price_Info
 					{
 						price = item.IsDefault || price - defaultPrice < 0
@@ -930,6 +935,25 @@ namespace Utilities
 				
 			}
 			return variantModifierItems;
+		}
+
+		private bool IsMainItem(ref bool mainItemCheckComplete, ref int mainItemCount, ComboGroups variantGroup)
+		{
+			if (mainItemCheckComplete)
+				return false;
+
+			if (variantGroup.IsMainGroup)
+			{
+				mainItemCount++;
+
+				if(mainItemCount == variantGroup.ComboMealItems.Count())
+				{
+					mainItemCheckComplete = true;
+				}
+				return true;
+			}
+
+			return false;
 		}
 
 

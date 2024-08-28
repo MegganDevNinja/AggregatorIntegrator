@@ -352,7 +352,7 @@ namespace PoS
 		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);
-			_logger.LogTrace("Sending to TS place order endpoint:{jsonRequest}", jsonRequest);
+			_logger.LogTrace($"Sending to TS place order endpoint:{jsonRequest}");
 			
 			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
 			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
