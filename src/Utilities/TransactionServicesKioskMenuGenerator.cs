@@ -1433,8 +1433,11 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups, string mealName)
 		{
 			List<Option> options = new List<Option>();
+			var orderedCondiments = condimentsGroups.Condiments.Any(condiment => condiment.CondimentGroupRefId == 202)
+				? condimentsGroups.Condiments.OrderBy(condiment => condiment.CondimentGroupRefId)
+				: condimentsGroups.Condiments;
 
-			foreach (var condiments in condimentsGroups.Condiments)
+			foreach (var condiments in orderedCondiments)
 			{
 				if (string.IsNullOrEmpty(condiments.Name))
 				{
