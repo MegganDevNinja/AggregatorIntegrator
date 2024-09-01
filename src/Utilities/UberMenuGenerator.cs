@@ -86,6 +86,10 @@ namespace Utilities
 			if (menus.Count > 1) menuMappings[menus[1].Item2] = menus[1].Item1;
 			if (menus.Count > 2) menuMappings[menus[2].Item2] = menus[2].Item1;
 			if (menus.Count > 3) menuMappings[menus[3].Item2] = menus[3].Item1;
+			if (menus.Count > 4) menuMappings[menus[4].Item2] = menus[4].Item1;
+			if (menus.Count > 5) menuMappings[menus[5].Item2] = menus[5].Item1;
+			if (menus.Count > 6) menuMappings[menus[6].Item2] = menus[6].Item1;
+			if (menus.Count > 7) menuMappings[menus[7].Item2] = menus[7].Item1;
 
 
 			//Loop through stores and upload menu per store

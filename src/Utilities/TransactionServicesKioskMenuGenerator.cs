@@ -607,7 +607,8 @@ namespace Utilities
 									sku = x.MenuItemId,
 									image_url = x.ImageUrl,
 									visible = true,
-									price = x.Prices.FirstOrDefault() is not null ? (decimal)x.Prices?.FirstOrDefault()?.FormattedPrice : default
+									price = x.Prices.FirstOrDefault() is not null ? (decimal)x.Prices?.FirstOrDefault()?.FormattedPrice : default,
+									ordering_price = x.Prices?.FirstOrDefault()?.FormattedPrice
 								};
 							}).ToList()
 						});
@@ -677,6 +678,7 @@ namespace Utilities
 							name = x.Name,
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? x.Prices.FirstOrDefault()?.FormattedPrice : 0,
+							ordering_price = x.Prices.FirstOrDefault()?.FormattedPrice,
 							sku = x.MenuItemId,
 							image_url = x.ImageUrl
 						}).ToList()
@@ -896,6 +898,7 @@ namespace Utilities
 									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = comboMealItem.Tags is null && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
+					ordering_price = comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = comboMealItem.ImageUrl
 				});
 
@@ -922,7 +925,8 @@ namespace Utilities
 									name = condimentItem.Name,
 									sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 									image_url = condimentItem.ImageUrl,
-									price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+									price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+									ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
 								}).ToList()
 							});
 					}
@@ -1129,7 +1133,8 @@ namespace Utilities
 							sku = $"{item.MenuItemId}-B-{BeverageTypeIdentifier(item.DrinkTags)}",
 							send_down_extras = true,
 							send_down_options = true,
-							price = item.Prices.FirstOrDefault() != null ? item.Prices?.FirstOrDefault()?.FormattedPrice : default
+							price = item.Prices.FirstOrDefault() != null ? item.Prices?.FirstOrDefault()?.FormattedPrice : default,
+							ordering_price = item?.Prices?.FirstOrDefault()?.FormattedPrice
 						});
 					}
 				}
@@ -1233,6 +1238,7 @@ namespace Utilities
 					name = condimentItem.Name,
 					sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 					price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
+					ordering_price = condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice,
 					image_url = condimentItem.ImageUrl,
 				}).ToList()
 			});
@@ -1263,7 +1269,8 @@ namespace Utilities
 						sku = $"{side?.MenuItemId}{Constants.OptionsUniqueIdentifier}{sideSectionId}",
 						_default = side.IsDefault,
 						image_url = side.ImageUrl,
-						price = side.Prices.Any() ? (side.IsDefault ? 0 : (side.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) : 0
+						price = side.Prices.Any() ? (side.IsDefault ? 0 : (side.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) : 0,
+						ordering_price = side?.Prices?.FirstOrDefault()?.FormattedPrice
 					});
 				}
 
@@ -1302,7 +1309,8 @@ namespace Utilities
 						image_url = drink.ImageUrl,
 						price = drink.Prices.Any() ? (drink.IsDefault || drink.DrinkTags.Any(x => x.Contains("Hot Beverages")) 
 						? 0 : (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
-						: 0
+						: 0,
+						ordering_price = drink?.Prices?.FirstOrDefault()?.FormattedPrice
 					});
 				}
 
@@ -1346,6 +1354,7 @@ namespace Utilities
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}", 
 					image_url = item?.ImageUrl,
 					price = item.Tags is null && !item.MenuItemName.ToLower().Contains("wings") ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
+					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice
 				});
 			}
 			options.Add(category);
@@ -1383,6 +1392,7 @@ namespace Utilities
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							//_default = option.IsDefault,
 							price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
+							ordering_price = condimentItem?.Prices.FirstOrDefault()?.FormattedPrice,
 							image_url = condimentItem.ImageUrl
 						});
 
@@ -1423,6 +1433,7 @@ namespace Utilities
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? item?.ComboPrices?.FirstOrDefault()?.FormattedPrice - defaultPrice : 0,
+					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = item.ImageUrl
 				});
 			}
@@ -1463,6 +1474,7 @@ namespace Utilities
 							name = condimentItem?.Name,
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
+							ordering_price = condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice,
 							image_url = condimentItem.ImageUrl
 						});
 					}
@@ -1530,6 +1542,7 @@ namespace Utilities
 					? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 					: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = item.Tags is null && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
+					ordering_price = item?.ComboPrices.FirstOrDefault()?.FormattedPrice,
 					image_url = item.ImageUrl
 				});
 
@@ -1553,7 +1566,8 @@ namespace Utilities
 									name = condimentItem.Name,
 									sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 									image_url = condimentItem.ImageUrl,
-									price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+									price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+									ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
 								}).ToList()
 							});
 					}
