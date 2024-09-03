@@ -37,7 +37,7 @@ namespace Utilities
 			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
 				.Select(async menuType =>
 				{
-					ignoreShakes = menuType.Exlusions.Any(x => x == "Shakes");
+					ignoreShakes = menuType.Exlusions.Any(x => x == "Shake");
 					var menu = await GenerateMrDMenu(menuType, OrderAggregator.MrD);
 					var result = await UploadMenu(menu.Value, menuResponseList);
 				});
