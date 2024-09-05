@@ -62,10 +62,7 @@ namespace Utilities
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",
-			"Chilli Cheese Bites",
-			"Loaded Fries",
-			"Bacon Loaded Fries",
-			"Peri-Peri Loaded Fries"
+			"Chilli Cheese Bites"
 		};
 
 		internal static string Medium = "Medium";

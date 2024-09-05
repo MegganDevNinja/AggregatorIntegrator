@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 
 namespace UberEats.Order
 {
@@ -89,6 +90,8 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.').ToArray());
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Base_Unit_Price
