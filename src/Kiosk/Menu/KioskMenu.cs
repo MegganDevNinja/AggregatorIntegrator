@@ -157,6 +157,7 @@ namespace Kiosk.Menu
 		public string subtitle { get; set; } = default!;
 		public string image_url { get; set; }
 		public decimal? price { get; set; }
+		public decimal? ordering_price { get; set; }
 		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; }
 		

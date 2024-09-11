@@ -148,7 +148,7 @@ namespace AggregatorIntegrator.Contracts
 		public bool IsKioskOrder { get; set; } = false;
 
 
-		public static Item MainItem(string sku) => new(sku, 0.0m, 1, new List<Item>(), string.Empty, true, false, false);
+		public static Item MainItem(string sku, decimal orderingPrice) => new(sku, orderingPrice, 1, new List<Item>(), string.Empty, true, false, false);
 
 		public record Item
 		{

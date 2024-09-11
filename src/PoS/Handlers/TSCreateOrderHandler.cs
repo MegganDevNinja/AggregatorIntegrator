@@ -128,8 +128,8 @@ namespace PoS.Handlers
 										menuItemId = Convert.ToInt32(x.Sku),
 										name = x.Name,
 										quantity = x.Quantity,
-										unitPrice = x.Price,
-										total = x.Price * x.Quantity
+										unitPrice = order.Aggregator == OrderAggregator.Kiosk ? 0 : x.Price,
+										total = order.Aggregator == OrderAggregator.Kiosk ? 0 : x.Price * x.Quantity
 									},
 									mainItem = x.Modifiers.Where(x => x.IsMainItem).Select(item =>
 									new MainItem

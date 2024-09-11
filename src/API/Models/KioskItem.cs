@@ -6,6 +6,8 @@ namespace API.Models
     {
 	    [JsonPropertyName("price")]
         public decimal Price { get; set; }
+		[JsonPropertyName("ordering_price")]
+		public decimal OrderingPrice { get; set; }
 
         [JsonPropertyName("quantity")]
         public int Quantity { get; set; }

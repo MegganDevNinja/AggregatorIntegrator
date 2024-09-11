@@ -71,8 +71,8 @@ namespace API.Models.Extensions
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
 			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, isTsStore ? 1 : meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem, meal.OrderingPrice))
+				: new List<Order.Item> { Order.MainItem(mealMainItem, meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items, int quantity = 0, bool isKingCombo = false, bool isTsStore = false)
@@ -120,7 +120,7 @@ namespace API.Models.Extensions
 							{
 								var sku = x.Sku.Substring(0, 7);
 				
-								return new Order.Item(sku, x.Price, x.Quantity,
+								return new Order.Item(sku, x.OrderingPrice, x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(),
 								   string.Empty,
 								   x.Sku.Contains(Constants.MainItemIdentifier)
@@ -209,8 +209,8 @@ namespace API.Models.Extensions
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1].Trim();
 			
 			var kioskMeal = new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsKioskModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+				? meal.Modifiers.AsKioskModifiers().Append(Order.MainItem(mealMainItem, meal.OrderingPrice))
+				: new List<Order.Item> { Order.MainItem(mealMainItem, meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 
 			return kioskMeal;
 		}

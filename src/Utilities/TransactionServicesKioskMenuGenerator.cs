@@ -238,7 +238,8 @@ namespace Utilities
 									image_url = x.ALaCarte.ImageUrl,
 									options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
 									visible = true,
-									price = GetVariantPrice(x)
+									price = GetVariantPrice(x),
+									ordering_price = x.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice
 								};
 							}).ToList()
 						});
@@ -327,7 +328,8 @@ namespace Utilities
 					image_url = item.ALaCarte.ImageUrl,
 					sku = sku,
 					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
-					price = GetVariantPrice(item)
+					price = GetVariantPrice(item),
+					ordering_price = item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice
 				};
 
 				mealOptions.Add(mealOption);
@@ -348,6 +350,7 @@ namespace Utilities
 				name = items.Key,
 				id = _uniqueNumberGenerator.Next(),
 				price = AlternativeMainItemPricing(options.ToList()),
+				ordering_price = options.Where(x => x.IsMainItem).FirstOrDefault().ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().FormattedPrice,
 				sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
 				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m)),
 				image_url = options.FirstOrDefault().ImageUrl 
@@ -414,6 +417,7 @@ namespace Utilities
 									name = x.MenuItemName,
 									id = _uniqueNumberGenerator.Next(),
 									price = (int)Math.Truncate(MainAddOnItemPricing(x)),
+									ordering_price = x?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 									sku = x?.MenuRefId.ToString(),
 									options = CreateAddOnVarientOption(x, (m) => kioskMenu.options.Add(m)),
 									visible = true
@@ -504,6 +508,7 @@ namespace Utilities
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
 							price = AlternativeMainItemPricing(x),
+							ordering_price = x.FirstOrDefault().ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().FormattedPrice,
 							sku = $"{x.FirstOrDefault().ComboMealId} - {x.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(meal.Key)}#",
 							image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 							options = CreateKingBoxMealOption(x, (m) => kioskMenu.options.Add(m))
@@ -1082,7 +1087,8 @@ namespace Utilities
 								: $"{mealId}{Constants.OptionsUniqueIdentifier}{optionId}",
 								send_down_extras = true,
 								send_down_options = true,
-								price = GetVariantPrice(item)
+								price = GetVariantPrice(item),
+								ordering_price = item.ALaCarte.Prices.FirstOrDefault().FormattedPrice
 							});
 						}
 					}
