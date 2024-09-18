@@ -160,7 +160,7 @@ namespace Utilities
 				"Whopper",
 				"Cheeseburger",
 				"Big King",
-				"Chicken Nuggets 9 Pc",
+				"Chicken Nuggets 9 Piece",
 				"Sml Fries",
 				"Pepsi Max 2L"
 			};

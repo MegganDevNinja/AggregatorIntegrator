@@ -139,15 +139,25 @@ namespace PoS.Handlers
 										quantity = item.Quantity,
 										unitPrice = item.Price,
 										total = item.Price * item.Quantity,
-										condiments = x.Modifiers.Where(x => x.IsCondiment)
-										.Select(condiment => new Condiments
-										{
-											condimentId = Convert.ToInt32(condiment.Sku),
-											name = condiment.Name,
-											quantity = condiment.Quantity,
-											unitPrice = condiment.Price,
-											total = condiment.Price * condiment.Quantity
-										}).ToList()
+										condiments = x.Modifiers.Where(m => m.IsCondiment).Any()
+										? x.Modifiers.Where(m => m.IsCondiment)
+											.Select(condiment => new Condiments
+											{
+												condimentId = Convert.ToInt32(condiment.Sku),
+												name = condiment.Name,
+												quantity = condiment.Quantity,
+												unitPrice = condiment.Price,
+												total = condiment.Price * condiment.Quantity
+											}).ToList()
+											: item.Modifiers.Where(m => m.IsCondiment)
+											.Select(condiment => new Condiments
+											{
+												condimentId = Convert.ToInt32(condiment.Sku),
+												name = condiment.Name,
+												quantity = condiment.Quantity,
+												unitPrice = condiment.Price,
+												total = condiment.Price * condiment.Quantity
+											}).ToList()
 									}).FirstOrDefault() ?? new MainItem(),
 									sideItems = x.Modifiers.Where(modifier => !modifier.IsMainItem && !modifier.IsCondiment).Select(y =>
 									new SideItems

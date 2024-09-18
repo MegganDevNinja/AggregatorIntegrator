@@ -8,14 +8,14 @@ namespace AggregatorIntegrator.Contracts
 {
 	public record Order
 	{
-		public static Order CreateOrder(string id, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!, bool isComboMeal = false) =>
-			new(id, orderType, storeId ,title, items, status, aggregator);
+		public static Order CreateOrder(string id, string orderType, string storeId, decimal orderTotal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!, bool isComboMeal = false) =>
+			new(id, orderType, storeId, title, orderTotal, items, status, aggregator);
 
 		public static Order InitializeOrder(string id, string orderType, OrderStatus status, OrderAggregator aggregator) =>
 			new(id, orderType, status, aggregator);
 
-		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!) =>
-			new(id, displayId, orderType, storeId, title, items, status, aggregator);
+		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, decimal orderTotal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!) =>
+			new(id, displayId, orderType, storeId, title, orderTotal, items, status, aggregator);
 
 
 		public static Order CreateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
@@ -24,7 +24,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public static Order UpdateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
 			IList<Tender> tenders, string? tableNumber, bool isKioskOrder) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber,isKioskOrder);
+			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber, isKioskOrder);
 
 		private Order() { }
 
@@ -47,7 +47,7 @@ namespace AggregatorIntegrator.Contracts
 			Aggregator = aggregator;
 		}
 
-		private Order(string id, string orderType, string storeId, string title, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
+		private Order(string id, string orderType, string storeId, string title, decimal orderTotal, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
 		{
 			if (IsNullOrWhiteSpace(id))
 			{
@@ -73,25 +73,27 @@ namespace AggregatorIntegrator.Contracts
 			OrderType = orderType;
 			StoreId = storeId;
 			Title = title;
-			Items = items.ToList(); 
+			OrderTotal = orderTotal;
+			Items = items.ToList();
 			Status = status.ToString();
 			Aggregator = aggregator;
 			//Tenders = new List<Tender>(); 
 		}
-		
-		public Order(string id, string displayId, string orderType, string storeId, string title, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
+
+		public Order(string id, string displayId, string orderType, string storeId, string title, decimal orderTotal, IList<Item> items, OrderStatus status, OrderAggregator aggregator)
 		{
 			Id = id;
 			DisplayId = displayId;
 			OrderType = orderType;
 			StoreId = storeId;
 			Title = title;
+			OrderTotal = orderTotal;
 			Items = items.ToList(); ;
 			Status = status.ToString();
 			Aggregator = aggregator;
 		}
 
-		
+
 		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber, bool isKioskOrder)
 		{
 			Id = id;
@@ -123,8 +125,7 @@ namespace AggregatorIntegrator.Contracts
 		public IReadOnlyList<Item> Items { get; init; } = default!;
 
 		public decimal ComboTotal => Items.Sum(x => x.Price * x.Quantity);
-		public decimal OrderTotal => ComboTotal 
-			+ Items.SelectMany(item => item.Modifiers).Sum(modifier => modifier.Price * modifier.Quantity);
+		public decimal OrderTotal { get; set; }
 
 		public OrderAggregator Aggregator { get; set; }
 

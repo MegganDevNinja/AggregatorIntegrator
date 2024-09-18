@@ -83,6 +83,8 @@ namespace UberEats.Order
 		public decimal amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount  => (amount / 100).ToString("F2");
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.').ToArray());
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Total_Price
@@ -99,6 +101,8 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.').ToArray());
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Base_Total_Price
@@ -106,6 +110,8 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.').ToArray());
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Selected_Modifier_Groups

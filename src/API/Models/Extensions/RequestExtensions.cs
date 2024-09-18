@@ -36,6 +36,7 @@ namespace API.Models.Extensions
 				request.Id,
 				nameof(OrderType.Delivery),
 				request.StoreId,
+				request.Total,
 				items,
 				OrderStatus.Received,
 				OrderAggregator.MrD);
@@ -135,6 +136,7 @@ namespace API.Models.Extensions
 				request.order_id.ToString(),
 				request.order_type,
 				"1526",
+				0,
 				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers(), string.Empty, false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Bolt);

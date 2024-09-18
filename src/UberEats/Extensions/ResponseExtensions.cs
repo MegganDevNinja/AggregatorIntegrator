@@ -17,9 +17,11 @@ namespace UberEats.Extensions
 		{
 			var items = new List<AggregatorIntegrator.Contracts.Order.Item>();
 			var meal = new Selected_Items();
+			var orderTotal = 0.0m;
 			
 			foreach (var item in response.cart.items)
 			{
+				orderTotal += item.price.total_price.FormattedAmount;
 				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
 				//Add burger to meal
 				AddMainItemToMeal(meal, item, isTsStore);
@@ -43,6 +45,7 @@ namespace UberEats.Extensions
 				response.display_id,
 				nameof(OrderType.Delivery),
 				response.store.external_reference_id,
+				orderTotal,
 				items,
 				OrderStatus.Received,
 				OrderAggregator.UberEats,
@@ -56,7 +59,7 @@ namespace UberEats.Extensions
 			items.Add(new AggregatorIntegrator.Contracts.Order.Item
 									(
 										meal.external_data.Split(SkuSplit)[0],
-										Convert.ToDecimal(item.price.unit_price.formatted_amount),
+										item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
 										isTsStore ? 1 : item.quantity,
 										meal.selected_modifier_groups is not null
 										? meal.selected_modifier_groups.AsModifiers()
@@ -81,7 +84,7 @@ namespace UberEats.Extensions
 						new Selected_Items(
 							meal.external_data.Split(SkuSplit)[1].Trim(),
 							item.title,
-							new Price(new Unit_Price(Convert.ToDecimal(0))),
+							new Price(new Unit_Price(0)),
 							isTsStore ? 1 : meal.quantity,
 							true
 							)
@@ -104,7 +107,7 @@ namespace UberEats.Extensions
 														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data.Replace(Constants.MainItemIdentifier, ""),
 														x.IsMealMainItem 
 														? 0
-														: Convert.ToDecimal(x.price.unit_price.formatted_amount),
+														: (decimal)x.price?.base_unit_price?.FormattedAmount,
 														x.quantity,
 														x.selected_modifier_groups is not null 
 														? x.selected_modifier_groups.AsModifiers() 
