@@ -73,13 +73,18 @@ namespace Utilities
 		internal static string DrinksLarge = "Drinks Large";
 		internal static string Fries = "Fries";
 		internal static string MozzarellaSticks = "Mozzarella Sticks";
-		internal static string Sides = "Sides";
-		internal static string Drinks = "Drinks";
+		public const string Sides = "Sides";
+		public const string Drinks = "Drinks";
+		public const string KingDrink = "King 2L Drink";
 		internal static string Only = "Only";
 		internal static string LargeMealTitle = "Go Large";
 		internal static string LargeMealSubtitle = "Large Side & Drink";
 		internal static string MediumMealSubtitle = "Medium Side & Drink";
 		internal static string Coupon = "Coupon";
+		public const string LargeMeal = "Large Meal";
+		public const string MediumMeal = "Medium Meal";
+		public const string Nuggets = "Nuggets";
+		public const string Shakes = "Shake";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 

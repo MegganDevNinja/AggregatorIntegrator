@@ -27,6 +27,7 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private int menuItemId = 1;
+		private bool _noShakes;
 
 		private List<string> sideGroups = new List<string>
 		{
@@ -57,7 +58,7 @@ namespace Utilities
 
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
-
+			
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
@@ -77,6 +78,7 @@ namespace Utilities
 					};
 				}
 
+				_noShakes = detail.MenuType.Contains("NoShakes");
 				generatedMenus.Add((await PopulateUberEatsMenu(tsMenu.Value, detail.MenuType), detail.MenuType));
 			}
 
@@ -115,7 +117,11 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-					var menuType = $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
+					
+					var menuType = x.oheicsUberStore.NoShakes
+					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
+					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
+
 					try
 					{
 						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
@@ -211,11 +217,14 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<Category>();
 
-			tsMenu.Sections.Add(new Section
+			if(!_noShakes)
 			{
-				Title = "Shakes",
-				SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
-			});
+				tsMenu.Sections.Add(new Section
+				{
+					Title = "Shakes",
+					SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
+				});
+			}
 
 			var promo = _menuGenerationSettings.SectionMappings
 							.FirstOrDefault(x => x.Title == GetDescription(MenuSections.UpcomingPromos));
@@ -558,6 +567,8 @@ namespace Utilities
 				: meal.Sides;
 			var drinks = meal.IsPromo && meal.Drinks is not null
 				? meal.Drinks.Where(drink => drink.IsDefault).ToList()
+				: _noShakes
+				? meal?.Drinks?.Where(drink => !drink.Name.Contains(TSConstants.Shakes)).ToList()
 				: meal.Drinks;
 
 			var item = new Item()
@@ -703,7 +714,7 @@ namespace Utilities
 					external_data = drink.MenuItemId,
 					price_info = new Price_Info
 					{
-						price = (int)Math.Round(price - defaultPrice)
+						price = drink.Name.Contains("Water") ? 0 : (int)Math.Round(price - defaultPrice)
 					}
 				});
 			}
@@ -904,12 +915,12 @@ namespace Utilities
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = kidsJrMeals && variantGroup.ComboMealItems.Any(x => x.Tags is not null)
-				? variantGroup.ComboMealItems
-				: kingBoxMeals && variantGroup.ComboMealItems.Any(x => x.Tags is not null)
-				? variantGroup.ComboMealItems.Where(x => !x.IsSecondaryDefault)
-				: variantGroup.ComboMealItems.Any(x => x.Tags is not null)
-				? variantGroup.ComboMealItems
+			var items = kingBoxMeals && _noShakes
+				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault && !item.MenuItemName.Contains(TSConstants.Shakes))
+				: kingBoxMeals
+				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault)
+				: _noShakes
+				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Shakes))
 				: variantGroup.ComboMealItems;
 
 			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
