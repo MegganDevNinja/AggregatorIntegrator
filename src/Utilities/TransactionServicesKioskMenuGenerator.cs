@@ -889,7 +889,7 @@ namespace Utilities
 				var alaCarte = comboGroupsList.Count() == 1;
 				var isMainGroup = comboGroupsList.Any(group => group.IsMainGroup && group.ComboMealItems.Any(item => item.MenuRefId == comboMealItem.MenuRefId));
 				
-				if (isMainGroup && !alaCarte && !mainItemCheckComplete)
+				if (isMainGroup && !mainItemCheckComplete)
 				{
 					isMainItem = CheckMainItem(isMainGroup, ref mainItemCount, ref mainItemCheckComplete, comboMealItems.Count());
 				}
