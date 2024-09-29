@@ -101,7 +101,7 @@ namespace Utilities
 			{
 				"Med Fries",
 				"Onion Rings 6 Piece",
-				"Loaded Fries",
+				"Nacho Cheese Loaded Fries",
 				"Peri-Peri Loaded Fries",
 			};
 
@@ -171,7 +171,8 @@ namespace Utilities
 				"Peri Crispy Chicken Cheese",
 				"Peri Original Chicken",
 				"Peri Original Chicken Cheese",
-				"Chicken Wings 2 Pc"
+				"Chicken Wings 2 Pc",
+				"Original Chicken Chilli Cheese"
 			};
 
 			var unconventionalMeals = new List<string>
