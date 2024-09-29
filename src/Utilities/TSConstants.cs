@@ -85,6 +85,8 @@ namespace Utilities
 		public const string MediumMeal = "Medium Meal";
 		public const string Nuggets = "Nuggets";
 		public const string Shakes = "Shake";
+		public const string Wings = "Wings";
+		public const string Toy = "Toy";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 

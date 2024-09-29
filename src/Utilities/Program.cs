@@ -102,6 +102,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddTransient<TransactionServicesKioskMenuGenerator>();
+	services.AddTransient<TSKioskMenuGenerator>();
 	services.AddSingleton<TableServiceClient>(client =>
 	{
 		return new TableServiceClient(configuration["Settings:StorageConnectionString"]);
@@ -246,7 +247,7 @@ do
 			case ConsoleKey.Q:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesKioskMenuGenerator>();
-					await menuGenerator.MenuGenerator("101017").ConfigureAwait(false);
+					await menuGenerator.MenuGenerator("00019338").ConfigureAwait(false);
 				}
 				break;
 			default:
