@@ -36,7 +36,10 @@ namespace Utilities
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",
-			"Chilli Cheese Bites"
+			"Chilli Cheese Bites",
+			"Crispy Dunked Wings",
+			"Dunked Wings"
+			
 		};
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,

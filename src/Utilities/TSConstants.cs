@@ -62,7 +62,9 @@ namespace Utilities
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",
-			"Chilli Cheese Bites"
+			"Chilli Cheese Bites",
+			"Dunked Wings",
+			"Crispy Dunked Wings"
 		};
 
 		internal static string Medium = "Medium";

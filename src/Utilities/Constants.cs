@@ -60,7 +60,7 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Chicken Wings",
-			"Crispy Chicken Wings"
+			"Crispy Chicken Wings",
 		};
 
 		public static List<string> HotBeveragesAndDessert { get; set; } = new List<string>
@@ -76,13 +76,17 @@ namespace Utilities
 			"Big King King Box",
 			"Extra Long Chilli Cheeseburger King Box",
 			"Big King Chicken King Box",
-			"Original Chicken Chilli Cheese King Box"
+			"Original Chicken Chilli Cheese King Box",
+			//"Dunked Wings"//,
+			//"Hot Chilli Lover"//,
+			//"Double Hot Chilli Lover"
 		};
 
 		public static List<string> SixPieceSides { get; set; } = new()
 		{
 			"Chicken Wings",
-			"Chilli Cheese Bites"
+			"Chilli Cheese Bites",
+			"Dunked Wings"
 		};
 
 		public static List<string> JrPromoInclusions { get; set; } = new List<string>
