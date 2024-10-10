@@ -81,6 +81,7 @@ namespace Utilities
 					case KioskMenuSections.BeefBurgers:
 					case KioskMenuSections.ChickenBurgers:
 					case KioskMenuSections.SidesAndDips:
+					case KioskMenuSections.NewOnTheMenu:
 						ComboMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.FamilyMeals:

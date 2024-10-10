@@ -87,13 +87,14 @@ namespace Utilities
 			Desserts,
 			[Description("Default")]
 			Default,
-			[Description("Offers")]
+			[Description("Coupons")]
 			Offers,
 			[Description("Favourites")]
 			Favourites,
 			[Description("Savers")]
-			Savers
-
+			Savers,
+			[Description("New on the Menu")]
+			NewOnTheMenu
 		}
 
 		public static string GetDescription(Enum value)
