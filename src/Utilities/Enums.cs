@@ -50,8 +50,8 @@ namespace Utilities
 			Desserts,
 			[Description("Default")]
 			Default,
-			[Description("Offers")]
-			Offers,
+			[Description("Coupons")]
+			Coupons,
 			[Description("Favourites")]
 			Favourites,
 			[Description("Beverages")]
@@ -88,7 +88,7 @@ namespace Utilities
 			[Description("Default")]
 			Default,
 			[Description("Coupons")]
-			Offers,
+			Coupons,
 			[Description("Favourites")]
 			Favourites,
 			[Description("Savers")]

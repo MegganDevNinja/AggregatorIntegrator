@@ -11,7 +11,7 @@ namespace Utilities
 			"Hot Beverages",
 			"Espresso Beverages",
 			"Default",
-			"Offers",
+			"Coupons",
 			"Savers"
 		};
 
@@ -34,7 +34,7 @@ namespace Utilities
 			{ 7, "Desserts" },
 			{ 3, "Beef Burgers" },
 			{ 4, "Chicken Burgers" },
-			{ 0 ,"Offers" },
+			{ 0 ,"Coupons" },
 			{ 1, "Favourites" },
 			{ 5, "Family Meals" },
 			{ 9, "Savers" },

@@ -56,8 +56,8 @@ namespace Utilities
 				return $"Failed to retrieve menu:{tsMenu.Error}";
 			}
 			
-			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			//var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.txt", test);
 			return test;
 		}
 
@@ -100,7 +100,7 @@ namespace Utilities
 					case KioskMenuSections.Desserts:
 						DessertGeneration(tsMenu, section, menuSection);
 						break;
-					case KioskMenuSections.Offers:
+					case KioskMenuSections.Coupons:
 						CouponMealGeneration(tsMenu, section, menuSection);
 						break;
 					default: break;

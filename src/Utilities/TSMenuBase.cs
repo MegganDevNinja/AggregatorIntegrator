@@ -179,7 +179,7 @@ namespace Utilities
 			{
 				"Family Meals",
 				"King Jr.® Meals",
-				"Offers",
+				"Coupons",
 				"Favourites",
 				"Savers",
 				"Peri-Peri Crispy Chicken King Box",
@@ -258,7 +258,7 @@ namespace Utilities
 							});
 						}
 
-						if (title == GetDescription(MenuSections.Offers) || title == GetDescription(KioskMenuSections.Favourites) && item.Name.Contains("2"))
+						if (title == GetDescription(MenuSections.Coupons) || title == GetDescription(KioskMenuSections.Favourites) && item.Name.Contains("2"))
 						{
 							item.CouponMeals.AddRange(item.ComboGroups);
 							item.CouponMeals.ForEach(couponMeal =>
