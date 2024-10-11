@@ -210,7 +210,7 @@ do
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("2330", OrderAggregator.MrD).ConfigureAwait(false);
+					await menuGenerator.WriteOHEICSMenu("2968", OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D8:

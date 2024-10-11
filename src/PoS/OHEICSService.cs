@@ -444,6 +444,8 @@ namespace PoS
 
 			var getMenuResponse = await SendRequest<GetMenuAndStartOrderRequest, GetMenuAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 
+			//var jsonData = JsonConvert.SerializeObject(getMenuResponse.Value);
+			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\OHEICS_RAW.txt", jsonData);
 
 			return getMenuResponse;
 		}
@@ -648,6 +650,9 @@ namespace PoS
 			return await response.Map(async t =>
 			{
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+				var jsonData = JsonConvert.SerializeObject(body);
+				System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\OHEICS-RAW.txt", jsonData);
 
 				_logger.LogDebug("Response:{statusCode}", t.StatusCode);
 

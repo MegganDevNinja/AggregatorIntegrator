@@ -19,7 +19,7 @@ var host = new HostBuilder()
 {
 	var settings = config.Build();
 
-	string appConfigurationConnectionString = settings["AppConfigurationConnectionString"];
+	string appConfigurationConnectionString = "Endpoint=https://appcs-aggint-prod.azconfig.io;Id=vc2w-ly-s0:JC2dQRhKe+aBiG4LNbms;Secret=LxLHL/MRgZJjW6563YCOLWb2MpbYe0ClUyfh0p5rBF4=";
 
 	config.AddAzureAppConfiguration(options =>
 	{

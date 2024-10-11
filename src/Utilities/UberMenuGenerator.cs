@@ -52,6 +52,7 @@ namespace Utilities
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			foreach(var detail in _menuGenerationSettings.UberEats.MenuDetail)
 			{
+				//_logger.LogInformation("Generating Menu: ")
 				generatedMenus.Add(await MenuGenerator(detail));
 			}
 
@@ -160,6 +161,7 @@ namespace Utilities
 
 		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
 		{
+		
 			var menuItems = await MenuItems(menuDetail.StoreId,
 											_aggregator,
 											(p) =>
