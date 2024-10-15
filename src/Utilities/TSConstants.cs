@@ -12,7 +12,8 @@ namespace Utilities
 			"Espresso Beverages",
 			"Default",
 			"Coupons",
-			"Savers"
+			"Savers",
+			"New on the Menu"
 		};
 
 		internal static List<string> IncludedSections = new List<string>

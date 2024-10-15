@@ -57,7 +57,9 @@ namespace Utilities
 			[Description("Beverages")]
 			Beverages,
 			[Description("Savers")]
-			Savers
+			Savers,
+			[Description("New on the Menu")]
+			NewOnTheMenu
 
 		}
 

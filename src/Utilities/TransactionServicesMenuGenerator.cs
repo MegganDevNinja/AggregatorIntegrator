@@ -469,7 +469,9 @@ namespace Utilities
 								.ToLookup(
 									x => x.Name,
 									x => x.Meal
-								);
+								).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+									.ToLookup(x => x.Key, x => x.Item); ;
 					break;
 			}
 		}

@@ -414,16 +414,18 @@ namespace Utilities
 
 			if (groupedFamilyComboMeals.Any())
 			{
-				//Family Meals Logic
-				var addOnSection = CreateAddOnSection();
 
+				var variantIdDictionary = new Dictionary<string, int>();
 				foreach (var familyMeal in groupedFamilyComboMeals.Where(x => x.Key is not null))
 				{
+					//Family Meals Logic
+					var addOnSection = CreateAddOnSection(familyMeal.Key);
+
 					var familyMealFlattened = familyMeal.SelectMany(x => x);
 					var options = familyMealFlattened.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
 					var addOns = familyMealFlattened.Except(options).ToList();
 
-					var variantIdDictionary = new Dictionary<string, int>();
+					//var variantIdDictionary = new Dictionary<string, int>();
 
 					menuSection.items.Add(new Item
 					{
@@ -481,15 +483,17 @@ namespace Utilities
 						});
 
 					});
+					if (addOnSection.items.Any())
+					{
+						mrdMenu.sections.Add(addOnSection);
+						mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					}
+
 				}
 
 				AddMenuSection(menuSection);
 
-				if (addOnSection.items.Any())
-				{
-					mrdMenu.sections.Add(addOnSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
-				}
+				
 
 			}
 		}
@@ -503,14 +507,14 @@ namespace Utilities
 			}
 		}
 
-		private Section CreateAddOnSection()
+		private Section CreateAddOnSection(string name)
 		{
 			return new Section
 			{
 				id = _uniqueNumberGenerator.Next(),
 				sku = "No Sku",
 				items = new List<Item>(),
-				name = "AddOns For King Size Combo",
+				name = $"AddOns For {name}",
 				availability = new Availability
 				{
 					status = "hidden"
