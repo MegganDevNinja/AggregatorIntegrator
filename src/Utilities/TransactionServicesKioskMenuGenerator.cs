@@ -1278,7 +1278,7 @@ namespace Utilities
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					label = "Choose Your Side"
 				};
-				var defaultPrice = sides.Any(x => x.IsDefault) ? filteredSides?.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
+				var defaultPrice = filteredSides.Any(x => x.IsDefault) ? filteredSides?.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
 
 				foreach (var side in filteredSides)
 				{
@@ -1539,7 +1539,7 @@ namespace Utilities
 					.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 					.Select(groupedDrinks => groupedDrinks.OrderBy(drink => drink?.Tags?.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
 					.SelectMany(drinks => drinks).ToList() : comboMealItems
-				: isSide
+				: isSide && !_classic
 				? comboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
 				: comboMealItems;
 			
