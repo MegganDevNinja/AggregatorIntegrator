@@ -29,6 +29,7 @@ namespace Utilities
 		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
+		private bool _classic;
 
 
 		private KioskMenu kioskMenu = new KioskMenu();
@@ -55,15 +56,19 @@ namespace Utilities
 				_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
 				return $"Failed to retrieve menu:{tsMenu.Error}";
 			}
-			
-			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value));
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.txt", test);
+
+			_classic = tsMenu.Value.ComboMeals.Any(comboMeal => comboMeal.Name.Contains(TSConstants.Bacon, StringComparison.OrdinalIgnoreCase));
+
+			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
+
+			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
 			return test;
 		}
 
 
 
-		private KioskMenu PopulateKioskMenu(TSMenu tsMenu, string menuType = "test")
+		private KioskMenu PopulateKioskMenu(TSMenu tsMenu, string menuType)
 		{
 
 			kioskMenu.name = $"{MenuName} - {menuType}";
@@ -404,6 +409,10 @@ namespace Utilities
 
 					foreach (var meal in addOns)
 					{
+						var comboMealItems = !_classic
+							? meal.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
+							: meal.ComboMealItems;
+
 						addOnSection.items.Add(new Item
 						{
 							name = meal.Name,
@@ -411,7 +420,7 @@ namespace Utilities
 							sku = _uniqueNumberGenerator.Next().ToString(),
 							visible = true,
 							image_url = meal.ImageUrl,
-							variants = meal.ComboMealItems.Where(item => !item.MenuItemName.Contains("Bacon")).Select(x =>
+							variants = comboMealItems.Select(x =>
 							{
 								return new Kiosk.Menu.Variant
 								{
@@ -882,8 +891,8 @@ namespace Utilities
 				.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 					.Select(groupedDrinks => groupedDrinks.OrderBy(drink => drink?.Tags?.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
 					.SelectMany(drinks => drinks).ToList()
-				: isSide
-				? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains("Bacon"))
+				: isSide && !_classic
+				? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
 				: comboGroups.ComboMealItems;
 			foreach (var comboMealItem in comboMealItems)
 			{
@@ -1252,6 +1261,10 @@ namespace Utilities
 
 			options.AddRange(condiments);
 
+			var filteredSides = !_classic
+				? sides?.Where(side => !side.Name.Contains(TSConstants.Bacon))
+				: sides;
+
 			if (sides is not null && sides.Any())
 			{
 				var sideSectionId = _uniqueNumberGenerator.Next();
@@ -1265,9 +1278,9 @@ namespace Utilities
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					label = "Choose Your Side"
 				};
-				var defaultPrice = sides.Any(x => x.IsDefault) ? sides.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
+				var defaultPrice = sides.Any(x => x.IsDefault) ? filteredSides?.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
 
-				foreach (var side in sides)
+				foreach (var side in filteredSides)
 				{
 					sideOption.items.Add(new Item()
 					{
@@ -1527,7 +1540,7 @@ namespace Utilities
 					.Select(groupedDrinks => groupedDrinks.OrderBy(drink => drink?.Tags?.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
 					.SelectMany(drinks => drinks).ToList() : comboMealItems
 				: isSide
-				? comboMealItems.Where(item => !item.MenuItemName.Contains("Bacon"))
+				? comboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
 				: comboMealItems;
 			
 			foreach (var item in comboMealItems)

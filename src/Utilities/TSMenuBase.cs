@@ -50,7 +50,7 @@ namespace Utilities
 			Func<Price, bool> pricingSequenceCheck = RvcRef == "701" ?
 			   p => p is not null && p.priceSequence == 1 || p.priceSequence == 2 :
 			   p => p is not null && p.priceSequence == 3 || p.priceSequence == 4;
-
+			
 			menu.Value.menuItems
 						.Select(x => new
 						{
@@ -103,6 +103,7 @@ namespace Utilities
 				"Onion Rings 6 Piece",
 				"Nacho Cheese Loaded Fries",
 				"Peri-Peri Loaded Fries",
+				"Bacon Loaded Fries"
 			};
 
 			var largeSidesList = new List<string>
