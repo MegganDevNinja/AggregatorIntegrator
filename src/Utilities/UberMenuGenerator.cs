@@ -204,7 +204,7 @@ namespace Utilities
 			foreach (var section in sections)
 			{
 				//Remove OnlineAggregatorExclusions from sections items
-				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
+				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) && x.Contains(Constants.FamilyFeast));
 
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config

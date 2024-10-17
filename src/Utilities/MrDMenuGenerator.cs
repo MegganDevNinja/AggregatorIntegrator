@@ -115,15 +115,6 @@ namespace Utilities
 			var menu = await _service.GetMenu(storeId, orderAggregator).ConfigureAwait(false);
 
 			using var writer = System.IO.File.CreateText("oheicsmenu.json");
-			//var test = menu.Value.Categories[1].Categories[2];
-			//foreach (var product in test.Products)
-			//{
-			//	if (product.Title.Contains("Hot"))
-			//	{
-			//		var test2 = product.MainRelatedItem.RelatedProducts[0];
-			//		var test3 = product.MainRelatedItem.RelatedProducts[0].RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable);
-			//	}
-			//}
 			await writer.WriteAsync(JsonConvert.SerializeObject(menu.Value)).ConfigureAwait(false);
 		}
 
@@ -175,33 +166,6 @@ namespace Utilities
 			if (product.HasMainRelatedItem && !product.IsFamilyMeal)
 			{ 
 				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0], product.IsFamilyMeal);
-				//if (product.Title.Contains("Hot"))
-				//{
-				//	try
-				//	{
-				//		var settings = new JsonSerializerSettings
-				//		{
-				//			Error = (sender, args) =>
-				//			{
-				//				// Log the serialization error
-				//				Console.WriteLine(args.ErrorContext.Error.Message);
-				//				args.ErrorContext.Handled = true;
-				//			},
-				//			ReferenceLoopHandling = ReferenceLoopHandling.Error,
-				//			Converters = new List<JsonConverter>()
-				//		};
-
-				//		var test = JsonConvert.SerializeObject(product.MainRelatedItem.RelatedProducts.ToList(), settings);
-				//	}
-				//	catch (JsonSerializationException sx)
-				//	{
-				//		_logger.LogError(sx.Message);
-				//	}
-				//	catch (Exception ex)
-				//	{
-				//		_logger.LogError(ex.Message);
-				//	}
-				//}
 				mainItemOptions.ForEach(option => AddOptionToMenu(option));
 				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
 			}
@@ -287,9 +251,6 @@ namespace Utilities
 			mrdMenu.sections.Add(PopulateItemForAddOn(addOnSection, mrdMenu, products));
 			var skuToVariantIds = PopulateSkuToVariantId(mrdMenu);
 			PopulateAddOnGroupAndItems(mrdMenu, products, skuToVariantIds);
-
-			//var jsonData = JsonConvert.SerializeObject(mrdMenu);
-			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\MrD-Output.txt", jsonData);
 
 			return mrdMenu;
 		}

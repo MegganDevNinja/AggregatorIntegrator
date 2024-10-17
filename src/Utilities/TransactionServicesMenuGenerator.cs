@@ -28,6 +28,7 @@ namespace Utilities
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private int menuItemId = 1;
 		private bool _noShakes;
+		private bool _halaal;
 
 		private List<string> sideGroups = new List<string>
 		{
@@ -39,7 +40,6 @@ namespace Utilities
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
 			"Dunked Wings"
-			
 		};
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
@@ -82,6 +82,7 @@ namespace Utilities
 				}
 
 				_noShakes = detail.MenuType.Contains("NoShakes");
+				_halaal = detail.MenuType.Contains("Halaal");
 				generatedMenus.Add((await PopulateUberEatsMenu(tsMenu.Value, detail.MenuType), detail.MenuType));
 			}
 
@@ -414,7 +415,7 @@ namespace Utilities
 			switch (sectionTitle)
 			{
 				case MenuSections.FamilyMeals:
-					comboMeals = sectionMeals.SelectMany(x => new[] { x.FamilyCombos },
+					comboMeals = sectionMeals.Where(x => x.Name != Constants.FamilyFeast).SelectMany(x => new[] { x.FamilyCombos },
 									(x, meal) => new { x.Name, Meal = meal })
 									.Where(x => x.Meal.Count > 0)
 									.ToLookup(
@@ -471,7 +472,7 @@ namespace Utilities
 									x => x.Meal
 								).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
 									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item); ;
+									.ToLookup(x => x.Key, x => x.Item);
 					break;
 			}
 		}
@@ -569,6 +570,8 @@ namespace Utilities
 					: meal.ALaCarte.CondimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 			var sides = meal.IsPromo && meal.Sides is not null ?
 				meal.Sides.Where(side => side.IsDefault).ToList()
+				: _halaal && meal.Sides is not null
+				? meal.Sides.Where(side => !side.Name.Contains(TSConstants.Bacon)).ToList()
 				: meal.Sides;
 			var drinks = meal.IsPromo && meal.Drinks is not null
 				? meal.Drinks.Where(drink => drink.IsDefault).ToList()
@@ -924,8 +927,10 @@ namespace Utilities
 				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault && !item.MenuItemName.Contains(TSConstants.Shakes))
 				: kingBoxMeals
 				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault)
-				: _noShakes
+				: _noShakes && variantGroup.Name.Contains(TSConstants.Drinks)
 				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Shakes))
+				: _halaal && variantGroup.Name.Contains(TSConstants.Sides)
+				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
 				: variantGroup.ComboMealItems;
 
 			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();

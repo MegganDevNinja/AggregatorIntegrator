@@ -19,6 +19,8 @@ namespace MrD.Handlers
 
 		public async Task Handle(ConfirmOrder message, IMessageHandlerContext context)
 		{
+			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
+
 			await _mrDService.OrderPlaced(message.NotificationEndpoint)
 				.Match(
 					() => context.Publish(new MrDOrderConfirmed()
@@ -29,6 +31,9 @@ namespace MrD.Handlers
 					}),
 					 async s =>
 					{
+						if (retryCount < 2)
+							throw new ForceRetryException();
+
 						await context.Publish(new MrDOrderConfirmedFailed()
 						{
 							OrderId = message.OrderId,

@@ -12,8 +12,7 @@ namespace Utilities
 			"Espresso Beverages",
 			"Default",
 			"Coupons",
-			"Savers",
-			"New on the Menu"
+			"Savers"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -64,8 +63,8 @@ namespace Utilities
 			"Chicken Tenders",
 			"Onion Rings",
 			"Chilli Cheese Bites",
-			"Dunked Wings",
-			"Crispy Dunked Wings"
+			"Crispy Dunked Wings",
+			"Dunked Wings"
 		};
 
 		internal static string Medium = "Medium";
@@ -88,6 +87,7 @@ namespace Utilities
 		public const string MediumMeal = "Medium Meal";
 		public const string Nuggets = "Nuggets";
 		public const string Shakes = "Shake";
+		public const string Bacon = "Bacon";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 

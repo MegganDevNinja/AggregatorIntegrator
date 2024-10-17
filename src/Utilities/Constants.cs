@@ -76,10 +76,7 @@ namespace Utilities
 			"Big King King Box",
 			"Extra Long Chilli Cheeseburger King Box",
 			"Big King Chicken King Box",
-			"Original Chicken Chilli Cheese King Box",
-			//"Dunked Wings"//,
-			//"Hot Chilli Lover"//,
-			//"Double Hot Chilli Lover"
+			"Original Chicken Chilli Cheese King Box"
 		};
 
 		public static List<string> SixPieceSides { get; set; } = new()

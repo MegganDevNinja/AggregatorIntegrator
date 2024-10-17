@@ -32,7 +32,8 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
-		private bool ignoreShakes = false;
+		private bool _ignoreShakes = false;
+		private bool _halaal;
 
 		private MrDMenu mrdMenu = new MrDMenu();
 
@@ -65,7 +66,8 @@ namespace Utilities
 						GetFailedMenuResponse(tsMenu.Error);
 					}
 
-					ignoreShakes = menuType.MenuType.Contains("no-shakes");
+					_ignoreShakes = menuType.MenuType.Contains("no-shakes");
+					_halaal = menuType.MenuType.ToLower().Contains("halaal");
 					mrdMenu = new MrDMenu();
 					var menu = PopulateMrDMenu(tsMenu.Value, menuType.MenuType);
 
@@ -112,8 +114,9 @@ namespace Utilities
 					MenuType = menu.menu_type,
 					MenuId = menuResult.Value.ToString()
 				});
-				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{ignoreShakes} uploaded");
+				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{_ignoreShakes} uploaded");
 			}
+			var test = JsonConvert.SerializeObject(menuResponseList);
 			return (menuResult, menuResponseList);
 		}
 
@@ -134,6 +137,7 @@ namespace Utilities
 					case MenuSections.BeefBurgers: 
 					case MenuSections.ChickenBurgers:
 					case MenuSections.SidesAndDips:
+					case MenuSections.NewOnTheMenu:
 						ComboMealGeneration(tsMenu, section, menuSection); 
 						break;
 					case MenuSections.FamilyMeals: 
@@ -205,7 +209,7 @@ namespace Utilities
 				AddMenuSection(menuSection);
 			}
 
-			if (!ignoreShakes)
+			if (!_ignoreShakes)
 			{
 				var shakeMenuSection = new Section() { name = "Shakes", sku = _uniqueNumberGenerator.Next().ToString() };
 				var shakes = tsMenu.Beverages
@@ -360,7 +364,10 @@ namespace Utilities
 							.SelectMany(x => new[] { x.ComboMeal.ALaCarte, x.ComboMeal.MediumMeal, x.ComboMeal.LargeMeal },
 							(x, meal) => new { x.ItemName, Meal = meal })
 							.ToLookup(x => x.ItemName, x => x.Meal))
-							.ToList();
+							.GroupBy(x => TSConstants.SideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+									.ToLookup(x => x.Key, x => x.Item)
+									.ToList();
 
 			if (section.StrippedTitle == GetDescription(MenuSections.SidesAndDips))
 			{
@@ -404,7 +411,7 @@ namespace Utilities
 		private void FamilyMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedFamilyComboMeals = tsMenu.ComboMeals
-											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.FamilyCombos.Any())
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.FamilyCombos.Any() || x.SectionTitle.Contains("Coupons"))
 											.SelectMany(x => new[] { x.FamilyCombos },
 														 (x, meal) => new { x.Name, Meal = meal })
 											.ToLookup(
@@ -633,6 +640,9 @@ namespace Utilities
 			}
 			if (sides is not null && sides.Any())
 			{
+				var filteredSides = _halaal
+					? sides.Where(side => !side.Name.Contains(TSConstants.Bacon))
+					: sides;
 
 				MrD.Menu.Option sideOption = new MrD.Menu.Option()
 				{
@@ -645,7 +655,7 @@ namespace Utilities
 				};
 				var defaultPrice = sides.Any(x => x.IsDefault) ? sides.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var side in sides)
+				foreach (var side in filteredSides)
 				{
 					sideOption.items.Add(new Item()
 					{
@@ -674,7 +684,7 @@ namespace Utilities
 				};
 				var defaultPrice = drinks.Any(x => x.IsDefault) ? drinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var drink in drinks.Where(x => ignoreShakes ? !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes")) : !x.DrinkTags.Any(y => y.Contains("Hot"))))
+				foreach (var drink in drinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes")) : !x.DrinkTags.Any(y => y.Contains("Hot"))))
 				{
 					drinkOption.items.Add(new Item()
 					{
@@ -857,7 +867,11 @@ namespace Utilities
 			var defaultPrice = comboGroups.ComboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboGroups.ComboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 			defaultPrice = lowestDefaultMeal is null ? comboGroups.ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().Price : defaultPrice;
 
-			foreach (var item in comboGroups.ComboMealItems)
+			var filteredComboMealItems = _halaal
+				? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
+				: comboGroups.ComboMealItems;
+
+			foreach (var item in filteredComboMealItems)
 			{
 
 				category.items.Add(new Item()

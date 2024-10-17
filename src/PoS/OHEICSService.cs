@@ -652,7 +652,6 @@ namespace PoS
 				var body = await t.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 				var jsonData = JsonConvert.SerializeObject(body);
-				System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\OHEICS-RAW.txt", jsonData);
 
 				_logger.LogDebug("Response:{statusCode}", t.StatusCode);
 
