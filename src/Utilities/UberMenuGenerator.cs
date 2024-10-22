@@ -50,7 +50,7 @@ namespace Utilities
 
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
-			foreach(var detail in _menuGenerationSettings.UberEats.MenuDetail)
+			foreach (var detail in _menuGenerationSettings.UberEats.MenuDetail)
 			{
 				//_logger.LogInformation("Generating Menu: ")
 				generatedMenus.Add(await MenuGenerator(detail));
@@ -103,7 +103,7 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-					var menuType = x.oheicsUberStore.NoShakes 
+					var menuType = x.oheicsUberStore.NoShakes
 					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
 					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try
@@ -150,7 +150,7 @@ namespace Utilities
 						});
 
 				logAction($"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
-				
+
 			}
 			catch (Exception ex)
 			{
@@ -161,7 +161,7 @@ namespace Utilities
 
 		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
 		{
-		
+
 			var menuItems = await MenuItems(menuDetail.StoreId,
 											_aggregator,
 											(p) =>
@@ -247,7 +247,7 @@ namespace Utilities
 									price = (int)Math.Truncate(MainItemPricing(sourceItem, product.IsPromoPricing))
 								}
 							};
-							
+
 							var variant = CreateVariant(product, promoItem);
 							var modifierGroup = new Modifier_Groups
 							{
@@ -282,7 +282,7 @@ namespace Utilities
 					else
 					{
 						//i.e. Whopper
-						var mainItem = CreateMainItem(sourceItem, section.Title, availableImageFiles);
+						var mainItem = CreateMainItem(sourceItem, availableImageFiles);
 
 						//Large, medium, A la carte
 						var variants = CreateVariants(sourceItem, mainItem);
@@ -299,11 +299,11 @@ namespace Utilities
 						uberMenu.items.AddRange(variants.Select(x => x.Item));
 						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 						entities.Add(mainItem.AsEntity());
-						
+
 					}
 				}
 
-					
+
 				categories.Add(new UberEats.Menu.Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
@@ -313,11 +313,11 @@ namespace Utilities
 			}
 			menu.category_ids.AddRange(categories.Select(x => x.id));
 			uberMenu.categories.AddRange(categories);
-				
+
 			return uberMenu;
 		}
 
-		private Item CreateMainItem(IGrouping<string, Product> productGroup, string sectionTitle, IEnumerable<string> fileNames)
+		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
 		{
 			return new Item
 			{
@@ -328,19 +328,19 @@ namespace Utilities
 				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(productGroup, false, sectionTitle))
+					price = (int)Math.Truncate(MainItemPricing(productGroup, false))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo, string sectionTitle = "")
+		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo)
 		{
 			double price = 0;
-			
-			if(productGroup.Count() <= 2)
+
+			if (productGroup.Count() <= 2)
 			{
 				//sides
-				if(productGroup.Where(x => !x.IsMeal).Count() > 0)
+				if (productGroup.Where(x => !x.IsMeal).Count() > 0)
 				{
 					price = productGroup.Select(x => x.PriceInRandsAndCents).Min();
 				}
@@ -354,45 +354,47 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = MainMealDefaultPrice(productGroup, sectionTitle, isPromo);
+				price = MainMealDefaultPrice(productGroup, isPromo);
 			}
 			return price;
 		}
 
-		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, string sectionTitle, bool isPromo)
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isPromo)
 		{
 			// Local function to encapsulate common selection logic
 			double SelectDefaultPriceForTitle(string titleCriteria)
 			{
-				var product = titleCriteria == Constants.SandwichOnly
-					? productGroup.FirstOrDefault(x => x.MarketingDescription.Contains(titleCriteria))
-					: titleCriteria == Constants.Sides
-					? productGroup.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
-					: productGroup.FirstOrDefault(x => x.Title.Contains(titleCriteria));
-
-				return titleCriteria == Constants.SandwichOnly || titleCriteria == Constants.Sides
-					? product?.PriceInRandsAndCents ?? 0
-					: product?.RelatedProducts.SelectMany(rp => rp.RelatedProducts)
+				var product = productGroup.FirstOrDefault(x => x.Title.Contains(titleCriteria));
+				return product?.RelatedProducts.SelectMany(rp => rp.RelatedProducts)
 						   .Where(rp => rp.IsDefault)
 						   .Sum(rp => rp.PriceInRandsAndCents) ?? 0;
 			}
 
-			// Check for default combo meal pricing
+			// Check for Six Piece Side and return the corresponding price
+			if (Constants.SixPieceSides.Any(productGroup.Key.Contains))
+			{
+				return SelectDefaultPriceForTitle(Constants.SixPieceMedium);
+			}
+
+			// Check for Nine Piece Side and return the corresponding price
+			if (productGroup.Key.Contains(Constants.NinePieceSide))
+			{
+				return SelectDefaultPriceForTitle(Constants.NinePieceMedium);
+			}
+
+			// Check for Medium products with related products
 			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
 			{
-				var titleCriteria = sectionTitle == Constants.Sides
-					? Constants.Sides
-					: Constants.SandwichOnly;
-
-				return isPromo
-					? productGroup.First().PriceInRandsAndCents
-					: SelectDefaultPriceForTitle(titleCriteria);
+				if (isPromo)
+					return productGroup.First().PriceInRandsAndCents;
+				else
+					return SelectDefaultPriceForTitle(Constants.Medium);
 			}
 
 			// Check for Medium products without related products
 			if (productGroup.Any(x => x.Title.Contains(Constants.Medium)))
 			{
-				return productGroup.First(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large)).PriceInRandsAndCents;
+				return productGroup.First(x => x.Title.Contains(Constants.Medium)).PriceInRandsAndCents;
 			}
 
 			// Default return when none of the above conditions are met
@@ -405,16 +407,16 @@ namespace Utilities
 			var aLaCarte = product.Price != 0 && !Constants.Exclusions.Any(product.Title.Contains);
 			var meal =
 				product.RelatedProducts.SelectMany(x => x.RelatedProducts).Any() && product.MainRelatedItem is not null ?
-				product.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Concat(product.MainRelatedItem.RelatedProducts.Where(x => !x.IsDefault)) 
+				product.RelatedProducts.SelectMany(x => x.RelatedProducts).Where(x => x.IsDefault).Concat(product.MainRelatedItem.RelatedProducts.Where(x => !x.IsDefault))
 				: null;
-			
+
 			var truncatedPrice = (int)Math.Truncate(product.PriceInRandsAndCents);
-			
+
 			price = product.MealNoVariants || product.IsFamilyMeal ? 0
 				: aLaCarte ? product.PriceInRandsAndCents - mainMeal.price_info.price
 				: meal is null ? Math.Round((double)truncatedPrice - mainMeal.price_info.price, 0)
 				: meal.Sum(x => x.PriceInRandsAndCents) - mainMeal.price_info.price;
-			
+
 			return Math.Round(price, 0, MidpointRounding.AwayFromZero);
 		}
 
@@ -438,8 +440,8 @@ namespace Utilities
 			{
 				id = product.IsPromo ? $"{product.Title}-{product.ProductId} - Promo" : $"{product.Title}-{product.ProductId}",
 				title = new Title().CreateTitle(product.Title),
-				external_data = product.RelatedProducts.Where(x => x.DisplayOrder == 0).Any(x => x.RelatedProducts.Any()) ? 
-				$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}" 
+				external_data = product.RelatedProducts.Where(x => x.DisplayOrder == 0).Any(x => x.RelatedProducts.Any()) ?
+				$"{product.ProductId}-{product.RelatedProducts.Where(x => x.DisplayOrder == 0).FirstOrDefault().RelatedProducts.FirstOrDefault().ProductId}"
 				: product.ProductId,
 				price_info = new Price_Info
 				{
@@ -459,7 +461,7 @@ namespace Utilities
 						var mainItems = VariantModifierItems(relatedProduct, product.Title, false);
 						variantModifierItems.AddRange(mainItems);
 						variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, mainItems, product.Title));
-						
+
 						//Burger modifiers
 						foreach (var mainItem in relatedProduct.RelatedProducts.OrderBy(x => x.DisplayOrder).Where(x => x.IsSaleable))
 						{
@@ -468,12 +470,12 @@ namespace Utilities
 								var items = VariantModifierItems(modifier, product.Title, false);
 								variantModifierItems.AddRange(items);
 								variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
-								
+
 								mainItems.Where(x => x.title.translations.FirstOrDefault().Value == mainItem.Title).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
 									.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MarketingDescription)
-									.Select(x => x.id).FirstOrDefault());	
+									.Select(x => x.id).FirstOrDefault());
 							}
-							
+
 						}
 					}
 					else
@@ -486,7 +488,7 @@ namespace Utilities
 							variantModifierGroups.Add(CreateVariantModifierGroup(modifier, items, product.Title));
 						}
 					}
-			
+
 				}
 
 				if (!relatedProduct.HasMainRelatedItem && relatedProduct.RelatedProducts.Any() && !Constants.MainItems.Any(relatedProduct.RelatedProducts[0].Title.ToLower().Contains))
@@ -498,7 +500,7 @@ namespace Utilities
 					variantModifierGroups.Add(CreateVariantModifierGroup(relatedProduct, items, product.Title));
 				}
 			}
-			
+
 			if (product.IsFamilyMeal)
 			{
 				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 3 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
@@ -544,7 +546,7 @@ namespace Utilities
 					price_info = new Price_Info
 					{
 						price = item.IsDefault || price - defaultPrice < 0
-						? 0 
+						? 0
 						: (int)Math.Round(price - defaultPrice)
 					}
 				});
@@ -631,7 +633,7 @@ namespace Utilities
 
 	}
 
-	public class Variant 
+	public class Variant
 	{
 		public Item Item { get; set; }
 		public List<Modifier_Groups> ModifierGroups { get; set; } = new();

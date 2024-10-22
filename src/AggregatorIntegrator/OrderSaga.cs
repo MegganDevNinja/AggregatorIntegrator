@@ -74,6 +74,8 @@ namespace AggregatorIntegrator
 
 			TimeSpan timeInQueue = TimeSpan.Zero;
 
+			Data.Aggregator = message.Aggregator;
+
 			if (message.Aggregator == OrderAggregator.Kiosk)
 			{
 				timeInQueue = CheckMessageTimeInQueue(context, message);
@@ -99,7 +101,7 @@ namespace AggregatorIntegrator
 
 			await RequestTimeout<OrderTimedOut>(context, timeout);
 
-			Data.Aggregator = message.Aggregator;
+			
 			Data.StoreId = message.StoreId;
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
