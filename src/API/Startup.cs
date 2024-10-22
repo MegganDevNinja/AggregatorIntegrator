@@ -27,6 +27,8 @@ using Microsoft.AspNetCore.ResponseCompression;
 using System.IO.Compression;
 using Kiosk;
 using API.Service;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Linq;
 
 namespace API
 {
@@ -95,9 +97,11 @@ namespace API
             services.AddAuthentication("BasicAuthentication")
                 .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>("BasicAuthentication", null);
 
+
             services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
+				c.DocumentFilter<FilterSwaggerEndpoints>();
             });
 
 			services.AddResponseCompression(options =>
@@ -115,16 +119,18 @@ namespace API
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
 		public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)
         {
-            if (env.IsDevelopment())
-            {
+			if (env.IsDevelopment())
+			{
 				configuration.DisableTelemetry = true;
 
 				app.UseDeveloperExceptionPage();
-                app.UseSwagger();
-                app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1"));
-            }
+			}
 
-            var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
+			app.UseSwagger();
+			app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1"));
+
+		
+			var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
             builder.UseAdaptiveSampling(10, "Event");
             builder.Build();
 
