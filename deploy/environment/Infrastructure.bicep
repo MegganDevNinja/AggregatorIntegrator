@@ -23,9 +23,6 @@ var uberEatsHost = {
 var tracingHost = {
   name: 'wa-${SystemName}-Tracing-${EnvName}'
 }
-var kioskHost = {
-  name: 'wa-${SystemName}-Kiosk-${EnvName}'
-}
 var storageSettings = {
   name: 'st${SystemName}${EnvName}'
 }
@@ -187,6 +184,7 @@ module apiSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:apiSiteSettings.name
     defaultLocation: webAppsLocation.location
+    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: externalSubnet.id
       vnetName: externalSubnet.name
@@ -204,6 +202,7 @@ module workflowHostSite 'Websites.bicep' = {
     serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
+    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -221,6 +220,7 @@ module mrDHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:mrDHost.name
     defaultLocation: webAppsLocation.location
+    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -237,6 +237,7 @@ module uberEatsHostSite 'Websites.bicep' = {
   params:{
     serverFarmId:hostingPlan.id
     siteName:uberEatsHost.name
+    addIpRuleForKiosk : false
     defaultLocation: webAppsLocation.location
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
@@ -255,23 +256,7 @@ module tracingHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:tracingHost.name
     defaultLocation: webAppsLocation.location
-    siteSecurity:{
-      accessibleVnetId: managementSubnet.id
-      vnetName: managementSubnet.name
-    }
-    connectionStrings:{
-      AppInsights: AppInsights.properties.ConnectionString
-      AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
-    }
-  }
-}
-
-module kioskHostSite 'Websites.bicep' = {
-  name:kioskHost.name
-  params:{
-    serverFarmId:hostingPlan.id
-    siteName:kioskHost.name
-    defaultLocation: webAppsLocation.location
+    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -303,16 +288,13 @@ resource tracingHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
   name: tracingHost.name
 }
 
-resource kioskHostCreatedSite  'Microsoft.Web/sites@2022-03-01' existing = {
-  name: kioskHost.name
-}
-
 module applicationGateway 'ApplicationGateway.bicep' = {
   name: 'applicationGateway'
   params: {
     envName: EnvName
     systemName: SystemName
     apiHostName: apiCreatedSite.properties.defaultHostName
+    apiKioskHostName: 'wa-kioskint-api-${EnvName}.azurewebsites.net'
     location: webAppsLocation.location
     identityId: managedIdentity.id
     keyvaultUri: keyvault.properties.vaultUri
@@ -334,7 +316,6 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     apiCreatedSite: apiCreatedSite
     automationFunctionApps: automationFunctionApps
     devopsServicePrincipalId: devopsServicePrincipalId
-    kioskHostCreatedSite: kioskHostCreatedSite
     mrDHostCreatedSite: mrDHostCreatedSite
     tracingHostCreatedSite: tracingHostCreatedSite
     uberEatsHostCreatedSite: uberEatsHostCreatedSite
@@ -451,7 +432,6 @@ output workflowHostName string = workflowHostSite.name
 output mrDHostName string = mrDHostSite.name
 output uberEatsHostName string = uberEatsHostSite.name
 output tracingHostName string = tracingHostSite.name
-output kioskHostName string = kioskHostSite.name
 output automationName string = functionAppSettings.name
 output publicIpAddress string = applicationGateway.outputs.publicIpAddress
 output sasToken string = workbooks.outputs.sasToken

@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+﻿using System.Text.RegularExpressions;
 
 namespace Utilities
 {
@@ -16,6 +11,12 @@ namespace Utilities
 			"Hot Beverages",
 			"Espresso Beverages",
 			"Default",
+			"Coupons",
+			"Savers"
+		};
+
+		internal static List<string> IncludedSections = new List<string>
+		{
 			"Offers"
 		};
 
@@ -28,16 +29,29 @@ namespace Utilities
 		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
 		{
 			{ 2, "Whoppers" },
-			{ 6, "Sides & Dips" },
-			{ 8, "Cold Beverages" },
-			{ 7, "Shakes" },
+			{ 6, "King Jr.® Meals" },
+			{ 8, "Sides & Dips" },
+			{ 7, "Desserts" },
 			{ 3, "Beef Burgers" },
 			{ 4, "Chicken Burgers" },
-			{ 0 ,"King's Chicken" },
-			{ 1, "Family Meals" },
-			{ 5, "Kids Junior Meals" },
-			{ 9, "Desserts" },
-			{ 10, "Offers"}
+			{ 0 ,"Coupons" },
+			{ 1, "Favourites" },
+			{ 5, "Family Meals" },
+			{ 9, "Savers" },
+			{ 10, "Beverages"}
+
+		};
+
+		internal static Dictionary<int, string> MrDDisplayOrder = new Dictionary<int, string>
+		{
+			{ 3, "Whoppers" },
+			{ 6, "King Jr.® Meals" },
+			{ 7, "Sides & Dips" },
+			{ 4, "Beef Burgers" },
+			{ 5, "Chicken Burgers" },
+			{ 2, "Family Meals" },
+			{ 8, "Beverages"},
+			{ 9, "Shakes"}
 
 		};
 
@@ -49,19 +63,33 @@ namespace Utilities
 			"Chicken Tenders",
 			"Onion Rings",
 			"Chilli Cheese Bites",
-			"Loaded Fries",
-			"Bacon Loaded Fries",
-			"Peri-Peri Loaded Fries"
+			"Crispy Dunked Wings",
+			"Dunked Wings"
 		};
 
 		internal static string Medium = "Medium";
 		internal static string Large = "Large";
 		internal static string JrSmall = "Jr Small";
+		internal static string Small = "Small";
 		internal static string DrinksMedium = "Drinks Medium";
 		internal static string DrinksLarge = "Drinks Large";
 		internal static string Fries = "Fries";
-		internal static string Sides = "Sides";
-		internal static string Drinks = "Drinks";
+		internal static string MozzarellaSticks = "Mozzarella Sticks";
+		public const string Sides = "Sides";
+		public const string Drinks = "Drinks";
+		public const string KingDrink = "King 2L Drink";
+		internal static string Only = "Only";
+		internal static string LargeMealTitle = "Go Large";
+		internal static string LargeMealSubtitle = "Large Side & Drink";
+		internal static string MediumMealSubtitle = "Medium Side & Drink";
+		internal static string Coupon = "Coupon";
+		public const string LargeMeal = "Large Meal";
+		public const string MediumMeal = "Medium Meal";
+		public const string Nuggets = "Nuggets";
+		public const string Shakes = "Shake";
+		public const string Bacon = "Bacon";
+		public const string Halaal = "Halaal";
+		public const string Classic = "Classic";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 

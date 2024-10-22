@@ -17,10 +17,20 @@ namespace Persistence
 
 		public string? Get()
 		{
-			if (_memoryCache.TryGetValue("refresh_token", out string refreshToken))
+			if (_memoryCache.TryGetValue("id_token", out string accessToken))
+			{
+				return accessToken;
+			}
+			return null;
+		}
+
+		public string? GetRefreshToken()
+		{
+			if(_memoryCache.TryGetValue("refresh_token", out string refreshToken))
 			{
 				return refreshToken;
 			}
+
 			return null;
 		}
 
@@ -44,7 +54,7 @@ namespace Persistence
 			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
 
-		public void Set(string refreshToken)
+		public void Set(string accessToken, string refreshToken)
 		{
 			var cacheEntryOptions = new MemoryCacheEntryOptions
 			{
@@ -52,15 +62,15 @@ namespace Persistence
 			};
 
 			_memoryCache.Set("refresh_token", refreshToken, cacheEntryOptions);
+			_memoryCache.Set("id_token", accessToken, cacheEntryOptions);
 			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
 
-		public TimeSpan? GetTTL()
+		public TimeSpan? GetTokenExpiryTime()
 		{
 			 _memoryCache.TryGetValue("AbsoluteExpirationRelativeToNow", out TimeSpan? AbsoluteExpirationRelativeToNow);
 			
 			return AbsoluteExpirationRelativeToNow;
 		}
-		
 	}
 }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using MrD;
 using MrD.Menu;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
 using PoS;
 using PoS.OHEICS.Order;
 using Utilities.Models;
@@ -21,6 +22,8 @@ namespace Utilities
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 
+		private bool ignoreShakes = false;
+
 		public MrDMenuGenerator(ILogger<MrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings) : base(logger, service, transactionService, menuGenerationSettings)
 		{
 			_logger = logger;
@@ -35,6 +38,7 @@ namespace Utilities
 			var menuTypeGenerations = _menuGenerationSettings.MrD.MenuDetail
 				.Select(async menuType =>
 				{
+					ignoreShakes = menuType.Exlusions.Any(x => x == "Shake");
 					var menu = await GenerateMrDMenu(menuType, OrderAggregator.MrD);
 					var result = await UploadMenu(menu.Value, menuResponseList);
 				});
@@ -84,7 +88,7 @@ namespace Utilities
 					MenuType = menu.menu_type,
 					MenuId = menuResult.Value.ToString()
 				});
-				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} uploaded");
+				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{ignoreShakes} uploaded");
 			}
 			return (menuResult, menuResponseList);
 		}
@@ -223,7 +227,7 @@ namespace Utilities
 				menu_type = menuType
 			};
 
-			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains)
+			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && (ignoreShakes ? !Constants.HotBeveragesAndDessert.Any(x.Title.Contains) && !Constants.ShakeBeverage.Contains(x.Title) : !Constants.HotBeveragesAndDessert.Any(x.Title.Contains))
 			&& !x.Title.Contains(Constants.UpcomingPromos)))
 			{
 				var menuSection = new Section() { name = section.Title, sku = _uniqueNumberGenerator.Next().ToString() };

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 
 namespace UberEats.Order
 {
@@ -82,6 +83,9 @@ namespace UberEats.Order
 		public decimal amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount  => (amount / 100).ToString("F2");
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
+		   .Replace(',', '.');
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Total_Price
@@ -89,6 +93,9 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
+			.Replace(',', '.');
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Base_Unit_Price
@@ -96,6 +103,9 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
+			.Replace(',', '.');
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Base_Total_Price
@@ -103,6 +113,9 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
+			.Replace(',', '.');
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
 	}
 
     public class Selected_Modifier_Groups
@@ -125,12 +138,13 @@ namespace UberEats.Order
 		{
 				
 		}
-		public Selected_Items(string externalData, string title, Price price, int quantity)
+		public Selected_Items(string externalData, string title, Price price, int quantity, bool isMealMainItem)
 		{
 			external_data = externalData;
 			this.title = title;
 			this.price = price;
 			this.quantity = quantity;
+			IsMealMainItem = isMealMainItem;
 		}
 
         public string id { get; set; } = default!;
@@ -140,11 +154,14 @@ namespace UberEats.Order
         public Price price { get; set; } = default!;
 		public int default_quantity { get; set; }
 		public Selected_Modifier_Groups[] selected_modifier_groups { get; set; } = default!;
-		public bool IsMainItem(string mealTitle) => title.ToLower().Contains("meal")
+		public bool IsMainItem(string mealTitle, string id = "") => title.ToLower().Contains("meal")
 			|| title.ToLower().Contains("king box")
 			|| title.ToLower().Contains("nuggets") && !mealTitle.ToLower().Contains("king size")
 			|| title.ToLower().Contains("wings") && !mealTitle.ToLower().Contains("king box")
-			|| title.ToLower().Contains("bites");
+			|| title.ToLower().Contains("bites")
+			|| title.ToLower().Contains("chicken burger") || title.ToLower().Contains("cheeseburger") && mealTitle.ToLower().Contains("king size") 
+			&& id.Contains("King Cheese/ Chicken Burger");
+		public bool IsMealMainItem { get; set; }
 
 	}
 

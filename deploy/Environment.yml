@@ -106,12 +106,6 @@ jobs:
                 WebAppName: $(tracingHostName)
                 packageForLinux: $(Pipeline.Workspace)/tracinghost/TracingHost.zip
             - task: AzureRmWebAppDeployment@4
-              name: ReleaseKioskHost
-              inputs:
-                azureSubscription: ${{ parameters.service_connection }}
-                WebAppName: $(kioskHostName)
-                packageForLinux: $(Pipeline.Workspace)/KioskHost/KioskHost.zip
-            - task: AzureRmWebAppDeployment@4
               name: ReleaseAutomation
               inputs:
                 azureSubscription: ${{ parameters.service_connection }}

@@ -36,13 +36,14 @@ namespace UberEats.Handlers
 					{
 						try
 						{
-							await _repository.Update(s.AsOrder());
 							Result<bool> isTsStore = false;
 							if (!_settings.TSApiSettings.IgnoreTSFlag)
 							{
 								isTsStore = await _processOrchestrator.SelectOrderProcess(s.store.merchant_store_id);
 							}
-							//await process.Value.ProcessOrder(message.Id, s.store.merchant_store_id, s.display_id, context);
+
+							await _repository.Update(s.AsOrder(isTsStore.Value));
+			
 							await context.Publish(new UberOrderRetrieved
 							{
 								OrderId = message.Id,

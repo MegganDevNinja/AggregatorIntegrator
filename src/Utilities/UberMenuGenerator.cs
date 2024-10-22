@@ -52,6 +52,7 @@ namespace Utilities
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			foreach(var detail in _menuGenerationSettings.UberEats.MenuDetail)
 			{
+				//_logger.LogInformation("Generating Menu: ")
 				generatedMenus.Add(await MenuGenerator(detail));
 			}
 
@@ -81,14 +82,15 @@ namespace Utilities
 			//Cache menus
 			var menuMappings = new Dictionary<string, UberEatsMenu>();
 
-			//Classic
+			//Classic, Halaal, Classic NoShakes, Halaal NoShakes
 			if (menus.Count > 0) menuMappings[menus[0].Item2] = menus[0].Item1;
-			//Halaal
 			if (menus.Count > 1) menuMappings[menus[1].Item2] = menus[1].Item1;
-			//ClassicTest
 			if (menus.Count > 2) menuMappings[menus[2].Item2] = menus[2].Item1;
-			//HalaalTest
 			if (menus.Count > 3) menuMappings[menus[3].Item2] = menus[3].Item1;
+			if (menus.Count > 4) menuMappings[menus[4].Item2] = menus[4].Item1;
+			if (menus.Count > 5) menuMappings[menus[5].Item2] = menus[5].Item1;
+			if (menus.Count > 6) menuMappings[menus[6].Item2] = menus[6].Item1;
+			if (menus.Count > 7) menuMappings[menus[7].Item2] = menus[7].Item1;
 
 
 			//Loop through stores and upload menu per store
@@ -101,7 +103,9 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-					var menuType = $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
+					var menuType = x.oheicsUberStore.NoShakes 
+					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
+					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try
 					{
 						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
@@ -157,13 +161,14 @@ namespace Utilities
 
 		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
 		{
+		
 			var menuItems = await MenuItems(menuDetail.StoreId,
 											_aggregator,
 											(p) =>
 											{
-												if (int.Parse(menuDetail.MenuTypeId) == (int)MenuTypeId.Halaal)
+												if (menuDetail.Exclusions.Any())
 												{
-													return !p.Title.Contains(_menuGenerationSettings.Exclusion, StringComparison.OrdinalIgnoreCase);
+													return !menuDetail.Exclusions.Any(exclusion => p.Title.Contains(exclusion, StringComparison.OrdinalIgnoreCase));
 												}
 												return true;
 											});
@@ -192,11 +197,14 @@ namespace Utilities
 
 			uberMenu.menus.Add(menu);
 			var categories = new List<UberEats.Menu.Category>();
+			var sections = menuType.Contains(Constants.ShakeBeverage)
+				? _menuGenerationSettings.SectionMappings.Where(x => !x.Title.Contains(Constants.ShakeBeverage) && !Constants.HotBeveragesAndDessert.Any(x.Title.Contains))
+				: _menuGenerationSettings.SectionMappings.Where(x => !Constants.HotBeveragesAndDessert.Any(x.Title.Contains));
 
-			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => !Constants.HotBeveragesAndDessert.Any(x.Title.Contains)))
+			foreach (var section in sections)
 			{
 				//Remove OnlineAggregatorExclusions from sections items
-				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
+				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) && x.Contains(Constants.FamilyFeast));
 
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config

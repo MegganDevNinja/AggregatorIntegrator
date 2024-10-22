@@ -27,6 +27,8 @@ namespace PoS.TransactionServices.Orders
 		public string checkRef { get; set; } = default!;
 		public int checkNumber { get; set; } = default!;
 		public string checkName { get; set; } = default!;
+		public int guestCount { get; set; }
+
 
 	}
 

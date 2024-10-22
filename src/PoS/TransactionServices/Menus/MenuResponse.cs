@@ -120,6 +120,7 @@ namespace PoS.TransactionServices.Menus
 		public string name { get; set; }
 		public int menuItemRef { get; set; }
 		public List<ComboGroup> comboGroups { get; set; }
+		public bool isMainGroup { get; set; }
 	}
 
 	public class ComboGroup

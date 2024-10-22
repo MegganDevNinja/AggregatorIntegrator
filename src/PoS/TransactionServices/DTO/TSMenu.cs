@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using PoS.TransactionServices.Menus;
+using System.Text.RegularExpressions;
 
 namespace PoS.TransactionServices.DTO
 {
@@ -21,12 +21,14 @@ namespace PoS.TransactionServices.DTO
 		public IEnumerable<string> ItemNames { get; set; }
 		public int MenuItemId { get; set; }
 		public List<SectionItems> SectionItems { get; set; } = new();
+		public string StrippedTitle => Regex.Replace(Title, @"[\d-]+", "").Trim();
 	}
 
 	public class SectionItems
 	{
 		public string ItemName { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
+		public List<string> Tags { get; set; } = new();
 	}
 
 	public class ComboMeals
@@ -42,6 +44,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<ComboGroups> CouponMeals { get; set; } = new();
+		public List<ComboGroups> SaversMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
@@ -52,15 +55,26 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
+		public bool IsMainGroup { get; set; }
 		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
+		public bool UnconventionalCouponGroup => Name == "Sml Hot Chocolate";
 
 		public List<Variants> MealVariants { get; set; } = new();
-		public bool IsMainItem => Name.ToLower().Contains("burger") 
-			|| Name.ToLower().Contains("nuggets") 
+		public bool IsMainItem => Name.ToLower().Contains("burger")
+			|| Name.ToLower().Contains("nuggets")
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("big king")
-			|| Name.ToLower().Contains("king peri crispy chicken");
-		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri crispy chicken");
+			|| Name.ToLower().Contains("king peri crispy chicken")
+			|| Name.ToLower().Contains("king peri original chicken")
+			|| Name.ToLower().Contains("original chicken chilli cheese");
+
+
+		public bool IsKingBoxMainItem => Name.ToLower().Contains("king peri")
+			|| Name.ToLower().Contains("value")
+			|| Name.ToLower().Contains("whopper")
+			|| Name.ToLower().Contains("big king")
+			|| Name.ToLower().Contains("original chicken chilli cheese")
+			|| Name.ToLower().Contains("extra long chilli cheeseburger");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 	}
@@ -80,9 +94,9 @@ namespace PoS.TransactionServices.DTO
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
-		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 2" || x == "Default 3") ?? false;
-		public bool IsMediumDefault => Tags?.Any(x => x == "Default 2" || x == "Default 1") ?? false;
-		public bool IsLargeDefault => Tags?.Any(x => x == "Default 3") ?? false;
+		public bool IsSecondaryDefault => Tags?.Any(x => x == "Default 02" || x == "Default 03") ?? false;
+		public bool IsMediumDefault => Tags?.Any(x => x == "Default 02" || x == "Default 01") ?? false;
+		public bool IsLargeDefault => Tags?.Any(x => x == "Default 03") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
 		public CondimentsGroups CondimentsGroups { get; set; }
@@ -91,6 +105,7 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king"
 			|| MenuItemName.ToLower() == "pepsi max 2l";
+		public bool IsMainItem { get; set; }
 
 	}
 
@@ -98,6 +113,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public int PricingTier { get; set; }
 		public decimal Price { get; set; }
+		public decimal FormattedPrice => decimal.Parse(Price.ToString("F2"));
 
 		public double PriceInRandsAndCents => (double)Price * 100;
 	}
@@ -149,6 +165,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Drinks> DrinksGroups { get; set; } = new();
 		public bool IsDefault { get; set; } = default!;
 		public string DrinkType { get; set; } = default!;
+		public List<string> DrinkTags { get; set; } = new();
 	}
 
 	public class Dessert
@@ -161,6 +178,7 @@ namespace PoS.TransactionServices.DTO
 		public string MenuItemId { get; set; } = default!;
 		public List<Prices> Prices { get; set; }
 		public bool IsDefault { get; set; } = default!;
+		public List<string> Tags { get; set; } = new();
 	}
 
 	public class DrinkGroups

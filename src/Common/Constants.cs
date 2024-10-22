@@ -10,6 +10,7 @@
 		    public const string SenderEndpointName = "API";
 			public const string Tracing = "TracingProcessor";
 			public const string KioskProcessor = "KioskProcessor";
+			public const string KioskOrderProcessor = "KioskOrderProcessor";
 
 		}
 
@@ -31,6 +32,9 @@
 		public const string KioskClient = "Kiosk";
 		public const string TransactionServiceClient = "TransactionService";
 		public const string TransationServiceAuthClient = "TransactionServiceAuth";
+		public const string KioskMetricsQueueName = "aggint-kiosk-monitoring";
+		public const string KioskErrorQueueName = "aggint-kiosk-error";
+		public const string KioskAuditQueueName = "aggint-kiosk-audit";
 
 		public const int KioskCashPaymentOption = 420;
 
@@ -42,9 +46,11 @@
 		public const string SimphonyOrgShortName = "Simphony-OrgShortName";
 		public const string SimphonyLocRef = "Simphony-LocRef";
 		public const string SimphonyRvcRef = "Simphony-RvcRef";
+		public const string TokenType = "Bearer";
 
 		public const string MainItemCondimentsIdentifier = "/001";
 		public const string OptionsUniqunessIdentifier = "/*";
+		public const string MainItemIdentifier = "--M";
 
 		public const string TableEntitySeperator = "|";
 	}

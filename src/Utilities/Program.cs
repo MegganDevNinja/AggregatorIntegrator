@@ -99,7 +99,6 @@ void ConfigureServices(IServiceCollection services)
 	services.AddTransient<BlobStorageClient>();
 	services.AddTransient<MenuExporter>();
 	services.AddTransient<Repository>();
-	services.AddTransient<KioskMenuGenerator>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddTransient<TransactionServicesKioskMenuGenerator>();
@@ -211,7 +210,7 @@ do
 			case ConsoleKey.D7:
 				{
 					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("2330", OrderAggregator.MrD).ConfigureAwait(false);
+					await menuGenerator.WriteOHEICSMenu("2968", OrderAggregator.MrD).ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.D8:
@@ -230,12 +229,6 @@ do
 				{
 					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
 					await menuGenerator.CreateUberEatsMenu().ConfigureAwait(false);
-				}
-				break;
-			case ConsoleKey.K:
-				{
-					var menuGenerator = services.GetRequiredService<KioskMenuGenerator>();
-					await menuGenerator.GetKioskMenus("2787").ConfigureAwait(false);
 				}
 				break;
 			case ConsoleKey.T:

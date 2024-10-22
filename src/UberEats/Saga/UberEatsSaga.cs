@@ -62,7 +62,7 @@ namespace UberEats.Saga
 				Aggregator = OrderAggregator.UberEats,
 				StoreId = message.StoreId,
 				DisplayId = message.DisplayId,
-				IsTsStore = message.IsTsStore,
+				IsTsStore = message.IsTsStore
 
 			});
 		}

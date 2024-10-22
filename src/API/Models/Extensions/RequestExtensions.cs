@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
+using static AggregatorIntegrator.Contracts.Order;
 
 namespace API.Models.Extensions
 {
@@ -13,13 +15,29 @@ namespace API.Models.Extensions
 
 		public static Result<Order> AsOrder(this MrDOrderRequest request)
 		{
+			var items = new List<Item>();
+			var isTsStore = request.StoreId.Length > 4;
+			foreach(var item in request.Items)
+			{
+				if (isTsStore)
+				{
+					for (var i = 1; i <= item.Quantity; i++)
+					{
+						items.AddRange(SetupOrderItems(item, isTsStore));
+					}
+				}
+				else
+				{
+					items.AddRange(SetupOrderItems(item));
+				}
+			}
+
 			var order = Order.CreateOrder(
 				request.Id,
 				nameof(OrderType.Delivery),
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.SelectMany(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
-					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+				request.Total,
+				items,
 				OrderStatus.Received,
 				OrderAggregator.MrD);
 
@@ -28,29 +46,88 @@ namespace API.Models.Extensions
 			return order;
 		}
 
-		private static Order.Item AppendMainItemToOrder(MrDItem meal)
+		private static List<Item> SetupOrderItems(MrDItem item, bool isTsStore = false)
+		{
+			var isSkuSplit = item.Sku.Contains(SkuSplit);
+
+			return isSkuSplit
+				? new List<Item> { AppendMainItemToOrder(item, isTsStore) }
+				: new List<Item> 
+				{ 
+					new Item(isSkuSplit
+					? item.Sku.Split(SkuSplit)[0].Trim() : item.Sku,
+					item.Price,
+					isTsStore ? 1 : item.Quantity,
+					item.Modifiers is not null
+					? item.Modifiers.AsModifiers() : new List<Order.Item>(),
+					isMainItem: item.Modifiers is not null,
+					isComboMeal: isSkuSplit || item.IsKingSizeCombo) 
+				};
+
+		}
+
+
+		private static Item AppendMainItemToOrder(MrDItem meal, bool isTsStore)
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, isTsStore ? 1 : meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem, meal.OrderingPrice))
+				: new List<Order.Item> { Order.MainItem(mealMainItem, meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
-		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items)
+		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items, int quantity = 0, bool isKingCombo = false, bool isTsStore = false)
 		{
 			return items.Where(x => x != null)
 							.Select(x =>
 							{
 								var isCondiment = x.Sku.Contains(Constants.MainItemCondimentsIdentifier);
-								var identifierToReplace = x.Sku.Contains(Constants.MainItemCondimentsIdentifier) ? Constants.MainItemCondimentsIdentifier :
-														x.Sku.Contains(Constants.OptionsUniqunessIdentifier) ? x.Sku.Substring(x.Sku.IndexOf("/*") != -1 ? x.Sku.IndexOf("/*") : x.Sku.Length) : string.Empty ;	
+								var identifierToReplace = x.Sku.Contains(Constants.MainItemCondimentsIdentifier)
+								? Constants.MainItemCondimentsIdentifier
+								: x.Sku.Contains(Constants.OptionsUniqunessIdentifier)
+								? x.Sku.Substring(x.Sku.IndexOf("/*") != -1 ? x.Sku.IndexOf("/*") : x.Sku.Length)
+								: x.Sku.Contains(Constants.MainItemIdentifier)
+								? Constants.MainItemIdentifier
+								: string.Empty;
 
-								return new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ?  x.Sku.Replace(identifierToReplace, "") : x.Sku, x.Price, x.Quantity,
+								var orderItem = new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ? x.Sku.Replace(identifierToReplace, "").RemoveAlphaCharacters() : x.Sku.RemoveAlphaCharacters(),
+								   x.Price, 
+								   isTsStore ? 1 : x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
 								   string.Empty,
-								   false,
-								   isCondiment);
+								   x.Sku.Contains(Constants.MainItemIdentifier),
+								   isCondiment,
+								   x.Sku.Contains(Constants.MainItemIdentifier));
+
+								return orderItem;
+							});
+		}
+
+
+
+		private static IEnumerable<Order.Item> AsKioskModifiers(this MrDItem[] items, bool isKingSizeCombo4 = false)
+		{
+
+			if (isKingSizeCombo4)
+			{
+				var dips = items.Where(item => item.IsDip);
+				var nuggets = items.Where(item => item.IsNuggets);
+				nuggets.FirstOrDefault().Modifiers = dips.ToArray();
+				items = items.Where(item => !item.IsDip).ToArray();
+			}
+
+			return items.Where(x => x != null)
+							.Select(x =>
+							{
+								var sku = x.Sku.Substring(0, 7);
+				
+								return new Order.Item(sku, x.OrderingPrice, x.Quantity,
+								   x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(),
+								   string.Empty,
+								   x.Sku.Contains(Constants.MainItemIdentifier)
+								   ? true
+								   : false,
+								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
 							});
 		}
 
@@ -59,6 +136,7 @@ namespace API.Models.Extensions
 				request.order_id.ToString(),
 				request.order_type,
 				"1526",
+				0,
 				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers(), string.Empty, false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Bolt);
@@ -87,9 +165,10 @@ namespace API.Models.Extensions
 				rowKey,
 				request.OrderType,
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
+					x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo || x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,
@@ -98,7 +177,8 @@ namespace API.Models.Extensions
 					TenderId = x.TenderId,
 					Total = x.Total
 				}).ToList(),
-				request?.TableNumber);
+				request?.TableNumber,
+				true);
 
 			return order;
 		}
@@ -109,9 +189,9 @@ namespace API.Models.Extensions
 				rowKey,
 				request.OrderType,
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit) && request.Items.Select(x => x.Modifiers ?? Enumerable.Empty<MrDItem>()).Count() < 10
+				request.Items.Select(x => x.Sku.Contains(SkuSplit)
 					? AppendMainItemToOrder(x)
-					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
+					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku, x.Price, x.Quantity, x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(), string.Empty, x.Modifiers is not null ? true : false, isComboMeal: x.Sku.Contains(SkuSplit) ? true : false)).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,
@@ -120,18 +200,21 @@ namespace API.Models.Extensions
 					TenderId = x.TenderId,
 					Total = x.Total
 				}).ToList(),
-				request?.TableNumber);
+				request?.TableNumber,
+				true);
 
 			return order;
 		}
 
 		private static Order.Item AppendMainItemToOrder(KioskItem meal)
 		{
-			var mealMainItem = meal.Sku.Split(SkuSplit)[1];
+			var mealMainItem = meal.Sku.Split(SkuSplit)[1].Trim();
+			
+			var kioskMeal = new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsKioskModifiers().Append(Order.MainItem(mealMainItem, meal.OrderingPrice))
+				: new List<Order.Item> { Order.MainItem(mealMainItem, meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 
-			return new Order.Item(meal.Sku.Split('-')[0], meal.Price, meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers().Append(Order.MainItem(mealMainItem))
-				: new List<Order.Item> { Order.MainItem(mealMainItem) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+			return kioskMeal;
 		}
 
 
@@ -139,6 +222,11 @@ namespace API.Models.Extensions
 		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
 		{
 			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>(), string.Empty, false));
+		}
+
+		public static string RemoveAlphaCharacters(this string input)
+		{
+			return Regex.Replace(input, "[a-zA-Z]", string.Empty);
 		}
 	}
 }

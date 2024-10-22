@@ -28,5 +28,7 @@ namespace Common
 		public ApiClientSettings TSApiSettings { get; set; } = default!;
 		public ApiClientSettings TSAuthApiSettings { get; set; } = default!;
 
+		public QueueSettings QueueSettings { get; set; } = default!;
+
 	}
 }

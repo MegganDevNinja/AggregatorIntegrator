@@ -4,14 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
+using Kiosk.Contracts.Commands;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
-using PoS.Exceptions;
-using PoS.Extensions;
-using PoS.OHEICS;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
 using Condiments = PoS.TransactionServices.Orders.Condiments;
@@ -39,29 +37,47 @@ namespace PoS.Handlers
 				OrderAggregator.MrD => 301,
 				OrderAggregator.UberEats => 401
 			};
+			var orderType = message.Aggregator == OrderAggregator.Kiosk
+				? order.TSOrderType
+				: 4; //Delivery will always remain 4
+			var request = new PostCheckRequest();
 
-			var request = new PostCheckRequest
+			try
 			{
-				header = new Header
+				request = new PostCheckRequest
 				{
-					orgShortName = "BKS",
-					locRef = order.StoreId,
-					rvcRef = rvcRef,
-					orderTypeRef = message.Aggregator == OrderAggregator.Kiosk
-					? order.TSOrderType
-					: 4, //Delivery - this will always remain 4
-					idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-					checkEmployeeRef = 11033,//value for testing
-					checkName = order.ReceiptText.RemoveSystemUniqueness()
-				},
-				menuItems = order.Items.Any(x => !x.IsComboMeal)
-				? GetAlaCarteItems(order)
-				: new List<MenuItems>(),
-				tenders = GetTenderDetails(order, message.Aggregator),
-				comboMeals = order.Items.Any(x => x.IsComboMeal)
-				? GetComboMeals(order)
-				: new List<ComboMeals>()
-			};
+					header = new Header
+					{
+						orgShortName = "BKS",
+						locRef = order.StoreId,
+						rvcRef = rvcRef,
+						orderTypeRef = orderType,
+						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
+						checkEmployeeRef = 11033,//value for testing
+						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness(),
+						guestCount = 1
+					},
+					menuItems = order.Items.Any(x => !x.IsComboMeal)
+					? GetAlaCarteItems(order)
+					: new List<MenuItems>(),
+					tenders = GetTenderDetails(order, message.Aggregator),
+					comboMeals = order.Items.Any(x => x.IsComboMeal)
+					? GetComboMeals(order)
+					: new List<ComboMeals>()
+				};
+			}
+			catch(Exception ex)
+			{
+				_logger.LogTrace($"Error creating post check request for orderId {message.OrderId}, could not place order with TS: {ex.Message}");
+				await context.Publish(new OrderAbandoned
+				{
+					OrderId = message.OrderId,
+					StoreId = order.StoreId,
+					DisplayId = message.DisplayId,
+					Error = ex.Message
+				});
+				return;
+			}
 
 			var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, rvcRef.ToString());
 
@@ -74,6 +90,18 @@ namespace PoS.Handlers
 					StoreId = order.StoreId,
 					DisplayId = message.DisplayId,
 					Error = response.Error,
+				});
+
+				return;
+			}
+
+			if (order.IsKioskOrder)
+			{
+				await context.Publish(new ConfirmOrder
+				{
+					OrderId = message.OrderId,
+					StoreId = order.StoreId,
+					Reference = order.Reference,
 				});
 
 				return;
@@ -100,39 +128,53 @@ namespace PoS.Handlers
 										menuItemId = Convert.ToInt32(x.Sku),
 										name = x.Name,
 										quantity = x.Quantity,
-										unitPrice = x.Price,
-										total = x.Price
+										unitPrice = order.Aggregator == OrderAggregator.Kiosk ? 0 : x.Price,
+										total = order.Aggregator == OrderAggregator.Kiosk ? 0 : x.Price * x.Quantity
 									},
 									mainItem = x.Modifiers.Where(x => x.IsMainItem).Select(item =>
 									new MainItem
 									{
-										menuItemId = Convert.ToInt32(item?.Sku),
+										menuItemId = Convert.ToInt32(item?.Sku.Trim()),
 										name = item?.Name,
 										quantity = item.Quantity,
 										unitPrice = item.Price,
-										condiments = x.Modifiers.Where(x => x.IsCondiment)
-										.Select(condiment => new Condiments
-										{
-											condimentId = Convert.ToInt32(condiment.Sku),
-											name = condiment.Name,
-											quantity = condiment.Quantity,
-											unitPrice = condiment.Price
-										}).ToList()
-									}).FirstOrDefault(),
-									sideItems = x.Modifiers.Where(x => !x.IsMainItem && !x.IsCondiment).Select(y =>
+										total = item.Price * item.Quantity,
+										condiments = x.Modifiers.Where(m => m.IsCondiment).Any()
+										? x.Modifiers.Where(m => m.IsCondiment)
+											.Select(condiment => new Condiments
+											{
+												condimentId = Convert.ToInt32(condiment.Sku),
+												name = condiment.Name,
+												quantity = condiment.Quantity,
+												unitPrice = condiment.Price,
+												total = condiment.Price * condiment.Quantity
+											}).ToList()
+											: item.Modifiers.Where(m => m.IsCondiment)
+											.Select(condiment => new Condiments
+											{
+												condimentId = Convert.ToInt32(condiment.Sku),
+												name = condiment.Name,
+												quantity = condiment.Quantity,
+												unitPrice = condiment.Price,
+												total = condiment.Price * condiment.Quantity
+											}).ToList()
+									}).FirstOrDefault() ?? new MainItem(),
+									sideItems = x.Modifiers.Where(modifier => !modifier.IsMainItem && !modifier.IsCondiment).Select(y =>
 									new SideItems
 									{
 										menuItemId = Convert.ToInt32(y.Sku),
 										name = y.Name,
 										quantity = y.Quantity,
 										unitPrice = y.Price,
+										total = y.Price * y.Quantity,
 										condiments = y.Modifiers.Where(x => x.IsCondiment)
 														.Select(condiment => new Condiments
 														{
 															condimentId = Convert.ToInt32(condiment.Sku),
 															name = condiment.Name,
 															quantity = condiment.Quantity,
-															unitPrice = condiment.Price
+															unitPrice = condiment.Price,
+															total = condiment.Price * condiment.Quantity
 														}).ToList()
 									}).ToList(),
 								}).ToList();
@@ -146,7 +188,7 @@ namespace PoS.Handlers
 									menuItemId = Convert.ToInt32(x.Sku),
 									definitionSequence = 1,
 									name = x.Name,
-									quantity = 1,
+									quantity = x.Quantity,
 									unitPrice = x.Price,
 									condiments = x.Modifiers.Where(x => x.IsCondiment)
 										.Select(y => new Condiments
@@ -155,7 +197,7 @@ namespace PoS.Handlers
 											name = y.Name,
 											quantity = y.Quantity,
 											unitPrice = y.Price,
-											total = y.Price
+											total = y.Price * y.Quantity
 										}).ToList()
 								}).ToList();
 		}
@@ -205,7 +247,7 @@ namespace PoS.Handlers
 				{
 					new Tenders
 					{
-						tenderid = 901,
+						tenderid = 911,
 						name = aggregator.ToString(),
 						total = 0,
 						chargeddiptotal = 0,

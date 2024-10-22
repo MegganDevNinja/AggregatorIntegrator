@@ -48,9 +48,9 @@ public class TTLService : BackgroundService
 		try
 		{
 			_logger.LogInformation("TTLService: Validating token ttl.");
-			var timeTillExpiration = _cacheService.GetTTL();
+			var tokenExpiryTime = _cacheService.GetTokenExpiryTime();
 
-			if (timeTillExpiration < TimeSpan.FromDays(1))
+			if (tokenExpiryTime < TimeSpan.FromDays(7))
 			{
 				await _transactionService.GetAccessToken();
 				_logger.LogInformation("TTLService: Token has been refreshed.");

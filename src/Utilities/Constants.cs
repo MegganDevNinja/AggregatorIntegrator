@@ -27,14 +27,16 @@ namespace Utilities
 		public const string NinePieceTS = "9 Pc";
 		public const string SixPieceTS = "6 Pc";
 		public const string MainItemCondimentsIdentifier = "/001";
-		public const string OptionsUniqunessIdentifier = "/*";
+		public const string OptionsUniqueIdentifier = "/*";
 		public const string BeverageCategorySeperator = "--";
+		public const string MainItemIdentifier = "--M";
 
-		public const string HotBeverage = "Hot Beveragse";
+		public const string HotBeverage = "Hot Beverages";
 		public const string ColdBeverage = "Cold Beverages";
 		public const string ShakeBeverage = "Shakes";
 		public const string EspressoBeverage = "Espresso Beverages";
 		public const string Sides = "Sides";
+		public const string FamilyFeast = "Family Feast W324AP5";
 
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
@@ -59,7 +61,7 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Chicken Wings",
-			"Crispy Chicken Wings"
+			"Crispy Chicken Wings",
 		};
 
 		public static List<string> HotBeveragesAndDessert { get; set; } = new List<string>
@@ -76,6 +78,12 @@ namespace Utilities
 			"Extra Long Chilli Cheeseburger King Box",
 			"Big King Chicken King Box",
 			"Original Chicken Chilli Cheese King Box"
+		};
+		public static List<string> SixPieceSides { get; set; } = new()
+		{
+			"Chicken Wings",
+			"Chilli Cheese Bites",
+			"Dunked Wings"
 		};
 
 

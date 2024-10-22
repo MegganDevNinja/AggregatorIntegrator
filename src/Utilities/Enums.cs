@@ -22,15 +22,17 @@ namespace Utilities
 		{
 			[Description("Family Meals")]
 			FamilyMeals,
-			[Description("King's Chicken")]
+			[Description("KingBox Whopper")]
 			KingsChicken,
 			[Description("Whoppers")]
 			Whoppers,
+			[Description("Whopper Jr. Cheese")]
+			WhopperJrCheese,
 			[Description("Beef Burgers")]
 			BeefBurgers,
 			[Description("Chicken Burgers")]
 			ChickenBurgers,
-			[Description("Kids Junior Meals")]
+			[Description("King Jr.® Meals")]
 			KidsJuniorMeals,
 			[Description("Shakes")]
 			Shakes,
@@ -48,9 +50,53 @@ namespace Utilities
 			Desserts,
 			[Description("Default")]
 			Default,
-			[Description("Offers")]
-			Offers
+			[Description("Coupons")]
+			Coupons,
+			[Description("Favourites")]
+			Favourites,
+			[Description("Beverages")]
+			Beverages,
+			[Description("Savers")]
+			Savers,
+			[Description("New on the Menu")]
+			NewOnTheMenu
 
+		}
+
+		public enum KioskMenuSections
+		{
+			[Description("Family Meals")]
+			FamilyMeals,
+			[Description("KingBox Whopper")]
+			KingsChicken,
+			[Description("Whoppers")]
+			Whoppers,
+			[Description("Whopper Jr. Cheese")]
+			WhopperJrCheese,
+			[Description("Beef Burgers")]
+			BeefBurgers,
+			[Description("Beverages")]
+			Beverages,
+			[Description("Chicken Burgers")]
+			ChickenBurgers,
+			[Description("King Jr.® Meals")]
+			KidsJuniorMeals,
+			[Description("Sides & Dips")]
+			SidesAndDips,
+			[Description("Upcoming Promos")]
+			UpcomingPromos,
+			[Description("Desserts")]
+			Desserts,
+			[Description("Default")]
+			Default,
+			[Description("Coupons")]
+			Coupons,
+			[Description("Favourites")]
+			Favourites,
+			[Description("Savers")]
+			Savers,
+			[Description("New on the Menu")]
+			NewOnTheMenu
 		}
 
 		public static string GetDescription(Enum value)

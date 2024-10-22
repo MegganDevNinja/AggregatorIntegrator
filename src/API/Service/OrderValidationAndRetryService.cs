@@ -93,16 +93,20 @@ namespace API.Service
 					RowKey = rowKey
 				};
 
-				var auditRecord = await _repository.Get<OrderRetryAudit>(rowKey);
+				Task.Run(async () =>
+				{
 
-				if (auditRecord.IsFailure)
-				{
-					await _repository.Add(audit);
-				}
-				else
-				{
-					await _repository.Update(audit);
-				}
+					var auditRecord = await _repository.Get<OrderRetryAudit>(rowKey);
+
+					if (auditRecord.IsFailure)
+					{
+						await _repository.Add(audit);
+					}
+					else
+					{
+						await _repository.Update(audit);
+					}
+				});
 
 				return Result.Success();
 			}
