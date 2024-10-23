@@ -159,7 +159,6 @@ namespace Utilities
 			{
 				"Whopper Jr.",
 				"Whopper",
-				"Cheeseburger",
 				"Big King",
 				"Chicken Nuggets 9 Piece",
 				"Sml Fries",
@@ -222,8 +221,13 @@ namespace Utilities
 								combo.ImageUrl = mealName.images?.FirstOrDefault()?.url;
 								combo.ComboMealItems.ToList().ForEach(comboMealItem =>
 								{
+									var cheeseBurgerItems = item.FamilyCombos.SelectMany(combo => 
+										combo.ComboMealItems.Where(item => item.MenuItemName == TSConstants.CheeseBurger)).ToList();
+									bool isCheeseBurgerDefaultSet = cheeseBurgerItems.Any(item => item.IsDefault);
+
 									comboMealItem.IsDefault = kingSizeComboDefaultItems.Any(item => item.Contains(comboMealItem.MenuItemName))
-									|| IsLowestDefaultItem(combo.ComboMealItems, comboMealItem);
+									|| comboMealItem.MenuItemName == TSConstants.CheeseBurger && !isCheeseBurgerDefaultSet ? true : false
+									|| comboMealItem.MenuItemName == TSConstants.MedFries && combo.Name == TSConstants.Sides ? true : false;
 								});
 							});
 						}

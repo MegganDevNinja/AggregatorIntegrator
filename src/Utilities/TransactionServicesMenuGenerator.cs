@@ -583,7 +583,9 @@ namespace Utilities
 			{
 				id = meal.IsPromo ? $"{meal.ALaCarte.Name} {meal.Name}-{meal.Id} - Promo" : $"{meal.ALaCarte.Name} {meal.Name}-{menuItemId++}",
 				title = new Title().CreateTitle($"{meal.ALaCarte.Name} {meal.Name}"),
-				external_data = string.IsNullOrEmpty(meal.Id) ? meal.ALaCarte.MenuItemId : $"{meal.Id} - {meal.ALaCarte.MenuItemId}",
+				external_data = string.IsNullOrEmpty(meal.Id) 
+				? $"{meal.ALaCarte.MenuItemId} : {meal.ALaCarte.Prices.FirstOrDefault().FormattedPrice}"
+				: $"{meal.Id} - {meal.ALaCarte.MenuItemId} : {meal.ALaCarte.Prices.FirstOrDefault().FormattedPrice}",
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
@@ -670,7 +672,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.Name),
-					external_data = $"{item.CondimentId} - {Constants.Condiment}",
+					external_data = $"{item.CondimentId} - {Constants.Condiment} : {item.Prices.FirstOrDefault().FormattedPrice}",
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price)
@@ -695,7 +697,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(side.Name),
-					external_data = side.MenuItemId,
+					external_data = $"{side.MenuItemId} : {side.Prices.FirstOrDefault().FormattedPrice}",
 					price_info = new Price_Info
 					{
 						price = (int)Math.Round(price - defaultPrice)
@@ -719,7 +721,7 @@ namespace Utilities
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(drink.Name),
-					external_data = drink.MenuItemId,
+					external_data = $"{drink.MenuItemId} : {drink.Prices.FirstOrDefault().FormattedPrice}",
 					price_info = new Price_Info
 					{
 						price = drink.Name.Contains("Water") ? 0 : (int)Math.Round(price - defaultPrice)
@@ -778,7 +780,8 @@ namespace Utilities
 			{
 				id = $"{mainMenuItem.title.translations.FirstOrDefault().Value} - {menuItemId++}",
 				title = new Title().CreateTitle(mainMenuItem.title.translations.FirstOrDefault().Value),
-				external_data = $"{comboGroups.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault()} - {comboGroups.Select(x => x.Select(x => x.ComboMealItems.FirstOrDefault().MenuRefId).FirstOrDefault()).FirstOrDefault()}",
+				external_data = $"{comboGroups.Select(x => x.Select(x => x.ComboMealId).FirstOrDefault()).FirstOrDefault()} - {comboGroups.Select(x => x.Select(x => x.ComboMealItems.FirstOrDefault()?.MenuRefId).FirstOrDefault()).FirstOrDefault()}" +
+				$" : {comboGroups.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 				price_info = new Price_Info
 				{
 					price = 0
@@ -902,7 +905,7 @@ namespace Utilities
 			{
 				id = $"{beverage.Name} - {menuItemId++}",
 				title = new Title().CreateTitle(beverage.Name),
-				external_data = beverage.MenuItemId,
+				external_data = $"{beverage.MenuItemId} : {beverage.Prices.FirstOrDefault()?.FormattedPrice}",
 				price_info = new Price_Info
 				{
 					price = beverage.Prices.Any()
@@ -944,8 +947,8 @@ namespace Utilities
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.MenuItemName),
 					external_data = isFamilyMeal && IsMainItem(ref mainItemCheckComplete, ref mainItemCount, variantGroup) 
-					? $"{item.MenuRefId}{Constants.MainItemIdentifier}" 
-					: item.MenuRefId,
+					? $"{item.MenuRefId}{Constants.MainItemIdentifier} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}" 
+					: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
 					{
 						price = item.IsDefault || price - defaultPrice < 0

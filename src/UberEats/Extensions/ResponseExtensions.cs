@@ -12,6 +12,7 @@ namespace UberEats.Extensions
 	internal static class ResponseExtensions
     {
 		private const string SkuSplit = "-";
+		private const string MonetarySplit = ":";
 
 		internal static AggregatorIntegrator.Contracts.Order AsOrder(this GetDetailsResponse response, bool isTsStore)
 		{
@@ -56,9 +57,13 @@ namespace UberEats.Extensions
 
 		private static void SetupOrderItems(List<AggregatorIntegrator.Contracts.Order.Item> items, Selected_Items? meal, Order.Item item, bool isTsStore = false)
 		{
+
+	
 			items.Add(new AggregatorIntegrator.Contracts.Order.Item
 									(
-										meal.external_data.Split(SkuSplit)[0],
+										meal.external_data.Contains(SkuSplit) 
+										? meal.external_data.Split(SkuSplit)[0].Trim() 
+										: meal.external_data.Split(MonetarySplit)[0].Trim(),
 										item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
 										isTsStore ? 1 : item.quantity,
 										meal.selected_modifier_groups is not null
@@ -74,7 +79,7 @@ namespace UberEats.Extensions
 		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item, bool isTsStore)
 		{
 			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
-
+			
 			if (modifiers is not null && modifiers.Count() < 10 && meal.external_data.Contains(SkuSplit))
 			{
 				modifiers.Add(new Selected_Modifier_Groups
@@ -82,9 +87,9 @@ namespace UberEats.Extensions
 					new Selected_Items[]
 					{
 						new Selected_Items(
-							meal.external_data.Split(SkuSplit)[1].Trim(),
+							meal.external_data.Split(SkuSplit)[1].Trim().Split(MonetarySplit)[0].Trim(),
 							item.title,
-							new Price(new Unit_Price(0)),
+							new Price(new Unit_Price(decimal.Parse(meal.external_data.Split(MonetarySplit)[1].Trim()))),
 							isTsStore ? 1 : meal.quantity,
 							true
 							)
@@ -102,12 +107,16 @@ namespace UberEats.Extensions
 
 			foreach (var item in items.Select(x => x.selected_items))
 			{
+				
 				modifiers.AddRange(item.Select(x =>
 													new AggregatorIntegrator.Contracts.Order.Item(
-														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() : x.external_data.Replace(Constants.MainItemIdentifier, ""),
-														x.IsMealMainItem 
-														? 0
-														: (decimal)x.price?.base_unit_price?.FormattedAmount,
+														x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim() 
+														: x.external_data.Contains(MonetarySplit) 
+														? x.external_data.Split(MonetarySplit)[0].Trim().Replace(Constants.MainItemIdentifier, "")
+														: x.external_data.Replace(Constants.MainItemIdentifier, "").Trim(),
+														x.external_data.Contains(MonetarySplit)
+														? decimal.Parse(x.external_data.Split(MonetarySplit)[1].Trim())
+														: x.price.unit_price.amount,
 														x.quantity,
 														x.selected_modifier_groups is not null 
 														? x.selected_modifier_groups.AsModifiers() 

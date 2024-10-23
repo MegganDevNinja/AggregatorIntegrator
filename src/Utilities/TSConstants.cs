@@ -75,6 +75,7 @@ namespace Utilities
 		internal static string DrinksLarge = "Drinks Large";
 		internal static string Fries = "Fries";
 		internal static string MozzarellaSticks = "Mozzarella Sticks";
+		public const string MedFries = "Med Fries";
 		public const string Sides = "Sides";
 		public const string Drinks = "Drinks";
 		public const string KingDrink = "King 2L Drink";
@@ -90,6 +91,7 @@ namespace Utilities
 		public const string Bacon = "Bacon";
 		public const string Halaal = "Halaal";
 		public const string Classic = "Classic";
+		public const string CheeseBurger = "Cheeseburger";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 
