@@ -74,22 +74,6 @@ namespace AggregatorIntegrator
 
 			TimeSpan timeInQueue = TimeSpan.Zero;
 
-			if (message.Aggregator == OrderAggregator.Kiosk)
-			{
-				timeInQueue = CheckMessageTimeInQueue(context, message);
-				if (timeInQueue > TimeSpan.FromSeconds(28))
-				{
-					await context.Publish(new OrderAbandoned
-					{
-						OrderId = message.OrderId,
-						StoreId = message.StoreId,
-						Error = "Order Abandoned due to message being in the queue for too long"
-					});
-					return;
-				}
-				timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
-			}
-
 			Data.Aggregator = message.Aggregator;
 
 			if (message.Aggregator == OrderAggregator.Kiosk)
