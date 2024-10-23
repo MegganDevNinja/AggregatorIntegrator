@@ -57,8 +57,6 @@ namespace UberEats.Extensions
 
 		private static void SetupOrderItems(List<AggregatorIntegrator.Contracts.Order.Item> items, Selected_Items? meal, Order.Item item, bool isTsStore = false)
 		{
-
-	
 			items.Add(new AggregatorIntegrator.Contracts.Order.Item
 									(
 										meal.external_data.Contains(SkuSplit) 

@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
-using CSharpFunctionalExtensions;
 using Kiosk.Contracts.Commands;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
@@ -43,6 +42,7 @@ namespace PoS.Handlers
 			var orderType = message.Aggregator == OrderAggregator.Kiosk
 				? order.TSOrderType
 				: 4; //Delivery will always remain 4
+
 			var request = new PostCheckRequest();
 
 			try

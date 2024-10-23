@@ -90,6 +90,24 @@ namespace AggregatorIntegrator
 				timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
 			}
 
+			Data.Aggregator = message.Aggregator;
+
+			if (message.Aggregator == OrderAggregator.Kiosk)
+			{
+				timeInQueue = CheckMessageTimeInQueue(context, message);
+				if (timeInQueue > TimeSpan.FromSeconds(28))
+				{
+					await context.Publish(new OrderAbandoned
+					{
+						OrderId = message.OrderId,
+						StoreId = message.StoreId,
+						Error = "Order Abandoned due to message being in the queue for too long"
+					});
+					return;
+				}
+				timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
+			}
+
 			var timeout = message.Aggregator switch
 			{
 				OrderAggregator.Kiosk => TimeSpan.FromSeconds(timeInQueue.Seconds),
@@ -99,7 +117,7 @@ namespace AggregatorIntegrator
 
 			await RequestTimeout<OrderTimedOut>(context, timeout);
 
-			Data.Aggregator = message.Aggregator;
+			
 			Data.StoreId = message.StoreId;
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
