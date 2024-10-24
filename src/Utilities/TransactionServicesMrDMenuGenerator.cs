@@ -885,7 +885,7 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups)
 					? $"{item?.MenuRefId}{Constants.MainItemIdentifier} : {item?.ComboPrices.FirstOrDefault()?.Price}"
-					: $"{item?.MenuRefId.ToString()}: {item?.ComboPrices.FirstOrDefault()?.Price}" ,
+					: $"{item?.MenuRefId.ToString()} : {item?.ComboPrices.FirstOrDefault()?.Price}" ,
 					_default = item?.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)defaultPrice,
 				});
