@@ -103,7 +103,9 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-					var menuType = x.oheicsUberStore.NoShakes
+
+					var menuType = x.oheicsUberStore.NoShakes 
+
 					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
 					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try
@@ -161,7 +163,6 @@ namespace Utilities
 
 		public async Task<(UberEatsMenu, string)> MenuGenerator(UberMenuDetail menuDetail)
 		{
-
 			var menuItems = await MenuItems(menuDetail.StoreId,
 											_aggregator,
 											(p) =>
@@ -203,8 +204,8 @@ namespace Utilities
 
 			foreach (var section in sections)
 			{
-				//Remove OnlineAggregatorExclusions from sections items
-				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) && x.Contains(Constants.FamilyFeast));
+				//Remove OnlineAggregatorExclusions from sections item
+				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) || x.Contains(Constants.FamilyFeast));
 
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config

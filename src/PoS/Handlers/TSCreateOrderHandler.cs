@@ -30,6 +30,7 @@ namespace PoS.Handlers
 		}
 		public async Task Handle(TSPrepareOrder message, IMessageHandlerContext context)
 		{
+
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 			var rvcRef = order.Aggregator switch
 			{
@@ -37,9 +38,11 @@ namespace PoS.Handlers
 				OrderAggregator.MrD => 301,
 				OrderAggregator.UberEats => 401
 			};
+
 			var orderType = message.Aggregator == OrderAggregator.Kiosk
 				? order.TSOrderType
 				: 4; //Delivery will always remain 4
+
 			var request = new PostCheckRequest();
 
 			try
@@ -128,8 +131,8 @@ namespace PoS.Handlers
 										menuItemId = Convert.ToInt32(x.Sku),
 										name = x.Name,
 										quantity = x.Quantity,
-										unitPrice = order.Aggregator == OrderAggregator.Kiosk ? 0 : x.Price,
-										total = order.Aggregator == OrderAggregator.Kiosk ? 0 : x.Price * x.Quantity
+										unitPrice = 0,
+										total = 0
 									},
 									mainItem = x.Modifiers.Where(x => x.IsMainItem).Select(item =>
 									new MainItem
