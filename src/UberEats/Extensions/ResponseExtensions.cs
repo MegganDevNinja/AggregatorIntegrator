@@ -85,9 +85,13 @@ namespace UberEats.Extensions
 					new Selected_Items[]
 					{
 						new Selected_Items(
-							meal.external_data.Split(SkuSplit)[1].Trim().Split(MonetarySplit)[0].Trim(),
+							isTsStore 
+							? meal.external_data.Split(SkuSplit)[1].Trim().Split(MonetarySplit)[0].Trim()
+							: meal.external_data.Split(SkuSplit)[1].Trim(),
 							item.title,
-							new Price(new Unit_Price(decimal.Parse(meal.external_data.Split(MonetarySplit)[1].Trim()))),
+							isTsStore
+							? new Price(new Unit_Price(decimal.Parse(meal.external_data.Split(MonetarySplit)[1].Trim())))
+							: new Price(new Unit_Price(0)),
 							isTsStore ? 1 : meal.quantity,
 							true
 							)
