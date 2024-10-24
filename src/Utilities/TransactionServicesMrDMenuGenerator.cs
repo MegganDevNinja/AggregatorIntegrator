@@ -71,8 +71,8 @@ namespace Utilities
 					mrdMenu = new MrDMenu();
 					var menu = PopulateMrDMenu(tsMenu.Value, menuType.MenuType);
 
-					//var test = JsonConvert.SerializeObject(menu);
-					//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-MrD.json", test);
+					//var menuJson = JsonConvert.SerializeObject(menu);
+					//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-MrD.json", menuJson);
 
 					var result = await UploadMenu(menu, menuResponseList);
 				});
@@ -120,7 +120,7 @@ namespace Utilities
 			return (menuResult, menuResponseList);
 		}
 
-		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType = "test")
+		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType)
 		{
 
 			mrdMenu.name = $"{MenuName} - {menuType}";
@@ -468,6 +468,7 @@ namespace Utilities
 							{
 								var variantID = _uniqueNumberGenerator.Next();
 								variantIdDictionary.TryAdd(x.MenuRefId, variantID);
+								
 								return new MrD.Menu.Variant
 								{
 									name = x.MenuItemName,
@@ -488,7 +489,12 @@ namespace Utilities
 					{
 						x.items.ForEach(item =>
 						{
-							_ = variantIdDictionary.TryGetValue(item.sku.Split("--")[0].Split(":")[0].Trim(), out var newValue) ? item.variant_id = newValue : item.variant_id = 0;
+							variantIdDictionary.TryGetValue(item.sku.Split("--")[0].Split(":")[0].Trim(), out var newValue);
+							if(newValue != 0)
+							{
+								item.variant_id = newValue;
+							}
+							
 						});
 
 					});
