@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Common\Common.csproj" />
     <ProjectReference Include="..\Kiosk.Contracts\Kiosk.Contracts.csproj" />
+    <ProjectReference Include="..\MrD.Contracts\MrD.Contracts.csproj" />
     <ProjectReference Include="..\Persistence\Persistence.csproj" />
     <ProjectReference Include="..\PoS.Contracts\PoS.Contracts.csproj" />
   </ItemGroup>
