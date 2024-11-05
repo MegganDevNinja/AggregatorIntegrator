@@ -123,7 +123,12 @@ namespace Utilities
 			//SetDisplay Order
 			kioskMenu.sections.ForEach(x => x.orderindex = TSConstants.DisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
 			kioskMenu.sections = kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
-
+			kioskMenu.condiments_checklist = new List<string>
+			{
+				"Coupons",
+				"Family Meals",
+				"Favourites"
+			};
 			//var jsonData = JsonConvert.SerializeObject(kioskMenu);
 			//System.IO.File.WriteAllText(@"C:\Users\Stefan\Desktop\MenuGeneration\TS-Output.txtKiosk-Output.txt", jsonData);
 

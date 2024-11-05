@@ -24,11 +24,11 @@ namespace UberEats.Menu
 		public Description description { get; set; }
 		public Title title { get; set; }
 		public Quantity_Info quantity_info { get; set; }
-		public string external_data { get; set; }
+		public string? external_data { get; set; } = default!;
 		public Modifier_Group_Ids modifier_group_ids { get; set; } = new();
 		public Price_Info price_info { get; set; }
 		public Tax_Info tax_info { get; set; }
-		public string image_url { get; set; }
+		public string? image_url { get; set; } = default!;
 	}
 
 
