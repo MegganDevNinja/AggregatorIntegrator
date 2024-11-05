@@ -12,6 +12,7 @@ namespace Common
 
 		public Dictionary<string, string> Replacements { get; set; }
 		public Dictionary<string, bool> AlaCartePromo { get; set; }
+		public Dictionary<string, bool> LargePromo { get; set; }
 		public List<string> Coupons { get; set; }
 
 

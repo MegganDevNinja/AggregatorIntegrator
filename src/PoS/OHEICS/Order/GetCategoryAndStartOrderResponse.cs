@@ -33,7 +33,8 @@ namespace PoS.OHEICS.Order
 		public string Description { get; set; }
 		public string MarketingDescription { get; set; }
 		public bool IsPromo { get; set; }
-		public bool IsPromoPricing { get; set; }
+		public bool IsAlacartePromoPricing { get; set; }
+		public bool IsLargePromoPricing { get; set; }
 		private RelatedProduct[] _relatedProducts = new RelatedProduct[0];
 		public RelatedProduct[] RelatedProducts 
 		{

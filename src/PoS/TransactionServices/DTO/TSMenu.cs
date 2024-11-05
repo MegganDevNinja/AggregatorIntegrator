@@ -128,6 +128,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Drinks> Drinks { get; set; }
 		public bool IsPromo { get; set; }
 		public bool IsPromoPricing { get; set; }
+		public bool IsLargeMealPromoPricing { get; set; }
 		
 
 	}

@@ -227,17 +227,22 @@ namespace Utilities
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
 							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
+							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
 							var product = alaCarteProduct || sourceItem.Count() == 1
 												? sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
+												: largeMeal
+												? sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Large))
 												: sourceItem.FirstOrDefault(x => x.Title.Contains(Constants.Medium));
 
 							product.IsPromo = true;
-							product.IsPromoPricing = alaCarteProduct;
+							product.IsAlacartePromoPricing = alaCarteProduct;
+							product.IsLargePromoPricing = largeMeal;
+
 
 							var promoItem = new Item
 							{
 								id = $"{product.Title} - Promo",
-								title = product.Title.Contains(Constants.Medium) || sourceItem.Count() == 1
+								title = product.Title.Contains(Constants.Medium) || sourceItem.Count() == 1 || product.Title.Contains(Constants.Large)
 								? new Title().CreateTitle($"{product.Title}")
 								: new Title().CreateTitle($"{product.MarketingDescription}"),
 								description = new Description().CreateDescription(product.Description),
@@ -245,7 +250,7 @@ namespace Utilities
 								external_data = $"{product.ProductId} - Promo",
 								price_info = new Price_Info
 								{
-									price = (int)Math.Truncate(MainItemPricing(sourceItem, product.IsPromoPricing))
+									price = (int)Math.Truncate(MainItemPricing(sourceItem, product.IsAlacartePromoPricing, product.IsLargePromoPricing))
 								}
 							};
 
@@ -329,12 +334,12 @@ namespace Utilities
 				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(productGroup, false))
+					price = (int)Math.Truncate(MainItemPricing(productGroup, false, false))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isPromo)
+		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isAlacartePromoPricing, bool isLargePromoPricing)
 		{
 			double price = 0;
 
@@ -355,12 +360,12 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = MainMealDefaultPrice(productGroup, isPromo);
+				price = MainMealDefaultPrice(productGroup, isAlacartePromoPricing, isLargePromoPricing);
 			}
 			return price;
 		}
 
-		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isPromo)
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isAlacartePromoPricing, bool isLargePromoPricing)
 		{
 			// Local function to encapsulate common selection logic
 			double SelectDefaultPriceForTitle(string titleCriteria)
@@ -386,8 +391,10 @@ namespace Utilities
 			// Check for Medium products with related products
 			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
 			{
-				if (isPromo)
+				if (isAlacartePromoPricing)
 					return productGroup.First().PriceInRandsAndCents;
+				else if (isLargePromoPricing)
+					return SelectDefaultPriceForTitle(Constants.Large);
 				else
 					return SelectDefaultPriceForTitle(Constants.Medium);
 			}
