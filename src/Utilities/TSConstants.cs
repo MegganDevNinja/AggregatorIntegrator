@@ -92,6 +92,7 @@ namespace Utilities
 		public const string Halaal = "Halaal";
 		public const string Classic = "Classic";
 		public const string CheeseBurger = "Cheeseburger";
+		public const string SixPiece = "6 Piece";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
 

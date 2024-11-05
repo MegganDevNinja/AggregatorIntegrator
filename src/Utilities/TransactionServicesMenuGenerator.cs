@@ -235,8 +235,9 @@ namespace Utilities
 
 			if(promo.Items.Any() && promo.Items is not null)
 			{
-				var promoItems = tsMenu.Sections.SelectMany(section => section.SectionItems
-				.Where(sectionItem => promo.Items.Any(item => item == sectionItem.ItemName.Replace("Meal", "").Trim())));
+				var promoItems = tsMenu.Sections.SelectMany(section => section.SectionItems.Where(sectionItem => promo.Items.Any(item =>
+											string.Equals(item, sectionItem.ItemName.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase))));
+
 
 				tsMenu.Sections.Add(new Section
 				{
@@ -264,20 +265,24 @@ namespace Utilities
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.Contains(x.Key) && x.Value) == true;
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
+							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
 							var product = alaCarteProduct
 												? meal.FirstOrDefault(x => !x.Name.Contains(Constants.Medium) && !x.Name.Contains(Constants.Large))
+												: largeMeal
+												? meal.FirstOrDefault(x => x.Name.Contains(Constants.Large))
 												: meal.FirstOrDefault(x => x.Name.Contains(Constants.Medium));
 
 							product.IsPromo = true;
 							product.IsPromoPricing = alaCarteProduct;
+							product.IsLargeMealPromoPricing = largeMeal;
 
 							var promoItem = new Item
 							{
 								id = $"{product.ALaCarte.Name} {product.Name} - Promo",
 								title = new Title().CreateTitle($"{product.ALaCarte.Name} {product.Name}"),
 								description = new Description().CreateDescription(product.ALaCarte.Description),
-								image_url = meal.FirstOrDefault().ALaCarte.ImageUrl,
+								image_url = product.ALaCarte.ImageUrl,
 								external_data = $"{product.ALaCarte.MenuItemId} - Promo",
 								price_info = new Price_Info
 								{
@@ -480,16 +485,28 @@ namespace Utilities
 
 		private Item CreateStandardMealMainItem(IGrouping<string, Meal> meal)
 		{
+			var imageUrl = meal.Count() > 3
+				? meal.FirstOrDefault(x => x.ALaCarte.Name.Contains(TSConstants.SixPiece))?.ALaCarte.ImageUrl
+				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.ALaCarte?.ImageUrl;
+
+			var externalData = meal.Count() > 3
+				? meal.FirstOrDefault(x => x.Name.Contains(TSConstants.MediumMeal) && x.ALaCarte.Name.Contains(TSConstants.SixPiece))?.Id
+				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.Id ?? meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.ALaCarte.MenuItemId;
+
+			var defaultMeal = meal.Count() > 3
+				? meal?.FirstOrDefault(x => x.Name == TSConstants.MediumMeal && x.ALaCarte.Name.Contains(TSConstants.SixPiece))
+				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium));
+
 			return new Item
 			{
 				id = meal.Key,
 				title = new Title().CreateTitle(meal.Key),
 				description = new Description().CreateDescription(meal.FirstOrDefault().ALaCarte.Description),
-				image_url = meal.FirstOrDefault().ALaCarte.ImageUrl,
-				external_data = meal.FirstOrDefault().ALaCarte.MenuItemId,
+				image_url = imageUrl,
+				external_data = externalData,
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(meal, false))
+					price = (int)Math.Truncate(MainItemPricing(defaultMeal))
 				}
 			};
 		}
@@ -525,9 +542,9 @@ namespace Utilities
 			{
 				id = beverages.Key,
 				title = new Title().CreateTitle(beverages.Key),
-				description = new Description().CreateDescription(beverages.Select(x => x.Description).FirstOrDefault()),
+				description = new Description().CreateDescription(beverages.FirstOrDefault()?.Description),
 				image_url = beverages.Select(x => x.ImageUrl).FirstOrDefault(),
-				external_data = beverages.Select(x => x.MenuItemId).FirstOrDefault(),
+				external_data = beverages.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.MenuItemId ?? beverages.FirstOrDefault()?.MenuItemId,
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(BeveragesMainItemPricing(beverages))
@@ -537,14 +554,20 @@ namespace Utilities
 		public double BeveragesMainItemPricing(IGrouping<string, Drinks> beverages)
 		{
 			double price = 0;
-			price = beverages.FirstOrDefault().Prices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+			price = beverages.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium)) is not null 
+				? beverages.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium)).Prices.FirstOrDefault().PriceInRandsAndCents
+				: beverages.FirstOrDefault().Prices.FirstOrDefault().PriceInRandsAndCents;
 			return price;
 		}
 
-		public double MainItemPricing(IGrouping<string, Meal> meal, bool isPromoPricing)
+		public double MainItemPricing(Meal? meal)
 		{
-			double price = 0;
-			price = meal.FirstOrDefault().ALaCarte.Prices.FirstOrDefault().PriceInRandsAndCents;
+
+			var mainItem = meal?.ALaCarte.Prices.FirstOrDefault()?.PriceInRandsAndCents;
+			var defaultSide = meal?.Sides is not null ? meal?.Sides.FirstOrDefault(side => side.IsDefault)?.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
+			var defaultDrink = meal?.Drinks is not null ? meal?.Drinks.FirstOrDefault(drink => drink.IsDefault)?.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
+			double price = (double)mainItem + (double)defaultSide + (double)defaultDrink;
+			
 			return price;
 		}
 
@@ -582,7 +605,9 @@ namespace Utilities
 			var item = new Item()
 			{
 				id = meal.IsPromo ? $"{meal.ALaCarte.Name} {meal.Name}-{meal.Id} - Promo" : $"{meal.ALaCarte.Name} {meal.Name}-{menuItemId++}",
-				title = new Title().CreateTitle($"{meal.ALaCarte.Name} {meal.Name}"),
+				title = meal.ALaCarte.Name != meal.Name 
+				? new Title().CreateTitle($"{meal.ALaCarte.Name} {meal.Name}")
+				: new Title().CreateTitle($"{meal.ALaCarte.Name}"),
 				external_data = string.IsNullOrEmpty(meal.Id) 
 				? $"{meal.ALaCarte.MenuItemId} : {meal.ALaCarte.Prices.FirstOrDefault().FormattedPrice}"
 				: $"{meal.Id} - {meal.ALaCarte.MenuItemId} : {meal.ALaCarte.Prices.FirstOrDefault().FormattedPrice}",

@@ -13,6 +13,7 @@ namespace Kiosk.Menu
 		public List<Addon> addons { get; set; } = new();
 		public Featured_Items[] featured_items { get; set; } = Array.Empty<Featured_Items>();
 		public List<Section> variants { get; set; } = new();
+		public List<string> condiments_checklist { get; set; } = new();
 	}
 
 	public class Time_Categories
