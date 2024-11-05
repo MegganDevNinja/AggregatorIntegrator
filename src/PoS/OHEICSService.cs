@@ -494,7 +494,7 @@ namespace PoS
 			}
 			catch(Exception ex)
 			{
-				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} storeId: {order.StoreId}");
+				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} request: {JsonConvert.SerializeObject(request)} order: {JsonConvert.SerializeObject(order)}");
 			}
 
 			var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
