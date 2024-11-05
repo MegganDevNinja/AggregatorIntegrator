@@ -39,7 +39,7 @@ namespace PoS.Extensions
 			}
 			catch(Exception ex)
 			{
-				return Result.Failure<Order>($"Error populating Pos Order: {order}");
+				return Result.Failure<Order>($"Error populating Pos Order: {ex.Message}");
 			}
 		}
 
