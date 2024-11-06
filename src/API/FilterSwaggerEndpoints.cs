@@ -25,11 +25,20 @@ namespace API
 			var hiddenPaths = swaggerDoc.Paths
 				.Where(pathItem => !FindAllowedPath(pathItem.Key, context))
 				.ToList();
+
+			var hiddenSchemas = swaggerDoc.Components.Schemas
+				.Where(schema => !FindAllowedSchema(schema.Key))
+			    .ToList();
+
 			if (_env == "Production")
 			{
 				foreach (var path in hiddenPaths)
 				{
 					swaggerDoc.Paths.Remove(path.Key);
+				}
+				foreach (var schema in hiddenSchemas)
+				{
+					swaggerDoc.Components.Schemas.Remove(schema.Key);
 				}
 			}
 		}
@@ -37,6 +46,11 @@ namespace API
 		private bool FindAllowedPath(string path, DocumentFilterContext context)
 		{
 			return path.StartsWith("/Kiosk", StringComparison.OrdinalIgnoreCase);
+		}
+
+		private bool FindAllowedSchema(string schemaName)
+		{
+			return schemaName.Contains("Kiosk", StringComparison.OrdinalIgnoreCase);
 		}
 	}
 }
