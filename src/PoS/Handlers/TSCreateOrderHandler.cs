@@ -4,9 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
-using Kiosk.Contracts.Commands;
 using Microsoft.Extensions.Logging;
-using MrD.Contracts.Commands;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -14,8 +12,9 @@ using PoS.Contracts.Events;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
 using Condiments = PoS.TransactionServices.Orders.Condiments;
-using MrDConfirmOrder = MrD.Contracts.Commands.ConfirmOrder;
 using KioskConfirmOrder = Kiosk.Contracts.Commands.ConfirmOrder;
+using MrDConfirmOrder = MrD.Contracts.Commands.ConfirmOrder;
+using UberConfirmOrder = UberEats.Contracts.Commands.ConfirmOrder;
 
 namespace PoS.Handlers
 {
@@ -102,11 +101,11 @@ namespace PoS.Handlers
 			}
 
 
-			await context.Publish(order.Aggregator switch
+			await context.Send(order.Aggregator switch
 			{
 				OrderAggregator.Kiosk => CreateConfirmOrder(order, message),
 				OrderAggregator.MrD => CreateMrDConfirmOrder(order, message),
-				OrderAggregator.UberEats => CreateOrderPlaced(order, message),
+				OrderAggregator.UberEats => UberConfirmOrder(order, message),
 				_ => throw new NotSupportedException($"Unsupported aggregator: {order.Aggregator}")
 			});
 		}
@@ -125,11 +124,12 @@ namespace PoS.Handlers
 			StoreId = order.StoreId
 		};
 
-		private OrderPlaced CreateOrderPlaced(Order order, TSPrepareOrder message) => new OrderPlaced
+		private UberConfirmOrder UberConfirmOrder(Order order, TSPrepareOrder message) => new UberConfirmOrder
 		{
 			OrderId = message.OrderId,
 			StoreId = order.StoreId,
-			DisplayId = message.DisplayId
+			DisplayId = message.DisplayId,
+			IsTsStore = true
 		};
 
 		private static List<ComboMeals> GetComboMeals(Order order)

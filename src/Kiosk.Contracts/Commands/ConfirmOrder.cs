@@ -1,6 +1,6 @@
 ﻿namespace Kiosk.Contracts.Commands
 {
-	public class ConfirmOrder : IEvent
+	public class ConfirmOrder : ICommand
 	{
 		public string OrderId { get; set; } = default!;
 		public string StoreId { get; set; } = default!;

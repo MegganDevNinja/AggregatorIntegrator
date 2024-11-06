@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
+using PoS.Contracts.Commands;
 
 namespace UberEatsHost
 {
@@ -51,6 +52,7 @@ namespace UberEatsHost
 					});
 
 					transport.Routing().RouteToEndpoint(typeof(AbortOrder).Assembly, Constants.Endpoints.OrderProcessor);
+					transport.Routing().RouteToEndpoint(typeof(TSPrepareOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

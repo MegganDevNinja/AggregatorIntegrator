@@ -1,15 +1,16 @@
 ﻿using System;
 using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
 using NServiceBus;
 using OrderRouting;
 using Persistence;
+using PoS.Contracts.Commands;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
 using UberEats.Extensions;
-using UberEats.Order;
 
 namespace UberEats.Handlers
 {
@@ -43,14 +44,27 @@ namespace UberEats.Handlers
 							}
 
 							await _repository.Update(s.AsOrder(isTsStore.Value));
-			
-							await context.Publish(new UberOrderRetrieved
+							
+							if(isTsStore.Value)
 							{
-								OrderId = message.Id,
-								StoreId = s.store.merchant_store_id,
-								DisplayId = s.display_id,
-								IsTsStore = isTsStore.Value
-							});
+								await context.Send(new TSPrepareOrder
+								{
+									OrderId = message.Id,
+									DisplayId = s.display_id,
+									PaymentOption = OrderPaymentOption.Card,
+									Aggregator = OrderAggregator.UberEats
+								});
+							}
+							else
+							{
+								await context.Publish(new UberOrderRetrieved
+								{
+									OrderId = message.Id,
+									StoreId = s.store.merchant_store_id,
+									DisplayId = s.display_id,
+									IsTsStore = isTsStore.Value
+								});
+							}
 						}
 						catch(Exception ex)
 						{
