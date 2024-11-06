@@ -6,6 +6,7 @@ using AggregatorIntegrator.Contracts;
 using Common;
 using Kiosk.Contracts.Commands;
 using Microsoft.Extensions.Logging;
+using MrD.Contracts.Commands;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -13,6 +14,8 @@ using PoS.Contracts.Events;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
 using Condiments = PoS.TransactionServices.Orders.Condiments;
+using MrDConfirmOrder = MrD.Contracts.Commands.ConfirmOrder;
+using KioskConfirmOrder = Kiosk.Contracts.Commands.ConfirmOrder;
 
 namespace PoS.Handlers
 {
@@ -69,7 +72,7 @@ namespace PoS.Handlers
 					: new List<ComboMeals>()
 				};
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
 				_logger.LogTrace($"Error creating post check request for orderId {message.OrderId}, could not place order with TS: {ex.Message}");
 				await context.Publish(new OrderAbandoned
@@ -98,25 +101,36 @@ namespace PoS.Handlers
 				return;
 			}
 
-			if (order.IsKioskOrder)
-			{
-				await context.Publish(new ConfirmOrder
-				{
-					OrderId = message.OrderId,
-					StoreId = order.StoreId,
-					Reference = order.Reference,
-				});
 
-				return;
-			}
-
-			await context.Publish(new OrderPlaced
+			await context.Publish(order.Aggregator switch
 			{
-				OrderId = message.OrderId,
-				StoreId = order.StoreId,
-				DisplayId = message.DisplayId
+				OrderAggregator.Kiosk => CreateConfirmOrder(order, message),
+				OrderAggregator.MrD => CreateMrDConfirmOrder(order, message),
+				OrderAggregator.UberEats => CreateOrderPlaced(order, message),
+				_ => throw new NotSupportedException($"Unsupported aggregator: {order.Aggregator}")
 			});
 		}
+
+		private KioskConfirmOrder CreateConfirmOrder(Order order, TSPrepareOrder message) => new KioskConfirmOrder
+		{
+			OrderId = message.OrderId,
+			StoreId = order.StoreId,
+			Reference = order.Reference
+		};
+
+		private MrDConfirmOrder CreateMrDConfirmOrder(Order order, TSPrepareOrder message) => new MrDConfirmOrder()
+		{
+			OrderId = message.OrderId,
+			NotificationEndpoint = message.NotificationEndpoint,
+			StoreId = order.StoreId
+		};
+
+		private OrderPlaced CreateOrderPlaced(Order order, TSPrepareOrder message) => new OrderPlaced
+		{
+			OrderId = message.OrderId,
+			StoreId = order.StoreId,
+			DisplayId = message.DisplayId
+		};
 
 		private static List<ComboMeals> GetComboMeals(Order order)
 		{

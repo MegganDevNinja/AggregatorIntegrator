@@ -115,13 +115,28 @@ namespace AggregatorIntegrator
 			switch (message.Aggregator)
 			{
 				case OrderAggregator.MrD:
-					await context.Send(new MrDPlaceOrder()
+					if (!message.IsTsStore)
 					{
-						OrderId = message.OrderId,
-						StoreId = message.StoreId,
-						NotificationEndpoint = message.NotificationEndpoint,
-						IsTsStore = message.IsTsStore,
-					});
+						await context.Send(new MrDPlaceOrder()
+						{
+							OrderId = message.OrderId,
+							StoreId = message.StoreId,
+							NotificationEndpoint = message.NotificationEndpoint,
+							IsTsStore = message.IsTsStore,
+						});
+					}
+					else
+					{
+						Data.PlacingOrder = true;
+						await context.Send(new TSPrepareOrder()
+						{
+							OrderId = message.OrderId,
+							DisplayId = Data.DisplayId,
+							PaymentOption = Data.OrderPaymentOption,
+							Aggregator = message.Aggregator,
+							NotificationEndpoint= message.NotificationEndpoint,
+						});
+					}
 					break;
 				case OrderAggregator.UberEats:
 					await context.Send(new UberPlaceOrder() { OrderId = message.OrderId });
