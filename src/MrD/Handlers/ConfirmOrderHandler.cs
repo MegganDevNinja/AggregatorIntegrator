@@ -1,4 +1,6 @@
 ﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using MrD.Contracts.Commands;
 using MrD.Contracts.Events;
@@ -23,12 +25,26 @@ namespace MrD.Handlers
 
 			await _mrDService.OrderPlaced(message.NotificationEndpoint)
 				.Match(
-					() => context.Publish(new MrDOrderConfirmed()
+					() =>
 					{
-						OrderId = message.OrderId,
-						StoreId = message.StoreId
-
-					}),
+						if(message.IsTsStore)
+						{
+							return context.Publish(new OrderConfirmed
+							{
+								OrderId = message.OrderId,
+								Aggregator = OrderAggregator.MrD,
+								StoreId = message.StoreId
+							});
+						}
+						else
+						{
+							return context.Publish(new MrDOrderConfirmed()
+							{
+								OrderId = message.OrderId,
+								StoreId = message.StoreId
+							});
+						}
+					},
 					 async s =>
 					{
 						if (retryCount < 2)

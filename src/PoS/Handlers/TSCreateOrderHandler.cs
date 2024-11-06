@@ -121,7 +121,8 @@ namespace PoS.Handlers
 		{
 			OrderId = message.OrderId,
 			NotificationEndpoint = message.NotificationEndpoint,
-			StoreId = order.StoreId
+			StoreId = order.StoreId,
+			IsTsStore = true
 		};
 
 		private UberConfirmOrder UberConfirmOrder(Order order, TSPrepareOrder message) => new UberConfirmOrder
