@@ -62,7 +62,9 @@ namespace UberEats.Extensions
 										meal.external_data.Contains(SkuSplit) 
 										? meal.external_data.Split(SkuSplit)[0].Trim() 
 										: meal.external_data.Split(MonetarySplit)[0].Trim(),
-										item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
+										meal.price.base_unit_price.formatted_amount.Contains("-")
+										? item.price.base_unit_price.FormattedAmount - meal.price.base_unit_price.FormattedAmount
+										: item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
 										isTsStore ? 1 : item.quantity,
 										meal.selected_modifier_groups is not null
 										? meal.selected_modifier_groups.AsModifiers()
