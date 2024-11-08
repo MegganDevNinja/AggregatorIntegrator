@@ -92,7 +92,7 @@ namespace UberEats.Extensions
 							: meal.external_data.Split(SkuSplit)[1].Trim(),
 							item.title,
 							isTsStore
-							? new Price(new Unit_Price(decimal.Parse(meal.external_data.Split(MonetarySplit)[1].Trim())))
+							? new Price(new Unit_Price(decimal.Parse(meal.external_data.Replace(",", ".").Split(MonetarySplit)[1].Trim())))
 							: new Price(new Unit_Price(0)),
 							isTsStore ? 1 : meal.quantity,
 							true
@@ -119,7 +119,7 @@ namespace UberEats.Extensions
 														? x.external_data.Split(MonetarySplit)[0].Trim().Replace(Constants.MainItemIdentifier, "")
 														: x.external_data.Replace(Constants.MainItemIdentifier, "").Trim(),
 														x.external_data.Contains(MonetarySplit)
-														? decimal.Parse(x.external_data.Split(MonetarySplit)[1].Trim())
+														? decimal.Parse(x.external_data.Replace(",", ".").Split(MonetarySplit)[1].Trim())
 														: x.price.unit_price.amount,
 														x.quantity,
 														x.selected_modifier_groups is not null 
