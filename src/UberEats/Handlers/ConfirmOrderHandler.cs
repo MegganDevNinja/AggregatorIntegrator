@@ -1,10 +1,10 @@
-﻿using System;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Events;
 using CSharpFunctionalExtensions;
 using NServiceBus;
 using UberEats.Contracts.Commands;
 using UberEats.Contracts.Events;
-using UberEats.Exceptions;
 
 namespace UberEats.Handlers
 {
@@ -21,7 +21,23 @@ namespace UberEats.Handlers
 		{
 			await _uberEatsService.OrderPlaced(message.OrderId)
 				.Match(
-				() => context.Publish(new UberOrderConfirmed() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId}),
+				() =>
+				{
+					if(message.IsTsStore)
+					{
+						return context.Publish(new OrderConfirmed
+						{
+							OrderId = message.OrderId,
+							Aggregator = OrderAggregator.UberEats,
+							StoreId = message.StoreId,
+							DisplayId = message.DisplayId
+						});
+					}
+					else
+					{
+						return context.Publish(new UberOrderConfirmed() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId });
+					}
+				},
 				async s =>
 				{
 					await context.Publish(new UberOrderConfirmedFailed() 

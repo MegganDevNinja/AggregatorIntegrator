@@ -1,4 +1,5 @@
-﻿using AggregatorIntegrator.Contracts;
+﻿using System;
+using AggregatorIntegrator.Contracts;
 using NServiceBus;
 
 namespace PoS.Contracts.Commands
@@ -9,5 +10,6 @@ namespace PoS.Contracts.Commands
 		public string DisplayId { get; set; } = default!;
 		public OrderPaymentOption PaymentOption { get; set; } = OrderPaymentOption.Card;
 		public OrderAggregator Aggregator { get; set; }
+		public Uri NotificationEndpoint { get; set; } = default!;
 	}
 }
