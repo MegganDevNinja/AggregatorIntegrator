@@ -52,7 +52,6 @@ namespace UberEatsHost
 					});
 
 					transport.Routing().RouteToEndpoint(typeof(AbortOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(TSPrepareOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
