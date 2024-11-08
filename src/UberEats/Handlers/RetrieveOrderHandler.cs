@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
+using AggregatorIntegrator.Contracts.Events;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
@@ -47,12 +48,14 @@ namespace UberEats.Handlers
 							
 							if(isTsStore.Value)
 							{
-								await context.Send(new TSPrepareOrder
+								await context.Publish(new AggregatorOrderPlaced
 								{
 									OrderId = message.Id,
 									DisplayId = s.display_id,
-									PaymentOption = OrderPaymentOption.Card,
-									Aggregator = OrderAggregator.UberEats
+									StoreId = s.store.merchant_store_id,
+									Aggregator = OrderAggregator.UberEats,
+									IsTsStore = isTsStore.Value
+									
 								});
 							}
 							else
