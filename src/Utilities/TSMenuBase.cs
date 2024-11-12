@@ -405,7 +405,8 @@ namespace Utilities
 		private void PopulateBeverages(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.Beverages.AddRange(menu.menuItems 
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault() == section.Title && x.definitions.FirstOrDefault().prices is not null)
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault() == section.Title && x.definitions.FirstOrDefault()?.prices is not null
+											&& x.definitions.FirstOrDefault().prices.Any())
 											.SelectMany(x => new List<Drinks>
 											{
 												new Drinks
@@ -502,7 +503,7 @@ namespace Utilities
 										ComboMealId = meal.comboMealId.ToString(),
 										Count = comboGroup.count,
 										IsMainGroup = comboGroup.isMainGroup,
-										ComboMealItems = comboGroup.menuItems.Select(menuItem => new ComboMealItems
+										ComboMealItems = comboGroup.menuItems.Where(item => item.prices is not null && item.prices.Any()).Select(menuItem => new ComboMealItems
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),
 											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? "",
