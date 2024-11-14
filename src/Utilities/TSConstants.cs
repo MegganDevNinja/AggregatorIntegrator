@@ -57,8 +57,8 @@ namespace Utilities
 
 		internal static List<string> SideGroups = new List<string>
 		{
-			"Chicken Wings",
 			"Crispy Chicken Wings",
+			"Chicken Wings",
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",

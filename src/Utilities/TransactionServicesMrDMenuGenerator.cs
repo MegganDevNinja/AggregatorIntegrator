@@ -180,7 +180,6 @@ namespace Utilities
 							.Where(x => x.DrinkType == section.Title
 										&& !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes"))
 										&& !x.Name.Contains("Float"))
-							.OrderBy(x => x.DrinkTags.FirstOrDefault(tag => tag.StartsWith("03")))
 							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
 
 			if (beverages.Any())
@@ -345,44 +344,45 @@ namespace Utilities
 
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
-			var groupedComboMeals = section.SectionItems
-							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
-							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
-							.Select(meal => new
-							{
-								Key = meal.Key,
-								OrderedItems = meal.Where(item => !item.ItemName.Contains("King Box"))
-										.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03")))
-							})
-							.SelectMany(x => x.OrderedItems
-							.Join(tsMenu.ComboMeals.Where(x => !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any()),
-							section => section.ItemName,
-							comboMeal => comboMeal.Name,
-							(section, comboMeal) => new
-							{
-								section.ItemName,
-								ComboMeal = comboMeal
-							})
-							.SelectMany(x => new[] { x.ComboMeal.ALaCarte, x.ComboMeal.MediumMeal, x.ComboMeal.LargeMeal },
-							(x, meal) => new { x.ItemName, Meal = meal })
-							.ToLookup(x => x.ItemName, x => x.Meal))
-							.GroupBy(x => TSConstants.SideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item)
-									.ToList();
+			var groupedComboMeals = new List<IGrouping<string, Meal>>();
+
+
+			groupedComboMeals = section.SectionItems
+						.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
+						.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
+						.Select(meal => new
+						{
+							Key = meal.Key,
+							OrderedItems = meal.Key == "02-02-Dunked Wings"
+							? meal.Where(item => !item.ItemName.Contains("King Box"))
+							.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03")))
+							: meal.Where(item => !item.ItemName.Contains("King Box"))
+						})
+						.SelectMany(x => x.OrderedItems
+						.Join(tsMenu.ComboMeals.Where(x => !x.FamilyCombos.Any() && !x.KingBoxMeals.Any() && !x.KidsJuniorMeals.Any()),
+						section => section.ItemName,
+						comboMeal => comboMeal.Name,
+						(section, comboMeal) => new
+						{
+							section.ItemName,
+							ComboMeal = comboMeal
+						})
+						.SelectMany(x => new[] { x.ComboMeal.ALaCarte, x.ComboMeal.MediumMeal, x.ComboMeal.LargeMeal },
+						(x, meal) => new { x.ItemName, Meal = meal })
+						.ToLookup(x => x.ItemName, x => x.Meal))
+						.GroupBy(x => TSConstants.SideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+						.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+						.ToLookup(x => x.Key, x => x.Item)
+						.ToList();
 
 			if (section.StrippedTitle == GetDescription(MenuSections.SidesAndDips))
 			{
-				groupedComboMeals = groupedComboMeals.GroupBy(x => TSConstants.SideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item).ToList();
-
 				var fries = tsMenu.OutlierProducts
 				.GroupBy(product => TSConstants.DessertExclusions.Replace(product.Name, "").Trim())
 				.ToList();
-
 				groupedComboMeals = groupedComboMeals.Concat(fries).ToList();
 			}
+			
 
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
@@ -396,12 +396,12 @@ namespace Utilities
 					description = meal.FirstOrDefault()?.ALaCarte.Description,
 					variants = meal.Select(x => new MrD.Menu.Variant
 					{
-						name = $"{x.ALaCarte.Name} {x.Name}",
+						name = x.Name == x.ALaCarte.Name ? x.ALaCarte.Name : $"{x.ALaCarte.Name} {x.Name}",
 						id = _uniqueNumberGenerator.Next(),
 						price = (float)MainItemPricing(x),
 						sku = string.IsNullOrEmpty(x.Id) ? $"{x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}" 
 						: $"{x.Id} - {x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}",
-						_default = x.Name == "Medium Meal" ? true : false,
+						_default = x.Name == TSConstants.Only ? true : false,
 						options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
 					}).ToList()
 				});
@@ -797,17 +797,26 @@ namespace Utilities
 				label = (mealName.ToLower().Contains("side") || mealName.ToLower().Contains("fries")) ? "Choose a side" : "Choose a drink"
 			};
 
-			var defaultPrice = comboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
+			var filteredComboMealItems = _ignoreShakes
+				? comboMealItems.Where(x => !x.MenuItemName.Contains(TSConstants.Shakes))
+				: comboMealItems;
 
-			foreach (var item in comboMealItems)
+			var defaultPrice = filteredComboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? filteredComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
+
+			foreach (var item in filteredComboMealItems)
 			{
+				var price = (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice;
 				category.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = $"{item?.MenuRefId} : {item?.ComboPrices.FirstOrDefault()?.Price}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? (float)item?.ComboPrices?.FirstOrDefault()?.Price - (float)defaultPrice : (float)0.00, //[TODO] : Stefan Relook into this should be a better way
+					price = price < 0
+					? 0
+					: item.Tags is null || !item.Tags.Any(x => x.Contains("Default"))
+					? price
+					: (float)0.00 //[TODO] : Stefan Relook into this should be a better way
 				});
 			}
 			options.Add(category);

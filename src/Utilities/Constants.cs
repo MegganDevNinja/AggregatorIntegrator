@@ -51,7 +51,8 @@ namespace Utilities
 			"chilli cheese bites 4 piece",
 			"chilli cheese bites 6 piece",
 			"nacho cheese loaded fries",
-			"bacon loaded fries"
+			"bacon loaded fries",
+			"dunked chicken wings"
 		};
 
 		public static List<string> Exclusions { get; set; } = new List<string>
