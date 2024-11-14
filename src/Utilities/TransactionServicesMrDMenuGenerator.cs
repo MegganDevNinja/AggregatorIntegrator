@@ -344,10 +344,8 @@ namespace Utilities
 
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
-			var groupedComboMeals = new List<IGrouping<string, Meal>>();
-
-
-			groupedComboMeals = section.SectionItems
+			
+			var groupedComboMeals = section.SectionItems
 						.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
 						.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 						.Select(meal => new
@@ -816,7 +814,7 @@ namespace Utilities
 					? 0
 					: item.Tags is null || !item.Tags.Any(x => x.Contains("Default"))
 					? price
-					: (float)0.00 //[TODO] : Stefan Relook into this should be a better way
+					: (float)0.00
 				});
 			}
 			options.Add(category);
