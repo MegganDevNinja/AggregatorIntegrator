@@ -95,7 +95,7 @@ namespace AggregatorIntegrator
 			var timeout = message.Aggregator switch
 			{
 				OrderAggregator.Kiosk => TimeSpan.FromSeconds(timeInQueue.Seconds),
-				OrderAggregator.UberEats or OrderAggregator.MrD => TimeSpan.FromMinutes(10),
+				OrderAggregator.UberEats or OrderAggregator.MrD => new TimeSpan(0, 4, 50),
 				_ => throw new NotImplementedException()
 			};
 
