@@ -325,7 +325,7 @@ namespace Utilities
 					else
 					{
 
-						var mainItem = CreateStandardMealMainItem(meal);
+						var mainItem = CreateStandardMealMainItem(meal, section.StrippedTitle);
 						//Large, medium, A la carte
 						var variants = CreateStandardMealVariants(meal, mainItem);
 
@@ -483,18 +483,18 @@ namespace Utilities
 		}
 
 
-		private Item CreateStandardMealMainItem(IGrouping<string, Meal> meal)
+		private Item CreateStandardMealMainItem(IGrouping<string, Meal> meal, string sectionTitle)
 		{
-			var imageUrl = meal.Count() > 3
-				? meal.FirstOrDefault(x => x.ALaCarte.Name.Contains(TSConstants.SixPiece))?.ALaCarte.ImageUrl
+			var imageUrl = meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
+				? meal.FirstOrDefault()?.ALaCarte.ImageUrl
 				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.ALaCarte?.ImageUrl;
 
-			var externalData = meal.Count() > 3
-				? meal.FirstOrDefault(x => x.Name.Contains(TSConstants.MediumMeal) && x.ALaCarte.Name.Contains(TSConstants.SixPiece))?.Id
+			var externalData = meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
+				? meal.FirstOrDefault()?.ALaCarte.MenuItemId
 				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.Id ?? meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.ALaCarte.MenuItemId;
 
-			var defaultMeal = meal.Count() > 3
-				? meal?.FirstOrDefault(x => x.Name == TSConstants.MediumMeal && x.ALaCarte.Name.Contains(TSConstants.SixPiece))
+			var defaultMeal = meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
+				? meal?.FirstOrDefault()
 				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium));
 
 			return new Item

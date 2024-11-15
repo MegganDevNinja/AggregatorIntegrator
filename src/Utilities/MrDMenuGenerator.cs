@@ -146,14 +146,15 @@ namespace Utilities
 			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
 		MrD.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
-		{
+		{	
 			var variant = new MrD.Menu.Variant()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
 				price = (float)product.Price,
 				sku = product.ProductId,
-				visible = product.IsVisible
+				visible = product.IsVisible,
+				_default = product.Title.Contains(Constants.SandwichOnly) ? true : false
 			};
 
 			if (product.IsMeal)
@@ -214,7 +215,7 @@ namespace Utilities
 
 			LogWarningIfTrue(string.IsNullOrEmpty(meal.image_url), mealProducts);
 
-			meal.variants.AddRange(mealProducts.OrderBy(x=>x.DisplayOrder).Select(x => CreateVariant(x, AddOptionToMenu)));
+			meal.variants.AddRange(mealProducts.Select(x => CreateVariant(x, AddOptionToMenu)));
 
 			return meal;
 		}

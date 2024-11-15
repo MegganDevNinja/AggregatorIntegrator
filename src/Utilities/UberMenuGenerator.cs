@@ -288,7 +288,7 @@ namespace Utilities
 					else
 					{
 						//i.e. Whopper
-						var mainItem = CreateMainItem(sourceItem, availableImageFiles);
+						var mainItem = CreateMainItem(sourceItem, availableImageFiles, section.Title);
 
 						//Large, medium, A la carte
 						var variants = CreateVariants(sourceItem, mainItem);
@@ -323,7 +323,7 @@ namespace Utilities
 			return uberMenu;
 		}
 
-		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames)
+		private Item CreateMainItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames, string sectionTitle)
 		{
 			return new Item
 			{
@@ -331,15 +331,18 @@ namespace Utilities
 				title = new Title().CreateTitle(productGroup.Key),
 				description = new Description().CreateDescription(productGroup.OrderBy(x => x.Description.Length).Last().Description),
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
-				external_data = productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
+				external_data = sectionTitle.Contains(TSConstants.Sides)
+				? productGroup.FirstOrDefault()?.ProductId
+				: productGroup.Where(x => x.Title.Contains(Constants.Medium)).Select(x => x.ProductId).FirstOrDefault(),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(MainItemPricing(productGroup, false, false))
+					price = (int)Math.Truncate(MainItemPricing(productGroup, false, false, sectionTitle))
 				}
 			};
 		}
 
-		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isAlacartePromoPricing, bool isLargePromoPricing)
+		public double MainItemPricing(IGrouping<string, Product> productGroup, bool isAlacartePromoPricing, bool isLargePromoPricing, 
+			string sectionTitle = "")
 		{
 			double price = 0;
 
@@ -360,12 +363,12 @@ namespace Utilities
 			else
 			{
 				//meals with variants
-				price = MainMealDefaultPrice(productGroup, isAlacartePromoPricing, isLargePromoPricing);
+				price = MainMealDefaultPrice(productGroup, isAlacartePromoPricing, isLargePromoPricing, sectionTitle);
 			}
 			return price;
 		}
 
-		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isAlacartePromoPricing, bool isLargePromoPricing)
+		private static double MainMealDefaultPrice(IGrouping<string, Product> productGroup, bool isAlacartePromoPricing, bool isLargePromoPricing, string sectionTitle)
 		{
 			// Local function to encapsulate common selection logic
 			double SelectDefaultPriceForTitle(string titleCriteria)
@@ -376,22 +379,10 @@ namespace Utilities
 						   .Sum(rp => rp.PriceInRandsAndCents) ?? 0;
 			}
 
-			// Check for Six Piece Side and return the corresponding price
-			if (Constants.SixPieceSides.Any(productGroup.Key.Contains))
-			{
-				return SelectDefaultPriceForTitle(Constants.SixPieceMedium);
-			}
-
-			// Check for Nine Piece Side and return the corresponding price
-			if (productGroup.Key.Contains(Constants.NinePieceSide))
-			{
-				return SelectDefaultPriceForTitle(Constants.NinePieceMedium);
-			}
-
 			// Check for Medium products with related products
 			if (productGroup.SelectMany(x => x.RelatedProducts).Any())
 			{
-				if (isAlacartePromoPricing)
+				if (isAlacartePromoPricing || sectionTitle.Contains(TSConstants.Sides))
 					return productGroup.First().PriceInRandsAndCents;
 				else if (isLargePromoPricing)
 					return SelectDefaultPriceForTitle(Constants.Large);
@@ -399,8 +390,8 @@ namespace Utilities
 					return SelectDefaultPriceForTitle(Constants.Medium);
 			}
 
-			// Check for Medium products without related products
-			if (productGroup.Any(x => x.Title.Contains(Constants.Medium)))
+			//Check for Medium products without related products
+			if (productGroup.Any(x => x.Title.Contains(Constants.Medium)) && !sectionTitle.Contains(TSConstants.Sides))
 			{
 				return productGroup.First(x => x.Title.Contains(Constants.Medium)).PriceInRandsAndCents;
 			}
