@@ -144,6 +144,7 @@ namespace MrD.Menu
 	public class Variant
 	{
 		public string name { get; set; }
+		[JsonProperty("default")]
 		public bool _default { get; set; }
 		public float price { get; set; }
 		public Availability availability { get; set; } = new();
