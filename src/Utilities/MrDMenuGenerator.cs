@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using MrD;
 using MrD.Menu;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
 using PoS;
 using PoS.OHEICS.Order;
 using Utilities.Models;
@@ -71,6 +70,7 @@ namespace Utilities
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
+			
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{
@@ -146,7 +146,7 @@ namespace Utilities
 			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
 		MrD.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
-		{	
+		{
 			var variant = new MrD.Menu.Variant()
 			{
 				id = _uniqueNumberGenerator.Next(),
@@ -227,7 +227,7 @@ namespace Utilities
 				name = $"{MenuName} - {menuType}",
 				menu_type = menuType
 			};
-
+			var featuredItemIds = new List<int>();
 			foreach (var section in _menuGenerationSettings.SectionMappings.Where(x => x.Items.Any() && (ignoreShakes ? !Constants.HotBeveragesAndDessert.Any(x.Title.Contains) && !Constants.ShakeBeverage.Contains(x.Title) : !Constants.HotBeveragesAndDessert.Any(x.Title.Contains))
 			&& !x.Title.Contains(Constants.UpcomingPromos)))
 			{
@@ -235,11 +235,11 @@ namespace Utilities
 
 				//Remove OnlineAggregatorExclusions from sections items
 				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
-
+				
 				menuSection.items.AddRange(section.Items.Join(products,
 															(item) => item,
 															(product) => product.Key,
-															(section, productGroup) => CreateMeal((p) => CreateItem(p, fileNames), (m) => mrdMenu.options.Add(m), productGroup)));
+															(section, productGroup) => CreateMeal((p) => CreateItem(p, fileNames, mrdMenu, featuredItemIds), (m) => mrdMenu.options.Add(m), productGroup)));
 
 				if (menuSection.items.Any())
 				{
@@ -410,16 +410,38 @@ namespace Utilities
 			return item;
 		}
 
-		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames) =>
-			new()
+		private Item CreateItem(IGrouping<string, Product> productGroup, IEnumerable<string> fileNames, MrDMenu mrdMenu, List<int> featuredItemIds)
+		{
+			var id = _uniqueNumberGenerator.Next();
+
+			FeatureItemCheck(productGroup, mrdMenu, featuredItemIds, id);
+
+			return new()
 			{
-				id = _uniqueNumberGenerator.Next(),
+				id = id,
 				sku = _uniqueNumberGenerator.Next().ToString(),
 				name = productGroup.Key,
 				description = productGroup.OrderBy(x => x.Description.Length).Last().Description,
 				image_url = CreateImageUrl(FindMatchingFileName(productGroup, fileNames)),
 				visible = productGroup.All(x => x.IsVisible)
 			};
+		}
+
+		private void FeatureItemCheck(IGrouping<string, Product> productGroup, MrDMenu mrdMenu, List<int> featuredItemIds, int id)
+		{
+			if (_menuGenerationSettings.MrD.FeaturedItems.Any(x => x == productGroup.Key))
+			{
+				featuredItemIds.Add(id);
+				mrdMenu.featured_items = new Featured_Items[]
+				{
+					 new Featured_Items
+					 {
+						 type = "featured_item",
+						 items = featuredItemIds
+					 }
+				};
+			}
+		}
 
 		void LogWarningIfTrue(bool writeLog, IGrouping<string, Product> product)
 		{

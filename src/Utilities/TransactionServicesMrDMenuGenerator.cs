@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
+using Humanizer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MrD;
@@ -125,34 +126,33 @@ namespace Utilities
 
 			mrdMenu.name = $"{MenuName} - {menuType}";
 			mrdMenu.menu_type = menuType;
-
+			var featuredItemIds = new List<int>();
 			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
-				var title = GetValueFromDescription<MenuSections>(section.StrippedTitle);
-				switch (title)
+				
+				switch (section.StrippedTitle.DehumanizeTo<MenuSections>())
 				{
 					case MenuSections.Whoppers:
-					case MenuSections.WhopperJrCheese:
 					case MenuSections.BeefBurgers: 
 					case MenuSections.ChickenBurgers:
 					case MenuSections.SidesAndDips:
 					case MenuSections.NewOnTheMenu:
-						ComboMealGeneration(tsMenu, section, menuSection); 
+						ComboMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					case MenuSections.FamilyMeals: 
-						FamilyMealGeneration(tsMenu, section, menuSection); 
+						FamilyMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					case MenuSections.KingsChicken:
 					case MenuSections.Favourites:
 					case MenuSections.Savers:
-						KingBoxMealGeneration(tsMenu, section, menuSection); 
+						KingBoxMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					case MenuSections.KidsJuniorMeals: 
-						KidsMealGeneratrion(tsMenu, section, menuSection); 
+						KidsMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					case MenuSections.Beverages: 
-						BeveragesGeneration(tsMenu, section, menuSection); 
+						BeveragesGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					default: break;
 				};
@@ -174,7 +174,7 @@ namespace Utilities
 			return mrdMenu;
 		}
 
-		private void BeveragesGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void BeveragesGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
 			var beverages = tsMenu.Beverages
 							.Where(x => x.DrinkType == section.Title
@@ -186,6 +186,9 @@ namespace Utilities
 			{
 				foreach (var drink in beverages.Where(x => x.Key is not null))
 				{
+					var itemId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(drink.Key, itemId, featuredItemIds);
+
 					menuSection.items.Add(new Item
 					{
 						name = drink.Key,
@@ -217,10 +220,13 @@ namespace Utilities
 
 				foreach (var drink in shakes.Where(x => x.Key is not null))
 				{
+					var shakeId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(drink.Key, shakeId, featuredItemIds);
+
 					shakeMenuSection.items.Add(new Item
 					{
 						name = drink.Key,
-						id = _uniqueNumberGenerator.Next(),
+						id = shakeId,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						image_url = drink.FirstOrDefault()?.ImageUrl,
 						visible = true,
@@ -240,7 +246,7 @@ namespace Utilities
 			}
 		}
 
-		private void KidsMealGeneratrion(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void KidsMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
 			var groupedKidsJuniorMeals = tsMenu.ComboMeals
 										.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KidsJuniorMeals.Any())
@@ -256,11 +262,13 @@ namespace Utilities
 				foreach (var meal in groupedKidsJuniorMeals.Where(x => x.Key is not null))
 				{
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
-					
+					var itemId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(meal.Key, itemId, featuredItemIds);
+
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
-						id = _uniqueNumberGenerator.Next(),
+						id = itemId,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
 						visible = true,
@@ -282,7 +290,7 @@ namespace Utilities
 			}
 		}
 
-		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
 			var groupedKingBoxComboMeals = tsMenu.ComboMeals
 											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingBoxMeals.Any())
@@ -309,10 +317,13 @@ namespace Utilities
 			{
 				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
 				{
+					var itemId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(meal.Key, itemId, featuredItemIds);
+
 					menuSection.items.Add(new Item
 					{
 						name = meal.Key,
-						id = _uniqueNumberGenerator.Next(),
+						id = itemId,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
 						visible = true,
@@ -336,13 +347,13 @@ namespace Utilities
 			}
 		}
 
-		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
-			DefaultComboMeals(tsMenu, section, menuSection);
-			KingBoxMealGeneration(tsMenu, section, menuSection);
+			DefaultComboMeals(tsMenu, section, menuSection, featuredItemIds);
+			KingBoxMealGeneration(tsMenu, section, menuSection, featuredItemIds);
 		}
 
-		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
 			
 			var groupedComboMeals = section.SectionItems
@@ -373,7 +384,7 @@ namespace Utilities
 						.ToLookup(x => x.Key, x => x.Item)
 						.ToList();
 
-			if (section.StrippedTitle == GetDescription(MenuSections.SidesAndDips))
+			if (section.StrippedTitle == MenuSections.SidesAndDips.Humanize())
 			{
 				var fries = tsMenu.OutlierProducts
 				.GroupBy(product => TSConstants.DessertExclusions.Replace(product.Name, "").Trim())
@@ -384,10 +395,13 @@ namespace Utilities
 
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
+				var id = _uniqueNumberGenerator.Next();
+				FeaturedItemCheck(meal.Key, id, featuredItemIds);
+
 				menuSection.items.Add(new Item
 				{
 					name = meal.Key,
-					id = _uniqueNumberGenerator.Next(),
+					id = id,
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
 					visible = true,
@@ -397,7 +411,7 @@ namespace Utilities
 						name = x.Name == x.ALaCarte.Name ? x.ALaCarte.Name : $"{x.ALaCarte.Name} {x.Name}",
 						id = _uniqueNumberGenerator.Next(),
 						price = (float)MainItemPricing(x),
-						sku = string.IsNullOrEmpty(x.Id) ? $"{x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}" 
+						sku = string.IsNullOrEmpty(x.Id) ? $"{x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}"
 						: $"{x.Id} - {x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}",
 						_default = x.Name == TSConstants.Only ? true : false,
 						options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
@@ -409,7 +423,24 @@ namespace Utilities
 
 		}
 
-		private void FamilyMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
+		private void FeaturedItemCheck(string itemName, int id, List<int> featuredItemIds)
+		{
+			var test = itemName.Transform(To.LowerCase, To.TitleCase).Replace("Meal", "").Trim();
+			if (_menuGenerationSettings.MrD.FeaturedItems.Any(item => item == itemName.Replace("Meal", "").Trim()))
+			{
+				featuredItemIds.Add(id);
+				mrdMenu.featured_items = new Featured_Items[]
+				{
+						 new Featured_Items
+						 {
+							 type = "featured_item",
+							 items = featuredItemIds
+						 }
+				};
+			}
+		}
+
+		private void FamilyMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
 			var groupedFamilyComboMeals = tsMenu.ComboMeals
 											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.FamilyCombos.Any())
@@ -433,11 +464,13 @@ namespace Utilities
 					var addOns = familyMealFlattened.Except(options).ToList();
 
 					var variantIdDictionary = new Dictionary<string, int>();
+					var itemId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(familyMeal.Key, itemId, featuredItemIds);
 
 					menuSection.items.Add(new Item
 					{
 						name = familyMeal.Key,
-						id = _uniqueNumberGenerator.Next(),
+						id = itemId,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						image_url = familyMeal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
 						description = familyMeal.FirstOrDefault()?.FirstOrDefault()?.Description,
