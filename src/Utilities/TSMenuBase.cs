@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
+using Humanizer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -212,7 +213,7 @@ namespace Utilities
 			
 					if (unconventionalMeals.Any(title.Contains) || unconventionalMeals.Any(meal => item.Name == meal))
 					{
-						if (title == GetDescription(MenuSections.FamilyMeals) && !item.Name.Contains("King Box"))
+						if (title == MenuSections.FamilyMeals.Humanize() && !item.Name.Contains("King Box"))
 						{
 							item.FamilyCombos.AddRange(item.ComboGroups);
 							item.FamilyCombos.ForEach(combo =>
@@ -232,7 +233,7 @@ namespace Utilities
 							});
 						}
 
-						if (title == GetDescription(MenuSections.KidsJuniorMeals))
+						if (title == MenuSections.KidsJuniorMeals.Humanize())
 						{
 							item.KidsJuniorMeals.AddRange(item.ComboGroups);
 							item.KidsJuniorMeals.ForEach(meal =>
@@ -247,8 +248,8 @@ namespace Utilities
 							});
 						}
 
-						if (title == GetDescription(MenuSections.ChickenBurgers) || (title == GetDescription(MenuSections.FamilyMeals) && item.Name.Contains("King Box"))
-							|| title == GetDescription(MenuSections.Favourites) && !item.Name.Contains("2"))
+						if (title == MenuSections.ChickenBurgers.Humanize() || (title == MenuSections.FamilyMeals.Humanize() && item.Name.Contains("King Box"))
+							|| title == MenuSections.Favourites.Humanize() && !item.Name.Contains("2"))
 						{
 							item.KingBoxMeals.AddRange(item.ComboGroups);
 							item.KingBoxMeals.ForEach(kingBoxMeal =>
@@ -263,7 +264,7 @@ namespace Utilities
 							});
 						}
 
-						if (title == GetDescription(MenuSections.Coupons) || title == GetDescription(KioskMenuSections.Favourites) && item.Name.Contains("2"))
+						if (title == MenuSections.Coupons.Humanize() || title == KioskMenuSections.Favourites.Humanize() && item.Name.Contains("2"))
 						{
 							item.CouponMeals.AddRange(item.ComboGroups);
 							item.CouponMeals.ForEach(couponMeal =>
@@ -276,7 +277,7 @@ namespace Utilities
 							});
 						}
 
-						if(title == GetDescription(KioskMenuSections.Savers))
+						if(title == KioskMenuSections.Savers.Humanize())
 						{
 							item.SaversMeals.AddRange(item.ComboGroups);
 							item.SaversMeals.ForEach(saversMeal =>
