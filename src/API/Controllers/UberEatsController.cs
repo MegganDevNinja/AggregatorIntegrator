@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using API.Attributes;
@@ -32,8 +33,18 @@ namespace API.Controllers
 		public Task<IActionResult> Post(UberEatsOrderRequest request) =>
 			Log(request)
 				.AsOrder()
-				.Check(async x =>await _repository.Add(x))
-				.Tap(async result => await _messageSession.Send(new PlaceOrder() { OrderId = result.Id,Aggregator = OrderAggregator.UberEats }))
+				.Check(async x => await _repository.Add(x))
+				.Tap(async result => 
+				{
+					var sendOptions = new SendOptions();
+					sendOptions.SetHeader("TimeReceived", DateTimeOffset.UtcNow.ToString("o"));
+					
+					await _messageSession.Send(new PlaceOrder()
+					{
+						OrderId = result.Id,
+						Aggregator = OrderAggregator.UberEats
+					}, sendOptions);
+				})
 				.TapError(error => _logger.LogError(error))
 				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
 

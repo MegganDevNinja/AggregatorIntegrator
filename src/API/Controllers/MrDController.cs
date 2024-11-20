@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Dynamic;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
@@ -43,7 +42,10 @@ namespace API.Controllers
 					 .Check(async x => await _repository.Add(x))
 					 .Tap(async result =>
 					 {
+						 var sendOptions = new SendOptions();
+						 sendOptions.SetHeader("TimeReceived", DateTimeOffset.UtcNow.ToString("o"));
 						 Result<bool> isTsStore = false;
+						 
 						 if (!_settings.TSApiSettings.IgnoreTSFlag)
 						 {
 							 isTsStore = await _processOrchestrator.SelectOrderProcess(result.StoreId);
@@ -56,7 +58,7 @@ namespace API.Controllers
 							 NotificationEndpoint = request.NotificationEndpoint,
 							 IsTsStore = isTsStore.Value
 
-						 });
+						 }, sendOptions);
 						})
 					 .TapError(error => _logger.LogError(error))
 			.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
