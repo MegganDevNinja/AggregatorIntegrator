@@ -75,23 +75,29 @@ namespace AggregatorIntegrator
 			TimeSpan timeInQueue = TimeSpan.Zero;
 
 			Data.Aggregator = message.Aggregator;
+			
+			timeInQueue = CheckMessageTimeInQueue(context, message);
 
-			if (message.Aggregator == OrderAggregator.Kiosk)
+			var inQueueTooLong = message.Aggregator switch
 			{
-				timeInQueue = CheckMessageTimeInQueue(context, message);
-				if (timeInQueue > TimeSpan.FromSeconds(28))
+				OrderAggregator.Kiosk => timeInQueue > TimeSpan.FromSeconds(28),
+				OrderAggregator.MrD or OrderAggregator.UberEats => timeInQueue > TimeSpan.FromMinutes(5),
+				_ => throw new NotImplementedException()
+			};
+
+			if (inQueueTooLong)
+			{
+				await context.Publish(new OrderAbandoned
 				{
-					await context.Publish(new OrderAbandoned
-					{
-						OrderId = message.OrderId,
-						StoreId = message.StoreId,
-						Error = "Order Abandoned due to message being in the queue for too long"
-					});
-					return;
-				}
-				timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
+					OrderId = message.OrderId,
+					StoreId = message.StoreId,
+					Error = "Order Abandoned due to message being in the queue for too long"
+				});
+				return;
 			}
 
+			timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
+			
 			var timeout = message.Aggregator switch
 			{
 				OrderAggregator.Kiosk => TimeSpan.FromSeconds(timeInQueue.Seconds),
@@ -100,7 +106,6 @@ namespace AggregatorIntegrator
 			};
 
 			await RequestTimeout<OrderTimedOut>(context, timeout);
-
 			
 			Data.StoreId = message.StoreId;
 			Data.OrderId = message.OrderId;
