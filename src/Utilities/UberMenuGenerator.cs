@@ -105,7 +105,6 @@ namespace Utilities
 					await semaphore.WaitAsync();
 
 					var menuType = x.oheicsUberStore.NoShakes 
-
 					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
 					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
 					try

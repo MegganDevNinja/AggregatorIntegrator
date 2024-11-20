@@ -80,7 +80,7 @@ namespace MrD.Menu
 
 	public class Featured_Items
 	{
-		public int[] items { get; set; }
+		public List<int> items { get; set; }
 		public string type { get; set; }
 		public int id { get; set; }
 		public int sku { get { return id; } set { id = value; } }

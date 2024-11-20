@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
+using Humanizer;
 using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -77,12 +78,10 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.KioskExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
-				var title = GetValueFromDescription<KioskMenuSections>(section.StrippedTitle);
 
-				switch (title)
+				switch (section.StrippedTitle.DehumanizeTo<KioskMenuSections>())
 				{
 					case KioskMenuSections.Whoppers:
-					case KioskMenuSections.WhopperJrCheese:
 					case KioskMenuSections.BeefBurgers:
 					case KioskMenuSections.ChickenBurgers:
 					case KioskMenuSections.SidesAndDips:

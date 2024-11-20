@@ -1,5 +1,6 @@
 ﻿using Common;
 using CSharpFunctionalExtensions;
+using Humanizer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
@@ -231,7 +232,7 @@ namespace Utilities
 			}
 
 			var promo = _menuGenerationSettings.SectionMappings
-							.FirstOrDefault(x => x.Title == GetDescription(MenuSections.UpcomingPromos));
+							.FirstOrDefault(x => x.Title == MenuSections.UpcomingPromos.Humanize());
 
 			if(promo.Items.Any() && promo.Items is not null)
 			{
@@ -249,7 +250,7 @@ namespace Utilities
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var entities = new List<UberEats.Menu.Entity>();
-				var sectionTitle = GetValueFromDescription<MenuSections>(section.StrippedTitle);
+				var sectionTitle = section.StrippedTitle.DehumanizeTo<MenuSections>();
 				bool isKidsJrMeals = sectionTitle == MenuSections.KidsJuniorMeals;
 				bool isFamilyMeals = sectionTitle == MenuSections.FamilyMeals;
 				bool isKingBoxMeals = sectionTitle == MenuSections.Favourites || sectionTitle == MenuSections.ChickenBurgers;
