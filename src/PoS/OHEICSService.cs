@@ -61,7 +61,7 @@ namespace PoS
 			await StartSession(order.Aggregator)
 			.Check(session => StoreSearch(session, order.OrderType))
 			.Check(session => ResetSessionOrderDetails(session))
-			.Check(session => GetCategoryAndStartOrder(order.AsPoSOrder().Value, session))
+			.Check(session => GetCategoryAndStartOrder(order.StoreId, session))
 			.Check(session => GetStoreOrderOptions(session, order.StoreId))
 			.Map(async session => 
 			{
@@ -472,10 +472,11 @@ namespace PoS
 			return await SendRequest<GetMenuAndStartOrderRequest, GetMenuIdResponse, string>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);
 		}
 
-		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(Contracts.Order order, Session session)
+		private async Task<Result<MenuRootCategory>> GetCategoryAndStartOrder(string storeId, Session session)
 		{
 			var endpointSetting = Endpoints.GetCategoryAndStartOrder;
 			var request = new GetCategoryAndStartOrderRequest();
+
 			try
 			{
 				request = new GetCategoryAndStartOrderRequest
@@ -487,14 +488,14 @@ namespace PoS
 						FulfillmentTimeType = 1,
 						OrderClass = 2,
 						OrderTime = DateTime.UtcNow,
-						StoreId = int.Parse(order.StoreId),
+						StoreId = int.Parse(storeId),
 						RemoveEmptyCategory = null
 					}
 				};
 			}
 			catch(Exception ex)
 			{
-				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} request: {JsonConvert.SerializeObject(request)} order: {JsonConvert.SerializeObject(order)}");
+				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} storeId: {storeId}");
 			}
 
 			var getCategoryResponse = await SendRequest<GetCategoryAndStartOrderRequest, GetCategoryAndStartOrderResponse, MenuRootCategory>(request, endpointSetting.UrlSuffix).ConfigureAwait(false);

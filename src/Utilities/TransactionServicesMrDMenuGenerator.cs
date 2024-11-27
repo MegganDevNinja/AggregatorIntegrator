@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
 using Humanizer;
@@ -36,7 +37,7 @@ namespace Utilities
 		private bool _ignoreShakes = false;
 		private bool _halaal;
 
-		private MrDMenu mrdMenu = new MrDMenu();
+		private MrDMenu _mrdMenu = new MrDMenu();
 
 
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
@@ -55,53 +56,47 @@ namespace Utilities
 			await signIn.StartAsync(CancellationToken.None);
 
 			var menuResponseList = new List<MenuResponseModel>();
+			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
+			var tasks = new List<Task>();
 
-			var menuTypeGenerations = _menuGenerationSettings.MrD.TSMenuDetail
-				.Select(async menuType =>
-				{
-					var tsMenu = await GetTransactionServicesMenu(menuType.StoreId, "301"); // Map StoreId in config to Store Id in MenuSummary call
-
-					if (tsMenu.IsFailure)
-					{
-						_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
-						GetFailedMenuResponse(tsMenu.Error);
-					}
-
-					_ignoreShakes = menuType.MenuType.Contains("no-shakes");
-					_halaal = menuType.MenuType.ToLower().Contains("halaal");
-					mrdMenu = new MrDMenu();
-					var menu = PopulateMrDMenu(tsMenu.Value, menuType.MenuType);
-
-					//var menuJson = JsonConvert.SerializeObject(menu);
-					//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-MrD.json", menuJson);
-
-					var result = await UploadMenu(menu, menuResponseList);
-				});
-
-			foreach (var task in menuTypeGenerations)
+			foreach(var detail in _menuGenerationSettings.MrD.TSMenuDetail)
 			{
-				await task.ConfigureAwait(false);
+				tasks.Add(ProcessMenuDetail(cachedMenus, detail, menuResponseList));
 			}
+
+			await Task.WhenAll(tasks);
+
+			_logger.LogInformation(JsonConvert.SerializeObject(menuResponseList));
+			
 		}
 
-		public List<MenuResponseModel> GetFailedMenuResponse(string error)
+		public async Task ProcessMenuDetail(ConcurrentDictionary<string, TSMenu> cachedMenus, TSMenuDetail detail, List<MenuResponseModel> menuResponseList)
 		{
-			return new List<MenuResponseModel>
+			if (!cachedMenus.ContainsKey(detail.StoreId))
 			{
-				new MenuResponseModel
+				var tsMenu = await GetTransactionServicesMenu(detail.StoreId, TSConstants.MrDRevenueCentre);
+				if (tsMenu.IsFailure)
 				{
-					 Error = error,
-					 Message = $"Failed to retrieve menu: {error}"
+					_logger.LogError($"Failed to retrieve menu for store {detail.StoreId}: {tsMenu.Error}");
+					return;
 				}
-			};
+
+				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value);
+			}
+
+			_ignoreShakes = detail.MenuType.Contains("NoShakes");
+			_halaal = detail.MenuType.ToLower().Contains("halaal");
+			_mrdMenu = new MrDMenu();
+
+			var menu = PopulateMrDMenu(cachedMenus[detail.StoreId], detail.MenuType);
+			await UploadMenu(menu, menuResponseList);
 		}
 
-		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
+		private async Task<List<MenuResponseModel>> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{
-				_logger.LogError(menuResult.Error);
 				menuResponseList.Add(new MenuResponseModel
 				{
 					MenuType = menu.menu_type,
@@ -117,15 +112,16 @@ namespace Utilities
 				});
 				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{_ignoreShakes} uploaded");
 			}
+
 			var test = JsonConvert.SerializeObject(menuResponseList);
-			return (menuResult, menuResponseList);
+			return menuResponseList;
 		}
 
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType)
 		{
 
-			mrdMenu.name = $"{MenuName} - {menuType}";
-			mrdMenu.menu_type = menuType;
+			_mrdMenu.name = $"{MenuName} - {menuType}";
+			_mrdMenu.menu_type = menuType;
 			var featuredItemIds = new List<int>();
 			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
@@ -159,7 +155,7 @@ namespace Utilities
 
 			}
 
-			foreach (var option in mrdMenu.options)
+			foreach (var option in _mrdMenu.options)
 			{
 				if (!option.items.Any())
 				{
@@ -168,10 +164,10 @@ namespace Utilities
 			}
 
 			//SetDisplay Order
-			mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.MrDDisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
-			mrdMenu.sections = mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
+			_mrdMenu.sections.ForEach(x => x.orderindex = TSConstants.MrDDisplayOrder.FirstOrDefault(y => y.Value == x.name).Key);
+			_mrdMenu.sections = _mrdMenu.sections.OrderBy(x => x.orderindex).ToList();
 
-			return mrdMenu;
+			return _mrdMenu;
 		}
 
 		private void BeveragesGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
@@ -280,7 +276,7 @@ namespace Utilities
 							price = (float)AltenrativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault()?.ComboMealId} - {x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.MenuRefId} " +
 							$": {x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price}",
-							options = CreateKidsMealOption(kidMealsFlattened, (m) => mrdMenu.options.Add(m))
+							options = CreateKidsMealOption(kidMealsFlattened, (m) => _mrdMenu.options.Add(m))
 						}).ToList()
 					});
 				}
@@ -335,7 +331,7 @@ namespace Utilities
 							price = (float)AltenrativeMainItemPricing(x),
 							sku = $"{x.FirstOrDefault()?.ComboMealId} - {x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.MenuRefId} " +
 							$": {x.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price}",
-							options = CreateKingBoxMealOption(x, (m) => mrdMenu.options.Add(m))
+							options = CreateKingBoxMealOption(x, (m) => _mrdMenu.options.Add(m))
 						}).ToList()
 					});
 				}
@@ -414,7 +410,7 @@ namespace Utilities
 						sku = string.IsNullOrEmpty(x.Id) ? $"{x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}"
 						: $"{x.Id} - {x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}",
 						_default = x.Name == TSConstants.Only ? true : false,
-						options = CreateVarientOption(x, (m) => mrdMenu.options.Add(m))
+						options = CreateVarientOption(x, (m) => _mrdMenu.options.Add(m))
 					}).ToList()
 				});
 			}
@@ -429,7 +425,7 @@ namespace Utilities
 			if (_menuGenerationSettings.MrD.FeaturedItems.Any(item => item == itemName.Replace("Meal", "").Trim()))
 			{
 				featuredItemIds.Add(id);
-				mrdMenu.featured_items = new Featured_Items[]
+				_mrdMenu.featured_items = new Featured_Items[]
 				{
 						 new Featured_Items
 						 {
@@ -481,8 +477,8 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = (float)MainFamilyMealItemPricing(x),
 							sku = x.FirstOrDefault()?.ComboMealId,
-							options = CreateFamilyMealOption(options, (m) => mrdMenu.options.Add(m)),
-							addons = CreateFamilyMealAddOn(addOns, (m) => mrdMenu.addons.Add(m)),
+							options = CreateFamilyMealOption(options, (m) => _mrdMenu.options.Add(m)),
+							addons = CreateFamilyMealAddOn(addOns, (m) => _mrdMenu.addons.Add(m)),
 							visible = true
 						}).ToList()
 					});
@@ -506,7 +502,7 @@ namespace Utilities
 									id = variantID,
 									price = (int)Math.Truncate(MainAddOnItemPricing(x)),
 									sku = x?.MenuRefId.ToString(),
-									options = CreateAddOnVarientOption(x, (m) => mrdMenu.options.Add(m)),
+									options = CreateAddOnVarientOption(x, (m) => _mrdMenu.options.Add(m)),
 									visible = true
 
 								};
@@ -516,7 +512,7 @@ namespace Utilities
 						});
 					}
 
-					mrdMenu.addons.ForEach(x =>
+					_mrdMenu.addons.ForEach(x =>
 					{
 						x.items.ForEach(item =>
 						{
@@ -535,8 +531,8 @@ namespace Utilities
 
 				if (addOnSection.items.Any())
 				{
-					mrdMenu.sections.Add(addOnSection);
-					mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+					_mrdMenu.sections.Add(addOnSection);
+					_mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
 			}
 		}
@@ -545,8 +541,8 @@ namespace Utilities
 		{
 			if (menuSection.items.Any())
 			{
-				mrdMenu.sections.Add(menuSection);
-				mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				_mrdMenu.sections.Add(menuSection);
+				_mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 			}
 		}
 

@@ -1,4 +1,5 @@
-﻿using Common;
+﻿using System.Collections.Concurrent;
+using Common;
 using CSharpFunctionalExtensions;
 using Humanizer;
 using Microsoft.Extensions.Logging;
@@ -55,6 +56,7 @@ namespace Utilities
 			_featureManager = featureManager;
 		}
 
+		
 		public async Task<List<MenuResponseModel>> CreateUberEatsMenu()
 		{
 			var signIn = new SignInHostedService(_service);
@@ -62,36 +64,49 @@ namespace Utilities
 
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
-			
+
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
+			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
+			var tasks = new List<Task>();
+
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
-				var tsMenu = await GetTransactionServicesMenu(detail.StoreId, detail.RvcRef);
-				
-				if(tsMenu.IsFailure)
-				{
-					_logger.LogError($"Failed to retrieve menu:{tsMenu.Error}");
-					return new List<MenuResponseModel>
-					{
-						new MenuResponseModel
-						{
-							Error = tsMenu.Error,
-							Message = $"Failed to retrieve menu: {tsMenu.Error}"
-						}
-					};
-				}
-
-				_noShakes = detail.MenuType.Contains("NoShakes");
-				_halaal = detail.MenuType.Contains("Halaal");
-				generatedMenus.Add((await PopulateUberEatsMenu(tsMenu.Value, detail.MenuType), detail.MenuType));
+				tasks.Add(ProcessMenuDetailAsync(detail, cachedMenus, generatedMenus));
 			}
-
+			
+			await Task.WhenAll(tasks);
+			
 			var allStoresHours = await _repository.Get<StoreHours>();
 
 			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
 			return menuResponseList;
 		}
+
+
+
+		public async Task<List<(UberEatsMenu, string)>> ProcessMenuDetailAsync(TSMenuDetail detail, ConcurrentDictionary<string, TSMenu> cachedMenus, List<(UberEatsMenu, string)> generatedMenus)
+		{
+			if (!cachedMenus.ContainsKey(detail.StoreId))
+			{
+				var tsMenu = await GetTransactionServicesMenu(detail.StoreId, TSConstants.UberEatsRevenueCentre);
+
+				if (tsMenu.IsFailure)
+				{
+					_logger.LogError($"Failed to retrieve menu for store {detail.StoreId}: {tsMenu.Error}");
+					return new List<(UberEatsMenu, string)> { };
+				}
+
+				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value);
+			}
+
+			_noShakes = detail.MenuType.Contains("NoShakes");
+			_halaal = detail.MenuType.Contains("Halaal");
+
+			generatedMenus.Add((await PopulateUberEatsMenu(cachedMenus[detail.StoreId], detail.MenuType), detail.MenuType));
+			return generatedMenus;
+		}
+
 
 		private async Task<List<MenuResponseModel>> HandleMenuUpload(List<OheicsStore> oheicsUberStores, Result<UberEatsStore.GetStoresResponse> uberStores, List<(UberEatsMenu, string)> menus, List<StoreHours> allStoresHours)
 		{
@@ -102,15 +117,10 @@ namespace Utilities
 			//Cache menus
 			var menuMappings = new Dictionary<string, UberEatsMenu>();
 
-			//Classic
-			if (menus.Count > 0) menuMappings[menus[0].Item2] = menus[0].Item1;
-			//Halaal
-			if (menus.Count > 1) menuMappings[menus[1].Item2] = menus[1].Item1;
-			//ClassicTest
-			if (menus.Count > 2) menuMappings[menus[2].Item2] = menus[2].Item1;
-			//HalaalTest
-			if (menus.Count > 3) menuMappings[menus[3].Item2] = menus[3].Item1;
-
+			foreach(var menu in menus)
+			{
+				menuMappings[menu.Item2] = menu.Item1;
+			}
 
 			//Loop through stores and upload menu per store
 			await Task.WhenAll(uberStores.Value.stores
@@ -266,7 +276,8 @@ namespace Utilities
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Equals(x.Key.ToLower()) && x.Value 
+							|| meal.Any(y => $"{y.ALaCarte.Name} {y.Name}" == x.Key)) == true;
 							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
 							var product = alaCarteProduct
 												? meal.FirstOrDefault(x => !x.Name.Contains(Constants.Medium) && !x.Name.Contains(Constants.Large))
