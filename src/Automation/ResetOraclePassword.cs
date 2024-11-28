@@ -45,7 +45,7 @@ namespace Automation
 			}
 
 			_playwright = await Playwright.CreateAsync();
-			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = false });
+			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
 
 			GeneratePassword();
 
