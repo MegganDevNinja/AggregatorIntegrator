@@ -45,6 +45,7 @@ namespace Automation
 			}
 
 			_playwright = await Playwright.CreateAsync();
+				_logger.LogInformation("Launching headless chromium.");
 			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
 
 			GeneratePassword();
@@ -63,6 +64,7 @@ namespace Automation
 
 		private async Task BeginPasswordReset()
 		{
+			_logger.LogInformation("Navigating to new page");
 			var page = await _browser.NewPageAsync();
 			await page.GotoAsync(passwordResetLink);
 
@@ -92,6 +94,7 @@ namespace Automation
 
 		private void GeneratePassword()
 		{
+			_logger.LogInformation("Password gen process started.");
 			var generator = new Password().IncludeLowercase().IncludeUppercase().IncludeNumeric().IncludeSpecial();
 			generatedPassword = generator.Next();
 		}
