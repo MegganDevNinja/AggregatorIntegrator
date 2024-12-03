@@ -276,7 +276,7 @@ namespace Utilities
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Equals(x.Key.ToLower()) && x.Value 
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Replace("meal", "").Trim().Equals(x.Key.ToLower()) && x.Value == true
 							|| meal.Any(y => $"{y.ALaCarte.Name} {y.Name}" == x.Key)) == true;
 							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
 							var product = alaCarteProduct
