@@ -57,12 +57,12 @@ namespace PoS
 			.TapError(result => _logger.LogError(result))
 			.Finally(result => StoreSearch(result.Value, nameof(OrderType.Delivery)));
 
-		public virtual async Task<Result<(string sessionId, float basketTotal, int paymentOptionsId, string orderId)>> CreateOrder(AggregatorIntegrator.Contracts.Order order, OrderPaymentOption orderPaymentOption = OrderPaymentOption.Cash) =>
+		public virtual async Task<Result<(string sessionId, float basketTotal, int paymentOptionsId, string orderId)>> CreateOrder(AggregatorIntegrator.Contracts.Order order, string storeId, OrderPaymentOption orderPaymentOption = OrderPaymentOption.Cash) =>
 			await StartSession(order.Aggregator)
 			.Check(session => StoreSearch(session, order.OrderType))
 			.Check(session => ResetSessionOrderDetails(session))
-			.Check(session => GetCategoryAndStartOrder(order.StoreId, session))
-			.Check(session => GetStoreOrderOptions(session, order.StoreId))
+			.Check(session => GetCategoryAndStartOrder(storeId, session))
+			.Check(session => GetStoreOrderOptions(session, storeId))
 			.Map(async session => 
 			{
 				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder().Value, session);

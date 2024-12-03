@@ -184,7 +184,14 @@ namespace AggregatorIntegrator
 			}
 			else
 			{
-				await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
+				await context.Send(new PrepareOrder() 
+				{ 
+					OrderId = message.OrderId, 
+					DisplayId = message.DisplayId, 
+					PaymentOption = Data.OrderPaymentOption, 
+					Aggregator = message.Aggregator,
+					StoreId = message.StoreId
+				});
 			}
 		
 		}

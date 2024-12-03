@@ -113,7 +113,6 @@ namespace Utilities
 				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{_ignoreShakes} uploaded");
 			}
 
-			var test = JsonConvert.SerializeObject(menuResponseList);
 			return menuResponseList;
 		}
 
@@ -421,7 +420,6 @@ namespace Utilities
 
 		private void FeaturedItemCheck(string itemName, int id, List<int> featuredItemIds)
 		{
-			var test = itemName.Transform(To.LowerCase, To.TitleCase).Replace("Meal", "").Trim();
 			if (_menuGenerationSettings.MrD.FeaturedItems.Any(item => item == itemName.Replace("Meal", "").Trim()))
 			{
 				featuredItemIds.Add(id);

@@ -95,7 +95,7 @@ namespace PoS.Handlers
 		private async Task<OrderData> SetupOrder(PlaceOrder message, OrderData orderData, IMessageHandlerContext context, int retryCount)
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-			await _service.CreateOrder(order)
+			await _service.CreateOrder(order, message.StoreId)
 				.Match(
 				submittedOrder => {
 					orderData = PopulateOrderData(submittedOrder.sessionId, submittedOrder.basketTotal, message.OrderId, message.DisplayId, message.PaymentOptionsId, message.Aggregator);

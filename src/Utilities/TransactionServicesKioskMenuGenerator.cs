@@ -62,9 +62,9 @@ namespace Utilities
 
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
-			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
+			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
 			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
-			return test;
+			return kioskMenu;
 		}
 
 
