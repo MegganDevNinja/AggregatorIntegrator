@@ -10,6 +10,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.WebJobs;
 using System.IO;
+using System;
 
 namespace Automation
 {
@@ -46,8 +47,14 @@ namespace Automation
 
 			_playwright = await Playwright.CreateAsync();
 			_logger.LogInformation("Launching headless chromium.");
-			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true , Args = new[] { "--no-sandbox", "--disable-setuid-sandbox" } });
-
+			try
+			{
+				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true});
+			}
+			catch (Exception ex)
+			{
+			_logger.LogError($"{ex.Message}");
+			}
 			GeneratePassword();
 
 			try
