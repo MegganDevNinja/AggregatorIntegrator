@@ -45,8 +45,8 @@ namespace Automation
 			}
 
 			_playwright = await Playwright.CreateAsync();
-				_logger.LogInformation("Launching headless chromium.");
-			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+			_logger.LogInformation("Launching headless chromium.");
+			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true , Args = new[] { "--no-sandbox", "--disable-setuid-sandbox" } });
 
 			GeneratePassword();
 
