@@ -45,16 +45,29 @@ namespace Automation
 				return;
 			}
 
+			string browserPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH");
+			_logger.LogInformation($"PLAYWRIGHT_BROWSERS_PATH is set to: {browserPath}");
+
 			_playwright = await Playwright.CreateAsync();
 			_logger.LogInformation("Launching headless chromium.");
 			try
 			{
-				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = false});
+				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+				{
+					Headless = true,
+					Args = new[]
+					{
+						"--disable-dev-shm-usage", 
+                        "--no-sandbox",          
+                        "--disable-setuid-sandbox"
+					}
+				});
 			}
 			catch (Exception ex)
 			{
-			_logger.LogError($"{ex.Message}");
+				_logger.LogError($"{ex.Message}");
 			}
+
 			GeneratePassword();
 
 			try
@@ -90,7 +103,6 @@ namespace Automation
 			await page.GetByLabel("New Password").FillAsync(data.GeneratedPassword);
 			await page.GetByLabel("Confirm Password").FillAsync(data.GeneratedPassword);
 			await page.GetByLabel("Save Password").ClickAsync();
-
 		}
 
 		public class PasswordResetData
@@ -126,7 +138,5 @@ namespace Automation
 				return false;
 			}
 		}
-
-
 	}
 }
