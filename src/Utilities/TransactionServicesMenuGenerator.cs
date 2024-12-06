@@ -68,15 +68,12 @@ namespace Utilities
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
-			var tasks = new List<Task>();
 
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
-				tasks.Add(ProcessMenuDetailAsync(detail, cachedMenus, generatedMenus));
+				await ProcessMenuDetailAsync(detail, cachedMenus, generatedMenus);
 			}
-			
-			await Task.WhenAll(tasks);
-			
+
 			var allStoresHours = await _repository.Get<StoreHours>();
 
 			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
