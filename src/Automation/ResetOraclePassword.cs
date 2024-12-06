@@ -49,7 +49,7 @@ namespace Automation
 			_logger.LogInformation("Launching headless chromium.");
 			try
 			{
-				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true});
+				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = false});
 			}
 			catch (Exception ex)
 			{
@@ -126,5 +126,7 @@ namespace Automation
 				return false;
 			}
 		}
+
+
 	}
 }
