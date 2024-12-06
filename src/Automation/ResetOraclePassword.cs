@@ -92,7 +92,7 @@ namespace Automation
 			await page.GetByLabel("Enterprise Name").FillAsync(bkEnterpriseName);
 			await page.GetByLabel("Send Email").ClickAsync();
 		}
-
+		[Function("CompleteOraclePasswordReset")]
 		public async Task PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", Route = null)] HttpRequest req)
 		{
 			string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
