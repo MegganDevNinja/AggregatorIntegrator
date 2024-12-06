@@ -41,6 +41,8 @@
     <Using Include="System.Threading.ExecutionContext" Alias="ExecutionContext" />
   </ItemGroup>
 	<ItemGroup>
-		<Content Include="bin/playwright/**" CopyToPublishDirectory="PreserveNewest" />
+		<Content Include=".playwright\**\*">
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		</Content>
 	</ItemGroup>
 </Project>

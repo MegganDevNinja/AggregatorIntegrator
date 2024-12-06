@@ -5,6 +5,7 @@ param WorkflowAppServicePlan string = 'B1'
 param DeployWorkflowAppServicePlan bool
 param ScaleUpCronExpression string = '0 */5 * * * *'
 param ScaleDownCronExpression string = '5 0 * * *'
+param PlaywrightBrowserPath string = 'C:\\home\\site\\wwwroot\\.playwright\\package'
 var SystemName = 'aggint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var workflowHostingPlanName = 'plan-${SystemName}-workflowhost-${EnvName}'
@@ -172,6 +173,10 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
         {
           name: 'ScaleDownCronExpression'
           value: ScaleDownCronExpression
+        }
+        { 
+          name:'PLAYWRIGHT_BROWSERS_PATH'
+          value: PlaywrightBrowserPath
         }
       ]
     }
