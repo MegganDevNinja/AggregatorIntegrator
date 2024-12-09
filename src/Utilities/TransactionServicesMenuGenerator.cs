@@ -21,7 +21,6 @@ namespace Utilities
 	public class TransactionServicesMenuGenerator : TSMenuBase
 	{
 		private readonly UberService _uberService;
-		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
 		private readonly Repository _repository;
@@ -44,11 +43,10 @@ namespace Utilities
 			"Dunked Wings"
 		};
 
-		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
-			IFeatureManager featureManager) : base(logger, transactionService, menuGenerationSettings)
+		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
+			IFeatureManager featureManager) : base(logger, transactionService)
 		{
 			_uberService = uberService;
-			_blobStorageClient = blobStorageClient;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
 			_logger = logger;
