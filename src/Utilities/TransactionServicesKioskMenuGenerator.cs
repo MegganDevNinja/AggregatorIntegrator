@@ -24,10 +24,8 @@ namespace Utilities
 {
 	public class TransactionServicesKioskMenuGenerator : TSMenuBase
 	{
-		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
-		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _classic;
@@ -35,13 +33,11 @@ namespace Utilities
 
 		private KioskMenu kioskMenu = new KioskMenu();
 
-		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
+		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService)
 		{
-			_blobStorageClient = blobStorageClient;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
 			_logger = logger;
-			_repository = repository;
 		}
 
 
@@ -50,7 +46,7 @@ namespace Utilities
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
-			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
+			var tsMenu = await GetTransactionServicesMenu(storeId, TSConstants.KioskRevenueCentre); // Map StoreId in config to Store Idin MenuSumarry call
 
 			if(tsMenu.IsFailure)
 			{

@@ -69,6 +69,8 @@ namespace Utilities
 
 		internal static string Medium = "Medium";
 		internal static string Large = "Large";
+		public const string Lrg = "Lrg";
+		public const string Med = "Med";
 		internal static string JrSmall = "Jr Small";
 		internal static string Small = "Small";
 		internal static string DrinksMedium = "Drinks Medium";
@@ -92,9 +94,14 @@ namespace Utilities
 		public const string Halaal = "Halaal";
 		public const string Classic = "Classic";
 		public const string CheeseBurger = "Cheeseburger";
+		public const string KingBox = "King Box";
+		public const string TwoForDeals = "2";
 		public const string SixPiece = "6 Piece";
+		public const string Default = "Default";
 		public const string UberEatsRevenueCentre = "401";
 		public const string MrDRevenueCentre = "301";
+		public const string KioskRevenueCentre = "701";
+		public const string TagSplit = "-";
 
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
