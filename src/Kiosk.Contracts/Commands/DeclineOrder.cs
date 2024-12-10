@@ -1,6 +1,6 @@
 ﻿namespace Kiosk.Contracts.Commands
 {
-	public class DeclineOrder
+	public class DeclineOrder : ICommand
 	{
 		public string OrderId { get; set; } = default!;
 		public string StoreId { get; set; } = default!;

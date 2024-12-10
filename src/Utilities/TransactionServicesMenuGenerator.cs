@@ -5,6 +5,7 @@ using Humanizer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
+using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
 using PoS;
@@ -227,7 +228,15 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<Category>();
 
-			if(!_noShakes)
+			if (_noShakes)
+			{
+				var shakesSection = tsMenu.Sections.Where(x => x.Title == MenuSections.Shakes.Humanize());
+				if (shakesSection.Any())
+				{
+					tsMenu.Sections.RemoveAll(x => x.Title == MenuSections.Shakes.Humanize());
+				}
+			}
+			else
 			{
 				tsMenu.Sections.Add(new Section
 				{
@@ -244,12 +253,16 @@ namespace Utilities
 				var promoItems = tsMenu.Sections.SelectMany(section => section.SectionItems.Where(sectionItem => promo.Items.Any(item =>
 											string.Equals(item, sectionItem.ItemName.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase))));
 
+				var existingPromoSection = tsMenu.Sections.Where(x => x.Title == Constants.UpcomingPromos);
 
-				tsMenu.Sections.Add(new Section
+				if (!existingPromoSection.Any())
 				{
-					Title = Constants.UpcomingPromos,
-					SectionItems = promoItems.ToList()
-				});
+					tsMenu.Sections.Add(new Section
+					{
+						Title = Constants.UpcomingPromos,
+						SectionItems = promoItems.ToList()
+					});
+				}
 			}
 
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
