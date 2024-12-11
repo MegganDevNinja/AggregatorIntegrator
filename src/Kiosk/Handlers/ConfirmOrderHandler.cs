@@ -1,6 +1,6 @@
-﻿using CSharpFunctionalExtensions;
+﻿using AggregatorIntegrator.Contracts.Events;
+using CSharpFunctionalExtensions;
 using Kiosk.Contracts.Commands;
-using Kiosk.Contracts.Events;
 using Kiosk.Exceptions;
 using Microsoft.Extensions.Logging;
 using NServiceBus;
@@ -24,7 +24,7 @@ namespace Kiosk.Handlers
 
 			await _kioskService.OrderPlaced(message.OrderId, message.Reference)
 				.Match(
-					() => context.Publish(new KioskOrderConfirmed()
+					() => context.Publish(new OrderConfirmed()
 					{
 						OrderId = message.OrderId,
 						StoreId = message.StoreId
@@ -38,9 +38,11 @@ namespace Kiosk.Handlers
 
 
 						_logger.LogTrace($"Error trying to reach Kiosk on OrderConfirmation After MaxRewtry Attempts : {retryCount} Error: {error}. Continue with Order Confirmation Failed Flow");
-						await context.Publish(new KioskOrderConfirmedFailed()
+						await context.Publish(new OrderConfirmedFailed()
 						{
 							OrderId = message.OrderId,
+							StoreId = message.StoreId,
+							Aggregator = AggregatorIntegrator.Contracts.OrderAggregator.Kiosk,
 							Error = error
 						});
 					}

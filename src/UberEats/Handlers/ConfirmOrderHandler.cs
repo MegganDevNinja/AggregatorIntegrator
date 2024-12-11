@@ -40,10 +40,11 @@ namespace UberEats.Handlers
 				},
 				async s =>
 				{
-					await context.Publish(new UberOrderConfirmedFailed() 
+					await context.Publish(new OrderConfirmedFailed() 
 					{ 
 						OrderId = message.OrderId, 
-						DisplayId = message.DisplayId, 
+						DisplayId = message.DisplayId,
+						Aggregator = OrderAggregator.UberEats,
 						StoreId = message.StoreId,
 						Error = s
 					});
