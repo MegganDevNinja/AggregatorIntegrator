@@ -50,9 +50,11 @@ namespace MrD.Handlers
 						if (retryCount < 2)
 							throw new ForceRetryException();
 
-						await context.Publish(new MrDOrderConfirmedFailed()
+						await context.Publish(new OrderConfirmedFailed()
 						{
 							OrderId = message.OrderId,
+							StoreId = message.StoreId,
+							Aggregator = OrderAggregator.MrD,
 							Error = s
 						});
 					}

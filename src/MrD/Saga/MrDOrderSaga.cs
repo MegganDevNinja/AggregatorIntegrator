@@ -8,9 +8,9 @@ namespace MrD.Saga
 {
 	public class MrDOrderSaga : Saga<MrDData>,
 								IAmStartedByMessages<MrDPlaceOrder>,
+								IAmStartedByMessages<MrDDeclineOrder>,
 
 								IHandleMessages<MrDConfirmOrder>,
-								IHandleMessages<MrDDeclineOrder>,
 
 								IHandleMessages<MrDOrderConfirmed>,
 								IHandleMessages<MrDOrderConfirmedFailed>,
@@ -51,7 +51,7 @@ namespace MrD.Saga
 			{
 				OrderId = message.OrderId,
 				StoreId= message.StoreId,
-				NotificationEndpoint = Data.NotificationEndpoint
+				NotificationEndpoint = message.NotificationEndpoint
 			});
 		}
 
