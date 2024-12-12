@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -45,6 +46,7 @@ namespace PoS.Handlers
 			}
 
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
+			_logger.LogTrace($"Retrieved order {message.OrderId} for Oheics PrepareOrder {JsonConvert.SerializeObject(order)}");
 
 			await _service.CreateOrder(order, message.StoreId, message.PaymentOption)
 				.Match(
