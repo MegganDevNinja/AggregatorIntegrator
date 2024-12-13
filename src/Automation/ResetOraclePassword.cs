@@ -11,6 +11,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.WebJobs;
 using System.IO;
 using System;
+using Azure.Identity;
+using Azure.Security.KeyVault.Secrets;
+using Common;
+using Microsoft.Extensions.Options;
 
 namespace Automation
 {
@@ -24,10 +28,12 @@ namespace Automation
 		private string bkUsername;
 		private string bkEnterpriseName;
 		private static readonly HttpClient _httpClient = new HttpClient();
+		private readonly Settings _settings = new Settings();
 
-		public ResetOraclePassword(ILogger<ResetOraclePassword> logger)
+		public ResetOraclePassword(ILogger<ResetOraclePassword> logger, IOptions<Settings> settings)
 		{
 			_logger = logger;
+			_settings = settings.Value;
 		}
 
 		[Function("ResetOraclePassword")]
@@ -57,9 +63,9 @@ namespace Automation
 					Headless = true,
 					Args = new[]
 					{
-						"--disable-dev-shm-usage", 
-                        "--no-sandbox",          
-                        "--disable-setuid-sandbox"
+						"--disable-dev-shm-usage",
+						"--no-sandbox",
+						"--disable-setuid-sandbox"
 					}
 				});
 			}
@@ -69,7 +75,7 @@ namespace Automation
 			}
 
 			GeneratePassword();
-
+			
 			try
 			{
 				await BeginPasswordReset();
@@ -92,17 +98,39 @@ namespace Automation
 			await page.GetByLabel("Enterprise Name").FillAsync(bkEnterpriseName);
 			await page.GetByLabel("Send Email").ClickAsync();
 		}
+
 		[Function("CompleteOraclePasswordReset")]
 		public async Task PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", Route = null)] HttpRequest req)
 		{
+			string browserPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH");
+			_logger.LogInformation($"PLAYWRIGHT_BROWSERS_PATH is set to: {browserPath}");
+
+			_playwright = await Playwright.CreateAsync();
+			_logger.LogInformation("Launching headless chromium.");
+
+			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+			{
+				Headless = true,
+				Args = new[]
+				{
+						"--disable-dev-shm-usage",
+						"--no-sandbox",
+						"--disable-setuid-sandbox"
+					}
+			});
+
 			string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-			var data = JsonConvert.DeserializeObject<PasswordResetData>(requestBody);
 
 			var page = await _browser.NewPageAsync();
-			await page.GotoAsync(data.PasswordResetLink);
-			await page.GetByLabel("New Password").FillAsync(data.GeneratedPassword);
-			await page.GetByLabel("Confirm Password").FillAsync(data.GeneratedPassword);
+			await page.GotoAsync(requestBody);
+			await page.GetByLabel("New Password").FillAsync(generatedPassword);
+			await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
+			await SavePasswordToKeyVaultAsync(generatedPassword);
+
+
 			await page.GetByLabel("Save Password").ClickAsync();
+
+			await Teardown();
 		}
 
 		public class PasswordResetData
@@ -136,6 +164,26 @@ namespace Automation
 			catch
 			{
 				return false;
+			}
+		}
+
+		private async Task SavePasswordToKeyVaultAsync(string password)
+		{
+
+			string kvUri = _settings.KeyVaultUri;
+			string secretName = $"TSOraclePassword";
+
+			try
+			{
+				var client = new SecretClient(new Uri(kvUri), new DefaultAzureCredential());
+				await client.SetSecretAsync(secretName, password);
+
+				_logger.LogInformation($"Password saved to Key Vault under secret '{secretName}'.");
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError($"Failed to save password to Key Vault: {ex.Message}");
+				throw;
 			}
 		}
 	}
