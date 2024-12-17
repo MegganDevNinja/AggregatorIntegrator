@@ -53,7 +53,7 @@ namespace Persistence
 
 			qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
-			await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"));
+			await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"), TableUpdateMode.Merge);
 		}
 
 		/// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
