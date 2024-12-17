@@ -25,7 +25,7 @@ stages:
       displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
       inputs:
         azureSubscription: $(serviceConnection)
-        ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
+        ScriptPath: 'deploy/autocert/az-renew-cert-test.ps1'
         azurePowerShellVersion: LatestVersion
         ScriptArguments: >
           -environment 'dev'
@@ -42,7 +42,7 @@ stages:
       displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
       inputs:
         azureSubscription: $(serviceConnection)
-        ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
+        ScriptPath: 'deploy/autocert/az-renew-cert-test.ps1'
         azurePowerShellVersion: LatestVersion
         ScriptArguments: >
           -environment 'prod'
