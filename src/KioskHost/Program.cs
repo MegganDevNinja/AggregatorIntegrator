@@ -31,7 +31,7 @@ namespace KioskHost
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
 					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.KioskProcessor.ToLower()}delay");
-					transport.MaximumWaitTimeWhenIdle(TimeSpan.FromSeconds(60));
+					transport.MaximumWaitTimeWhenIdle(TimeSpan.FromSeconds(5));
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
