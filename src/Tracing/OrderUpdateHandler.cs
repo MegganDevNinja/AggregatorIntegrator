@@ -1,7 +1,5 @@
 ﻿using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
-using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using Tracing.Contracts;
@@ -20,7 +18,8 @@ namespace Tracing
 		private async Task UpdateOrderStatus(string orderId, OrderStatus status)
 		{
 			var order = await _repository.Get(orderId).ConfigureAwait(false);
-			await _repository.Update(order with { Status = status.ToString()}).ConfigureAwait(false);	
+			order.Status = status.ToString();
+			await _repository.Update(order).ConfigureAwait(false);	
 		}
 
 		public async Task Handle(OrderStatusChanged message, IMessageHandlerContext context)
