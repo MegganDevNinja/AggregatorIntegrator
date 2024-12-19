@@ -7,6 +7,7 @@ using Azure;
 using Azure.Data.Tables;
 using Common;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Persistence.Entities;
@@ -19,14 +20,16 @@ namespace Persistence
 		private readonly TableClient _storesTableClient;
 		private readonly TableServiceClient _tableServiceClient;
 		private const string SerializedDataColumnName = "data";
+		private readonly ILogger _logger;
 
 		protected Repository() { }
 
-		public Repository(IOptions<Settings> options, TableServiceClient tableServiceClient)
+		public Repository(IOptions<Settings> options, TableServiceClient tableServiceClient, ILogger<Repository> logger)
 		{
 			_tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
 			_storesTableClient = new TableClient(options.Value.StorageConnectionString, Constants.StoresTableName);
 			_tableServiceClient = tableServiceClient ?? throw new ArgumentNullException(nameof(tableServiceClient));
+			_logger = logger;
 
 		}
 
@@ -50,8 +53,10 @@ namespace Persistence
 		{
 
 			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+			_logger.LogTrace($"Retrieved order for order {order.Id} in repository: {JsonConvert.SerializeObject(qEntity.Value)}");
 
 			qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
+			_logger.LogTrace($"Set order data in repository update for order {order.Id}: {JsonConvert.SerializeObject(qEntity.Value[SerializedDataColumnName])}");
 
 			await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"), TableUpdateMode.Merge);
 		}
