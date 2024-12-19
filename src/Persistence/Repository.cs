@@ -46,14 +46,52 @@ namespace Persistence
 			return Result.Success(order);
 		}
 
+		//public virtual async Task Update(Order order)
+		//{
+
+		//	var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+
+		//	qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
+
+		//	await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"), TableUpdateMode.Merge);
+		//}
+
 		public virtual async Task Update(Order order)
 		{
+			const int MaxRetries = 3;
+			int retryCount = 0;
+			bool success = false;
 
-			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+			while (!success && retryCount < MaxRetries)
+			{
+				try
+				{
+					var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
 
-			qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
+					qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
 
-			await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"), TableUpdateMode.Merge);
+					await _tableClient.UpdateEntityAsync(qEntity.Value, qEntity.Value.ETag, TableUpdateMode.Merge).ConfigureAwait(false);
+
+					success = true;
+				}
+				catch (RequestFailedException ex) when (ex.Status == 412)
+				{
+					retryCount++;
+
+					if (retryCount == MaxRetries)
+					{
+						Console.WriteLine($"Failed to update status for Order ID: {order.Id} after {MaxRetries} retries.");
+						throw; // Give up after max retries
+					}
+
+					Console.WriteLine($"ETag conflict for Order ID: {order.Id}, retrying ({retryCount}/{MaxRetries})...");
+				}
+				catch(Exception ex) 
+				{
+					Console.WriteLine($"Critical Exception: {ex.Message} for Order Id: {order.Id}");
+					throw; // Give up after max retries
+				}
+			}
 		}
 
 		/// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
