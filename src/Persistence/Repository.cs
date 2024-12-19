@@ -51,7 +51,7 @@ namespace Persistence
 
 		public virtual async Task Update(Order order)
 		{
-
+			_logger.LogTrace($"Received order {order.Id} for updating in repository: {JsonConvert.SerializeObject(order)}");
 			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
 			_logger.LogTrace($"Retrieved order for order {order.Id} in repository: {JsonConvert.SerializeObject(qEntity.Value)}");
 
