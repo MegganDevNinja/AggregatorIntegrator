@@ -49,16 +49,53 @@ namespace Persistence
 			return Result.Success(order);
 		}
 
+		//public virtual async Task Update(Order order)
+		//{
+
+		//	var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+
+		//	qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
+
+		//	await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"), TableUpdateMode.Merge);
+		//}
+
 		public virtual async Task Update(Order order)
 		{
-			_logger.LogTrace($"Received order {order.Id} for updating in repository: {JsonConvert.SerializeObject(order)}");
-			var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
-			_logger.LogTrace($"Retrieved order for order {order.Id} in repository: {JsonConvert.SerializeObject(qEntity.Value)}");
 
-			qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
-			_logger.LogTrace($"Set order data in repository update for order {order.Id}: {JsonConvert.SerializeObject(qEntity.Value[SerializedDataColumnName])}");
+			const int MaxRetries = 3;
+			int retryCount = 0;
+			bool success = false;
 
-			await _tableClient.UpdateEntityAsync(qEntity.Value, new ETag("*"), TableUpdateMode.Merge);
+			while (!success && retryCount < MaxRetries)
+			{
+				try
+				{
+					var qEntity = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), order.Id).ConfigureAwait(false);
+
+					qEntity.Value[SerializedDataColumnName] = JsonConvert.SerializeObject(order);
+
+					await _tableClient.UpdateEntityAsync(qEntity.Value, qEntity.Value.ETag, TableUpdateMode.Merge).ConfigureAwait(false);
+
+					success = true;
+				}
+				catch (RequestFailedException ex) when (ex.Status == 412)
+				{
+					retryCount++;
+
+					if (retryCount == MaxRetries)
+					{
+						Console.WriteLine($"Failed to update Order: {order.Id} after {MaxRetries} retries.");
+						throw; // Give up after max retries
+					}
+
+					Console.WriteLine($"ETag conflict for Order: {order.Id}, retrying ({retryCount}/{MaxRetries})...");
+				}
+				catch(Exception ex) 
+				{
+					Console.WriteLine($"Critical Exception: {ex.Message} for Order Id: {order.Id}");
+					throw; // Give up after max retries
+				}
+			}
 		}
 
 		/// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
