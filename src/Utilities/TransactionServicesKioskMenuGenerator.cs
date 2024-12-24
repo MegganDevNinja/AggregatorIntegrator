@@ -1561,7 +1561,7 @@ namespace Utilities
 					: isMainItem
 					? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 					: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = item.Tags is null && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
+					price = (item.Tags is null || !item.Tags.Any()) && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
 					ordering_price = item?.ComboPrices.FirstOrDefault()?.FormattedPrice,
 					image_url = item.ImageUrl
 				});
