@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AggregatorIntegrator.Contracts;
+using Azure;
 using Common;
 using CSharpFunctionalExtensions;
 using UberEats.Menu;
@@ -45,7 +46,7 @@ namespace UberEats.Extensions
 				response.id,
 				response.display_id,
 				nameof(OrderType.Delivery),
-				response.store.external_reference_id,
+				response.store.merchant_store_id,
 				orderTotal,
 				items,
 				OrderStatus.Received,

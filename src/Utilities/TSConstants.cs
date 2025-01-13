@@ -64,7 +64,9 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
-			"Dunked Wings"
+			"Dunked Wings",
+			"Nacho Cheese Loaded Fries",
+			"Bacon Loaded Fries"
 		};
 
 		internal static string Medium = "Medium";
@@ -104,7 +106,7 @@ namespace Utilities
 		public const string TagSplit = "-";
 
 
-		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon)\b\s*", RegexOptions.IgnoreCase);
+		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple)\b\s*", RegexOptions.IgnoreCase);
 
 		internal static Regex KioskBeverageExclusions = new Regex(@"\b(small|medium|large|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 
