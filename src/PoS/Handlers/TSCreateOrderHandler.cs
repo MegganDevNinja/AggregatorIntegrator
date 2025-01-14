@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -34,6 +35,8 @@ namespace PoS.Handlers
 		{
 
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
+			_logger.LogTrace($"Retrieved order {message.OrderId} for TSPrepareOrder: {JsonConvert.SerializeObject(order)}");
+
 			var rvcRef = order.Aggregator switch
 			{
 				OrderAggregator.Kiosk => 701,
@@ -57,8 +60,8 @@ namespace PoS.Handlers
 						locRef = order.StoreId,
 						rvcRef = rvcRef,
 						orderTypeRef = orderType,
-						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", //need to confirm where this value comes from
-						checkEmployeeRef = 11033,//value for testing
+						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", 
+						checkEmployeeRef = 11033,
 						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness(),
 						guestCount = 1
 					},

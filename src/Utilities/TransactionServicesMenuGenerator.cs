@@ -5,6 +5,7 @@ using Humanizer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
+using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
 using PoS;
@@ -21,7 +22,6 @@ namespace Utilities
 	public class TransactionServicesMenuGenerator : TSMenuBase
 	{
 		private readonly UberService _uberService;
-		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
 		private readonly Repository _repository;
@@ -44,11 +44,10 @@ namespace Utilities
 			"Dunked Wings"
 		};
 
-		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
-			IFeatureManager featureManager) : base(logger, transactionService, menuGenerationSettings)
+		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
+			IFeatureManager featureManager) : base(logger, transactionService)
 		{
 			_uberService = uberService;
-			_blobStorageClient = blobStorageClient;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
 			_logger = logger;
@@ -68,15 +67,12 @@ namespace Utilities
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
-			var tasks = new List<Task>();
 
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
-				tasks.Add(ProcessMenuDetailAsync(detail, cachedMenus, generatedMenus));
+				await ProcessMenuDetailAsync(detail, cachedMenus, generatedMenus);
 			}
-			
-			await Task.WhenAll(tasks);
-			
+
 			var allStoresHours = await _repository.Get<StoreHours>();
 
 			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
@@ -232,7 +228,15 @@ namespace Utilities
 			uberMenu.menus.Add(menu);
 			var categories = new List<Category>();
 
-			if(!_noShakes)
+			if (_noShakes)
+			{
+				var shakesSection = tsMenu.Sections.Where(x => x.Title == MenuSections.Shakes.Humanize());
+				if (shakesSection.Any())
+				{
+					tsMenu.Sections.RemoveAll(x => x.Title == MenuSections.Shakes.Humanize());
+				}
+			}
+			else
 			{
 				tsMenu.Sections.Add(new Section
 				{
@@ -249,12 +253,16 @@ namespace Utilities
 				var promoItems = tsMenu.Sections.SelectMany(section => section.SectionItems.Where(sectionItem => promo.Items.Any(item =>
 											string.Equals(item, sectionItem.ItemName.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase))));
 
+				var existingPromoSection = tsMenu.Sections.Where(x => x.Title == Constants.UpcomingPromos);
 
-				tsMenu.Sections.Add(new Section
+				if (!existingPromoSection.Any())
 				{
-					Title = Constants.UpcomingPromos,
-					SectionItems = promoItems.ToList()
-				});
+					tsMenu.Sections.Add(new Section
+					{
+						Title = Constants.UpcomingPromos,
+						SectionItems = promoItems.ToList()
+					});
+				}
 			}
 
 			foreach (var section in tsMenu.Sections.Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
@@ -276,7 +284,7 @@ namespace Utilities
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Equals(x.Key.ToLower()) && x.Value 
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Replace("meal", "").Trim().Equals(x.Key.ToLower()) && x.Value == true
 							|| meal.Any(y => $"{y.ALaCarte.Name} {y.Name}" == x.Key)) == true;
 							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
 							var product = alaCarteProduct

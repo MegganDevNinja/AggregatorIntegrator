@@ -36,7 +36,7 @@ namespace Kiosk.Handlers
 						if (retryCount < 2)
 							throw new ForceRetryException();
 
-						_logger.LogTrace($"Error trying to reach Kiosk on OrderDeclined After MaxRewtry Attempts : {retryCount} Error: {s}. Continue with Order Declined Failed Flow");
+						_logger.LogTrace($"Error trying to reach Kiosk on OrderDeclined After MaxRetry Attempts : {retryCount} Error: {s}. Continue with Order Declined Failed Flow");
 						await context.Publish(new KioskOrderDeclinedFailed()
 						{
 							OrderId = message.OrderId,

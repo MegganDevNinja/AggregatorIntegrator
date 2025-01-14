@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
@@ -95,7 +96,9 @@ namespace PoS.Handlers
 		private async Task<OrderData> SetupOrder(PlaceOrder message, OrderData orderData, IMessageHandlerContext context, int retryCount)
 		{
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
-			await _service.CreateOrder(order)
+			_logger.LogTrace($"Retrieved order {message.OrderId} for Oheics SetupOrder: {JsonConvert.SerializeObject(order)}");
+
+			await _service.CreateOrder(order, message.StoreId)
 				.Match(
 				submittedOrder => {
 					orderData = PopulateOrderData(submittedOrder.sessionId, submittedOrder.basketTotal, message.OrderId, message.DisplayId, message.PaymentOptionsId, message.Aggregator);

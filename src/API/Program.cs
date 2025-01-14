@@ -37,8 +37,10 @@ namespace API
 						{
 							DelayedDeliveryPoisonQueue = "poisonqueue", 
 							DelayedDeliveryTableName = $"{Constants.Endpoints.SenderEndpointName.ToLower()}delay"
-						}
+						},
+						MaximumWaitTimeWhenIdle = TimeSpan.FromSeconds(5),
 					};
+
 					var routing = endpointConfiguration.UseTransport(transport);
 					
 					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);

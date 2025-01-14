@@ -24,10 +24,8 @@ namespace Utilities
 {
 	public class TransactionServicesKioskMenuGenerator : TSMenuBase
 	{
-		private readonly BlobStorageClient _blobStorageClient;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
-		private readonly Repository _repository;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _classic;
@@ -35,13 +33,11 @@ namespace Utilities
 
 		private KioskMenu kioskMenu = new KioskMenu();
 
-		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService, menuGenerationSettings)
+		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService)
 		{
-			_blobStorageClient = blobStorageClient;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
 			_logger = logger;
-			_repository = repository;
 		}
 
 
@@ -50,7 +46,7 @@ namespace Utilities
 			var signIn = new SignInHostedService(_service);
 			await signIn.StartAsync(CancellationToken.None);
 
-			var tsMenu = await GetTransactionServicesMenu(storeId, "701"); // Map StoreId in config to Store Idin MenuSumarry call
+			var tsMenu = await GetTransactionServicesMenu(storeId, TSConstants.KioskRevenueCentre); // Map StoreId in config to Store Idin MenuSumarry call
 
 			if(tsMenu.IsFailure)
 			{
@@ -62,9 +58,9 @@ namespace Utilities
 
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
-			var test = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
+			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
 			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
-			return test;
+			return kioskMenu;
 		}
 
 
@@ -916,7 +912,7 @@ namespace Utilities
 									: isMainItem
 									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = comboMealItem.Tags is null && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
+					price = (comboMealItem.Tags is null || !comboMealItem.Tags.Any()) && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
 					ordering_price = comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = comboMealItem.ImageUrl
 				});
@@ -1565,7 +1561,7 @@ namespace Utilities
 					: isMainItem
 					? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 					: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = item.Tags is null && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
+					price = (item.Tags is null || !item.Tags.Any()) && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
 					ordering_price = item?.ComboPrices.FirstOrDefault()?.FormattedPrice,
 					image_url = item.ImageUrl
 				});

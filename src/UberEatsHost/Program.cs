@@ -34,7 +34,7 @@ namespace UberEatsHost
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					transport.MessageInvisibleTime(TimeSpan.FromSeconds(60));
 					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.UberEatsProcessor.ToLower()}delays");
-					
+					transport.MaximumWaitTimeWhenIdle(TimeSpan.FromSeconds(5));
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 

@@ -58,10 +58,10 @@ namespace AggregatorIntegrator
 			};
 
 
-		private static ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string reference, string displayId) =>
+		private ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string reference, string displayId) =>
 			aggregator switch
 			{
-				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
+				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, NotificationEndpoint = Data.NotificationEndpoint},
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, DisplayId = displayId, StoreId = detail.storeId},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId},
@@ -111,6 +111,7 @@ namespace AggregatorIntegrator
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
 			Data.OrderPaymentOption = message.OrderPaymentOption;
+			Data.NotificationEndpoint = message.NotificationEndpoint;
 
 			await PlaceOrder(message, context);
 		}
@@ -184,7 +185,14 @@ namespace AggregatorIntegrator
 			}
 			else
 			{
-				await context.Send(new PrepareOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, PaymentOption = Data.OrderPaymentOption, Aggregator = message.Aggregator });
+				await context.Send(new PrepareOrder() 
+				{ 
+					OrderId = message.OrderId, 
+					DisplayId = message.DisplayId, 
+					PaymentOption = Data.OrderPaymentOption, 
+					Aggregator = message.Aggregator,
+					StoreId = message.StoreId
+				});
 			}
 		
 		}

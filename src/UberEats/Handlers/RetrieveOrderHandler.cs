@@ -4,6 +4,7 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Events;
 using Common;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NServiceBus;
 using OrderRouting;
@@ -21,13 +22,15 @@ namespace UberEats.Handlers
         private readonly Repository _repository;
 		private readonly OrderProcessOrchestrator _processOrchestrator;
 		private readonly Settings _settings;
+		private readonly ILogger _logger;
 
-        public RetrieveOrderHandler(UberService uberEatsService, Repository repository, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings)
+        public RetrieveOrderHandler(UberService uberEatsService, Repository repository, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings, ILogger<RetrieveOrderHandler> logger)
         {
             _uberEatsService = uberEatsService;
             _repository = repository;
 			_processOrchestrator = processOrchestrator;
 			_settings = settings.Value;
+			_logger = logger;
         }
 
         public async Task Handle(RetrieveOrder message, IMessageHandlerContext context)
@@ -44,6 +47,7 @@ namespace UberEats.Handlers
 								isTsStore = await _processOrchestrator.SelectOrderProcess(s.store.merchant_store_id);
 							}
 
+							_logger.LogTrace($"Updating order {message.Id} in Uber RetrieveOrderHandler. . .");
 							await _repository.Update(s.AsOrder(isTsStore.Value));
 							
 							if(isTsStore.Value)

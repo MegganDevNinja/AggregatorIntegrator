@@ -1,5 +1,7 @@
 ﻿using System.Threading.Tasks;
 using Microsoft.ApplicationInsights;
+using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using NServiceBus;
 using Tracing.Contracts;
 
