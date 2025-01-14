@@ -74,7 +74,7 @@ namespace Automation
 				_logger.LogError($"{ex.Message}");
 			}
 
-			GeneratePassword();
+			
 			
 			try
 			{
@@ -123,6 +123,7 @@ namespace Automation
 
 			var page = await _browser.NewPageAsync();
 			await page.GotoAsync(requestBody);
+			GeneratePassword();
 			await page.GetByLabel("New Password").FillAsync(generatedPassword);
 			await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
 			await SavePasswordToKeyVaultAsync(generatedPassword);
