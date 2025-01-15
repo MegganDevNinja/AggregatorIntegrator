@@ -74,8 +74,6 @@ namespace Automation
 				_logger.LogError($"{ex.Message}");
 			}
 
-			
-			
 			try
 			{
 				await BeginPasswordReset();
@@ -105,34 +103,77 @@ namespace Automation
 			string browserPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH");
 			_logger.LogInformation($"PLAYWRIGHT_BROWSERS_PATH is set to: {browserPath}");
 
-			_playwright = await Playwright.CreateAsync();
-			_logger.LogInformation("Launching headless chromium.");
-
-			_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+			try
 			{
-				Headless = true,
-				Args = new[]
+				// Initialize Playwright
+				_logger.LogInformation("Creating Playwright instance.");
+				_playwright = await Playwright.CreateAsync();
+
+				// Launch browser
+				_logger.LogInformation("Launching headless chromium.");
+				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
 				{
-						"--disable-dev-shm-usage",
-						"--no-sandbox",
-						"--disable-setuid-sandbox"
-					}
-			});
+					Headless = true,
+					Args = new[]
+					{
+				"--disable-dev-shm-usage",
+				"--no-sandbox",
+				"--disable-setuid-sandbox"
+			}
+				});
 
-			string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
+				// Read request body
+				_logger.LogInformation("Reading request body.");
+				string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
+				_logger.LogInformation($"Request body received: {requestBody}");
 
-			var page = await _browser.NewPageAsync();
-			await page.GotoAsync(requestBody);
-			GeneratePassword();
-			await page.GetByLabel("New Password").FillAsync(generatedPassword);
-			await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
-			await SavePasswordToKeyVaultAsync(generatedPassword);
+				if (string.IsNullOrEmpty(requestBody))
+				{
+					_logger.LogError("Request body is empty. Aborting operation.");
+					return;
+				}
 
+				// Open a new page
+				_logger.LogInformation("Opening a new browser page.");
+				var page = await _browser.NewPageAsync();
 
-			await page.GetByLabel("Save Password").ClickAsync();
+				// Navigate to the URL
+				_logger.LogInformation($"Navigating to URL: {requestBody}");
+				await page.GotoAsync(requestBody);
 
-			await Teardown();
+				// Generate password
+				_logger.LogInformation("Generating password.");
+				GeneratePassword();
+				_logger.LogInformation($"Generated password: {generatedPassword}");
+
+				// Fill in password fields
+				_logger.LogInformation("Filling in password fields.");
+				await page.GetByLabel("New Password").FillAsync(generatedPassword);
+				await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
+
+				// Save password to Key Vault
+				_logger.LogInformation("Saving password to Key Vault.");
+				await SavePasswordToKeyVaultAsync(generatedPassword);
+
+				// Click Save Password button
+				_logger.LogInformation("Clicking 'Save Password' button.");
+				await page.GetByLabel("Save Password").ClickAsync();
+
+				_logger.LogInformation("Password reset completed successfully.");
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError($"An error occurred: {ex.Message}");
+				_logger.LogError($"Stack Trace: {ex.StackTrace}");
+				throw;
+			}
+			finally
+			{
+				_logger.LogInformation("Tearing down browser instance.");
+				await Teardown();
+			}
 		}
+
 
 		public class PasswordResetData
 		{
