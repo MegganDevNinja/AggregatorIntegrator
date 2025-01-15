@@ -67,7 +67,7 @@ namespace Utilities
 				"Rasp & Apple",
 				"Fruit Punch",
 				"Apple",
-				"Berry"
+				"Berry Blaze"
 			};
 
 			var mealProducts = GetAllowedGroupedProducts(storeId, new() { "2991", "3018", "2978" }, ReplaceProductTitleToGroupItems(_menuGenerationSettings.Replacements.OrderByDescending(x => x.Key.Length).ToDictionary(x => x.Key, x => x.Value), mealExlusions), exludePredicate, orderAggregator);
