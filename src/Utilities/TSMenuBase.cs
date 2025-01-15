@@ -28,15 +28,17 @@ namespace Utilities
 		{
 			"Med Fries",
 			"Onion Rings 6 Piece",
-			"Nacho Cheese Loaded Fries",
+			"Med Nacho Cheese Loaded Fries",
 			"Peri-Peri Loaded Fries",
-			"Bacon Loaded Fries"
+			"Med Bacon Loaded Fries"
 		};
 
 		private List<string> _largeSidesList = new List<string>
 		{
 			"Lrg Fries",
 			"Onion Rings 9 Piece",
+			"Lrg Nacho Cheese Loaded Fries",
+			"Lrg Bacon Loaded Fries"
 		};
 
 		private List<string> _kingJrDefaultItems = new List<string>
