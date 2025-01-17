@@ -169,10 +169,10 @@ namespace Utilities
 
 			var availableImageFiles = await _blobStorageClient.FileNames(OrderAggregator.UberEats).ToListAsync();
 
-			return (await PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType), menuDetail.MenuType);
+			return (await PopulateUberEatsMenu(menuItems.Value, availableImageFiles, menuDetail.StoreId, menuDetail.MenuType, menuDetail.Exclusions), menuDetail.MenuType);
 		}
 
-		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType)
+		private async Task<UberEatsMenu> PopulateUberEatsMenu(IEnumerable<IGrouping<string, Product>> products, List<string> availableImageFiles, string storeId, string menuType, List<string> exclusions)
 		{
 			menuItemId = 1;
 			var uberMenu = new UberEatsMenu()
@@ -199,7 +199,8 @@ namespace Utilities
 			{
 				//Remove OnlineAggregatorExclusions from sections item
 				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) || x.Contains(Constants.FamilyFeast));
-
+				section.Items.RemoveAll(x => exclusions.Any(exclusion =>
+											x.Contains(exclusion, StringComparison.InvariantCultureIgnoreCase)));
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config
 				var sourceItems = products.Join(  //from
