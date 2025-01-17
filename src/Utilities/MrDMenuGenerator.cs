@@ -70,7 +70,7 @@ namespace Utilities
 
 		private async Task<(Result, List<MenuResponseModel>)> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
-			
+
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{
@@ -105,9 +105,10 @@ namespace Utilities
 												 return true;
 											});
 
+
 			var availableFiles = await _blobStorageClient.FileNames(OrderAggregator.MrD).ToListAsync();
 
-			return GetMrDMenu(menuItems.Value, availableFiles,menuDetail.MenuType);
+			return GetMrDMenu(menuItems.Value, availableFiles, menuDetail.MenuType, menuDetail.Exlusions);
 		}
 
 		public async Task WriteOHEICSMenu(string storeId, OrderAggregator orderAggregator)
@@ -165,7 +166,7 @@ namespace Utilities
 			}
 
 			if (product.HasMainRelatedItem && !product.IsFamilyMeal)
-			{ 
+			{
 				var mainItemOptions = MainItemOptions(product.MainRelatedItem.RelatedProducts[0], product.IsFamilyMeal);
 				mainItemOptions.ForEach(option => AddOptionToMenu(option));
 				variant.options.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
@@ -205,7 +206,7 @@ namespace Utilities
 				id = _uniqueNumberGenerator.Next(),
 				label = displayOrder == Constants.DisplayOrderKingSizeComboNuggets ? $"Nuggets" : $"Choose your burger - {name}",
 				items = new List<AddonItem>(),
-				price_modifier = "0" 
+				price_modifier = "0"
 			};
 		}
 
@@ -220,7 +221,7 @@ namespace Utilities
 			return meal;
 		}
 
-		private MrDMenu GetMrDMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType)
+		private MrDMenu GetMrDMenu(IEnumerable<IGrouping<string, Product>> products, List<string> fileNames, string menuType, List<string> exlusions)
 		{
 			var mrdMenu = new MrDMenu
 			{
@@ -235,7 +236,9 @@ namespace Utilities
 
 				//Remove OnlineAggregatorExclusions from sections items
 				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
-				
+				section.Items.RemoveAll(x => exlusions.Any(exclusion =>
+											x.Contains(exclusion, StringComparison.InvariantCultureIgnoreCase)));
+			
 				menuSection.items.AddRange(section.Items.Join(products,
 															(item) => item,
 															(product) => product.Key,
@@ -276,7 +279,7 @@ namespace Utilities
 			var mainItemsDisplayOrder = meal.variants.FirstOrDefault().options.Count > 5 ? new List<int> { 0, 1, 2, 3 } : new List<int> { 0, 1, 2, 3, 4 };
 			var meals = products.Where(x => x.Key == meal.name).FirstOrDefault();
 			var relatedProducts = meals.Select(x => x.RelatedProducts).FirstOrDefault();
-			
+
 			return relatedProducts.Where(x => mainItemsDisplayOrder.Contains(x.DisplayOrder));
 		}
 
@@ -328,9 +331,9 @@ namespace Utilities
 
 			foreach (var section in mrdMenu.sections)
 			{
-				if(section.name == "Family Meals")
+				if (section.name == "Family Meals")
 				{
-					foreach(var meal in section.items)
+					foreach (var meal in section.items)
 					{
 						var mainAddOnItems = PopulateMainItemsForAddOns(meal, products);
 
@@ -356,7 +359,7 @@ namespace Utilities
 							}
 						}
 					}
-					
+
 				}
 			}
 		}
@@ -406,7 +409,7 @@ namespace Utilities
 					item.variants.FirstOrDefault().options.AddRange(options.Select(x => new OptionReference(x)));
 				}
 			}
-			
+
 			return item;
 		}
 
@@ -479,9 +482,9 @@ namespace Utilities
 		}
 
 		private List<Option> CreateOption(RelatedProduct relatedProduct)
-		{	
+		{
 			var optionCategoryList = new List<Option>();
-			
+
 			var optionCategory = new Option()
 			{
 				id = _uniqueNumberGenerator.Next(),
@@ -500,7 +503,7 @@ namespace Utilities
 
 			CreateOptionItem(optionCategory, relatedProducts);
 			optionCategoryList.Add(optionCategory);
-			
+
 			return optionCategoryList;
 		}
 
