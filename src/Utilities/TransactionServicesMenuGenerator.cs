@@ -241,7 +241,7 @@ namespace Utilities
 				tsMenu.Sections.Add(new Section
 				{
 					Title = "Shakes",
-					SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
+					SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake") || item.ItemName.Contains("Milkshake"))).ToList()
 				});
 			}
 
@@ -250,17 +250,16 @@ namespace Utilities
 
 			if(promo.Items.Any() && promo.Items is not null)
 			{
-				var promoItems = tsMenu.Sections.SelectMany(section => section.SectionItems.Where(sectionItem => promo.Items.Any(item =>
+				var promoItemsMeals = tsMenu.Sections.SelectMany(section => section.SectionItems.Where(sectionItem => promo.Items.Any(item =>
 											string.Equals(item, sectionItem.ItemName.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase))));
 
 				var existingPromoSection = tsMenu.Sections.Where(x => x.Title == Constants.UpcomingPromos);
-
 				if (!existingPromoSection.Any())
 				{
 					tsMenu.Sections.Add(new Section
 					{
 						Title = Constants.UpcomingPromos,
-						SectionItems = promoItems.ToList()
+						SectionItems = promoItemsMeals.Distinct().ToList()
 					});
 				}
 			}
@@ -382,21 +381,50 @@ namespace Utilities
 
 				foreach (var beverage in beverages)
 				{
-					var mainItem = CreateBeveragesMainItem(beverage);
-					//Large, medium, A la carte
-					var variants = CreateBeverageVariants(beverage, mainItem);
 
-					//Main modifier group i.e. Select Meal Type
-					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+					if (section.StrippedTitle == Constants.UpcomingPromos)
+					{
+						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
+						{
+							var promoDrinks = beverage.FirstOrDefault();
+							promoDrinks.IsPromo = true;
 
-					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-					uberMenu.modifier_groups.Add(modifierGroup);
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+							var promoItem = new Item
+							{
+								id = $"{promoDrinks.Name} - Promo",
+								title = new Title().CreateTitle($"{promoDrinks.Name}"),
+								description = new Description().CreateDescription(promoDrinks.Description),
+								image_url = promoDrinks.ImageUrl,
+								external_data = $"{promoDrinks.MenuItemId} - Promo",
+								price_info = new Price_Info
+								{
+									price = (int)Math.Truncate(BeveragesMainItemPricing(beverage))
+								}
+							};
 
-					uberMenu.items.Add(mainItem);
-					uberMenu.items.AddRange(variants.Select(x => x.Item));
-					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-					entities.Add(mainItem.AsEntity());
+							uberMenu.items.Add(promoItem);
+							entities.Add(promoItem.AsEntity());
+						}
+					}
+					else
+					{
+
+						var mainItem = CreateBeveragesMainItem(beverage);
+						//Large, medium, A la carte
+						var variants = CreateBeverageVariants(beverage, mainItem);
+
+						//Main modifier group i.e. Select Meal Type
+						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+						uberMenu.modifier_groups.Add(modifierGroup);
+						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+
+						uberMenu.items.Add(mainItem);
+						uberMenu.items.AddRange(variants.Select(x => x.Item));
+						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+						entities.Add(mainItem.AsEntity());
+					}
 				}
 
 				categories.Add(new UberEats.Menu.Category
@@ -488,6 +516,18 @@ namespace Utilities
 				case MenuSections.Shakes:
 					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Shakes")))
 					.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+					break;
+				case MenuSections.UpcomingPromos:
+					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+								 (x, meal) => new { x.Name, Meal = meal })
+								.ToLookup(
+									x => x.Name,
+									x => x.Meal
+								).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+									.ToLookup(x => x.Key, x => x.Item);
+					beverages = beverages = tsMenu.Beverages.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name))
+						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim()); ;
 					break;
 				default:
 					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },

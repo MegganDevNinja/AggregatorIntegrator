@@ -167,6 +167,8 @@ namespace PoS.TransactionServices.DTO
 		public bool IsDefault { get; set; } = default!;
 		public string DrinkType { get; set; } = default!;
 		public List<string> DrinkTags { get; set; } = new();
+		public bool IsPromo { get; set; } = false;
+		public bool IsPromoPricing { get; set; } = false;
 	}
 
 	public class Dessert
