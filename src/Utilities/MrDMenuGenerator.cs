@@ -38,6 +38,7 @@ namespace Utilities
 				.Select(async menuType =>
 				{
 					ignoreShakes = menuType.Exlusions.Any(x => x == "Shake");
+
 					var menu = await GenerateMrDMenu(menuType, OrderAggregator.MrD);
 					var result = await UploadMenu(menu.Value, menuResponseList);
 				});
@@ -236,13 +237,21 @@ namespace Utilities
 
 				//Remove OnlineAggregatorExclusions from sections items
 				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains));
-				section.Items.RemoveAll(x => exlusions.Any(exclusion =>
-											x.Contains(exclusion, StringComparison.InvariantCultureIgnoreCase)));
-			
-				menuSection.items.AddRange(section.Items.Join(products,
-															(item) => item,
-															(product) => product.Key,
-															(section, productGroup) => CreateMeal((p) => CreateItem(p, fileNames, mrdMenu, featuredItemIds), (m) => mrdMenu.options.Add(m), productGroup)));
+				
+				menuSection.items.AddRange(
+									section.Items.Join(
+										products.Where(productGroup =>
+											productGroup.All(p => exlusions.All(exclusion =>
+												!p.Title.Contains(exclusion, StringComparison.InvariantCultureIgnoreCase)))),
+										item => item,
+										product => product.Key,
+										(section, productGroup) => CreateMeal(
+											p => CreateItem(p, fileNames, mrdMenu, featuredItemIds),
+											m => mrdMenu.options.Add(m),
+											productGroup
+										)
+									)
+								);
 
 				if (menuSection.items.Any())
 				{

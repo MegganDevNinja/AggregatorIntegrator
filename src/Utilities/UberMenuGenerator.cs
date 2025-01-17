@@ -199,11 +199,12 @@ namespace Utilities
 			{
 				//Remove OnlineAggregatorExclusions from sections item
 				section.Items.RemoveAll(x => Constants.OnlineAggregatorExclusions.Any(x.Contains) || x.Contains(Constants.FamilyFeast));
-				section.Items.RemoveAll(x => exclusions.Any(exclusion =>
-											x.Contains(exclusion, StringComparison.InvariantCultureIgnoreCase)));
+				
 				// We want to work with the product groups, so we actually dont care about the items in config, we just want to make sure we only have a list
 				// of items that appear in the config
-				var sourceItems = products.Join(  //from
+				var sourceItems = products.Where(productGroup =>
+											productGroup.All(p => exclusions.All(exclusion =>
+												!p.Title.Contains(exclusion, StringComparison.InvariantCultureIgnoreCase)))).Join(  //from
 											section.Items,
 											//key for the left side of the join
 											(productGroup) => productGroup.Key,
@@ -211,6 +212,7 @@ namespace Utilities
 											(productName) => productName,
 											// what we want to return is only the list if <IGrouping>
 											(productGroup, productName) => productGroup);
+
 
 				var entities = new List<UberEats.Menu.Entity>();
 
