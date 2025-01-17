@@ -98,18 +98,16 @@ namespace Automation
 		}
 
 		[Function("CompleteOraclePasswordReset")]
-		public async Task PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", Route = null)] HttpRequest req)
+		public async Task<IActionResult> PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", Route = null)] HttpRequest req)
 		{
 			string browserPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH");
 			_logger.LogInformation($"PLAYWRIGHT_BROWSERS_PATH is set to: {browserPath}");
 
 			try
 			{
-				// Initialize Playwright
 				_logger.LogInformation("Creating Playwright instance.");
 				_playwright = await Playwright.CreateAsync();
 
-				// Launch browser
 				_logger.LogInformation("Launching headless chromium.");
 				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
 				{
@@ -122,7 +120,6 @@ namespace Automation
 			}
 				});
 
-				// Read request body
 				_logger.LogInformation("Reading request body.");
 				string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
 				_logger.LogInformation($"Request body received: {requestBody}");
@@ -130,50 +127,47 @@ namespace Automation
 				if (string.IsNullOrEmpty(requestBody))
 				{
 					_logger.LogError("Request body is empty. Aborting operation.");
-					return;
+					return new BadRequestObjectResult(new { error = "Request body is empty." });
 				}
 
-				// Open a new page
 				_logger.LogInformation("Opening a new browser page.");
 				var page = await _browser.NewPageAsync();
 
-				// Navigate to the URL
 				_logger.LogInformation($"Navigating to URL: {requestBody}");
 				await page.GotoAsync(requestBody);
 
-				// Generate password
 				_logger.LogInformation("Generating password.");
 				GeneratePassword();
 				_logger.LogInformation($"Generated password: {generatedPassword}");
 
-				// Fill in password fields
 				_logger.LogInformation("Filling in password fields.");
 				await page.GetByLabel("New Password").FillAsync(generatedPassword);
 				await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
 
-				// Save password to Key Vault
 				_logger.LogInformation("Saving password to Key Vault.");
 				await SavePasswordToKeyVaultAsync(generatedPassword);
 
-				// Click Save Password button
 				_logger.LogInformation("Clicking 'Save Password' button.");
 				await page.GetByLabel("Save Password").ClickAsync();
 
 				_logger.LogInformation("Password reset completed successfully.");
+				return new OkObjectResult(new { message = "Password reset completed successfully" });
 			}
 			catch (Exception ex)
 			{
 				_logger.LogError($"An error occurred: {ex.Message}");
 				_logger.LogError($"Stack Trace: {ex.StackTrace}");
-				throw;
+				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
 			finally
 			{
 				_logger.LogInformation("Tearing down browser instance.");
-				await Teardown();
+				if (_browser != null)
+				{
+					await Teardown();
+				}
 			}
 		}
-
 
 		public class PasswordResetData
 		{
