@@ -153,6 +153,7 @@ namespace Utilities
 		{
 			try
 			{
+				//var jsonMenu = JsonConvert.SerializeObject(menu);
 				var uploadMenu = await _uberService.UploadMenu(menu, uberStore.store_id);
 
 				//Log to console
@@ -950,7 +951,7 @@ namespace Utilities
 
 			if (isFamilyMeals)
 			{
-				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 7 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 9 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 			}
 			else
 			{
