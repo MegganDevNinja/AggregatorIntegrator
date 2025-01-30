@@ -107,7 +107,7 @@ namespace Utilities
 				});
 				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{_ignoreShakes} uploaded");
 			}
-
+			var test = JsonConvert.SerializeObject(menuResponseList);
 			return menuResponseList;
 		}
 
@@ -166,41 +166,15 @@ namespace Utilities
 
 		private void BeveragesGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, List<int> featuredItemIds)
 		{
-			var beverages = tsMenu.Beverages
-							.Where(x => x.DrinkType == section.Title
-										&& !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes"))
-										&& !x.Name.Contains("Float"))
-							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+			PopulateColdBeverages(tsMenu, menuSection, featuredItemIds);
 
-			if (beverages.Any())
-			{
-				foreach (var drink in beverages.Where(x => x.Key is not null))
-				{
-					var itemId = _uniqueNumberGenerator.Next();
-					FeaturedItemCheck(drink.Key, itemId, featuredItemIds);
+			PopulateEspressoBeverages(tsMenu, featuredItemIds);
 
-					menuSection.items.Add(new Item
-					{
-						name = drink.Key,
-						id = _uniqueNumberGenerator.Next(),
-						sku = _uniqueNumberGenerator.Next().ToString(),
-						image_url = drink.FirstOrDefault()?.ImageUrl,
-						visible = true,
-						description = drink.FirstOrDefault()?.Description,
-						variants = drink.Select(x => new MrD.Menu.Variant
-						{
-							name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
-							id = _uniqueNumberGenerator.Next(),
-							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
-							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Small") ? true : false,
-						}).ToList()
-					});
-				}
+			PopulateShakes(tsMenu, featuredItemIds);
+		}
 
-				AddMenuSection(menuSection);
-			}
-
+		private void PopulateShakes(TSMenu tsMenu, List<int> featuredItemIds)
+		{
 			if (!_ignoreShakes)
 			{
 				var shakeMenuSection = new Section() { name = "Shakes", sku = _uniqueNumberGenerator.Next().ToString() };
@@ -226,13 +200,90 @@ namespace Utilities
 							name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
-							sku = x.MenuItemId,
+							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
 							_default = x.Name.Contains("Small") ? true : false,
 						}).ToList()
 					});
 				}
 
 				AddMenuSection(shakeMenuSection);
+			}
+		}
+
+		private void PopulateEspressoBeverages(TSMenu tsMenu, List<int> featuredItemIds)
+		{
+			var espressoBeverages = tsMenu.Beverages
+										.Where(x => x.DrinkTags.Any(y => y.Contains("Hot Beverages"))
+										 && !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains))
+										.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+
+			if (espressoBeverages.Any())
+			{
+				var espressoBeveragesSection = new Section() { name = "Espresso Beverages", sku = _uniqueNumberGenerator.Next().ToString() };
+
+				foreach (var beverage in espressoBeverages.Where(x => x.Key is not null))
+				{
+					var espressoId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(beverage.Key, espressoId, featuredItemIds);
+
+					espressoBeveragesSection.items.Add(new Item
+					{
+						name = beverage.Key,
+						id = espressoId,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						image_url = beverage.FirstOrDefault()?.ImageUrl,
+						visible = true,
+						description = beverage.FirstOrDefault()?.Description,
+						variants = beverage.Select(x => new MrD.Menu.Variant
+						{
+							name = !x.Name.Contains(beverage.Key) ? $"{beverage.Key} {x.Name}" : $"{x.Name}",
+							id = _uniqueNumberGenerator.Next(),
+							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
+							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
+							_default = x.Name.Contains("Short") ? true : false,
+						}).ToList()
+					});
+				}
+
+				AddMenuSection(espressoBeveragesSection);
+			}
+		}
+
+		private void PopulateColdBeverages(TSMenu tsMenu, Section menuSection, List<int> featuredItemIds)
+		{
+			var coldBeverages = tsMenu.Beverages
+										.Where(x => x.DrinkTags.Any(y => y.Contains("Cold Beverages"))
+										&& !x.Name.Contains("Float"))
+										.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+
+
+			if (coldBeverages.Any())
+			{
+				foreach (var drink in coldBeverages.Where(x => x.Key is not null))
+				{
+					var itemId = _uniqueNumberGenerator.Next();
+					FeaturedItemCheck(drink.Key, itemId, featuredItemIds);
+
+					menuSection.items.Add(new Item
+					{
+						name = drink.Key,
+						id = itemId,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						image_url = drink.FirstOrDefault()?.ImageUrl,
+						visible = true,
+						description = drink.FirstOrDefault()?.Description,
+						variants = drink.Select(x => new MrD.Menu.Variant
+						{
+							name = !x.Name.Contains(drink.Key) ? $"{drink.Key} {x.Name}" : $"{x.Name}",
+							id = _uniqueNumberGenerator.Next(),
+							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
+							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
+							_default = x.Name.Contains("Small") ? true : false,
+						}).ToList()
+					});
+				}
+
+				AddMenuSection(menuSection);
 			}
 		}
 
@@ -707,9 +758,10 @@ namespace Utilities
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					label = $"Choose a {GetMealSize(mealName).ToLower()} drink"
 				};
-				var defaultPrice = drinks.Any(x => x.IsDefault) ? drinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
+				var filteredDrinks = drinks.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains));
+				var defaultPrice = filteredDrinks.Any(x => x.IsDefault) ? filteredDrinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var drink in drinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.Contains("Hot") || y.Contains("Shakes")) : !x.DrinkTags.Any(y => y.Contains("Hot"))))
+				foreach (var drink in filteredDrinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.Contains("Shakes")) : x.DrinkTags.Any()))
 				{
 					drinkOption.items.Add(new Item()
 					{
@@ -717,7 +769,9 @@ namespace Utilities
 						name = drink?.Name,
 						sku = $"{drink?.MenuItemId} : {drink?.Prices.FirstOrDefault()?.Price}" ?? $"{_uniqueNumberGenerator.Next()} : {drink?.Prices.FirstOrDefault()?.Price}",
 						_default = drink.IsDefault,
-						price = drink.Prices.Any() ? (drink.IsDefault ? 0.00F : (float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) : (float)0.00
+						price = drink.Prices.Any() && drink.IsDefault || ((float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) < 0
+						? 0.00F 
+						: (float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice
 					});
 				}
 

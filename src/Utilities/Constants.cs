@@ -68,7 +68,6 @@ namespace Utilities
 		public static List<string> HotBeveragesAndDessert { get; set; } = new List<string>
 		{
 			"Hot Beverages",
-			"Barista Hot Beverages",
 			"Desserts"
 		};
 
