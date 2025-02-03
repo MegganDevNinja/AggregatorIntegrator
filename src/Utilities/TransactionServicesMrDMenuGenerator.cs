@@ -135,7 +135,7 @@ namespace Utilities
 						break;
 					case MenuSections.KingsChicken:
 					case MenuSections.Favourites:
-					case MenuSections.Savers:
+					case MenuSections.KingValueMeals:
 						KingBoxMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					case MenuSections.KidsJuniorMeals: 
@@ -345,8 +345,8 @@ namespace Utilities
 			if (section?.StrippedTitle == "Savers")
 			{
 				groupedKingBoxComboMeals = tsMenu.ComboMeals
-											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.SaversMeals.Any())
-											.SelectMany(x => new[] { x.SaversMeals },
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingValueMeals.Any())
+											.SelectMany(x => new[] { x.KingValueMeals },
 														 (x, meal) => new { x.Name, Meal = meal })
 											.ToLookup(
 												x => x.Name,

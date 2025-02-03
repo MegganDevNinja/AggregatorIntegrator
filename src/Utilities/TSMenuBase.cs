@@ -79,7 +79,7 @@ namespace Utilities
 			"King Jr.® Meals",
 			"Coupons",
 			"Favourites",
-			"Savers",
+			"King Value Meals",
 			"Peri-Peri Crispy Chicken King Box",
 			"Peri-Peri Crispy Chicken Cheese King Box",
 			"Peri-Peri Original Chicken King Box",
@@ -208,6 +208,7 @@ namespace Utilities
 			
 			Parallel.ForEach(tsMenu.ComboMeals, item =>
 			{
+				
 				if (string.IsNullOrEmpty(item.Name) || !item.ComboGroups.Any())
 				{
 					_logger.LogError("Item name or combo groups are null or empty");
@@ -320,16 +321,21 @@ namespace Utilities
 				});
 			}
 
-			if (title == KioskMenuSections.Savers.Humanize())
+			if (title == KioskMenuSections.KingValueMeals.Humanize())
 			{
-				item.SaversMeals.AddRange(item.ComboGroups);
-				Parallel.ForEach(item.SaversMeals, saversMeal =>
+				item.KingValueMeals.AddRange(item.ComboGroups);
+				Parallel.ForEach(item.KingValueMeals, kingValueMeal =>
 				{
-					saversMeal.ImageUrl = url;
-
-					Parallel.ForEach(saversMeal.ComboMealItems, comboMealItem =>
+					if(!kingValueMeal.Name.Contains(TSConstants.Fries) && !kingValueMeal.Name.Contains(TSConstants.Drinks))
 					{
-						comboMealItem.IsDefault = IsLowestDefaultItem(saversMeal.ComboMealItems, comboMealItem);
+						item.ALaCarte = CreateAlaCarteItem(kingValueMeal.Name, item.KingValueMeals?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault(), mealName);
+					}	
+					
+					kingValueMeal.ImageUrl = url;
+
+					Parallel.ForEach(kingValueMeal.ComboMealItems, comboMealItem =>
+					{
+						comboMealItem.IsDefault = IsLowestDefaultItem(kingValueMeal.ComboMealItems, comboMealItem);
 					});
 				});
 			}

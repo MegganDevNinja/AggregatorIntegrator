@@ -44,7 +44,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<ComboGroups> CouponMeals { get; set; } = new();
-		public List<ComboGroups> SaversMeals { get; set; } = new();
+		public List<ComboGroups> KingValueMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
