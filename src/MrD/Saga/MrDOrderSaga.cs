@@ -51,7 +51,8 @@ namespace MrD.Saga
 			{
 				OrderId = message.OrderId,
 				StoreId= message.StoreId,
-				NotificationEndpoint = message.NotificationEndpoint
+				NotificationEndpoint = message.NotificationEndpoint,
+				Error = message.Error
 			});
 		}
 
