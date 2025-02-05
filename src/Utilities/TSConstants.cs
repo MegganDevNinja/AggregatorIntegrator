@@ -11,7 +11,7 @@ namespace Utilities
 			"Hot Beverages",
 			"Default",
 			"Coupons",
-			"Savers"
+			"King Value Meals"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -36,7 +36,7 @@ namespace Utilities
 			{ 0 ,"Coupons" },
 			{ 1, "Favourites" },
 			{ 5, "Family Meals" },
-			{ 9, "Savers" },
+			{ 9, "King Value Meals" },
 			{ 10, "Beverages"}
 
 		};

@@ -330,7 +330,7 @@ namespace Utilities
 					{
 						item.ALaCarte = CreateAlaCarteItem(kingValueMeal.Name, item.KingValueMeals?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault(), mealName);
 					}	
-					
+
 					kingValueMeal.ImageUrl = url;
 
 					Parallel.ForEach(kingValueMeal.ComboMealItems, comboMealItem =>
@@ -410,7 +410,7 @@ namespace Utilities
 		{
 			tsMenu.Beverages.AddRange(menu.menuItems 
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault() == section.Title && x.definitions.FirstOrDefault()?.prices is not null
-											&& x.definitions.FirstOrDefault()?.prices.Any() == true)
+											&& x.definitions.FirstOrDefault()?.prices.Any() == true && x.definitions.FirstOrDefault().prices.Any(pricingSequenceCheck))
 											.SelectMany(x => new List<Drinks>
 											{
 												new Drinks

@@ -342,7 +342,7 @@ namespace Utilities
 												x => x.Meal
 											);
 
-			if (section?.StrippedTitle == "Savers")
+			if (section?.StrippedTitle == KioskMenuSections.KingValueMeals.Humanize())
 			{
 				groupedKingBoxComboMeals = tsMenu.ComboMeals
 											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingValueMeals.Any())
@@ -691,8 +691,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
-					minimum_select = condiments.MinimumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
+					minimum_select = 0,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
 				};
@@ -911,8 +911,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
-					minimum_select = condiments.MinimumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
+					minimum_select = 0,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
 				};
