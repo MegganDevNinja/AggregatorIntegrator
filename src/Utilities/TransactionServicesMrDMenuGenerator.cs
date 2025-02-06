@@ -138,7 +138,7 @@ namespace Utilities
 					case MenuSections.KingValueMeals:
 						KingBoxMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
-					case MenuSections.KidsJuniorMeals: 
+					case MenuSections.KidsJuniorMeals:
 						KidsMealGeneration(tsMenu, section, menuSection, featuredItemIds); 
 						break;
 					case MenuSections.Beverages: 
@@ -379,6 +379,28 @@ namespace Utilities
 							options = CreateKingBoxMealOption(x, (m) => _mrdMenu.options.Add(m))
 						}).ToList()
 					});
+
+					if(menuSection.name == MenuSections.KingValueMeals.Humanize())
+					{
+						menuSection.items.Add(new Item
+						{
+							name = $"{meal.FirstOrDefault()?.FirstOrDefault()?.Name} Burger",
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
+							visible = true,
+							image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ImageUrl,
+							variants = meal.Select(x => new MrD.Menu.Variant
+							{
+								name = $"{x.FirstOrDefault()?.Name} Burger",
+								id = _uniqueNumberGenerator.Next(),
+								price = (float)KingValueAlacartePricing(x?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()),
+								sku = $"{x.FirstOrDefault()?.ComboMealId} - {x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.MenuRefId} " +
+								$": {x.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.AlaCarteItemPrices?.FirstOrDefault()?.Price}",
+								options = KingValueAlacarteOptions(x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.CondimentsGroups, (m) => _mrdMenu.options.Add(m))
+							}).ToList()
+						});
+					}
 				}
 				if (menuSection.name != "Chicken Burgers" && menuSection.name != "Family Meals")
 				{
@@ -662,7 +684,7 @@ namespace Utilities
 				var mainItemOptions = new List<Option>();
 				if (item.IsKingBoxMainItem)
 				{
-					mainItemOptions = MainCondimentItemKingBoxMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups, item.Name);
+					mainItemOptions = MainCondimentItemKingBoxMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups);
 				}
 				else
 				{
@@ -818,9 +840,50 @@ namespace Utilities
 			return options;
 		}
 
-		private List<MrD.Menu.Option> MainCondimentItemKingBoxMealOptions(CondimentsGroups condimentsGroups, string mealName)
+		private List<MrD.Menu.Option> MainCondimentItemKingBoxMealOptions(CondimentsGroups condimentsGroups)
 		{
 			List<Option> options = new List<Option>();
+			
+			foreach (var condiments in condimentsGroups.Condiments)
+			{
+				if (string.IsNullOrEmpty(condiments.Name))
+				{
+					continue;
+				}
+				MrD.Menu.Option category = new MrD.Menu.Option()
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = condiments.Name,
+					maximum_select = condiments.CondimentRefItems.Count(),
+					minimum_select = 0,
+					sku = condiments.CondimentGroupRefId.ToString(),
+					label = condiments.Name
+				};
+
+				foreach (var condimentItem in condiments.CondimentRefItems)
+				{
+					if (condimentItem.Prices is not null)
+					{
+						category.items.Add(new Item()
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem?.Name,
+							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier} : {condimentItem?.Prices.FirstOrDefault()?.Price}",
+							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.01,
+						});
+
+					}
+				}
+				options.Add(category);
+			}
+			
+			return options;
+		}
+
+		private List<OptionReference> KingValueAlacarteOptions(CondimentsGroups condimentsGroups, Action<MrD.Menu.Option> addOptionToMenu)
+		{
+			List<Option> options = new List<Option>();
+			var optionList = new List<MrD.Menu.OptionReference>();
 			foreach (var condiments in condimentsGroups.Condiments)
 			{
 				if (string.IsNullOrEmpty(condiments.Name))
@@ -854,7 +917,9 @@ namespace Utilities
 				options.Add(category);
 			}
 
-			return options;
+			options.ForEach(option => addOptionToMenu(option));
+			optionList.AddRange(options.Select(x => new MrD.Menu.OptionReference(x)));
+			return optionList;
 		}
 
 		private List<MrD.Menu.Option> SideItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
@@ -1088,6 +1153,11 @@ namespace Utilities
 			}
 
 			return (double)total;
+		}
+
+		public decimal KingValueAlacartePricing(ComboMealItems item)
+		{
+			return (decimal)item.AlaCarteItemPrices?.FirstOrDefault()?.Price;
 		}
 
 		public double MainFamilyMealItemPricing(List<ComboGroups> meal)

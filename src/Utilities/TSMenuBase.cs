@@ -70,7 +70,7 @@ namespace Utilities
 			"Peri Original Chicken",
 			"Peri Original Chicken Cheese",
 			"Chicken Wings 2 Pc",
-			"Original Chicken Chilli Cheese"
+			"Original Chicken Chilli Cheese",
 		};
 
 		private List<string> _unconventionalMeals = new List<string>
@@ -329,13 +329,14 @@ namespace Utilities
 					if(!kingValueMeal.Name.Contains(TSConstants.Fries) && !kingValueMeal.Name.Contains(TSConstants.Drinks))
 					{
 						item.ALaCarte = CreateAlaCarteItem(kingValueMeal.Name, item.KingValueMeals?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault(), mealName);
-					}	
+					}
 
+                    kingValueMeal.Description = description;
 					kingValueMeal.ImageUrl = url;
 
 					Parallel.ForEach(kingValueMeal.ComboMealItems, comboMealItem =>
 					{
-						comboMealItem.IsDefault = IsLowestDefaultItem(kingValueMeal.ComboMealItems, comboMealItem);
+						comboMealItem.IsDefault = comboMealItem.MenuItemName.Contains(TSConstants.KingValue) || IsLowestDefaultItem(kingValueMeal.ComboMealItems, comboMealItem);
 					});
 				});
 			}
@@ -513,6 +514,7 @@ namespace Utilities
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),
 											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? string.Empty,
+											Description = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 											Count = menuItem.count,
 											ImageUrl = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url 
 											?? string.Empty,

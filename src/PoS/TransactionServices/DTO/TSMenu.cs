@@ -91,6 +91,7 @@ namespace PoS.TransactionServices.DTO
 		public string MenuRefId { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();
 		public string MenuItemName { get; set; } = default!;
+		public string Description { get; set; } = default!;
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
