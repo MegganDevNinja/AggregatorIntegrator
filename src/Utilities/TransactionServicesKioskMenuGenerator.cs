@@ -258,12 +258,10 @@ namespace Utilities
 					name = item.Key.Replace("Meal", "").Trim(),
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					image_url = section.StrippedTitle != KioskMenuSections.KingValueMeals.Humanize()
-					? item
+					image_url = item
 							.SelectMany(x => x)
 							.Select(y => y?.LastOrDefault(z => z?.ALaCarte?.ImageUrl is not null))
-							.FirstOrDefault()?.ALaCarte?.ImageUrl
-							: string.Empty,
+							.FirstOrDefault()?.ALaCarte?.ImageUrl,
 					visible = true,
 					description = section.StrippedTitle != KioskMenuSections.KingValueMeals.Humanize() 
 					? item
