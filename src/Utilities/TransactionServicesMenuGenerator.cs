@@ -360,7 +360,7 @@ namespace Utilities
 
 					}
 
-					var mainItem = CreateComboMealsMainItem(meal, isKidsJrMeals, isKingValueMeals);
+					var mainItem = CreateComboMealsMainItem(meal, isKidsJrMeals);
 					var variants = CreateComboMealVariants(meal, mainItem, isKingBoxMeals, isKidsJrMeals, isFamilyMeals, isKingValueMeals);
 					//var variants = CreateFamilyMealVariants(meal, mainItem);
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
@@ -602,7 +602,7 @@ namespace Utilities
 			};
 		}
 
-		private Item CreateComboMealsMainItem(IGrouping<string, List<ComboGroups>> meal = default!, bool isKidsJrMeals = false, bool isKingValueMeals = false, IEnumerable<ComboMealItems> item = default!, bool isAlacarte = false)
+		private Item CreateComboMealsMainItem(IGrouping<string, List<ComboGroups>> meal, bool isKidsJrMeals)
 		{
 			return new Item
 			{
