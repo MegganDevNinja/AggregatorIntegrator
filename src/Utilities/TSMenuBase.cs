@@ -70,7 +70,7 @@ namespace Utilities
 			"Peri Original Chicken",
 			"Peri Original Chicken Cheese",
 			"Chicken Wings 2 Pc",
-			"Original Chicken Chilli Cheese"
+			"Original Chicken Chilli Cheese",
 		};
 
 		private List<string> _unconventionalMeals = new List<string>
@@ -79,7 +79,7 @@ namespace Utilities
 			"King Jr.® Meals",
 			"Coupons",
 			"Favourites",
-			"Savers",
+			"King Value Meals",
 			"Peri-Peri Crispy Chicken King Box",
 			"Peri-Peri Crispy Chicken Cheese King Box",
 			"Peri-Peri Original Chicken King Box",
@@ -208,6 +208,7 @@ namespace Utilities
 			
 			Parallel.ForEach(tsMenu.ComboMeals, item =>
 			{
+				
 				if (string.IsNullOrEmpty(item.Name) || !item.ComboGroups.Any())
 				{
 					_logger.LogError("Item name or combo groups are null or empty");
@@ -320,16 +321,22 @@ namespace Utilities
 				});
 			}
 
-			if (title == KioskMenuSections.Savers.Humanize())
+			if (title == KioskMenuSections.KingValueMeals.Humanize())
 			{
-				item.SaversMeals.AddRange(item.ComboGroups);
-				Parallel.ForEach(item.SaversMeals, saversMeal =>
+				item.KingValueMeals.AddRange(item.ComboGroups);
+				Parallel.ForEach(item.KingValueMeals, kingValueMeal =>
 				{
-					saversMeal.ImageUrl = url;
-
-					Parallel.ForEach(saversMeal.ComboMealItems, comboMealItem =>
+					if(!kingValueMeal.Name.Contains(TSConstants.Fries) && !kingValueMeal.Name.Contains(TSConstants.Drinks))
 					{
-						comboMealItem.IsDefault = IsLowestDefaultItem(saversMeal.ComboMealItems, comboMealItem);
+						item.ALaCarte = CreateAlaCarteItem(kingValueMeal.Name, item.KingValueMeals?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault(), mealName);
+					}
+
+                    kingValueMeal.Description = description;
+					kingValueMeal.ImageUrl = url;
+
+					Parallel.ForEach(kingValueMeal.ComboMealItems, comboMealItem =>
+					{
+						comboMealItem.IsDefault = comboMealItem.MenuItemName.Contains(TSConstants.KingValue) || IsLowestDefaultItem(kingValueMeal.ComboMealItems, comboMealItem);
 					});
 				});
 			}
@@ -404,7 +411,7 @@ namespace Utilities
 		{
 			tsMenu.Beverages.AddRange(menu.menuItems 
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault() == section.Title && x.definitions.FirstOrDefault()?.prices is not null
-											&& x.definitions.FirstOrDefault()?.prices.Any() == true)
+											&& x.definitions.FirstOrDefault()?.prices.Any() == true && x.definitions.FirstOrDefault().prices.Any(pricingSequenceCheck))
 											.SelectMany(x => new List<Drinks>
 											{
 												new Drinks
@@ -507,6 +514,7 @@ namespace Utilities
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),
 											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? string.Empty,
+											Description = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 											Count = menuItem.count,
 											ImageUrl = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url 
 											?? string.Empty,

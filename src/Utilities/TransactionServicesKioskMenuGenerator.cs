@@ -88,7 +88,7 @@ namespace Utilities
 						FamilyMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.Favourites:
-					case KioskMenuSections.Savers:
+					case KioskMenuSections.KingValueMeals:
 						FavouritesMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.KidsJuniorMeals:
@@ -140,7 +140,8 @@ namespace Utilities
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = section.SectionItems
-							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
+							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 
+							|| item.Tags.Any(tag => tag == section.Title))
 							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 							.Select(meal => new
 							{
@@ -259,13 +260,15 @@ namespace Utilities
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = item
 							.SelectMany(x => x)
-							.Select(y => y.LastOrDefault(z => z.ALaCarte.ImageUrl is not null))
-							.FirstOrDefault().ALaCarte.ImageUrl,
+							.Select(y => y?.LastOrDefault(z => z?.ALaCarte?.ImageUrl is not null))
+							.FirstOrDefault()?.ALaCarte?.ImageUrl,
 					visible = true,
-					description = item
+					description = section.StrippedTitle != KioskMenuSections.KingValueMeals.Humanize() 
+					? item
 							.SelectMany(x => x)
 							.Select(y => y.FirstOrDefault(z => z.ALaCarte.ImageUrl is not null))
-							.FirstOrDefault().ALaCarte.Description,
+							.FirstOrDefault().ALaCarte.Description
+							: string.Empty,
 					has_sub_menu = item.SelectMany(x => x).Count() > 1,
 					variants = variantCount > 1 ? item.SelectMany(meal => meal.Select(y =>
 					{
@@ -280,7 +283,7 @@ namespace Utilities
 							addons = CreateComboMealAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
 						};
 					})).ToList() : new List<Kiosk.Menu.Variant>(),
-					mealOptions = variantCount < 2 ? GenerateMealOptions(item, item.Key) : new List<MealOptions>()
+					mealOptions = variantCount < 2 ? GenerateMealOptions(item, item.Key, section.StrippedTitle) : new List<MealOptions>()
 				});
 			}
 
@@ -293,7 +296,7 @@ namespace Utilities
 			AddMenuSection(menuSection);
 		}
 
-		private List<MealOptions> GenerateMealOptions(IGrouping<string, ILookup<string, Meal>> items, string alacarteItemName)
+		private List<MealOptions> GenerateMealOptions(IGrouping<string, ILookup<string, Meal>> items, string alacarteItemName, string sectionTitle)
 		{
 			var mealOptions = new List<MealOptions>();
 
@@ -303,6 +306,11 @@ namespace Utilities
 
 			foreach (var item in options)
 			{
+				if (item.ALaCarte is null)
+					continue;
+
+				var isKingValueAlacarte = sectionTitle == KioskMenuSections.KingValueMeals.Humanize();
+
 				var sku = string.IsNullOrEmpty(item.Id)
 					? item.ALaCarte.MenuItemId
 					: item.Name.Contains(TSConstants.Large)
@@ -314,16 +322,22 @@ namespace Utilities
 									? item.ALaCarte.Name : $"{item.ALaCarte.Name}"
 									: item.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
+									: isKingValueAlacarte
+									? alacarteItemName.Replace("Meal", "")
 									: TSConstants.LargeMealTitle;
+
 				var subtitle = item.Name.Contains(TSConstants.Medium) && !item.Name.Contains(TSConstants.Fries)
 					? TSConstants.MediumMealSubtitle
-					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only)
+					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only) || isKingValueAlacarte
 					? string.Empty
 					: TSConstants.LargeMealSubtitle;
 
 				var printName = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Fries)
 									? $"{item.ALaCarte.Name}"
+									: isKingValueAlacarte
+									? alacarteItemName.Replace("Meal", "")
 									: $"{item.ALaCarte.Name}({name.Replace("Meal", "").Trim()})";
+
 
 				var mealOption = new MealOptions
 				{
@@ -475,6 +489,9 @@ namespace Utilities
 		{
 			KingBoxMealGeneration(tsMenu, section, menuSection);
 			CouponMealGeneration(tsMenu, section, menuSection);
+
+			if(section.StrippedTitle == KioskMenuSections.KingValueMeals.Humanize())
+				DefaultComboMeals(tsMenu, section, menuSection);
 		}
 
 		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
@@ -489,11 +506,11 @@ namespace Utilities
 							x => x.Meal
 						);
 
-			if (section?.StrippedTitle == "Savers")
+			if (section?.StrippedTitle == KioskMenuSections.KingValueMeals.Humanize())
 			{
 				groupedKingBoxComboMeals = tsMenu.ComboMeals
-											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.SaversMeals.Any())
-											.SelectMany(x => new[] { x.SaversMeals },
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingValueMeals.Any())
+											.SelectMany(x => new[] { x.KingValueMeals },
 														 (x, meal) => new { x.Name, Meal = meal })
 											.ToLookup(
 												x => x.Name,

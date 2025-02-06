@@ -20,7 +20,7 @@ namespace MrD.Handlers
 		{
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 
-			await _mrDService.OrderFailed(message.NotificationEndpoint)
+			await _mrDService.OrderFailed(message.NotificationEndpoint, message.Error)
 				.Match(
 					async () => await context.Publish(new MrDOrderDeclined()
 					{
