@@ -395,7 +395,7 @@ namespace Utilities
 								name = $"{x.FirstOrDefault()?.Name} Burger",
 								id = _uniqueNumberGenerator.Next(),
 								price = (float)KingValueAlacartePricing(x?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()),
-								sku = $"{x.FirstOrDefault()?.ComboMealId} - {x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.MenuRefId} " +
+								sku = $"{x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.MenuRefId} " +
 								$": {x.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.AlaCarteItemPrices?.FirstOrDefault()?.Price}",
 								options = KingValueAlacarteOptions(x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.CondimentsGroups, (m) => _mrdMenu.options.Add(m))
 							}).ToList()

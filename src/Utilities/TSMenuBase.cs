@@ -510,7 +510,7 @@ namespace Utilities
 										ComboMealId = meal.comboMealId.ToString(),
 										Count = comboGroup.count,
 										IsMainGroup = comboGroup.isMainGroup,
-										ComboMealItems = comboGroup.menuItems.Where(item => item.prices is not null && item.prices.Any()).Select(menuItem => new ComboMealItems
+										ComboMealItems = comboGroup.menuItems.Where(item => item.prices is not null && item.prices.Any() && item.prices.Any(pricingSequenceCheck)).Select(menuItem => new ComboMealItems
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),
 											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.name?.FirstOrDefault().Value ?? string.Empty,
