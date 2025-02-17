@@ -23,7 +23,7 @@ namespace KioskHost
 					var connectionString = context.Configuration.GetSection($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}").Value;
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.KioskProcessor);
-					endpointConfiguration.LimitMessageProcessingConcurrencyTo(15);
+					endpointConfiguration.LimitMessageProcessingConcurrencyTo(10);
 
 					var queueSettings = new QueueSettings();
 					context.Configuration.GetSection("Setting:QueueSettings").Bind(queueSettings);
