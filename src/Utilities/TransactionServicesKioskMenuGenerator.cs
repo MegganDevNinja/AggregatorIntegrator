@@ -1254,7 +1254,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var orderedCondimentGroups = condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 				? condimentGroups.Condiments
-				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 201)
+				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 203 || x.CondimentGroupRefId == 201)
 				? condimentGroups.Condiments.OrderBy(x => x.CondimentGroupRefId)
 				: condimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 			var condiments = orderedCondimentGroups.Select(condiment => new Option
@@ -1481,7 +1481,7 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups, string mealName)
 		{
 			List<Option> options = new List<Option>();
-			var orderedCondiments = condimentsGroups.Condiments.Any(condiment => condiment.CondimentGroupRefId == 202)
+			var orderedCondiments = condimentsGroups.Condiments.Any(condiment => condiment.CondimentGroupRefId == 201)
 				? condimentsGroups.Condiments.OrderBy(condiment => condiment.CondimentGroupRefId)
 				: condimentsGroups.Condiments;
 

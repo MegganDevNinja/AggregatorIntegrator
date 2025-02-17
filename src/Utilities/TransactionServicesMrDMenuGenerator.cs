@@ -391,7 +391,7 @@ namespace Utilities
 							name = $"{meal.FirstOrDefault()?.FirstOrDefault()?.Name} Burger",
 							id = kingValueId,
 							sku = _uniqueNumberGenerator.Next().ToString(),
-							description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
+							description = meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.Description,
 							visible = true,
 							image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.ImageUrl,
 							variants = meal.Select(x => new MrD.Menu.Variant
@@ -470,7 +470,7 @@ namespace Utilities
 					name = meal.Key,
 					id = id,
 					sku = _uniqueNumberGenerator.Next().ToString(),
-					image_url = meal.FirstOrDefault()?.ALaCarte.ImageUrl,
+					image_url = meal.LastOrDefault()?.ALaCarte.ImageUrl,
 					visible = true,
 					description = meal.FirstOrDefault()?.ALaCarte.Description,
 					variants = meal.Select(x => new MrD.Menu.Variant
