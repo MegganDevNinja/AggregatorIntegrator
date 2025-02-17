@@ -59,7 +59,7 @@ namespace Utilities
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -1585,8 +1585,11 @@ namespace Utilities
 
 				if (!isDrink && !isSide)
 				{
+					var orderedCondiments = isNuggets
+						? item.CondimentsGroups.Condiments.OrderBy(condiment => condiment.CondimentGroupRefId)
+						: item.CondimentsGroups.Condiments;
 					
-					foreach (var condimentGroup in item.CondimentsGroups.Condiments)
+					foreach (var condimentGroup in orderedCondiments)
 					{
 						category.items?.FirstOrDefault(x => x?.sku?.Split("/")[0] == item?.MenuRefId)
 							.options.Add(new Kiosk.Menu.Option
