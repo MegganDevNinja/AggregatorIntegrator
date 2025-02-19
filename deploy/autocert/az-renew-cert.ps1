@@ -30,20 +30,29 @@ openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain
 # Function to check certificate expiration
 function Get-CertExpiration {
     param([string]$certFile)
+
     if (Test-Path $certFile) {
-        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-        $cert.Import($certFile)
-        return $cert.NotAfter
+        try {
+            $certContent = Get-Content -Path $certFile -Raw
+            $certBytes = [System.Text.Encoding]::UTF8.GetBytes($certContent)
+            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
+            $cert.Import($certBytes)
+            return $cert.NotAfter
+        } catch {
+            Write-Error "Error importing certificate: $_"
+            exit 1
+        }
     } else {
+        Write-Error "Certificate file not found at path: $certFile"
         return $null
     }
 }
 
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
-Write-Output "Current expiration date $expirationDate"
 
 if ($expirationDate) {
+    Write-Output "Current expiration date: $expirationDate"
     $daysLeft = ($expirationDate - (Get-Date)).Days
     Write-Output "Certificate for $domain expires in $daysLeft days."
 
@@ -53,9 +62,13 @@ if ($expirationDate) {
     } else {
         Write-Output "Certificate is still valid. No renewal needed."
     }
-} else {
-    Write-Output "No existing certificate found. Running Certbot dry-run for initial issuance..."
+} elseif ($expirationDate -eq $null) {
+    Write-Output "No existing certificate found or failed to read expiration date."
+    Write-Output "Running Certbot dry-run for initial issuance..."
     certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n --dry-run
+} else {
+    Write-Error "Failed to retrieve certificate expiration date."
+    exit 1
 }
 
 # Skipping PFX conversion and Key Vault upload for testing
