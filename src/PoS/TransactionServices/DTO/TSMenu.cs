@@ -104,8 +104,8 @@ namespace PoS.TransactionServices.DTO
 		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
 			|| MenuItemName.ToLower().Contains("nuggets")
 			|| MenuItemName.ToLower() == "cheeseburger"
-			|| MenuItemName.ToLower() == "big king"
-			|| MenuItemName.ToLower() == "pepsi max 2l";
+			|| MenuItemName.ToLower() == "big king®"
+			|| MenuItemName.ToLower() == "pepsi max 2 litre";
 		public bool IsMainItem { get; set; }
 
 	}
