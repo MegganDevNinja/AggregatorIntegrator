@@ -1,12 +1,6 @@
 param ($environment)
-#
-# az-create-cert.ps1
-#
-# Description: This script installs certbot, runs the renewal/creation command, converts the certificate to .pfx, then uploads to a key vault.
-# 
-# Authors:
-# - Nicholas Briglio
-# - Jack Wen
+
+# Description: This script installs certbot, performs a dry-run for renewal, and skips uploading to Azure Key Vault for testing.
 
 # Change these variables based on your domain info
 $domain             = "${environment}.bkzadeliver.online"
@@ -17,36 +11,44 @@ $authHookPath       = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\az
 $cleanupHookPath    = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\cleanup.ps1"
 $env:AZ_DNS_RG_NAME = "aggint-infra"
 $env:TXT_NAME       = "_acme-challenge"
+$certPath           = "C:\Certbot\live\$domain\cert.pem"
 
-# install openssl
+# Install dependencies
 choco install openssl --no-progress
-
 choco install python
-
 pip install certbot
 
 certbot --version
 
-# Install certbot
-#Invoke-WebRequest -Uri https://dl.eff.org/certbot-beta-installer-win32.exe 
+# Function to check certificate expiration
+function Get-CertExpiration {
+    param([string]$certFile)
+    if (Test-Path $certFile) {
+        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
+        $cert.Import($certFile)
+        return $cert.NotAfter
+    } else {
+        return $null
+    }
+}
 
-#cd $($env:SYSTEM_DEFAULTWORKINGDIRECTORY)
+# Check if certificate exists and is near expiration
+$expirationDate = Get-CertExpiration -certFile $certPath
 
-# /D not working
-#Start-Process -Wait -FilePath ".\certbot-beta-installer-win32.exe" -ArgumentList "/S" -PassThru
+if ($expirationDate) {
+    $daysLeft = ($expirationDate - (Get-Date)).Days
+    Write-Output "Certificate for $domain expires in $daysLeft days."
 
-#cd "C:\Program Files (x86)\Certbot\bin"
+    if ($daysLeft -le 30) {
+        Write-Output "Running Certbot dry-run to simulate renewal..."
+        certbot renew --dry-run --quiet --no-self-upgrade
+    } else {
+        Write-Output "Certificate is still valid. No renewal needed."
+    }
+} else {
+    Write-Output "No existing certificate found. Running Certbot dry-run for initial issuance..."
+    certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n --dry-run
+}
 
-# Request a new certificate
-#.\certbot.exe certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
-certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
-
-cd "C:\Certbot\live\$domain\"
-
-$localPassword = New-Guid
-# Convert certificate to .pfx
-openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
-
-# Import certificate to KeyVault
-$password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
-Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
+# Skipping PFX conversion and Key Vault upload for testing
+Write-Output "Dry-run complete. Skipping PFX conversion and Azure Key Vault upload for this test."
