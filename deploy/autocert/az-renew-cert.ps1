@@ -1,6 +1,17 @@
 param ($environment)
 
 # Description: This script installs certbot, performs a dry-run for renewal, and skips uploading to Azure Key Vault for testing.
+certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+
+cd "C:\Certbot\live\$domain\"
+
+$localPassword = New-Guid
+# Convert certificate to .pfx
+openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+
+# Import certificate to KeyVault
+$password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
+Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
 
 # Change these variables based on your domain info
 $domain             = "${environment}.bkzadeliver.online"
@@ -34,6 +45,7 @@ function Get-CertExpiration {
 
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
+Write-Output "Current expiration date $expirationDate"
 
 if ($expirationDate) {
     $daysLeft = ($expirationDate - (Get-Date)).Days
