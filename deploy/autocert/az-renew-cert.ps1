@@ -40,9 +40,16 @@ try {
 
 certbot --version
 
-certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+# Use staging environment to avoid Let's Encrypt rate limits during testing
+certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
 
-cd "C:\Certbot\live\$domain\"
+# Verify if the certificate directory exists
+$certDir = "C:\Certbot\live\$domain\"
+if (-Not (Test-Path $certDir)) {
+    Write-Error "Certificate directory $certDir does not exist. Certificate issuance may have failed."
+    exit 1
+}
+cd $certDir
 
 $localPassword = New-Guid
 # Convert certificate to .pfx
@@ -86,7 +93,7 @@ if ($expirationDate) {
 } elseif ($expirationDate -eq $null) {
     Write-Output "No existing certificate found or failed to read expiration date."
     Write-Output "Running Certbot dry-run for initial issuance..."
-    certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n --dry-run
+    certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n --dry-run
 } else {
     Write-Error "Failed to retrieve certificate expiration date."
     exit 1
