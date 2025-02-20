@@ -14,8 +14,24 @@ $certPath           = "C:\Certbot\live\$domain\cert.pem"
 
 # Install dependencies
 choco install openssl --no-progress
-choco install python
-pip install certbot
+# Clean Chocolatey cache
+choco clean --yes
+
+# Install Python (latest version)
+choco install python --no-progress -y
+
+# Verify installation
+python --version
+pip --version
+
+# Install Certbot with error handling
+try {
+    pip install certbot
+    Write-Output "Certbot installed successfully."
+} catch {
+    Write-Error "Certbot installation failed: $_"
+    exit 1
+}
 
 certbot --version
 
