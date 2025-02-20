@@ -85,7 +85,7 @@ if ($expirationDate -ne $null) {
 
     if ($daysLeft -le 30) {
         Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew (using staging)..."
-        certbot renew --staging --dry-run --quiet --no-self-upgrade
+        certbot renew --staging --quiet
     } else {
         Write-Output "Certificate is still valid. No renewal needed."
     }
