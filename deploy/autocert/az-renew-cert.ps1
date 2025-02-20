@@ -51,7 +51,11 @@ function Request-Certificate {
         [switch]$UseStaging
     )
 
-    $stagingFlag = $UseStaging.IsPresent ? "--staging" : ""
+    if ($UseStaging.IsPresent) {
+        $stagingFlag = "--staging"
+    } else {
+        $stagingFlag = ""
+    }
 
     try {
         Write-Output "Requesting certificate for $domain $(if ($UseStaging) {'(using staging)'} else {'(production)'})..."
