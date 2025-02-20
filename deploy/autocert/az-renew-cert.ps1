@@ -59,21 +59,10 @@ openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain
 function Get-CertExpiration {
     param([string]$certFile)
 
-    if (Test-Path $certFile) {
-        try {
-            $certContent = Get-Content -Path $certFile -Raw
-            $certBytes = [System.Text.Encoding]::UTF8.GetBytes($certContent)
-            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-            $cert.Import($certBytes)
-            return $cert.NotAfter
-        } catch {
-            Write-Error "Error importing certificate: $_"
-            exit 1
-        }
-    } else {
-        Write-Error "Certificate file not found at path: $certFile"
-        return $null
-    }
+    # Simulate expired certificate for testing
+    Write-Output "Simulating expired certificate for testing purposes."
+    $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Simulated expired date
+    return $simulatedExpirationDate
 }
 
 # Check if certificate exists and is near expiration
