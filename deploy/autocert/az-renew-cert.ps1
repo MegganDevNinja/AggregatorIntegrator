@@ -62,13 +62,15 @@ function Get-CertExpiration {
     # Simulate expired certificate for testing
     Write-Output "Simulating expired certificate for testing purposes."
     $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Simulated expired date
-    return $simulatedExpirationDate
+
+    # Explicitly cast to DateTime to avoid array issues
+    return [datetime]$simulatedExpirationDate
 }
 
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
 
-if ($expirationDate) {
+if ($expirationDate -ne $null) {
     Write-Output "Current expiration date: $expirationDate"
     $daysLeft = ($expirationDate - (Get-Date)).Days
     Write-Output "Certificate for $domain expires in $daysLeft days."
@@ -79,13 +81,10 @@ if ($expirationDate) {
     } else {
         Write-Output "Certificate is still valid. No renewal needed."
     }
-} elseif ($expirationDate -eq $null) {
+} else {
     Write-Output "No existing certificate found or failed to read expiration date."
     Write-Output "Running Certbot dry-run for initial issuance..."
     certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n --dry-run
-} else {
-    Write-Error "Failed to retrieve certificate expiration date."
-    exit 1
 }
 
 # Skipping PFX conversion and Key Vault upload for testing
