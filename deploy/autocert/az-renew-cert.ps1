@@ -63,14 +63,14 @@ function Get-CertExpiration {
 
     # Simulate expired certificate for testing
     Write-Output "Simulating expired certificate for testing purposes."
-    $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Simulated expired date
-    return [datetime]$simulatedExpirationDate
+    $simulatedExpirationDate = (Get-Date).AddDays(-1).ToString("yyyy-MM-dd")  # Simulated expired date
+    return $simulatedExpirationDate
 }
 
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
 
-if ($expirationDate -ne $null) {
+if ($null -ne $expirationDate) {
     Write-Output "Current expiration date: $expirationDate"
     $daysLeft = ($expirationDate - (Get-Date)).Days
     Write-Output "Certificate for $domain expires in $daysLeft days."
