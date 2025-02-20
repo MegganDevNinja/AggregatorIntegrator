@@ -97,8 +97,10 @@ if ($expirationDate -ne $null) {
 # Verify renewed certificate
 if (Test-Path $certPath) {
     Write-Output "Renewed certificate found at $certPath. Verifying..."
-    $certInfo = & openssl x509 -in $certPath -noout -issuer -dates
-    Write-Output "Certificate Info:`n$certInfo"
+
+    # Extract and display the new expiration date
+    $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1] }
+    Write-Output "New certificate expiration date: $certExpiry"
 } else {
     Write-Error "No certificate found at $certPath after renewal."
 }
