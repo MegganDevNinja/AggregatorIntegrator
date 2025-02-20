@@ -14,13 +14,14 @@ $certPath           = "C:\Certbot\live\$domain\cert.pem"
 # Install dependencies
 choco install openssl --no-progress
 
-# Check if Python is already installed
+# Check if Python is already installed and working
 $pythonPath = Get-Command python -ErrorAction SilentlyContinue
-if ($pythonPath) {
+$pipPath = Get-Command pip -ErrorAction SilentlyContinue
+if ($pythonPath -and $pipPath) {
     $currentVersion = python --version | ForEach-Object { $_.Split(" ")[1] }
     Write-Output "Python is already installed. Current version: $currentVersion"
 } else {
-    Write-Output "Python is not installed. Proceeding with installation..."
+    Write-Output "Python is not properly installed. Proceeding with installation..."
     # Install latest Python version
     choco install python --no-progress -y
 }
@@ -40,8 +41,8 @@ try {
 
 certbot --version
 
-# Always request the existing certificate
-Write-Output "Requesting existing certificate or creating a new one if missing..."
+# Always request the existing certificate using staging to avoid rate limits
+Write-Output "Requesting existing certificate or creating a new one if missing (using staging)..."
 certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
 
 # Verify if the certificate directory exists
@@ -75,8 +76,8 @@ if ($expirationDate -ne $null) {
     Write-Output "Certificate for $domain expires in $daysLeft days."
 
     if ($daysLeft -le 30) {
-        Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew..."
-        certbot renew --dry-run --quiet --no-self-upgrade
+        Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew (using staging)..."
+        certbot renew --staging --dry-run --quiet --no-self-upgrade
     } else {
         Write-Output "Certificate is still valid. No renewal needed."
     }
