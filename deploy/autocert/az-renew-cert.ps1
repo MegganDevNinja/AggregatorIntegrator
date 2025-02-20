@@ -1,6 +1,5 @@
 param ($environment)
 
-
 # Change these variables based on your domain info
 $domain             = "${environment}.bkzadeliver.online"
 $certFileName       = "${environment}bkzadeliveronline"
@@ -14,13 +13,34 @@ $certPath           = "C:\Certbot\live\$domain\cert.pem"
 
 # Install dependencies
 choco install openssl --no-progress
-# Clean Chocolatey cache
-choco clean --yes
 
-# Install Python (latest version)
-choco install python --no-progress -y
+# Check if Python is already installed
+$pythonPath = Get-Command python -ErrorAction SilentlyContinue
+if ($pythonPath) {
+    $currentVersion = python --version | ForEach-Object { $_.Split(" ")[1] }
+    Write-Output "Python is already installed. Current version: $currentVersion"
 
-# Verify installation
+    # Check if the installed Python is the latest
+    $latestVersion = (choco info python --limit-output | Select-String -Pattern "\|" | ForEach-Object { $_.ToString().Split('|')[1] }).Trim()
+    Write-Output "Latest Python version available: $latestVersion"
+
+    if ($currentVersion -ne $latestVersion) {
+        Write-Output "Upgrading Python to the latest stable version $latestVersion..."
+        # Uninstall existing Python using Chocolatey (if installed via Choco)
+        choco uninstall python -y
+
+        # Install latest Python version
+        choco install python --no-progress -y
+    } else {
+        Write-Output "Python is already at the latest stable version. Skipping upgrade."
+    }
+} else {
+    Write-Output "Python is not installed. Proceeding with installation..."
+    # Install latest Python version
+    choco install python --no-progress -y
+}
+
+# Verify Python installation
 python --version
 pip --version
 
