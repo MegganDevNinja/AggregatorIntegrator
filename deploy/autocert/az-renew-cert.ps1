@@ -19,21 +19,6 @@ $pythonPath = Get-Command python -ErrorAction SilentlyContinue
 if ($pythonPath) {
     $currentVersion = python --version | ForEach-Object { $_.Split(" ")[1] }
     Write-Output "Python is already installed. Current version: $currentVersion"
-
-    # Check if the installed Python is the latest
-    $latestVersion = (choco info python --limit-output | Select-String -Pattern "\|" | ForEach-Object { $_.ToString().Split('|')[1] }).Trim()
-    Write-Output "Latest Python version available: $latestVersion"
-
-    if ($currentVersion -ne $latestVersion) {
-        Write-Output "Upgrading Python to the latest stable version $latestVersion..."
-        # Uninstall existing Python using Chocolatey (if installed via Choco)
-        choco uninstall python -y
-
-        # Install latest Python version
-        choco install python --no-progress -y
-    } else {
-        Write-Output "Python is already at the latest stable version. Skipping upgrade."
-    }
 } else {
     Write-Output "Python is not installed. Proceeding with installation..."
     # Install latest Python version
