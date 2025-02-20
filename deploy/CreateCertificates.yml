@@ -7,14 +7,15 @@ variables:
   - name: serviceConnection
     value: "sc-bk-dev"
 
-# Trigger pipeline on code changes to the main branch
-trigger:
+# Bi-weekly schedule (1st and 15th of every month)
+schedules:
+- cron: "0 0 1,15 * *"  # Runs at midnight on the 1st and 15th
+  displayName: "Bi-Weekly Certificate Check"
+  always: true
   branches:
     include:
       - main
-
-# Enable manual run via Azure DevOps UI
-pr: none  # No automatic PR validation runs
+trigger: none
 
 stages:
   - stage: createCertStageDev
