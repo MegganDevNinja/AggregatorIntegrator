@@ -3,7 +3,7 @@ param ($environment)
 # Change these variables based on your domain info
 $domain             = "${environment}.bkzadeliver.online"
 $certFileName       = "${environment}bkzadeliveronline"
-$email              = "stefan@haefelesoftware.com"
+$email              = "rihan@haefelesoftware.com"
 $keyVaultName       = "kv-aggint-${environment}"
 $authHookPath       = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\az-auth.ps1"
 $cleanupHookPath    = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\cleanup.ps1"
@@ -41,9 +41,35 @@ try {
 
 certbot --version
 
-# Always request the existing certificate using production
-Write-Output "Requesting existing certificate or creating a new one..."
-certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+# Function to request certificate with fallback to staging
+function Request-Certificate {
+    param (
+        [string]$domain,
+        [string]$authHookPath,
+        [string]$cleanupHookPath,
+        [string]$email,
+        [switch]$UseStaging
+    )
+
+    $stagingFlag = $UseStaging.IsPresent ? "--staging" : ""
+
+    try {
+        Write-Output "Requesting certificate for $domain $(if ($UseStaging) {'(using staging)'} else {'(production)'})..."
+        certbot certonly $stagingFlag --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+    } catch {
+        Write-Error "Certificate request failed: $_"
+        if (-not $UseStaging) {
+            Write-Output "Production request failed due to rate limits. Retrying with staging environment..."
+            Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email -UseStaging
+        } else {
+            Write-Error "Certificate issuance failed even with staging environment."
+            exit 1
+        }
+    }
+}
+
+# Call the function to request certificate
+Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
 
 # Verify if the certificate directory exists
 $certDir = "C:\Certbot\live\$domain\"
