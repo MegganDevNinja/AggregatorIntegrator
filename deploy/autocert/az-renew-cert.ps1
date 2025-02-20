@@ -57,18 +57,18 @@ function Request-Certificate {
         $stagingFlag = ""
     }
 
-    try {
-        Write-Output "Requesting certificate for $domain $(if ($UseStaging) {'(using staging)'} else {'(production)'})..."
-        certbot certonly $stagingFlag --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
-    } catch {
-        Write-Error "Certificate request failed: $_"
-        if (-not $UseStaging) {
-            Write-Output "Production request failed due to rate limits. Retrying with staging environment..."
-            Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email -UseStaging
-        } else {
-            Write-Error "Certificate issuance failed even with staging environment."
-            exit 1
-        }
+    Write-Output "Requesting certificate for $domain $(if ($UseStaging) {'(using staging)'} else {'(production)'})..."
+    certbot certonly $stagingFlag --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -eq 0) {
+        Write-Output "Certificate request successful."
+    } elseif ($exitCode -eq 1 -and -not $UseStaging) {
+        Write-Output "Production request failed due to rate limits. Retrying with staging environment..."
+        Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email -UseStaging
+    } else {
+        Write-Error "Certificate request failed with exit code $exitCode."
+        exit 1
     }
 }
 
@@ -105,7 +105,7 @@ function Get-CertExpiration {
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
 
-if ($null -ne $expirationDate) {
+if ($expirationDate -ne $null) {
     Write-Output "Current expiration date: $expirationDate"
     $daysLeft = ($expirationDate - (Get-Date)).Days
     Write-Output "Certificate for $domain expires in $daysLeft days."
