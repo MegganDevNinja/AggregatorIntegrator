@@ -62,15 +62,21 @@ function Get-CertExpiration {
     param([string]$certFile)
 
     # Simulate expired certificate for testing
-    Write-Output "Simulating expired certificate for testing purposes."
-    $simulatedExpirationDate = (Get-Date).AddDays(-1).ToString("yyyy-MM-dd")  # Formatted expired date
-    return $simulatedExpirationDate  # Return as string
+    Write-Host "Simulating expired certificate for testing purposes."  # Use Write-Host for logging
+    $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Return as DateTime object directly
+    return $simulatedExpirationDate
 }
 
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
 $expirationDate = $expirationDate | Select-Object -First 1  # Flatten if array
-$expirationDate = [datetime]$expirationDate  # Cast to DateTime
+
+try {
+    $expirationDate = [datetime]$expirationDate  # Cast to DateTime
+} catch {
+    Write-Error "Failed to convert expiration date to DateTime: $_"
+    exit 1
+}
 
 if ($expirationDate -ne $null) {
     Write-Output "Current expiration date: $expirationDate"
