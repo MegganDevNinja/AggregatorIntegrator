@@ -40,22 +40,30 @@ try {
 
 certbot --version
 
-# Function to check certificate expiration
+# Always request the existing certificate
+Write-Output "Requesting existing certificate or creating a new one if missing..."
+certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+
+# Verify if the certificate directory exists
+$certDir = "C:\Certbot\live\$domain\"
+if (-Not (Test-Path $certDir)) {
+    Write-Error "Certificate directory $certDir does not exist. Certificate issuance may have failed."
+    exit 1
+}
+cd $certDir
+
+$localPassword = New-Guid
+# Convert certificate to .pfx
+openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+
+# Function to check certificate expiration (Simulated for testing)
 function Get-CertExpiration {
     param([string]$certFile)
 
-    if (Test-Path $certFile) {
-        try {
-            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 $certFile
-            return $cert.NotAfter
-        } catch {
-            Write-Error "Error reading certificate expiration: $_"
-            return $null
-        }
-    } else {
-        Write-Output "Certificate file not found at path: $certFile"
-        return $null
-    }
+    # Simulate expired certificate for testing
+    Write-Output "Simulating expired certificate for testing purposes."
+    $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Simulated expired date
+    return [datetime]$simulatedExpirationDate
 }
 
 # Check if certificate exists and is near expiration
@@ -73,21 +81,9 @@ if ($expirationDate -ne $null) {
         Write-Output "Certificate is still valid. No renewal needed."
     }
 } else {
-    Write-Output "No existing certificate found or failed to read expiration date. Requesting a new certificate..."
-    certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
-}
-
-# Verify if the certificate directory exists
-$certDir = "C:\Certbot\live\$domain\"
-if (-Not (Test-Path $certDir)) {
-    Write-Error "Certificate directory $certDir does not exist. Certificate issuance may have failed."
+    Write-Error "Failed to retrieve certificate expiration date."
     exit 1
 }
-cd $certDir
-
-$localPassword = New-Guid
-# Convert certificate to .pfx
-openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
 
 # Skipping PFX conversion and Key Vault upload for testing
 Write-Output "Dry-run complete. Skipping PFX conversion and Azure Key Vault upload for this test."
