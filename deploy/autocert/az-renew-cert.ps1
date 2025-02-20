@@ -40,8 +40,42 @@ try {
 
 certbot --version
 
-# Use staging environment to avoid Let's Encrypt rate limits during testing
-certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+# Function to check certificate expiration
+function Get-CertExpiration {
+    param([string]$certFile)
+
+    if (Test-Path $certFile) {
+        try {
+            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 $certFile
+            return $cert.NotAfter
+        } catch {
+            Write-Error "Error reading certificate expiration: $_"
+            return $null
+        }
+    } else {
+        Write-Output "Certificate file not found at path: $certFile"
+        return $null
+    }
+}
+
+# Check if certificate exists and is near expiration
+$expirationDate = Get-CertExpiration -certFile $certPath
+
+if ($expirationDate -ne $null) {
+    Write-Output "Current expiration date: $expirationDate"
+    $daysLeft = ($expirationDate - (Get-Date)).Days
+    Write-Output "Certificate for $domain expires in $daysLeft days."
+
+    if ($daysLeft -le 30) {
+        Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew..."
+        certbot renew --dry-run --quiet --no-self-upgrade
+    } else {
+        Write-Output "Certificate is still valid. No renewal needed."
+    }
+} else {
+    Write-Output "No existing certificate found or failed to read expiration date. Requesting a new certificate..."
+    certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+}
 
 # Verify if the certificate directory exists
 $certDir = "C:\Certbot\live\$domain\"
@@ -54,38 +88,6 @@ cd $certDir
 $localPassword = New-Guid
 # Convert certificate to .pfx
 openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
-
-# Function to check certificate expiration
-function Get-CertExpiration {
-    param([string]$certFile)
-
-    # Simulate expired certificate for testing
-    Write-Output "Simulating expired certificate for testing purposes."
-    $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Simulated expired date
-
-    # Explicitly cast to DateTime to avoid array issues
-    return [datetime]$simulatedExpirationDate
-}
-
-# Check if certificate exists and is near expiration
-$expirationDate = Get-CertExpiration -certFile $certPath
-
-if ($expirationDate -ne $null) {
-    Write-Output "Current expiration date: $expirationDate"
-    $daysLeft = ($expirationDate - (Get-Date)).Days
-    Write-Output "Certificate for $domain expires in $daysLeft days."
-
-    if ($daysLeft -le 30) {
-        Write-Output "Running Certbot dry-run to simulate renewal..."
-        certbot renew --dry-run --quiet --no-self-upgrade
-    } else {
-        Write-Output "Certificate is still valid. No renewal needed."
-    }
-} else {
-    Write-Output "No existing certificate found or failed to read expiration date."
-    Write-Output "Running Certbot dry-run for initial issuance..."
-    certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n --dry-run
-}
 
 # Skipping PFX conversion and Key Vault upload for testing
 Write-Output "Dry-run complete. Skipping PFX conversion and Azure Key Vault upload for this test."
