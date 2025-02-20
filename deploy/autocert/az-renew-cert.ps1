@@ -94,5 +94,14 @@ if ($expirationDate -ne $null) {
     exit 1
 }
 
+# Verify renewed certificate
+if (Test-Path $certPath) {
+    Write-Output "Renewed certificate found at $certPath. Verifying..."
+    $certInfo = & openssl x509 -in $certPath -noout -issuer -dates
+    Write-Output "Certificate Info:`n$certInfo"
+} else {
+    Write-Error "No certificate found at $certPath after renewal."
+}
+
 # Skipping PFX conversion and Key Vault upload for testing
 Write-Output "Dry-run complete. Skipping PFX conversion and Azure Key Vault upload for this test."
