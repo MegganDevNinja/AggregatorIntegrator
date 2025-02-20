@@ -3,7 +3,7 @@ param ($environment)
 # Change these variables based on your domain info
 $domain             = "${environment}.bkzadeliver.online"
 $certFileName       = "${environment}bkzadeliveronline"
-$email              = "rihan@haefelesoftware.com"
+$email              = "stefan@haefelesoftware.com"
 $keyVaultName       = "kv-aggint-${environment}"
 $authHookPath       = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\az-auth.ps1"
 $cleanupHookPath    = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\cleanup.ps1"
@@ -41,9 +41,9 @@ try {
 
 certbot --version
 
-# Always request the existing certificate using staging to avoid rate limits
-Write-Output "Requesting existing certificate or creating a new one if missing (using staging)..."
-certbot certonly --staging --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+# Always request the existing certificate using production
+Write-Output "Requesting existing certificate or creating a new one..."
+certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
 
 # Verify if the certificate directory exists
 $certDir = "C:\Certbot\live\$domain\"
@@ -57,35 +57,32 @@ $localPassword = New-Guid
 # Convert certificate to .pfx
 openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
 
-# Function to check certificate expiration (Simulated for testing)
+# Function to check certificate expiration
 function Get-CertExpiration {
     param([string]$certFile)
 
-    # Simulate expired certificate for testing
-    Write-Host "Simulating expired certificate for testing purposes."  # Use Write-Host for logging
-    $simulatedExpirationDate = (Get-Date).AddDays(-1)  # Return as DateTime object directly
-    return $simulatedExpirationDate
+    if (Test-Path $certFile) {
+        $certContent = Get-Content -Path $certFile -Raw
+        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
+        $cert.Import([System.Text.Encoding]::UTF8.GetBytes($certContent))
+        return $cert.NotAfter
+    } else {
+        Write-Error "Certificate file not found at path: $certFile"
+        return $null
+    }
 }
 
 # Check if certificate exists and is near expiration
 $expirationDate = Get-CertExpiration -certFile $certPath
-$expirationDate = $expirationDate | Select-Object -First 1  # Flatten if array
 
-try {
-    $expirationDate = [datetime]$expirationDate  # Cast to DateTime
-} catch {
-    Write-Error "Failed to convert expiration date to DateTime: $_"
-    exit 1
-}
-
-if ($expirationDate -ne $null) {
+if ($null -ne $expirationDate) {
     Write-Output "Current expiration date: $expirationDate"
     $daysLeft = ($expirationDate - (Get-Date)).Days
     Write-Output "Certificate for $domain expires in $daysLeft days."
 
     if ($daysLeft -le 30) {
-        Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew (using staging)..."
-        certbot renew --staging --quiet
+        Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew..."
+        certbot renew --quiet
     } else {
         Write-Output "Certificate is still valid. No renewal needed."
     }
@@ -103,7 +100,13 @@ if (Test-Path $certPath) {
     Write-Output "New certificate expiration date: $certExpiry"
 } else {
     Write-Error "No certificate found at $certPath after renewal."
+    exit 1
 }
 
-# Skipping PFX conversion and Key Vault upload for testing
-Write-Output "Dry-run complete. Skipping PFX conversion and Azure Key Vault upload for this test."
+# Upload the certificate to Azure Key Vault
+$securePassword = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
+Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $securePassword
+
+Write-Output "Certificate uploaded to Azure Key Vault: $keyVaultName"
+
+Write-Output "Script execution complete."
