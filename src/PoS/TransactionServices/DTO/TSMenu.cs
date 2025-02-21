@@ -100,7 +100,7 @@ namespace PoS.TransactionServices.DTO
 		public bool IsLargeDefault => Tags?.Any(x => x == "Default 03") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
-		public CondimentsGroups CondimentsGroups { get; set; }
+		public CondimentsGroups CondimentsGroups { get; set; } = new();
 		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
 			|| MenuItemName.ToLower().Contains("nuggets")
 			|| MenuItemName.ToLower() == "cheeseburger"
@@ -180,6 +180,7 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
+		public CondimentsGroups CondimentsGroups { get; set; }
 		public List<Prices> Prices { get; set; }
 		public bool IsDefault { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();

@@ -712,7 +712,8 @@ namespace Utilities
 							price = x.Prices.Any() ? x.Prices.FirstOrDefault()?.FormattedPrice : 0,
 							ordering_price = x.Prices.FirstOrDefault()?.FormattedPrice,
 							sku = x.MenuItemId,
-							image_url = x.ImageUrl
+							image_url = x.ImageUrl,
+							options = x.CondimentsGroups.Condiments.Any() ? CreateDessertOptions(x, (m) => kioskMenu.options.Add(m)) : new List<OptionReference>()
 						}).ToList()
 					});
 				}
@@ -1218,10 +1219,22 @@ namespace Utilities
 			var optionList = new List<Kiosk.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = !item.IsMainItem ? SideItemKidsMealOptions(item.ComboMealItems, item.Name) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups, item.Name);
+				var mainItemOptions = !item.IsMainItem ? SideItemKidsMealOptions(item.ComboMealItems, item.Name) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups);
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 			}
+			return optionList;
+
+		}
+
+		private List<Kiosk.Menu.OptionReference> CreateDessertOptions(Dessert dessert, Action<Kiosk.Menu.Option> addOptionToMenu)
+		{
+			var optionList = new List<Kiosk.Menu.OptionReference>();
+
+			var mainItemOptions = MainItemKidsMealOptions(dessert.CondimentsGroups);
+			mainItemOptions.ForEach(option => addOptionToMenu(option));
+			optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
+
 			return optionList;
 
 		}
@@ -1478,7 +1491,7 @@ namespace Utilities
 
 			return options;
 		}
-		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups, string mealName)
+		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups)
 		{
 			List<Option> options = new List<Option>();
 			var orderedCondiments = condimentsGroups.Condiments.Any(condiment => condiment.CondimentGroupRefId == 201)
