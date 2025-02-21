@@ -41,38 +41,28 @@ try {
 
 certbot --version
 
-# Function to request certificate with fallback to staging
+# Function to request production certificate
 function Request-Certificate {
     param (
         [string]$domain,
         [string]$authHookPath,
         [string]$cleanupHookPath,
-        [string]$email,
-        [switch]$UseStaging
+        [string]$email
     )
 
-    if ($UseStaging.IsPresent) {
-        $stagingFlag = "--staging"
-    } else {
-        $stagingFlag = ""
-    }
-
-    Write-Output "Requesting certificate for $domain $(if ($UseStaging) {'(using staging)'} else {'(production)'})..."
-    certbot certonly $stagingFlag --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+    Write-Output "Requesting production certificate for $domain..."
+    certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
 
     $exitCode = $LASTEXITCODE
     if ($exitCode -eq 0) {
         Write-Output "Certificate request successful."
-    } elseif ($exitCode -eq 1 -and -not $UseStaging) {
-        Write-Output "Production request failed due to rate limits. Retrying with staging environment..."
-        Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email -UseStaging
     } else {
         Write-Error "Certificate request failed with exit code $exitCode."
         exit 1
     }
 }
 
-# Call the function to request certificate
+# Call the function to request certificate in production
 Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
 
 # Verify if the certificate directory exists
