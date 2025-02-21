@@ -87,6 +87,7 @@ namespace Utilities
 		internal static string Fries = "Fries";
 		internal static string MozzarellaSticks = "Mozzarella Sticks";
 		public const string MedFries = "Med Fries";
+		public const string MediumFries = "Medium Fries";
 		public const string Sides = "Sides";
 		public const string Drinks = "Drinks";
 		public const string KingDrink = "King 2L Drink";

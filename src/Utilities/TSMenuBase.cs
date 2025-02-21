@@ -45,32 +45,32 @@ namespace Utilities
 		{
 			"Hamburger",
 			"Cheeseburger",
-			"Chicken Nuggets 4 Pc",
-			"Chicken Nuggets 6 Pc",
+			"4 Nuggets",
+			"6 Nuggets",
 			"King Jr Chicken Nuggets 4 Piece",
 			"Double Cheeseburger",
 			"Chicken Burger",
-			"Whopper Jr."
+			"WHOPPER® Jr"
 		};
 
 		private List<string> _kingSizeComboDefaultItems = new List<string>
 		{
-			"Whopper Jr.",
-			"Whopper",
-			"Big King",
-			"Chicken Nuggets 9 Piece",
-			"Sml Fries",
-			"Pepsi Max 2L"
+			"WHOPPER® Jr",
+			"WHOPPER®",
+			"BIG KING®",
+			"9 Nuggets",
+			"Small Fries",
+			"Pepsi Max 2 Litre"
 		};
 
 		private List<string> _kingBoxDefaultItems = new List<string>
 		{
-			"Peri Crispy Chicken",
-			"Peri Crispy Chicken Cheese",
-			"Peri Original Chicken",
-			"Peri Original Chicken Cheese",
-			"Chicken Wings 2 Pc",
-			"Original Chicken Chilli Cheese",
+			"Peri-Peri Crispy Chicken",
+			"Peri-Peri Crispy Chicken with Cheese",
+			"Peri-Peri Original Chicken",
+			"Peri-Peri Original Chicken with Cheese",
+			"2 Chicken Wings",
+			"Original Chilli Cheese Chicken",
 		};
 
 		private List<string> _unconventionalMeals = new List<string>
@@ -251,7 +251,7 @@ namespace Utilities
 			if (title == MenuSections.FamilyMeals.Humanize() && !item.Name.Contains(TSConstants.KingBox))
 			{
 				item.FamilyCombos.AddRange(item.ComboGroups);
-				Parallel.ForEach(item.FamilyCombos, combo =>
+				foreach(var combo in item.FamilyCombos)
 				{
 					combo.Description = description;
 					combo.ImageUrl = url;
@@ -265,9 +265,9 @@ namespace Utilities
 						comboMealItem.IsDefault = _kingSizeComboDefaultItems.Any(defaultItem =>
 								defaultItem.Contains(comboMealItem.MenuItemName)) ||
 								(comboMealItem.MenuItemName == TSConstants.CheeseBurger && !isCheeseBurgerDefaultSet) ||
-								(comboMealItem.MenuItemName == TSConstants.MedFries && combo.Name == TSConstants.Sides);
+								(comboMealItem.MenuItemName == TSConstants.MediumFries && combo.Name == TSConstants.Sides);
 					});
-				});
+				}
 			}
 
 			if (title == MenuSections.KidsJuniorMeals.Humanize())
@@ -478,6 +478,46 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+													CondimentsGroups = new CondimentsGroups
+													{
+														Condiments = x?.definitions?.FirstOrDefault()?.condimentGroupRules?
+														.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206).OrderByDescending(x => x.condimentGroupRef).Select(x =>
+														new Condiments
+														{
+															Name = menu.condimentGroups
+																				.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+
+
+															CondimentGroupRefId = x?.condimentGroupRef,
+															MaximumCount = x.maximumCount,
+															MinimumCount = x.minimumCount,
+															CondimentRefItems = menu.condimentGroups
+																				.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
+																				.SelectMany(cg => cg.condimentItemRefs
+																				.SelectMany(cir =>
+																				{
+																					var ci = menu.condimentItems.FirstOrDefault(ci => ci.condimentId == cir
+																					&& ci.definitions.FirstOrDefault()?.prices is not null) ?? new CondimentItem();
+
+																					return ci.definitions
+																								.Take(1)
+																								.SelectMany(d => d.prices
+																												.Where(pricingSequenceCheck)
+																												.Select(_ => new CondimentRefItems
+																												{
+																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value,
+																													CondimentId = ci.condimentId.ToString(),
+																													Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
+																													{
+																														Price = price.price,
+																														PricingTier = price.priceSequence
+																													}),
+																													ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty
+																												}));
+
+																				}))
+														}).ToList() ?? new List<Condiments>()
+													},
 													Prices = x.definitions.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
 														.Select(price => new Prices
 														{
