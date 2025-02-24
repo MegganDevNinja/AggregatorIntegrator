@@ -41,6 +41,19 @@ try {
 
 certbot --version
 
+# Download existing certificate from Azure Key Vault
+$certDownloadPath = "C:\Certbot\live\$domain"
+New-Item -ItemType Directory -Force -Path $certDownloadPath
+
+try {
+    $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName
+    $certBytes = [System.Convert]::FromBase64String($certSecret.SecretValueText)
+    [System.IO.File]::WriteAllBytes("$certDownloadPath\cert.pem", $certBytes)
+    Write-Output "Downloaded existing certificate to $certDownloadPath\cert.pem"
+} catch {
+    Write-Output "No existing certificate found in Azure Key Vault. Proceeding without local certificate."
+}
+
 # Function to check certificate expiration
 function Get-CertExpiration {
     param([string]$certFile)
@@ -52,7 +65,7 @@ function Get-CertExpiration {
             $cert.Import([System.Text.Encoding]::UTF8.GetBytes($certContent))
             return $cert.NotAfter
         } catch {
-            Write-Error ("Failed to import certificate from {0}: {1}" -f $certFile, $_)
+            Write-Error "Failed to import certificate from $certFile: $_"
             return $null
         }
     } else {
