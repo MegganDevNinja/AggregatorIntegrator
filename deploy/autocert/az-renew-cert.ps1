@@ -41,56 +41,6 @@ try {
 
 certbot --version
 
-# Download existing certificate from Azure Key Vault
-$certDownloadPath = "C:\Certbot\live\$domain"
-New-Item -ItemType Directory -Force -Path $certDownloadPath
-
-try {
-    $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName
-    $certBytes = [System.Convert]::FromBase64String($certSecret.SecretValueText)
-    [System.IO.File]::WriteAllBytes("$certDownloadPath\cert.pem", $certBytes)
-    Write-Output "Downloaded existing certificate to $certDownloadPath\cert.pem"
-} catch {
-    Write-Output "No existing certificate found in Azure Key Vault. Proceeding without local certificate."
-}
-
-# Function to check certificate expiration
-function Get-CertExpiration {
-    param([string]$certFile)
-
-    if (-Not (Test-Path $certFile)) {
-        Write-Error "Certificate file not found at path: $certFile"
-        return $null
-    }
-
-    try {
-        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-        $cert.Import($certFile)
-        return $cert.NotAfter
-    } catch {
-        Write-Error "Failed to import certificate from $($certFile): $($_.Exception.Message)"
-        return $null
-    }
-}
-
-# Check if certificate exists and is near expiration
-$expirationDate = Get-CertExpiration -certFile $certPath
-
-if ($expirationDate -ne $null) {
-    Write-Output "Current expiration date: $expirationDate"
-    $daysLeft = ($expirationDate - (Get-Date)).Days
-    Write-Output "Certificate for $domain expires in $daysLeft days."
-
-    if ($daysLeft -gt 30) {
-        Write-Output "Certificate is still valid for $daysLeft days. Exiting..."
-        exit 0
-    } else {
-        Write-Output "Certificate is expiring soon or already expired. Requesting a new certificate..."
-    }
-} else {
-    Write-Output "No valid certificate found. Requesting a new certificate..."
-}
-
 # Function to request production certificate
 function Request-Certificate {
     param (
@@ -112,8 +62,40 @@ function Request-Certificate {
     }
 }
 
-# Call the function to request certificate only if needed
-Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
+# Function to check certificate expiration
+function Get-CertExpiration {
+    param([string]$certFile)
+
+    if (Test-Path $certFile) {
+        $certContent = Get-Content -Path $certFile -Raw
+        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
+        $cert.Import([System.Text.Encoding]::UTF8.GetBytes($certContent))
+        return $cert.NotAfter
+    } else {
+        Write-Error "Certificate file not found at path: $certFile"
+        return $null
+    }
+}
+
+# Check if certificate exists and is near expiration
+$expirationDate = Get-CertExpiration -certFile $certPath
+
+if ($expirationDate -ne $null) {
+    Write-Output "Current expiration date: $expirationDate"
+    $daysLeft = ($expirationDate - (Get-Date)).Days
+    Write-Output "Certificate for $domain expires in $daysLeft days."
+
+    if ($daysLeft -le 30) {
+        Write-Output "Certificate is expiring soon or already expired. Running Certbot to renew..."
+        certbot renew --quiet
+    } else {
+        Write-Output "Certificate is still valid. No renewal needed. Exiting..."
+        exit 0
+    }
+} else {
+    Write-Output "No valid certificate found. Requesting a new certificate..."
+    Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
+}
 
 # Verify if the certificate directory exists
 $certDir = "C:\Certbot\live\$domain\"
