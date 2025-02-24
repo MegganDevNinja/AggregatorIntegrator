@@ -930,7 +930,10 @@ namespace Utilities
 									: isMainItem
 									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = (comboMealItem.Tags is null || !comboMealItem.Tags.Any()) && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
+					price = (comboMealItem.Tags is null || !comboMealItem.Tags.Any()) && !isSide 
+					|| comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") || comboGroups.Name.Contains("W125AP1")
+					? 0 
+					: comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
 					ordering_price = comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = comboMealItem.ImageUrl
 				});
