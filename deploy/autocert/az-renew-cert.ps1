@@ -78,7 +78,12 @@ function Get-CertExpiration {
 # Check if certificate exists and get expiration
 $certDir = "C:\Certbot\live\$domain"
 $certFile = "$certDir\fullchain.pem"
+
+Write-Output "Getting certificate expiration date..."
 $expirationDate = Get-CertExpiration -certFile $certFile
+
+# Ensure only one DateTime object is used
+$expirationDate = $expirationDate | Select-Object -First 1
 
 if ($expirationDate -ne $null) {
     $daysLeft = ($expirationDate - (Get-Date)).Days
