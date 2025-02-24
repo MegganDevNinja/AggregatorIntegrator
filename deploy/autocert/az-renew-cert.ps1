@@ -81,6 +81,28 @@ if (-Not (Test-Path $certbotPath)) {
 
 cd $certbotPath
 
+# Assuming you're already in $certbotPath and have the .pfx file
+
+# Variables
+$pfxPath = "$certbotPath\$certFileName.pfx"
+$localPassword = New-Guid
+
+# Extract fullchain.pem (certificate) and privkey.pem (private key) from the .pfx
+Write-Output "Extracting fullchain.pem and privkey.pem from $pfxPath..."
+
+# Extract the certificate
+openssl pkcs12 -in $pfxPath -clcerts -nokeys -out fullchain.pem -passin pass:$localPassword
+
+# Extract the private key
+openssl pkcs12 -in $pfxPath -nocerts -nodes -out privkey.pem -passin pass:$localPassword
+
+# Validate extraction
+if (Test-Path "$certbotPath\fullchain.pem" -and Test-Path "$certbotPath\privkey.pem") {
+    Write-Output "Successfully extracted fullchain.pem and privkey.pem"
+} else {
+    Write-Error "Failed to extract fullchain.pem and privkey.pem"
+}
+
 # List all files in the certbot directory
 Write-Output "Listing files in $certbotPath..."
 Get-ChildItem -Path $certbotPath | ForEach-Object { Write-Output $_.FullName }
