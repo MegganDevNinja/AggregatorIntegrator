@@ -62,24 +62,30 @@ function Request-Certificate {
     }
 }
 
-# Function to check certificate expiration
 function Get-CertExpiration {
     param([string]$certFile)
 
     # Navigate to the directory containing the certificate
-    $certDir = Split-Path -Path $certFile -Parent
-    Set-Location $certDir
+    cd "C:\Certbot\live\$domain"
 
-    # Export the certificate using OpenSSL
-    $exportedCertPath = "$certDir\$certFileName.pfx"
-    openssl pkcs12 -export -out $exportedCertPath -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+    $localPassword = New-Guid
+    # Convert certificate to .pfx
+    openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+
+    $exportedCertPath = "$certFileName.pfx"
 
     if (Test-Path $exportedCertPath) {
         # Use OpenSSL to get the expiration date from the exported certificate
-        $certExpiry = & openssl pkcs12 -in $exportedCertPath -nokeys -passin pass:$localPassword | openssl x509 -noout -enddate | ForEach-Object { $_.Split('=')[1] }
+        $certExpiryRaw = & openssl pkcs12 -in $exportedCertPath -nokeys -passin pass:$localPassword | openssl x509 -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
         
-        Write-Output "Exported certificate expiration date: $certExpiry"
-        return [datetime]$certExpiry
+        if ($certExpiryRaw) {
+            $certExpiry = [datetime]::ParseExact($certExpiryRaw, "MMM d HH:mm:ss yyyy GMT", [System.Globalization.CultureInfo]::InvariantCulture)
+            Write-Output "Exported certificate expiration date: $certExpiry"
+            return $certExpiry
+        } else {
+            Write-Error "Failed to extract expiration date from exported certificate."
+            return $null
+        }
     } else {
         Write-Error "Exported certificate file not found at path: $exportedCertPath"
         return $null
