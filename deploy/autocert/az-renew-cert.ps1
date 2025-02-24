@@ -77,23 +77,6 @@ if (Test-Path $certPath) {
         certbot renew --quiet
     }
 } else {
-    
-    # Check if existing certificate is valid
-$certPath = "C:\Certbot\live\$domain\fullchain.pem"
-
-if (Test-Path $certPath) {
-    $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
-    $expiryDate = Get-Date $certExpiry
-    $daysLeft = ($expiryDate - (Get-Date)).Days
-
-    if ($daysLeft -gt 30) {
-        Write-Output "Existing certificate is valid for $daysLeft more days. Skipping renewal."
-        exit 0
-    } else {
-        Write-Output "Certificate expiring in $daysLeft days. Proceeding with renewal."
-        certbot renew --quiet
-    }
-} else {
     Write-Output "No local certificate found. Checking Azure Key Vault..."
 
     # Attempt to retrieve .pfx certificate from Azure Key Vault
