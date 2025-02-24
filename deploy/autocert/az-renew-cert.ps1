@@ -83,8 +83,18 @@ cd $certbotPath
 
 Write-Output "Certificate successfully retrieved..."
 
-# Convert certificate to .pfx
 $localPassword = New-Guid
+# Extract the fullchain.pem and privkey.pem using OpenSSL
+Write-Output "Extracting pem files.."
+openssl pkcs12 -in "$certbotPath\$certFileName.pfx" -out fullchain.pem -clcerts -nokeys -passin pass:$localPassword
+openssl pkcs12 -in "$certbotPath\$certFileName.pfx" -out privkey.pem -nocerts -nodes -passin pass:$localPassword
+
+openssl x509 -in fullchain.pem -text -noout
+openssl rsa -in privkey.pem -check
+
+Write-Output "Pem files are valid..."
+
+# Convert certificate to .pfx
 $exportedPfx = "$certFileName.pfx"
 openssl pkcs12 -export -out $exportedPfx -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
 
