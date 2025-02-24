@@ -40,6 +40,15 @@ try {
 
 certbot --version
 
+# Navigate to Certbot directory
+$certbotPath = "C:\Certbot\live\$domain\"
+if (-Not (Test-Path $certbotPath)) {
+    Write-Output "Certbot directory not found at $certbotPath. Exiting..."
+    exit 1
+}
+cd $certbotPath
+
+
 # Function to request production certificate
 function Request-Certificate {
     param (
@@ -76,17 +85,29 @@ function Get-CertExpiration {
 }
 
 # Check if certificate exists and get expiration
-$certDir = "C:\Certbot\live\$domain"
-$certFile = "$certDir\fullchain.pem"
+Write-Output "Checking if certificate exists..."
+$certbotPath = "C:\Certbot\live\$domain"
 
-Write-Output "Getting certificate expiration date..."
-$expirationDate = Get-CertExpiration -certFile $certFile
+if (-Not (Test-Path $certbotPath)) {
+    Write-Output "Certbot directory not found at $certbotPath. Exiting..."
+    exit 1
+}
 
-# Ensure only one DateTime object is used
-$expirationDate = $expirationDate | Select-Object -First 1
+Write-Output "Certicate successfully retrieved..."
 
-if ($expirationDate -ne $null) {
-    $daysLeft = ($expirationDate - (Get-Date)).Days
+cd $certbotPath
+
+# Convert certificate to .pfx
+$localPassword = New-Guid
+openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+
+Write-Output "Getting certification expiry date..."
+# Get certificate expiration date
+$certExpiry = & openssl x509 -in fullchain.pem -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
+Write-Output "Certificate expiration date: $certExpiry"
+
+if ($certExpiry -ne $null) {
+    $daysLeft = ($certExpiry - (Get-Date)).Days
     Write-Output "Certificate for $domain expires in $daysLeft days."
 
     if ($daysLeft -le 30) {
