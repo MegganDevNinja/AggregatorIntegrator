@@ -91,10 +91,10 @@ $localPassword = New-Guid
 Write-Output "Extracting fullchain.pem and privkey.pem from $pfxPath..."
 
 # Extract the certificate
-openssl pkcs12 -in $pfxPath -clcerts -nokeys -out fullchain.pem -passin pass:$localPassword
+openssl pkcs12 -in "C:\Certbot\live\$domain\$certFileName.pfx" -clcerts -nokeys -out fullchain.pem -passin pass:$localPassword
 
 # Extract the private key
-openssl pkcs12 -in $pfxPath -nocerts -nodes -out privkey.pem -passin pass:$localPassword
+openssl pkcs12 -in "C:\Certbot\live\$domain\$certFileName.pfx" -nocerts -nodes -out privkey.pem -passin pass:$localPassword
 
 # Validate extraction
 if (Test-Path "$certbotPath\fullchain.pem" -and Test-Path "$certbotPath\privkey.pem") {
