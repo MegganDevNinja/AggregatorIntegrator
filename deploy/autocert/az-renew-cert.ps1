@@ -46,10 +46,15 @@ function Get-CertExpiration {
     param([string]$certFile)
 
     if (Test-Path $certFile) {
-        $certContent = Get-Content -Path $certFile -Raw
-        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-        $cert.Import([System.Text.Encoding]::UTF8.GetBytes($certContent))
-        return $cert.NotAfter
+        try {
+            $certContent = Get-Content -Path $certFile -Raw
+            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
+            $cert.Import([System.Text.Encoding]::UTF8.GetBytes($certContent))
+            return $cert.NotAfter
+        } catch {
+            Write-Error ("Failed to import certificate from {0}: {1}" -f $certFile, $_)
+            return $null
+        }
     } else {
         Write-Output "No existing certificate found at $certFile."
         return $null
