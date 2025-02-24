@@ -66,7 +66,10 @@ Write-Output "Checking if certificate exists..."
 $certbotPath = "C:\Certbot\live\$domain"
 
 if (-Not (Test-Path $certbotPath)) {
-    Write-Output "Certbot directory not found at $certbotPath. Exiting..."
+    Write-Output "Certbot directory not found at $certbotPath."
+    New-Item -ItemType Directory -Path $certbotPath -Force | Out-Null
+    Write-Output "Created directory $certbotPath"
+
     Write-Output "Retrieving certificate from Azure Key Vault..."
 
     $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName
@@ -117,7 +120,9 @@ if ($certExpiry -ne $null) {
     Write-Output "Requesting a new certificate..."
     # Call the function to request certificate in production
     Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
-
+    
+    cd $certbotPath
+    
     # After requesting new cert, upload it to Azure Key Vault
     openssl pkcs12 -export -out $exportedPfx -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
     $securePassword = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
