@@ -61,99 +61,70 @@ function Request-Certificate {
     }
 }
 
-# Check if certificate exists and get expiration
-Write-Output "Checking if certificate exists..."
-$certbotPath = "C:\Certbot\live\$domain"
+# Check if existing certificate is valid
+$certPath = "C:\Certbot\live\$domain\fullchain.pem"
 
-if (-Not (Test-Path $certbotPath)) {
-    Write-Output "Certbot directory not found at $certbotPath."
-    New-Item -ItemType Directory -Path $certbotPath -Force | Out-Null
-    Write-Output "Created directory $certbotPath"
+if (Test-Path $certPath) {
+    $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
+    $expiryDate = Get-Date $certExpiry
+    $daysLeft = ($expiryDate - (Get-Date)).Days
 
-    Write-Output "Retrieving certificate from Azure Key Vault..."
-
-    $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName
-    $certBytes = [Convert]::FromBase64String($certSecret.SecretValueText)
-    [System.IO.File]::WriteAllBytes("$certbotPath\$certFileName.pfx", $certBytes)
-
-    Write-Output "Certificate downloaded to $certbotPath"
-}
-
-cd $certbotPath
-
-# Assuming you're already in $certbotPath and have the .pfx file
-
-# Variables
-$pfxPath = "$certbotPath\$certFileName.pfx"
-$localPassword = New-Guid
-
-# Extract fullchain.pem (certificate) and privkey.pem (private key) from the .pfx
-Write-Output "Extracting fullchain.pem and privkey.pem from $pfxPath..."
-
-# Extract the certificate
-openssl pkcs12 -in "C:\Certbot\live\$domain\$certFileName.pfx" -clcerts -nokeys -out fullchain.pem -passin pass:$localPassword
-
-# Extract the private key
-openssl pkcs12 -in "C:\Certbot\live\$domain\$certFileName.pfx" -nocerts -nodes -out privkey.pem -passin pass:$localPassword
-
-# Validate extraction
-if (Test-Path "$certbotPath\fullchain.pem" -and Test-Path "$certbotPath\privkey.pem") {
-    Write-Output "Successfully extracted fullchain.pem and privkey.pem"
-} else {
-    Write-Error "Failed to extract fullchain.pem and privkey.pem"
-}
-
-# List all files in the certbot directory
-Write-Output "Listing files in $certbotPath..."
-Get-ChildItem -Path $certbotPath | ForEach-Object { Write-Output $_.FullName }
-
-$localPassword = New-Guid
-
-# Convert certificate to .pfx
-$exportedPfx = "$certFileName.pfx"
-openssl pkcs12 -export -out $exportedPfx -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
-
-Write-Output "Getting certificate expiry date..."
-# Get certificate expiration date
-$certExpiryRaw = & openssl x509 -in fullchain.pem -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
-$certExpiry = Get-Date $certExpiryRaw
-
-Write-Output "Certificate expiration date: $certExpiry"
-
-if ($certExpiry -ne $null) {
-    $daysLeft = ($certExpiry - (Get-Date)).Days
-    Write-Output "Certificate for $domain expires in $daysLeft days."
-
-    if ($daysLeft -le 30) {
-        Write-Output "Certificate is expiring soon or already expired. Renewing..."
-        certbot renew --quiet
-
-        # After renewal, convert to .pfx again
-        openssl pkcs12 -export -out $exportedPfx -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
-
-        # Upload the renewed certificate to Azure Key Vault
-        $securePassword = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
-        Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath $exportedPfx -Password $securePassword
-
-        Write-Output "Renewed certificate uploaded to Azure Key Vault: $keyVaultName"
-
-    } else {
-        Write-Output "Certificate is still valid. No renewal needed."
+    if ($daysLeft -gt 30) {
+        Write-Output "Existing certificate is valid for $daysLeft more days. Skipping renewal."
         exit 0
+    } else {
+        Write-Output "Certificate expiring in $daysLeft days. Proceeding with renewal."
+        certbot renew --quiet
     }
 } else {
-    Write-Output "Requesting a new certificate..."
-    # Call the function to request certificate in production
-    Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
     
-    cd $certbotPath
-    
-    # After requesting new cert, upload it to Azure Key Vault
-    openssl pkcs12 -export -out $exportedPfx -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
-    $securePassword = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
-    Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath $exportedPfx -Password $securePassword
+    # Check if existing certificate is valid
+$certPath = "C:\Certbot\live\$domain\fullchain.pem"
 
-    Write-Output "New certificate uploaded to Azure Key Vault: $keyVaultName"
+if (Test-Path $certPath) {
+    $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
+    $expiryDate = Get-Date $certExpiry
+    $daysLeft = ($expiryDate - (Get-Date)).Days
+
+    if ($daysLeft -gt 30) {
+        Write-Output "Existing certificate is valid for $daysLeft more days. Skipping renewal."
+        exit 0
+    } else {
+        Write-Output "Certificate expiring in $daysLeft days. Proceeding with renewal."
+        certbot renew --quiet
+    }
+} else {
+    Write-Output "No local certificate found. Checking Azure Key Vault..."
+
+    # Attempt to retrieve .pfx certificate from Azure Key Vault
+    try {
+        $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName -ErrorAction Stop
+        $pfxBytes = [Convert]::FromBase64String($certSecret.SecretValueText)
+        $pfxPath = "C:\Certbot\live\$domain\$certFileName.pfx"
+        [System.IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
+
+        Write-Output "PFX certificate downloaded to $pfxPath"
+    }
+    catch {
+        Write-Output "No certificate found in Azure Key Vault. Generating a new certificate."
+        Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
+    }
 }
 
-Write-Output "Script execution complete."
+
+# Ensure Certbot created the expected directory
+cd "C:\Certbot\live\$domain"
+
+# List all files in the certbot directory
+Write-Output "Listing files in C:\Certbot\live\$domain..."
+Get-ChildItem -Path "C:\Certbot\live\$domain" | ForEach-Object { Write-Output $_.FullName }
+
+# Convert certificate to .pfx
+$localPassword = New-Guid
+openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+
+# Import certificate to KeyVault
+$password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
+Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
+
+Write-Output "Certificate process completed and uploaded to Azure Key Vault."
