@@ -81,18 +81,11 @@ if (-Not (Test-Path $certbotPath)) {
 
 cd $certbotPath
 
-Write-Output "Certificate successfully retrieved..."
+# List all files in the certbot directory
+Write-Output "Listing files in $certbotPath..."
+Get-ChildItem -Path $certbotPath | ForEach-Object { Write-Output $_.FullName }
 
 $localPassword = New-Guid
-# Extract the fullchain.pem and privkey.pem using OpenSSL
-Write-Output "Extracting pem files.."
-openssl pkcs12 -in "$certbotPath\$certFileName.pfx" -out fullchain.pem -clcerts -nokeys -passin pass:$localPassword
-openssl pkcs12 -in "$certbotPath\$certFileName.pfx" -out privkey.pem -nocerts -nodes -passin pass:$localPassword
-
-openssl x509 -in fullchain.pem -text -noout
-openssl rsa -in privkey.pem -check
-
-Write-Output "Pem files are valid..."
 
 # Convert certificate to .pfx
 $exportedPfx = "$certFileName.pfx"
