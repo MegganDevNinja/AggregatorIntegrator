@@ -74,7 +74,7 @@ if (-Not (Test-Path $certbotPath)) {
 
     $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName
     $certBytes = [Convert]::FromBase64String($certSecret.SecretValueText)
-    [System.IO.File]::WriteAllBytes("$certbotPath\fullchain.pem", $certBytes)
+    [System.IO.File]::WriteAllBytes("$certbotPath\$certFileName.pfx", $certBytes)
 
     Write-Output "Certificate downloaded to $certbotPath"
 }
