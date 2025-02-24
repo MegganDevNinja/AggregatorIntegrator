@@ -66,13 +66,22 @@ function Request-Certificate {
 function Get-CertExpiration {
     param([string]$certFile)
 
-    if (Test-Path $certFile) {
-        $certContent = Get-Content -Path $certFile -Raw
-        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-        $cert.Import([System.Text.Encoding]::UTF8.GetBytes($certContent))
-        return $cert.NotAfter
+    # Navigate to the directory containing the certificate
+    $certDir = Split-Path -Path $certFile -Parent
+    Set-Location $certDir
+
+    # Export the certificate using OpenSSL
+    $exportedCertPath = "$certDir\$certFileName.pfx"
+    openssl pkcs12 -export -out $exportedCertPath -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+
+    if (Test-Path $exportedCertPath) {
+        # Use OpenSSL to get the expiration date from the exported certificate
+        $certExpiry = & openssl pkcs12 -in $exportedCertPath -nokeys -passin pass:$localPassword | openssl x509 -noout -enddate | ForEach-Object { $_.Split('=')[1] }
+        
+        Write-Output "Exported certificate expiration date: $certExpiry"
+        return [datetime]$certExpiry
     } else {
-        Write-Error "Certificate file not found at path: $certFile"
+        Write-Error "Exported certificate file not found at path: $exportedCertPath"
         return $null
     }
 }
