@@ -90,11 +90,11 @@ certbot --version
     $cert = Get-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName
 
     # Display certificate properties
-    $certName = $cert.CertificateIdentifier
-    $expiryDate = $cert.Attributes.Expires
+    Write-Output "Certificate Subject: $($cert.Subject)"
+    Write-Output "Certificate Expiry: $($cert.NotAfter)"
 
-    Write-Output "Certificate Name: $certName"
-    Write-Output "Expiration Date: $expiryDate"
+    # Write-Output "Certificate Name: $certName"
+    # Write-Output "Expiration Date: $expiryDate"
 
     
         # Ensure the directory exists
