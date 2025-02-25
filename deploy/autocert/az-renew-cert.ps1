@@ -91,8 +91,8 @@ certbot --version
     Write-Output $cert
 
     # Display certificate properties
-    Write-Output "Certificate Subject: $($cert.Subject)"
-    Write-Output "Certificate Expiry: $($cert.NotAfter)"
+    Write-Output "Certificate Name: $($cert.Name)"
+    Write-Output "Certificate Expiry: $($cert.Certificate.NotAfter)"
 
     # Write-Output "Certificate Name: $certName"
     # Write-Output "Expiration Date: $expiryDate"
