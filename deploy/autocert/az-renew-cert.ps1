@@ -88,6 +88,7 @@ certbot --version
 
     Write-Output "Attempting to retrieve certificate..."
     $cert = Get-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName
+    Write-Output $cert
 
     # Display certificate properties
     Write-Output "Certificate Subject: $($cert.Subject)"
