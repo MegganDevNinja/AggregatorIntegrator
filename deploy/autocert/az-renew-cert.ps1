@@ -104,60 +104,37 @@ certbot --version
     # Output result
     Write-Output "Days Until Expiry: $daysLeft"
 
-    # Check if expiry is within 30 days
-    if (20 -le 30) {
-        Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
-        certbot renew --quiet
-    } else {
-        Write-Output "Certificate is valid for another $daysLeft days. Skipping renewal."
-        exit 0
-    }
-
-
-
-    # Write-Output "Certificate Name: $certName"
-    # Write-Output "Expiration Date: $expiryDate"
-
-    
-        # Ensure the directory exists
-        # $certDir = Split-Path $pfxPath
-        # if (-not (Test-Path $certDir)) {
-        #     New-Item -ItemType Directory -Path $certDir -Force | Out-Null
-        # }
-    
-        # # Save the PFX file locally
-        # [System.IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
-        # Write-Output "PFX certificate downloaded to $pfxPath"
-    
-        # # Optional: Verify the PFX file
-        # $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-        # $cert.Import($pfxPath, $null, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
-        # Write-Output "Certificate Subject: $($cert.Subject)"
-        # Write-Output "Certificate Expiry: $($cert.NotAfter)"
+        # Check if expiry is within 30 days
+        if (20 -le 30) {
+            Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
+            certbot renew --quiet
+            Write-Output "Certificate successfully renewed."
+        } else {
+            Write-Output "Certificate is valid for another $daysLeft days. Skipping renewal."
+            exit 0
+        }
     }
     catch {
-        Write-Error "Failed to retrieve certificate: $_"
-        Write-Output "No valid certificate found. Generating a new one..."
-        # Uncomment to generate new cert
-        # Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
+        Write-Error "Failed to renew certificate: $_"
+        Write-Output "Requesting new certificate for $domain"
+        # Request a new certificate
+        .\certbot.exe certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
     }
     
 
-
-
 # Ensure Certbot created the expected directory
-# cd "C:\Certbot\live\$domain"
+cd "C:\Certbot\live\$domain"
 
-# # List all files in the certbot directory
-# Write-Output "Listing files in C:\Certbot\live\$domain..."
-# Get-ChildItem -Path "C:\Certbot\live\$domain" | ForEach-Object { Write-Output $_.FullName }
+# List all files in the certbot directory
+Write-Output "Listing files in C:\Certbot\live\$domain..."
+Get-ChildItem -Path "C:\Certbot\live\$domain" | ForEach-Object { Write-Output $_.FullName }
 
 # Convert certificate to .pfx
-# $localPassword = New-Guid
-# openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+$localPassword = New-Guid
+openssl pkcs12 -export -out "$($cert.Name).pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
 
-# # Import certificate to KeyVault
-# $password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
-# Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
+# Import certificate to KeyVault
+$password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
+Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
 
-# Write-Output "Certificate process completed and uploaded to Azure Key Vault."
+Write-Output "Certificate process completed and uploaded to Azure Key Vault: $keyVaultName"
