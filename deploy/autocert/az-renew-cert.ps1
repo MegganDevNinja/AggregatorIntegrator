@@ -94,6 +94,27 @@ certbot --version
     Write-Output "Certificate Name: $($cert.Name)"
     Write-Output "Certificate Expiry: $($cert.Certificate.NotAfter)"
 
+    # Assume you have the expiry date from the certificate
+    $certExpiry = Get-Date $cert.Certificate.NotAfter  # Replace with dynamic expiry from Azure
+    $currentDate = Get-Date
+
+    # Calculate days left
+    $daysLeft = ($certExpiry - $currentDate).Days
+
+    # Output result
+    Write-Output "Days Until Expiry: $daysLeft"
+
+    # Check if expiry is within 30 days
+    if (20 -le 30) {
+        Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
+        certbot renew --quiet
+    } else {
+        Write-Output "Certificate is valid for another $daysLeft days. Skipping renewal."
+        exit 0
+    }
+
+
+
     # Write-Output "Certificate Name: $certName"
     # Write-Output "Expiration Date: $expiryDate"
 
