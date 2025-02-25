@@ -80,26 +80,22 @@ certbot --version
 #     Write-Output "No local certificate found. Checking Azure Key Vault..."
 
     # Attempt to retrieve .pfx certificate from Azure Key Vault
+    # Variables
+
+
+    # Get the certificate from Azure Key Vault
     try {
-        # Retrieve the certificate as a secret from Azure Key Vault
-        $certSecret = Get-AzKeyVaultSecret -VaultName $keyVaultName -Name $certFileName -ErrorAction Stop
-    
-        if ($certSecret -eq $null) {
-            throw "Certificate $certFileName not found in Key Vault $keyVaultName"
-        }
 
-        $localPassword = New-Guid
+    Write-Output "Attempting to retrieve certificate..."
+    $cert = Get-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName
 
-        # Decode Base64 encoded PFX content
-        $certBytes = [System.Convert]::FromBase64String($certSecret.SecretValueText)
-        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
-        $cert.Import($certBytes, $null, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
-        $protectedCertBytes = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pkcs12, $localPassword)
-    
-        # Define local path for saving the PFX
-        $pfxPath = "C:\Certbot\live\$domain\$certFileName.pfx"
-        [System.IO.File]::WriteAllBytes($pfxPath, $protectedCertBytes);
-        Write-Output "Certificate successfully retrieved and stored"
+    # Display certificate properties
+    $certName = $cert.CertificateIdentifier
+    $expiryDate = $cert.Attributes.Expires
+
+    Write-Output "Certificate Name: $certName"
+    Write-Output "Expiration Date: $expiryDate"
+
     
         # Ensure the directory exists
         # $certDir = Split-Path $pfxPath
@@ -128,11 +124,11 @@ certbot --version
 
 
 # Ensure Certbot created the expected directory
-cd "C:\Certbot\live\$domain"
+# cd "C:\Certbot\live\$domain"
 
-# List all files in the certbot directory
-Write-Output "Listing files in C:\Certbot\live\$domain..."
-Get-ChildItem -Path "C:\Certbot\live\$domain" | ForEach-Object { Write-Output $_.FullName }
+# # List all files in the certbot directory
+# Write-Output "Listing files in C:\Certbot\live\$domain..."
+# Get-ChildItem -Path "C:\Certbot\live\$domain" | ForEach-Object { Write-Output $_.FullName }
 
 # Convert certificate to .pfx
 # $localPassword = New-Guid
