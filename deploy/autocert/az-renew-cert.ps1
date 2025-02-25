@@ -87,28 +87,35 @@ certbot --version
         if ($certSecret -eq $null) {
             throw "Certificate $certFileName not found in Key Vault $keyVaultName"
         }
-    
+
+        $localPassword = New-Guid
+
         # Decode Base64 encoded PFX content
-        $pfxBytes = [Convert]::FromBase64String($certSecret.SecretValueText)
+        $certBytes = [System.Convert]::FromBase64String($certSecret.SecretValueText)
+        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+        $cert.Import($certBytes, $null, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+        $protectedCertBytes = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pkcs12, $localPassword)
     
         # Define local path for saving the PFX
         $pfxPath = "C:\Certbot\live\$domain\$certFileName.pfx"
+        [System.IO.File]::WriteAllBytes($pfxPath, $protectedCertBytes);
+        Write-Output "Certificate successfully retrieved and stored"
     
         # Ensure the directory exists
-        $certDir = Split-Path $pfxPath
-        if (-not (Test-Path $certDir)) {
-            New-Item -ItemType Directory -Path $certDir -Force | Out-Null
-        }
+        # $certDir = Split-Path $pfxPath
+        # if (-not (Test-Path $certDir)) {
+        #     New-Item -ItemType Directory -Path $certDir -Force | Out-Null
+        # }
     
-        # Save the PFX file locally
-        [System.IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
-        Write-Output "PFX certificate downloaded to $pfxPath"
+        # # Save the PFX file locally
+        # [System.IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
+        # Write-Output "PFX certificate downloaded to $pfxPath"
     
-        # Optional: Verify the PFX file
-        $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-        $cert.Import($pfxPath, $null, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
-        Write-Output "Certificate Subject: $($cert.Subject)"
-        Write-Output "Certificate Expiry: $($cert.NotAfter)"
+        # # Optional: Verify the PFX file
+        # $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
+        # $cert.Import($pfxPath, $null, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+        # Write-Output "Certificate Subject: $($cert.Subject)"
+        # Write-Output "Certificate Expiry: $($cert.NotAfter)"
     }
     catch {
         Write-Error "Failed to retrieve certificate: $_"
