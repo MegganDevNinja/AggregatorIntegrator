@@ -40,44 +40,44 @@ try {
 
 certbot --version
 
-# Function to request production certificate
-function Request-Certificate {
-    param (
-        [string]$domain,
-        [string]$authHookPath,
-        [string]$cleanupHookPath,
-        [string]$email
-    )
+# # Function to request production certificate
+# function Request-Certificate {
+#     param (
+#         [string]$domain,
+#         [string]$authHookPath,
+#         [string]$cleanupHookPath,
+#         [string]$email
+#     )
 
-    Write-Output "Requesting production certificate for $domain..."
-    certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+#     Write-Output "Requesting production certificate for $domain..."
+#     certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
 
-    $exitCode = $LASTEXITCODE
-    if ($exitCode -eq 0) {
-        Write-Output "Certificate request successful."
-    } else {
-        Write-Error "Certificate request failed with exit code $exitCode."
-        exit 1
-    }
-}
+#     $exitCode = $LASTEXITCODE
+#     if ($exitCode -eq 0) {
+#         Write-Output "Certificate request successful."
+#     } else {
+#         Write-Error "Certificate request failed with exit code $exitCode."
+#         exit 1
+#     }
+# }
 
 # Check if existing certificate is valid
-$certPath = "C:\Certbot\live\$domain\fullchain.pem"
+# $certPath = "C:\Certbot\live\$domain\fullchain.pem"
 
-if (Test-Path $certPath) {
-    $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
-    $expiryDate = Get-Date $certExpiry
-    $daysLeft = ($expiryDate - (Get-Date)).Days
+# if (Test-Path $certPath) {
+#     $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
+#     $expiryDate = Get-Date $certExpiry
+#     $daysLeft = ($expiryDate - (Get-Date)).Days
 
-    if ($daysLeft -gt 30) {
-        Write-Output "Existing certificate is valid for $daysLeft more days. Skipping renewal."
-        exit 0
-    } else {
-        Write-Output "Certificate expiring in $daysLeft days. Proceeding with renewal."
-        certbot renew --quiet
-    }
-} else {
-    Write-Output "No local certificate found. Checking Azure Key Vault..."
+#     if ($daysLeft -gt 30) {
+#         Write-Output "Existing certificate is valid for $daysLeft more days. Skipping renewal."
+#         exit 0
+#     } else {
+#         Write-Output "Certificate expiring in $daysLeft days. Proceeding with renewal."
+#         certbot renew --quiet
+#     }
+# } else {
+#     Write-Output "No local certificate found. Checking Azure Key Vault..."
 
     # Attempt to retrieve .pfx certificate from Azure Key Vault
     try {
@@ -90,9 +90,9 @@ if (Test-Path $certPath) {
     }
     catch {
         Write-Output "No certificate found in Azure Key Vault. Generating a new certificate."
-        Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
+        # Request-Certificate -domain $domain -authHookPath $authHookPath -cleanupHookPath $cleanupHookPath -email $email
     }
-}
+
 
 
 # Ensure Certbot created the expected directory
@@ -103,11 +103,11 @@ Write-Output "Listing files in C:\Certbot\live\$domain..."
 Get-ChildItem -Path "C:\Certbot\live\$domain" | ForEach-Object { Write-Output $_.FullName }
 
 # Convert certificate to .pfx
-$localPassword = New-Guid
-openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
+# $localPassword = New-Guid
+# openssl pkcs12 -export -out "$certFileName.pfx" -inkey privkey.pem -in fullchain.pem -passout pass:$localPassword
 
-# Import certificate to KeyVault
-$password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
-Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
+# # Import certificate to KeyVault
+# $password = ConvertTo-SecureString -String $localPassword -AsPlainText -Force
+# Import-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName -FilePath "$certFileName.pfx" -Password $password
 
-Write-Output "Certificate process completed and uploaded to Azure Key Vault."
+# Write-Output "Certificate process completed and uploaded to Azure Key Vault."
