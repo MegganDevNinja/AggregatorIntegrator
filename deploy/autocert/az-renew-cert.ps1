@@ -107,7 +107,7 @@ certbot --version
         # Check if expiry is within 30 days
         if (20 -le 30) {
             Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
-            certbot renew --quiet
+            certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
             Write-Output "Certificate successfully renewed."
         } else {
             Write-Output "Certificate is valid for another $daysLeft days. Skipping renewal."
@@ -118,7 +118,7 @@ certbot --version
         Write-Error "Failed to renew certificate: $_"
         Write-Output "Requesting new certificate for $domain"
         # Request a new certificate
-        .\certbot.exe certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+        certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
     }
     
 
