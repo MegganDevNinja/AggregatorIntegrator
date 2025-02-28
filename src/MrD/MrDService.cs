@@ -37,10 +37,10 @@ namespace MrD
 				.Finally(result => result);
 
 
-		public virtual async Task<Result> OrderFailed(Uri notificationEndPoint) =>
+		public virtual async Task<Result> OrderFailed(Uri notificationEndPoint, string errorMessage) =>
 			await Login()
 				.Check(_ => UpdateNotification(notificationEndPoint,
-					new UpdateNotificationRequest { response_code = "500", response_description = "Failed" }))
+					new UpdateNotificationRequest { response_code = "500", response_description = $"Failed: {errorMessage} " }))
 				.TapError(result => _logger.LogError(result))
 				.Finally(result => result);
 

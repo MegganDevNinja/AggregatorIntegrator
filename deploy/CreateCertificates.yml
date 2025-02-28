@@ -1,49 +1,55 @@
 name: $(date:yyyyMMdd)$(rev:.r)
+
 pool:
   name: Azure Pipelines
+
 variables:
   - name: serviceConnection
     value: "sc-bk-dev"
+
+# Bi-weekly schedule (1st and 15th of every month)
 schedules:
-- cron: "0 0 18 * *"
-  displayName: string
+- cron: "0 0 1,15 * *"  # Runs at midnight on the 1st and 15th
+  displayName: "Bi-Weekly Certificate Check"
   always: true
   branches:
     include:
       - main
 trigger: none
+
 stages:
-- stage: createCertStageDev
-  displayName: 'Create Certificate and Upload to KV'
-  jobs:
-  - job: createCertPSJob
-    displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
-    pool:
-      vmImage: windows-2019
-    steps:
-    - task: AzurePowerShell@5
-      displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
-      inputs:
-        azureSubscription: $(serviceConnection)
-        ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
-        azurePowerShellVersion: LatestVersion
-        ScriptArguments: >
-          -environment 'dev'
-      enabled: true
-- stage: createCertStageProd
-  displayName: 'Create Certificate and Upload to KV'
-  jobs:
-  - job: createCertPSJob
-    displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
-    pool:
-      vmImage: windows-2019
-    steps:
-    - task: AzurePowerShell@5
-      displayName: 'PowerShell: Install Certbot, Create Certificate and Upload to KV'
-      inputs:
-        azureSubscription: $(serviceConnection)
-        ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
-        azurePowerShellVersion: LatestVersion
-        ScriptArguments: >
-          -environment 'prod'
-      enabled: true
+  - stage: createCertStageDev
+    displayName: 'Create/Renew Certificate and Upload to KV (Dev)'
+    jobs:
+      - job: createCertPSJob
+        displayName: 'PowerShell: Install Certbot, Create/Renew Certificate, and Upload to KV (Dev)'
+        pool:
+          vmImage: windows-2019
+        steps:
+          - task: AzurePowerShell@5
+            displayName: 'PowerShell: Create/Renew Cert and Upload to KV'
+            inputs:
+              azureSubscription: $(serviceConnection)
+              ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
+              azurePowerShellVersion: LatestVersion
+              ScriptArguments: >
+                -environment 'dev'
+            enabled: true
+
+  - stage: createCertStageProd
+    displayName: 'Create/Renew Certificate and Upload to KV (Prod)'
+    jobs:
+      - job: createCertPSJob
+        displayName: 'PowerShell: Install Certbot, Create/Renew Certificate, and Upload to KV (Prod)'
+        pool:
+          vmImage: windows-2019
+        steps:
+          - task: AzurePowerShell@5
+            displayName: 'PowerShell: Create/Renew Cert and Upload to KV'
+            inputs:
+              azureSubscription: $(serviceConnection)
+              ScriptPath: 'deploy/autocert/az-renew-cert.ps1'
+              azurePowerShellVersion: LatestVersion
+              ScriptArguments: >
+                -environment 'prod'
+            enabled: true

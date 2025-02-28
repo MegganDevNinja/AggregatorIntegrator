@@ -26,7 +26,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
       ftpsState:'Disabled'
       http20Enabled:true
       use32BitWorkerProcess:false
-      netFrameworkVersion: 'v5.0'
+      netFrameworkVersion: 'v8.0'
       healthCheckPath: '/health'
       numberOfWorkers: 1
       ipSecurityRestrictions: concat([

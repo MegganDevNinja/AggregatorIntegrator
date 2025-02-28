@@ -59,7 +59,7 @@ namespace Utilities
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", test);
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -88,7 +88,7 @@ namespace Utilities
 						FamilyMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.Favourites:
-					case KioskMenuSections.Savers:
+					case KioskMenuSections.KingValueMeals:
 						FavouritesMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.KidsJuniorMeals:
@@ -140,7 +140,8 @@ namespace Utilities
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = section.SectionItems
-							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
+							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 
+							|| item.Tags.Any(tag => tag == section.Title))
 							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 							.Select(meal => new
 							{
@@ -259,13 +260,15 @@ namespace Utilities
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = item
 							.SelectMany(x => x)
-							.Select(y => y.LastOrDefault(z => z.ALaCarte.ImageUrl is not null))
-							.FirstOrDefault().ALaCarte.ImageUrl,
+							.Select(y => y?.LastOrDefault(z => z?.ALaCarte?.ImageUrl is not null))
+							.FirstOrDefault()?.ALaCarte?.ImageUrl,
 					visible = true,
-					description = item
+					description = section.StrippedTitle != KioskMenuSections.KingValueMeals.Humanize() 
+					? item
 							.SelectMany(x => x)
 							.Select(y => y.FirstOrDefault(z => z.ALaCarte.ImageUrl is not null))
-							.FirstOrDefault().ALaCarte.Description,
+							.FirstOrDefault().ALaCarte.Description
+							: string.Empty,
 					has_sub_menu = item.SelectMany(x => x).Count() > 1,
 					variants = variantCount > 1 ? item.SelectMany(meal => meal.Select(y =>
 					{
@@ -280,7 +283,7 @@ namespace Utilities
 							addons = CreateComboMealAddOn(y.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
 						};
 					})).ToList() : new List<Kiosk.Menu.Variant>(),
-					mealOptions = variantCount < 2 ? GenerateMealOptions(item, item.Key) : new List<MealOptions>()
+					mealOptions = variantCount < 2 ? GenerateMealOptions(item, item.Key, section.StrippedTitle) : new List<MealOptions>()
 				});
 			}
 
@@ -293,7 +296,7 @@ namespace Utilities
 			AddMenuSection(menuSection);
 		}
 
-		private List<MealOptions> GenerateMealOptions(IGrouping<string, ILookup<string, Meal>> items, string alacarteItemName)
+		private List<MealOptions> GenerateMealOptions(IGrouping<string, ILookup<string, Meal>> items, string alacarteItemName, string sectionTitle)
 		{
 			var mealOptions = new List<MealOptions>();
 
@@ -303,6 +306,11 @@ namespace Utilities
 
 			foreach (var item in options)
 			{
+				if (item.ALaCarte is null)
+					continue;
+
+				var isKingValueAlacarte = sectionTitle == KioskMenuSections.KingValueMeals.Humanize();
+
 				var sku = string.IsNullOrEmpty(item.Id)
 					? item.ALaCarte.MenuItemId
 					: item.Name.Contains(TSConstants.Large)
@@ -314,16 +322,22 @@ namespace Utilities
 									? item.ALaCarte.Name : $"{item.ALaCarte.Name}"
 									: item.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
+									: isKingValueAlacarte
+									? alacarteItemName.Replace("Meal", "")
 									: TSConstants.LargeMealTitle;
+
 				var subtitle = item.Name.Contains(TSConstants.Medium) && !item.Name.Contains(TSConstants.Fries)
 					? TSConstants.MediumMealSubtitle
-					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only)
+					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only) || isKingValueAlacarte
 					? string.Empty
 					: TSConstants.LargeMealSubtitle;
 
 				var printName = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Fries)
 									? $"{item.ALaCarte.Name}"
+									: isKingValueAlacarte
+									? alacarteItemName.Replace("Meal", "")
 									: $"{item.ALaCarte.Name}({name.Replace("Meal", "").Trim()})";
+
 
 				var mealOption = new MealOptions
 				{
@@ -475,6 +489,9 @@ namespace Utilities
 		{
 			KingBoxMealGeneration(tsMenu, section, menuSection);
 			CouponMealGeneration(tsMenu, section, menuSection);
+
+			if(section.StrippedTitle == KioskMenuSections.KingValueMeals.Humanize())
+				DefaultComboMeals(tsMenu, section, menuSection);
 		}
 
 		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
@@ -489,11 +506,11 @@ namespace Utilities
 							x => x.Meal
 						);
 
-			if (section?.StrippedTitle == "Savers")
+			if (section?.StrippedTitle == KioskMenuSections.KingValueMeals.Humanize())
 			{
 				groupedKingBoxComboMeals = tsMenu.ComboMeals
-											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.SaversMeals.Any())
-											.SelectMany(x => new[] { x.SaversMeals },
+											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingValueMeals.Any())
+											.SelectMany(x => new[] { x.KingValueMeals },
 														 (x, meal) => new { x.Name, Meal = meal })
 											.ToLookup(
 												x => x.Name,
@@ -695,7 +712,8 @@ namespace Utilities
 							price = x.Prices.Any() ? x.Prices.FirstOrDefault()?.FormattedPrice : 0,
 							ordering_price = x.Prices.FirstOrDefault()?.FormattedPrice,
 							sku = x.MenuItemId,
-							image_url = x.ImageUrl
+							image_url = x.ImageUrl,
+							options = x.CondimentsGroups.Condiments.Any() ? CreateDessertOptions(x, (m) => kioskMenu.options.Add(m)) : new List<OptionReference>()
 						}).ToList()
 					});
 				}
@@ -912,7 +930,10 @@ namespace Utilities
 									: isMainItem
 									? $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
 									: $"{comboMealItem?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
-					price = (comboMealItem.Tags is null || !comboMealItem.Tags.Any()) && !isSide || comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") ? 0 : comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
+					price = (comboMealItem.Tags is null || !comboMealItem.Tags.Any()) && !isSide 
+					|| comboGroups.Name.Contains("Sml Pepsi/Mountain Dew") || comboGroups.Name.Contains("W125AP1")
+					? 0 
+					: comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
 					ordering_price = comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = comboMealItem.ImageUrl
 				});
@@ -1201,10 +1222,22 @@ namespace Utilities
 			var optionList = new List<Kiosk.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = !item.IsMainItem ? SideItemKidsMealOptions(item.ComboMealItems, item.Name) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups, item.Name);
+				var mainItemOptions = !item.IsMainItem ? SideItemKidsMealOptions(item.ComboMealItems, item.Name) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups);
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 			}
+			return optionList;
+
+		}
+
+		private List<Kiosk.Menu.OptionReference> CreateDessertOptions(Dessert dessert, Action<Kiosk.Menu.Option> addOptionToMenu)
+		{
+			var optionList = new List<Kiosk.Menu.OptionReference>();
+
+			var mainItemOptions = MainItemKidsMealOptions(dessert.CondimentsGroups);
+			mainItemOptions.ForEach(option => addOptionToMenu(option));
+			optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
+
 			return optionList;
 
 		}
@@ -1237,7 +1270,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var orderedCondimentGroups = condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 				? condimentGroups.Condiments
-				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 201)
+				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 203 || x.CondimentGroupRefId == 201)
 				? condimentGroups.Condiments.OrderBy(x => x.CondimentGroupRefId)
 				: condimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 			var condiments = orderedCondimentGroups.Select(condiment => new Option
@@ -1461,10 +1494,10 @@ namespace Utilities
 
 			return options;
 		}
-		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups, string mealName)
+		private List<Kiosk.Menu.Option> MainItemKidsMealOptions(CondimentsGroups condimentsGroups)
 		{
 			List<Option> options = new List<Option>();
-			var orderedCondiments = condimentsGroups.Condiments.Any(condiment => condiment.CondimentGroupRefId == 202)
+			var orderedCondiments = condimentsGroups.Condiments.Any(condiment => condiment.CondimentGroupRefId == 201)
 				? condimentsGroups.Condiments.OrderBy(condiment => condiment.CondimentGroupRefId)
 				: condimentsGroups.Condiments;
 
@@ -1568,8 +1601,11 @@ namespace Utilities
 
 				if (!isDrink && !isSide)
 				{
+					var orderedCondiments = isNuggets
+						? item.CondimentsGroups.Condiments.OrderBy(condiment => condiment.CondimentGroupRefId)
+						: item.CondimentsGroups.Condiments;
 					
-					foreach (var condimentGroup in item.CondimentsGroups.Condiments)
+					foreach (var condimentGroup in orderedCondiments)
 					{
 						category.items?.FirstOrDefault(x => x?.sku?.Split("/")[0] == item?.MenuRefId)
 							.options.Add(new Kiosk.Menu.Option

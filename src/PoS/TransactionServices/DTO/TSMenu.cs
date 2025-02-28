@@ -44,7 +44,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<ComboGroups> CouponMeals { get; set; } = new();
-		public List<ComboGroups> SaversMeals { get; set; } = new();
+		public List<ComboGroups> KingValueMeals { get; set; } = new();
 	}
 
 	public class ComboGroups
@@ -91,6 +91,7 @@ namespace PoS.TransactionServices.DTO
 		public string MenuRefId { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();
 		public string MenuItemName { get; set; } = default!;
+		public string Description { get; set; } = default!;
 		public int Count { get; set; }
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
@@ -99,12 +100,12 @@ namespace PoS.TransactionServices.DTO
 		public bool IsLargeDefault => Tags?.Any(x => x == "Default 03") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
-		public CondimentsGroups CondimentsGroups { get; set; }
+		public CondimentsGroups CondimentsGroups { get; set; } = new();
 		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
 			|| MenuItemName.ToLower().Contains("nuggets")
 			|| MenuItemName.ToLower() == "cheeseburger"
-			|| MenuItemName.ToLower() == "big king"
-			|| MenuItemName.ToLower() == "pepsi max 2l";
+			|| MenuItemName.ToLower() == "big king®"
+			|| MenuItemName.ToLower() == "pepsi max 2 litre";
 		public bool IsMainItem { get; set; }
 
 	}
@@ -179,6 +180,7 @@ namespace PoS.TransactionServices.DTO
 		public string Description { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
+		public CondimentsGroups CondimentsGroups { get; set; }
 		public List<Prices> Prices { get; set; }
 		public bool IsDefault { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();

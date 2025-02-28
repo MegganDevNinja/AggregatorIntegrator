@@ -56,8 +56,8 @@ namespace Utilities
 			Favourites,
 			[Description("Beverages")]
 			Beverages,
-			[Description("Savers")]
-			Savers,
+			[Description("King Value Meals")]
+			KingValueMeals,
 			[Description("New on the Menu")]
 			NewOnTheMenu
 
@@ -93,8 +93,8 @@ namespace Utilities
 			Coupons,
 			[Description("Favourites")]
 			Favourites,
-			[Description("Savers")]
-			Savers,
+			[Description("King Value Meals")]
+			KingValueMeals,
 			[Description("New on the Menu")]
 			NewOnTheMenu
 		}

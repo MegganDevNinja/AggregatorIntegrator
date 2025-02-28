@@ -21,25 +21,18 @@ $env:TXT_NAME       = "_acme-challenge"
 # install openssl
 choco install openssl --no-progress
 
-choco install python
-
-pip install certbot
-
-certbot --version
-
 # Install certbot
-#Invoke-WebRequest -Uri https://dl.eff.org/certbot-beta-installer-win32.exe 
+Invoke-WebRequest -Uri https://dl.eff.org/certbot-beta-installer-win32.exe -OutFile "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\certbot-beta-installer-win32.exe"
 
-#cd $($env:SYSTEM_DEFAULTWORKINGDIRECTORY)
+cd $($env:SYSTEM_DEFAULTWORKINGDIRECTORY)
 
 # /D not working
-#Start-Process -Wait -FilePath ".\certbot-beta-installer-win32.exe" -ArgumentList "/S" -PassThru
+Start-Process -Wait -FilePath ".\certbot-beta-installer-win32.exe" -ArgumentList "/S" -PassThru
 
-#cd "C:\Program Files (x86)\Certbot\bin"
+cd "C:\Program Files (x86)\Certbot\bin"
 
 # Request a new certificate
-#.\certbot.exe certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
-certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+.\certbot.exe certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
 
 cd "C:\Certbot\live\$domain\"
 

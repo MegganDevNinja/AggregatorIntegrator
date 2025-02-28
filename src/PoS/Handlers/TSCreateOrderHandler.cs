@@ -67,11 +67,11 @@ namespace PoS.Handlers
 					},
 					menuItems = order.Items.Any(x => !x.IsComboMeal)
 					? GetAlaCarteItems(order)
-					: new List<MenuItems>(),
+					: null,
 					tenders = GetTenderDetails(order, message.Aggregator),
 					comboMeals = order.Items.Any(x => x.IsComboMeal)
 					? GetComboMeals(order)
-					: new List<ComboMeals>()
+					: null
 				};
 			}
 			catch (Exception ex)
