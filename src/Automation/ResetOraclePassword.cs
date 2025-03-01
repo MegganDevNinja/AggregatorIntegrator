@@ -41,8 +41,8 @@ namespace Automation
 		{
 			_logger.LogInformation("Password reset process started.");
 
-			bkUsername = "mickyle@haefelesoftware.com";
-			bkEnterpriseName = "Burger King SA";
+			bkUsername = _settings.TSApiSettings.Username;
+			bkEnterpriseName = _settings.TSApiSettings.OrgShortName;
 			passwordResetLink = "https://msaf-omra-idm.oracleindustry.com/oidc-ui/?root=forgotpass";
 
 			if (string.IsNullOrEmpty(passwordResetLink))
@@ -207,7 +207,7 @@ namespace Automation
 		{
 
 			string kvUri = _settings.KeyVaultUri;
-			string secretName = $"TSOraclePassword";
+			string secretName = $"TSPassword";
 
 			try
 			{
