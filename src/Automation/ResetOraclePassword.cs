@@ -42,7 +42,7 @@ namespace Automation
 			_logger.LogInformation("Password reset process started.");
 
 			bkUsername = _settings.TSApiSettings.Username;
-			bkEnterpriseName = _settings.TSApiSettings.OrgShortName;
+			bkEnterpriseName = "Burger King SA";
 			passwordResetLink = "https://msaf-omra-idm.oracleindustry.com/oidc-ui/?root=forgotpass";
 
 			if (string.IsNullOrEmpty(passwordResetLink))
