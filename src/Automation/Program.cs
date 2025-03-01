@@ -1,4 +1,5 @@
 ﻿using System;
+using Automation;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.ResourceManager;
@@ -50,6 +51,7 @@ var host = new HostBuilder()
 	services.AddTransient<TransactionService>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
+	services.AddTransient<ResetOraclePassword>();
 
 	services.AddSingleton(serviceProvider =>
 			{
