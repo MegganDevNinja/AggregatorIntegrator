@@ -40,88 +40,44 @@ try {
 
 certbot --version
 
-# # Function to request production certificate
-# function Request-Certificate {
-#     param (
-#         [string]$domain,
-#         [string]$authHookPath,
-#         [string]$cleanupHookPath,
-#         [string]$email
-#     )
+# Get the certificate from Azure Key Vault
+try {
 
-#     Write-Output "Requesting production certificate for $domain..."
-#     certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+Write-Output "Attempting to retrieve certificate..."
+$cert = Get-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName
+Write-Output $cert
 
-#     $exitCode = $LASTEXITCODE
-#     if ($exitCode -eq 0) {
-#         Write-Output "Certificate request successful."
-#     } else {
-#         Write-Error "Certificate request failed with exit code $exitCode."
-#         exit 1
-#     }
-# }
+# Display certificate properties
+Write-Output "Certificate Name: $($cert.Name)"
+Write-Output "Certificate Expiry: $($cert.Certificate.NotAfter)"
 
-# Check if existing certificate is valid
-# $certPath = "C:\Certbot\live\$domain\fullchain.pem"
+# Assume you have the expiry date from the certificate
+$certExpiry = Get-Date $cert.Certificate.NotAfter  # Replace with dynamic expiry from Azure
+$currentDate = Get-Date
 
-# if (Test-Path $certPath) {
-#     $certExpiry = & openssl x509 -in $certPath -noout -enddate | ForEach-Object { $_.Split('=')[1].Trim() }
-#     $expiryDate = Get-Date $certExpiry
-#     $daysLeft = ($expiryDate - (Get-Date)).Days
+# Calculate days left
+$daysLeft = ($certExpiry - $currentDate).Days
 
-#     if ($daysLeft -gt 30) {
-#         Write-Output "Existing certificate is valid for $daysLeft more days. Skipping renewal."
-#         exit 0
-#     } else {
-#         Write-Output "Certificate expiring in $daysLeft days. Proceeding with renewal."
-#         certbot renew --quiet
-#     }
-# } else {
-#     Write-Output "No local certificate found. Checking Azure Key Vault..."
+# Output result
+Write-Output "Days Until Expiry: $daysLeft"
 
-    # Attempt to retrieve .pfx certificate from Azure Key Vault
-    # Variables
-
-
-    # Get the certificate from Azure Key Vault
-    try {
-
-    Write-Output "Attempting to retrieve certificate..."
-    $cert = Get-AzKeyVaultCertificate -VaultName $keyVaultName -Name $certFileName
-    Write-Output $cert
-
-    # Display certificate properties
-    Write-Output "Certificate Name: $($cert.Name)"
-    Write-Output "Certificate Expiry: $($cert.Certificate.NotAfter)"
-
-    # Assume you have the expiry date from the certificate
-    $certExpiry = Get-Date $cert.Certificate.NotAfter  # Replace with dynamic expiry from Azure
-    $currentDate = Get-Date
-
-    # Calculate days left
-    # $daysLeft = ($certExpiry - $currentDate).Days
-    $daysLeft = 20
-
-    # Output result
-    Write-Output "Days Until Expiry: $daysLeft"
-
-        # Check if expiry is within 30 days
-        if (20 -le 30) {
-            Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
-            # Request a new certificate
-            certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n 
-            Write-Output "Certificate successfully renewed."
-        } else {
-            Write-Output "Certificate is valid for another $daysLeft days. No need to renew."
-            exit 0
-        }
-    }
-    catch {
-        Write-Error "Failed to renew certificate: $_"
-        Write-Output "Requesting new certificate for $domain"
+    # Check if expiry is within 30 days
+    if ($daysLeft -le 30) {
+        Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
         # Request a new certificate
-        certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+        certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n 
+        Write-Output "Certificate successfully renewed."
+    } else {
+        Write-Output "Certificate is valid for another $daysLeft days. No need to renew."
+        exit 0
     }
+}
+catch {
+    Write-Error "Failed to renew certificate: $_"
+    Write-Output "Requesting new certificate for $domain"
+    # Request a new certificate
+    certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+}
     
 
 # Ensure Certbot created the expected directory
