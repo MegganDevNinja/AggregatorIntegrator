@@ -99,13 +99,14 @@ certbot --version
     $currentDate = Get-Date
 
     # Calculate days left
-    $daysLeft = ($certExpiry - $currentDate).Days
+    # $daysLeft = ($certExpiry - $currentDate).Days
+    $daysLeft = 20
 
     # Output result
     Write-Output "Days Until Expiry: $daysLeft"
 
         # Check if expiry is within 30 days
-        if ($daysLeft -le 30) {
+        if (20 -le 30) {
             Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
             # Request a new certificate
             certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n 
