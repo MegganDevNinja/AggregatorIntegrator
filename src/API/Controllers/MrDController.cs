@@ -18,7 +18,7 @@ using Utilities;
 
 namespace API.Controllers
 {
-	[Authorize]
+	//[Authorize]
 	public class MrDController : BaseController
 	{
 		private readonly Repository _repository;
@@ -74,5 +74,21 @@ namespace API.Controllers
 
 			return Ok(menu.Value);
 		}
+
+		[HttpGet("whatsapp/webhook")]
+		public IActionResult VerifyWebhook(
+			[FromQuery] string hub_mode,
+			[FromQuery] string hub_challenge,
+			[FromQuery] string hub_verify_token)
+			{
+				const string VERIFY_TOKEN = "MySecureToken123"; // Must match the one in Meta
+
+				if (hub_mode == "subscribe" && hub_verify_token == VERIFY_TOKEN)
+				{
+					return Content(hub_challenge); // Meta expects this response for verification
+				}
+
+				return Unauthorized();
+			}
 	}
 }
