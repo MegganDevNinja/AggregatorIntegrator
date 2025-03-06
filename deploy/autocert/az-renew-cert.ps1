@@ -3,7 +3,7 @@ param ($environment)
 # Change these variables based on your domain info
 $domain             = "${environment}.bkzadeliver.online"
 $certFileName       = "${environment}bkzadeliveronline"
-$email              = "rihan@haefelesoftware.com"
+$email              = "burgerking@haefelesoftware.com"
 $keyVaultName       = "kv-aggint-${environment}"
 $authHookPath       = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\az-auth.ps1"
 $cleanupHookPath    = "$($env:SYSTEM_DEFAULTWORKINGDIRECTORY)\deploy\autocert\cleanup.ps1"
