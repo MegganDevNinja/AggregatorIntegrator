@@ -802,10 +802,10 @@ namespace Utilities
 					kioskMenu.variants.Add(addOnSection);
 					kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
-				if (menuSection.name != "Favourites")
-				{
+				//if (menuSection.name != "Favourites")
+				//{
 					AddMenuSection(menuSection);
-				}
+				//}
 			}
 		}
 
