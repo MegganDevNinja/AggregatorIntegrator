@@ -40,7 +40,10 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
-			"Dunked Wings"
+			"Dunked Wings",
+			"Nacho Cheese Loaded Fries",
+			"Bacon Loaded Fries",
+			"Fries"
 		};
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
@@ -324,7 +327,7 @@ namespace Utilities
 					}
 					else
 					{
-
+						
 						var mainItem = CreateStandardMealMainItem(meal, section.StrippedTitle);
 						//Large, medium, A la carte
 						var variants = CreateStandardMealVariants(meal, mainItem);
@@ -340,6 +343,8 @@ namespace Utilities
 						uberMenu.items.AddRange(variants.Select(x => x.Item));
 						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
 						entities.Add(mainItem.AsEntity());
+						
+
 					}
 				}
 
@@ -468,18 +473,19 @@ namespace Utilities
 		{
 
 			var sectionMeals = tsMenu.ComboMeals.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name));
-
-			if(section.StrippedTitle == "Sides & Dips")
+		
+			if (section.StrippedTitle == "Sides & Dips")
 			{
-				var fries = tsMenu.OutlierProducts.Where(x => section.SectionItems.Any(y => y.MenuItemId == x.ALaCarte.MenuItemId));
-				sectionMeals = sectionMeals.Append(new ComboMeals
-				{
-					Name = "Fries",
-					SectionTitle = section.Title,
-					ALaCarte = fries.FirstOrDefault(size => size.Name == "Small Fries"),
-					MediumMeal = fries.FirstOrDefault(size => size.Name == "Medium Fries"),
-					LargeMeal = fries.FirstOrDefault(size => size.Name == "Large Fries")
-				});
+
+				var outlierProducts = tsMenu.OutlierProducts.Where(x => section.SectionItems.Any(y => y.MenuItemId == x.ALaCarte.MenuItemId))
+					.Select(product => new ComboMeals
+					{
+						Name = product.Name,
+						SectionTitle = section.Title,
+						ALaCarte = product
+					});
+
+				sectionMeals = sectionMeals.Concat(outlierProducts);
 			}
 
 			comboMeals = Enumerable.Empty<List<ComboGroups>>().ToLookup(cg => cg.Select(x => x.Name)?.FirstOrDefault());
@@ -533,6 +539,7 @@ namespace Utilities
 					standardMeals = sectionMeals
 						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 									(x, meal) => new { x.Name, Meal = meal })
+						.Where(x => x.Meal is not null)
 						.ToLookup(x => x.Name, x => x.Meal)
 						.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
 									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
@@ -734,12 +741,15 @@ namespace Utilities
 			}
 			else
 			{
-				foreach (var condimentGroup in condimentGroups)
+				if(condimentGroups is not null && condimentGroups.Any())
 				{
-					//burger modifiers
-					var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
-					variantModifierItems.AddRange(burgerModifiers);
-					variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, burgerModifiers, meal.Name));
+					foreach (var condimentGroup in condimentGroups)
+					{
+						//burger modifiers
+						var burgerModifiers = BurgerModifierItems(condimentGroup, meal.Name, item, meal.IsPromo);
+						variantModifierItems.AddRange(burgerModifiers);
+						variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, burgerModifiers, meal.Name));
+					}
 				}
 
 				if (sides is not null && sides.Any())

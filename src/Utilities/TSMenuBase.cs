@@ -38,7 +38,7 @@ namespace Utilities
 			"Large Fries",
 			"9pc Onion Rings",
 			"Large Nacho Cheese Loaded Fries",
-			"Larger Bacon Loaded Fries"
+			"Large Bacon Loaded Fries"
 		};
 
 		private List<string> _kingJrDefaultItems = new List<string>
@@ -438,7 +438,7 @@ namespace Utilities
 		{
 			tsMenu.OutlierProducts.AddRange(menu.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault()?.Contains(MenuSections.SidesAndDips.Humanize()) == true
-											&& x.definitions.Any(x => x.tags.Any(y => y.Contains(TSConstants.Default))) == true)
+											&& x.definitions.Any(x => x.tags.Any(y => y.Contains(TSConstants.Default) || y.Contains(TSConstants.LoadedFries)) == true))
 											.SelectMany(x => new List<Meal>
 											{
 												new Meal
