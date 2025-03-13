@@ -37,8 +37,8 @@ namespace PoS.TransactionServices.DTO
 		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public Meal ALaCarte { get; set; } = new();
-		public Meal MediumMeal { get; set; } = new();
-		public Meal LargeMeal { get; set; } = new();
+		public Meal MediumMeal { get; set; }
+		public Meal LargeMeal { get; set; }
 		public List<ComboGroups> FamilyCombos { get; set; } = new();
 		public List<ComboGroups> KidsJuniorMeals { get; set; } = new();
 		public List<ComboGroups> KingBoxMeals { get; set; } = new();

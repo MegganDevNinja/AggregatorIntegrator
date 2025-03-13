@@ -59,7 +59,7 @@ namespace Utilities
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
+			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -164,6 +164,7 @@ namespace Utilities
 								g => g.Select(cm => cm.ComboMeal)
 									  .SelectMany(meal => new[] { meal.LargeMeal, meal.MediumMeal, meal.ALaCarte },
 										  (x, z) => new { x.Name, Meal = z })
+									  .Where(x => x.Meal is not null)
 									  .ToLookup(cm => cm.Name, cm => cm.Meal)
 									  
 							);
@@ -177,7 +178,8 @@ namespace Utilities
 				.Select(y => new
 				{
 					Key = y.Key,
-					Items = y.Select(x => x).ToLookup(p => TSConstants.DessertExclusions.Replace(p.Name, ""), p => p)
+					Items = y.Select(x => x)
+					.ToLookup(p => TSConstants.DessertExclusions.Replace(p.Name, ""), p => p)
 				})
 				.ToLookup(x => x.Key, x => x.Items);
 
@@ -802,10 +804,8 @@ namespace Utilities
 					kioskMenu.variants.Add(addOnSection);
 					kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 				}
-				//if (menuSection.name != "Favourites")
-				//{
-					AddMenuSection(menuSection);
-				//}
+
+				AddMenuSection(menuSection);
 			}
 		}
 
