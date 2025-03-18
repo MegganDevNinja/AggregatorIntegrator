@@ -72,7 +72,7 @@ namespace Automation
 			}
 			finally
 			{
-				await Teardown();
+				//await Teardown();
 			}
 		}
 
@@ -136,7 +136,14 @@ namespace Automation
 				var page = await _browserContext.NewPageAsync();
 
 				_logger.LogInformation($"Navigating to URL: {requestBody}");
-				await page.GotoAsync(requestBody);
+				var response = await page.GotoAsync(requestBody, new PageGotoOptions
+				{
+					WaitUntil = WaitUntilState.NetworkIdle,
+					Timeout = 120000 // 2 min
+				});
+
+				_logger.LogInformation($"Navigation status: {response?.Status}");
+				_logger.LogInformation($"Navigation URL: {response?.Url}");
 
 				_logger.LogInformation("Generating password.");
 				GeneratePassword();
@@ -148,67 +155,98 @@ namespace Automation
 				int retryCount = 0;
 				bool isPageLoaded = false;
 
+
 				while (retryCount <= maxRetries && !isPageLoaded)
 				{
-					try
+					var newPasswordField = page.GetByLabel("New Password");
+					await newPasswordField.WaitForAsync(new LocatorWaitForOptions
 					{
-						_logger.LogInformation($"Navigating to URL (attempt {retryCount + 1})...");
-						var response = await page.GotoAsync(requestBody, new PageGotoOptions
-						{
-							WaitUntil = WaitUntilState.NetworkIdle,
-							Timeout = 120000 // 2 min
-						});
+						Timeout = 30000, // 30 seconds
+						State = WaitForSelectorState.Visible
+					});
 
-						_logger.LogInformation($"Navigation status: {response?.Status}");
-						_logger.LogInformation($"Navigation URL: {response?.Url}");
-
-						// Wait explicitly for the "New Password" field to appear
-						var newPasswordField = page.GetByLabel("New Password");
-						await newPasswordField.WaitForAsync(new LocatorWaitForOptions
-						{
-							Timeout = 30000, // 30 seconds
-							State = WaitForSelectorState.Visible
-						});
-
-						// Check visibility
-						if (await newPasswordField.IsVisibleAsync())
-						{
-							isPageLoaded = true;
-							_logger.LogInformation("Page loaded successfully.");
-						}
+					// Check visibility
+					if (await newPasswordField.IsVisibleAsync())
+					{
+						isPageLoaded = true;
+						_logger.LogInformation("Page loaded successfully.");
 					}
-					catch (TimeoutException ex)
+					else
 					{
-						_logger.LogWarning($"Attempt {retryCount + 1} timed out: {ex.Message}");
-
-						if (retryCount < maxRetries)
+						if (!isPageLoaded)
 						{
-							_logger.LogInformation("Retrying page navigation...");
-							await page.ReloadAsync(new PageReloadOptions
-							{
-								WaitUntil = WaitUntilState.NetworkIdle,
-								Timeout = 60000 // additional 1 min
-							});
-						}
-						else
-						{
-							_logger.LogError("Maximum retries reached. Page failed to load properly.");
+							_logger.LogError("Page failed to load after retries.");
 							return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
 						}
 					}
 
-					retryCount++;
+					_logger.LogInformation("Filling in password fields.");
+					await page.GetByLabel("New Password").FillAsync(generatedPassword);
+					await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
 				}
 
-				if (!isPageLoaded)
-				{
-					_logger.LogError("Page failed to load after retries.");
-					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
-				}
 
-				_logger.LogInformation("Filling in password fields.");
-				await page.GetByLabel("New Password").FillAsync(generatedPassword);
-				await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
+				//while (retryCount <= maxRetries && !isPageLoaded)
+				//{
+				//	try
+				//	{
+				//		_logger.LogInformation($"Navigating to URL (attempt {retryCount + 1})...");
+				//		var response = await page.GotoAsync(requestBody, new PageGotoOptions
+				//		{
+				//			WaitUntil = WaitUntilState.NetworkIdle,
+				//			Timeout = 120000 // 2 min
+				//		});
+
+				//		_logger.LogInformation($"Navigation status: {response?.Status}");
+				//		_logger.LogInformation($"Navigation URL: {response?.Url}");
+
+				//		// Wait explicitly for the "New Password" field to appear
+				//		var newPasswordField = page.GetByLabel("New Password");
+				//		await newPasswordField.WaitForAsync(new LocatorWaitForOptions
+				//		{
+				//			Timeout = 30000, // 30 seconds
+				//			State = WaitForSelectorState.Visible
+				//		});
+
+				//		// Check visibility
+				//		if (await newPasswordField.IsVisibleAsync())
+				//		{
+				//			isPageLoaded = true;
+				//			_logger.LogInformation("Page loaded successfully.");
+				//		}
+				//	}
+				//	catch (TimeoutException ex)
+				//	{
+				//		_logger.LogWarning($"Attempt {retryCount + 1} timed out: {ex.Message}");
+
+				//		if (retryCount < maxRetries)
+				//		{
+				//			_logger.LogInformation("Retrying page navigation...");
+				//			await page.ReloadAsync(new PageReloadOptions
+				//			{
+				//				WaitUntil = WaitUntilState.NetworkIdle,
+				//				Timeout = 60000 // additional 1 min
+				//			});
+				//		}
+				//		else
+				//		{
+				//			_logger.LogError("Maximum retries reached. Page failed to load properly.");
+				//			return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+				//		}
+				//	}
+
+				//retryCount++;
+				//}
+
+				//if (!isPageLoaded)
+				//{
+				//	_logger.LogError("Page failed to load after retries.");
+				//	return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+				//}
+
+				//_logger.LogInformation("Filling in password fields.");
+				//await page.GetByLabel("New Password").FillAsync(generatedPassword);
+				//await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
 
 				_logger.LogInformation("Saving password to Key Vault.");
 				//await SavePasswordToKeyVaultAsync(generatedPassword);
@@ -250,7 +288,7 @@ namespace Automation
 
 		private async Task Teardown()
 		{
-			await _browser.CloseAsync();
+			await _browserContext.CloseAsync();
 			_playwright.Dispose();
 			_logger.LogInformation("Password reset process completed and resources cleaned up.");
 		}
