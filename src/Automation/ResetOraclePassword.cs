@@ -195,7 +195,7 @@ namespace Automation
 			catch (Exception ex)
 			{
 				_logger.LogError($"An error occurred: {ex.Message}");
-				_logger.LogError($"Stack Trace: {ex.StackTrace}");
+				_logger.LogError($"Error Data: {ex.Data}");
 				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
 			finally
@@ -223,35 +223,43 @@ namespace Automation
 		public async Task<bool> IsPageSuccessfullyLoaded(IPage page)
 		{
 			bool isPageLoaded = false;
-			var newPasswordField = page.Locator("input#password-input\\|input");
-			await newPasswordField.WaitForAsync(new LocatorWaitForOptions
+			try
 			{
-				Timeout = 60000, // 30 seconds
-				State = WaitForSelectorState.Visible
-			});
+				var newPasswordField = page.Locator("input#password-input\\|input");
+				await newPasswordField.WaitForAsync(new LocatorWaitForOptions
+				{
+					Timeout = 60000, // 30 seconds
+					State = WaitForSelectorState.Visible
+				});
 
-			var confirmPasswordField = page.Locator("input#password-conf-input\\|input");
-			await confirmPasswordField.WaitForAsync(new LocatorWaitForOptions
-			{
-				Timeout = 60000,
-				State = WaitForSelectorState.Visible
-			});
+				var confirmPasswordField = page.Locator("input#password-conf-input\\|input");
+				await confirmPasswordField.WaitForAsync(new LocatorWaitForOptions
+				{
+					Timeout = 60000,
+					State = WaitForSelectorState.Visible
+				});
 
-			// Check visibility
-			if (await newPasswordField.IsVisibleAsync() && await confirmPasswordField.IsVisibleAsync())
-			{
-				isPageLoaded = true;
-				await UploadScreenshotToBlobStorage(page);
-				_logger.LogInformation("Page loaded successfully...");
-				_logger.LogInformation("Filling in password fields.");
-				await newPasswordField.FillAsync(generatedPassword);
-				await confirmPasswordField.FillAsync(generatedPassword);
+				// Check visibility
+				if (await newPasswordField.IsVisibleAsync() && await confirmPasswordField.IsVisibleAsync())
+				{
+					isPageLoaded = true;
+					_logger.LogInformation("Page loaded successfully...");
+					_logger.LogInformation("Filling in password fields.");
+					await newPasswordField.FillAsync(generatedPassword);
+					await confirmPasswordField.FillAsync(generatedPassword);
+				}
+				else
+				{
+					await UploadScreenshotToBlobStorage(page);
+					_logger.LogError("Page failed to load properly...");
+					return isPageLoaded;
+				}
 			}
-			else
+			catch(Exception ex)
 			{
+				_logger.LogError($"An error occurred in loading page: {ex.Message}");
+				_logger.LogError($"Loading page error Data: {ex.Data}");
 				await UploadScreenshotToBlobStorage(page);
-				_logger.LogError("Page failed to load properly...");
-				return isPageLoaded;
 			}
 
 			return isPageLoaded;
@@ -276,7 +284,7 @@ namespace Automation
 					var blobClient = new BlobClient(connectionString, containerName, blobName);
 					await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
 
-					Console.WriteLine($"Screenshot uploaded successfully: {blobClient.Uri}");
+					_logger.LogInformation($"Screenshot uploaded successfully: {blobClient.Uri}");
 				});
 			}
 		}
@@ -289,7 +297,7 @@ namespace Automation
 
 		private void GeneratePassword()
 		{
-			_logger.LogInformation("Password gen process started.");
+			_logger.LogInformation("Password generation process started...");
 			var generator = new Password().IncludeLowercase().IncludeUppercase().IncludeNumeric().IncludeSpecial();
 			generatedPassword = generator.Next();
 		}
