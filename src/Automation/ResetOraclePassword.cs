@@ -16,6 +16,8 @@ using Azure.Security.KeyVault.Secrets;
 using Common;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure;
+using Azure.Storage.Blobs.Models;
+using Azure.Storage.Blobs;
 
 namespace Automation
 {
@@ -239,6 +241,7 @@ namespace Automation
 			if (await newPasswordField.IsVisibleAsync() && await confirmPasswordField.IsVisibleAsync())
 			{
 				isPageLoaded = true;
+				await UploadScreenshotToBlobStorage(page);
 				_logger.LogInformation("Page loaded successfully...");
 				_logger.LogInformation("Filling in password fields.");
 				await newPasswordField.FillAsync(generatedPassword);
@@ -246,12 +249,36 @@ namespace Automation
 			}
 			else
 			{
-
+				await UploadScreenshotToBlobStorage(page);
 				_logger.LogError("Page failed to load properly...");
 				return isPageLoaded;
 			}
 
 			return isPageLoaded;
+		}
+
+		public async Task UploadScreenshotToBlobStorage(IPage page)
+		{
+			// Capture screenshot to memory stream
+			using (var stream = new MemoryStream())
+			{
+				await page.ScreenshotAsync(new PageScreenshotOptions { Path = null }).ContinueWith(async task =>
+				{
+					var screenshotBytes = task.Result;
+					await stream.WriteAsync(screenshotBytes, 0, screenshotBytes.Length);
+					stream.Position = 0;
+
+					// Upload to Azure Blob Storage
+					string connectionString = "DefaultEndpointsProtocol=https;AccountName=staggintdev;AccountKey=DDRDXSENINJPBEzNg9Zjq5JoMpNlfktO8gK6hoJueeMdgThxINhXkpouFb721W4HAtMspNlS4dxT1TCVFGyelA==;EndpointSuffix=core.windows.net";
+					string containerName = "images"; 
+					string blobName = $"passwordscreenshot - {Guid.NewGuid()}.png";
+
+					var blobClient = new BlobClient(connectionString, containerName, blobName);
+					await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
+
+					Console.WriteLine($"Screenshot uploaded successfully: {blobClient.Uri}");
+				});
+			}
 		}
 
 		public class PasswordResetData
