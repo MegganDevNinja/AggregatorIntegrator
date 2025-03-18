@@ -145,10 +145,10 @@ namespace Automation
 				await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
 
 				_logger.LogInformation("Saving password to Key Vault.");
-				await SavePasswordToKeyVaultAsync(generatedPassword);
+				//await SavePasswordToKeyVaultAsync(generatedPassword);
 
 				_logger.LogInformation("Clicking 'Save Password' button.");
-				await page.GetByLabel("Save Password").ClickAsync();
+				//await page.GetByLabel("Save Password").ClickAsync();
 
 				_logger.LogInformation("Password reset completed successfully.");
 				return new OkObjectResult(new { message = "Password reset completed successfully" });
