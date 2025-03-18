@@ -141,6 +141,67 @@ namespace Automation
 				GeneratePassword();
 				_logger.LogInformation($"Generated password: {generatedPassword}");
 
+				_logger.LogInformation("Checking for password fields.");
+
+				int maxRetries = 2;
+				int retryCount = 0;
+				bool isPageLoaded = false;
+
+				while (retryCount <= maxRetries && !isPageLoaded)
+				{
+					try
+					{
+						_logger.LogInformation($"Navigating to URL (attempt {retryCount + 1})...");
+						await page.GotoAsync(requestBody, new PageGotoOptions
+						{
+							WaitUntil = WaitUntilState.NetworkIdle,
+							Timeout = 120000 // 2 min
+						});
+
+						// Wait explicitly for the "New Password" field to appear
+						var newPasswordField = page.GetByLabel("New Password");
+						await newPasswordField.WaitForAsync(new LocatorWaitForOptions
+						{
+							Timeout = 30000, // 30 seconds
+							State = WaitForSelectorState.Visible
+						});
+
+						// Check visibility
+						if (await newPasswordField.IsVisibleAsync())
+						{
+							isPageLoaded = true;
+							_logger.LogInformation("Page loaded successfully.");
+						}
+					}
+					catch (TimeoutException ex)
+					{
+						_logger.LogWarning($"Attempt {retryCount + 1} timed out: {ex.Message}");
+
+						if (retryCount < maxRetries)
+						{
+							_logger.LogInformation("Retrying page navigation...");
+							await page.ReloadAsync(new PageReloadOptions
+							{
+								WaitUntil = WaitUntilState.NetworkIdle,
+								Timeout = 60000 // additional 1 min
+							});
+						}
+						else
+						{
+							_logger.LogError("Maximum retries reached. Page failed to load properly.");
+							return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+						}
+					}
+
+					retryCount++;
+				}
+
+				if (!isPageLoaded)
+				{
+					_logger.LogError("Page failed to load after retries.");
+					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+				}
+
 				_logger.LogInformation("Filling in password fields.");
 				await page.GetByLabel("New Password").FillAsync(generatedPassword);
 				await page.GetByLabel("Confirm Password").FillAsync(generatedPassword);
