@@ -23,6 +23,7 @@ namespace Automation
 		private readonly ILogger<ResetOraclePassword> _logger;
 		private IPlaywright _playwright;
 		private IBrowser _browser;
+		private static IBrowserContext _browserContext;
 		private string generatedPassword;
 		private string passwordResetLink;
 		private string bkUsername;
@@ -54,20 +55,9 @@ namespace Automation
 			string browserPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH");
 			_logger.LogInformation($"PLAYWRIGHT_BROWSERS_PATH is set to: {browserPath}");
 
-			_playwright = await Playwright.CreateAsync();
-			_logger.LogInformation("Launching headless chromium.");
 			try
 			{
-				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-				{
-					Headless = true,
-					Args = new[]
-					{
-						"--disable-dev-shm-usage",
-						"--no-sandbox",
-						"--disable-setuid-sandbox"
-					}
-				});
+				await GetOrCreateContextAsync();
 			}
 			catch (Exception ex)
 			{
@@ -86,10 +76,35 @@ namespace Automation
 			}
 		}
 
+		public async Task<IBrowser> GetOrCreateBrowserAsync()
+		{
+			if (_browser == null)
+			{
+				_logger.LogInformation("Launching new browser instance.");
+				var playwright = await Playwright.CreateAsync();
+				_browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+				{
+					Headless = true,
+					Args = new[] { "--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--single-process" }
+				});
+			}
+			return _browser;
+		}
+
+		public async Task<IBrowserContext> GetOrCreateContextAsync()
+		{
+			if (_browserContext == null)
+			{
+				var browser = await GetOrCreateBrowserAsync();
+				_browserContext = await browser.NewContextAsync();
+			}
+			return _browserContext;
+		}
+
 		private async Task BeginPasswordReset()
 		{
 			_logger.LogInformation("Navigating to new page");
-			var page = await _browser.NewPageAsync();
+			var page = await _browserContext.NewPageAsync();
 			await page.GotoAsync(passwordResetLink);
 
 			await page.GetByLabel("Email or User Name").FillAsync(bkUsername);
@@ -105,21 +120,7 @@ namespace Automation
 
 			try
 			{
-				_logger.LogInformation("Creating Playwright instance.");
-				_playwright = await Playwright.CreateAsync();
-
-				_logger.LogInformation("Launching headless chromium.");
-				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-				{
-					Headless = true,
-					Args = new[]
-					{
-				"--disable-dev-shm-usage",
-				"--no-sandbox",
-				"--disable-setuid-sandbox",
-				"--single-process"
-			}
-				});
+				await GetOrCreateContextAsync();
 
 				_logger.LogInformation("Reading request body.");
 				string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
@@ -132,7 +133,7 @@ namespace Automation
 				}
 
 				_logger.LogInformation("Opening a new browser page.");
-				var page = await _browser.NewPageAsync();
+				var page = await _browserContext.NewPageAsync();
 
 				_logger.LogInformation($"Navigating to URL: {requestBody}");
 				await page.GotoAsync(requestBody);
@@ -152,11 +153,14 @@ namespace Automation
 					try
 					{
 						_logger.LogInformation($"Navigating to URL (attempt {retryCount + 1})...");
-						await page.GotoAsync(requestBody, new PageGotoOptions
+						var response = await page.GotoAsync(requestBody, new PageGotoOptions
 						{
 							WaitUntil = WaitUntilState.NetworkIdle,
 							Timeout = 120000 // 2 min
 						});
+
+						_logger.LogInformation($"Navigation status: {response?.Status}");
+						_logger.LogInformation($"Navigation URL: {response?.Url}");
 
 						// Wait explicitly for the "New Password" field to appear
 						var newPasswordField = page.GetByLabel("New Password");
