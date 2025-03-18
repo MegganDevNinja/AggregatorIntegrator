@@ -116,7 +116,8 @@ namespace Automation
 					{
 				"--disable-dev-shm-usage",
 				"--no-sandbox",
-				"--disable-setuid-sandbox"
+				"--disable-setuid-sandbox",
+				"--single-process"
 			}
 				});
 
