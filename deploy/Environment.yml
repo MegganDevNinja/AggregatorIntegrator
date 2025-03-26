@@ -45,16 +45,21 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 scriptType: bash
                 scriptLocation: inlineScript
+                # inlineScript: |
+                #   az deployment group create \
+                #     --name 'Release' \
+                #     --resource-group '$(Resources_ResourceGroup)' \
+                #     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                #     --parameters '{ \
+                #         "EnvName": {"value": "$(CurrentEnvironment)"},
+                #         "AppServicePlan": {"value": "$(appServicePlan)"},
+                #         "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
+                #         "DeployWorkflowAppServicePlan": {"value": $(deployWorkflowAppServicePlan) } }'
                 inlineScript: |
-                  az deployment group create \
-                    --name 'Release' \
-                    --resource-group '$(Resources_ResourceGroup)' \
-                    --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
-                    --parameters '{ \
-                        "EnvName": {"value": "$(CurrentEnvironment)"},
-                        "AppServicePlan": {"value": "$(appServicePlan)"},
-                        "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
-                        "DeployWorkflowAppServicePlan": {"value": $(deployWorkflowAppServicePlan) } }'
+                  echo "=== Dumping generated temp script ==="
+                  cat "$0"
+                  echo "=== End of script ==="
+                  exit 0
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
