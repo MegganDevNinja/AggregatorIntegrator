@@ -39,6 +39,11 @@ jobs:
                           Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
                           Write-Host "##[warning]$propertyValue"
                       }
+            - powershell: |
+                Write-Host "Dumping mySetting for analysis:"
+                Write-Host "$(mySetting)"
+                displayName: "Debug Raw static_settings"
+
             - task: AzureCLI@2
               name: CreateUpdateEnvironment
               inputs:
@@ -48,7 +53,7 @@ jobs:
                 inlineScript: |
                   echo "Bicep version in this agent:"
                   az bicep version
-                  
+
                   az deployment group create \
                     --name 'Release' \
                     --resource-group '$(Resources_ResourceGroup)' \
