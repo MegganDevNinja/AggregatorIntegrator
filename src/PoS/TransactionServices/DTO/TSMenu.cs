@@ -12,6 +12,13 @@ namespace PoS.TransactionServices.DTO
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<Dessert> Desserts { get; set; } = new();
 		public List<Meal> OutlierProducts { get; set; } = new();
+		public List<Section> OrderedSections => Sections.OrderBy(section => section.Title.Split("-")[1]).ToList();
+		public Dictionary<int, string> SectionOrderIndex =>
+			OrderedSections.ToDictionary(
+				sectionOrderNumber => MenuCategoryOrderNumber++,
+				section => section.StrippedTitle);
+		
+		private int MenuCategoryOrderNumber = 0;
 
 	}
 

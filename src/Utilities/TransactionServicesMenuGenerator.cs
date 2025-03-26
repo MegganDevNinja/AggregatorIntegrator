@@ -567,7 +567,7 @@ namespace Utilities
 						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim()); ;
 					break;
 				default:
-					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box") && section.StrippedTitle != "Favourites").SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 								 (x, meal) => new { x.Name, Meal = meal })
 								.ToLookup(
 									x => x.Name,

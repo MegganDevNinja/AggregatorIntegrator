@@ -208,7 +208,6 @@ namespace Utilities
 			
 			Parallel.ForEach(tsMenu.ComboMeals, item =>
 			{
-				
 				if (string.IsNullOrEmpty(item.Name) || !item.ComboGroups.Any())
 				{
 					_logger.LogError("Item name or combo groups are null or empty");
@@ -228,7 +227,8 @@ namespace Utilities
 					.FirstOrDefault() ?? new Definition();
 				var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
 
-				if (_unconventionalMeals.Any(title.Contains) || _unconventionalMeals.Any(meal => item.Name == meal))
+				if ((_unconventionalMeals.Any(title.Contains) && !item.Name.Contains(TSConstants.VeganRoyale)) 
+				|| (_unconventionalMeals.Any(meal => item.Name == meal) && !item.Name.Contains(TSConstants.VeganRoyale)))
 				{
 					HandleUnconventionalMeals(item, mealName, title);
 				}
@@ -289,7 +289,7 @@ namespace Utilities
 
 			if (title == MenuSections.ChickenBurgers.Humanize() ||
 				(title == MenuSections.FamilyMeals.Humanize() && item.Name.Contains(TSConstants.KingBox)) ||
-				(title == MenuSections.Favourites.Humanize() && !item.Name.Contains(TSConstants.TwoForDeals)))
+				(title == MenuSections.Favourites.Humanize() && !item.Name.Contains(TSConstants.TwoForDeals) && !item.Name.Contains(TSConstants.VeganRoyale)))
 			{
 				item.KingBoxMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.KingBoxMeals, kingBoxMeal =>
