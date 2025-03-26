@@ -130,13 +130,13 @@ namespace Utilities
 					case MenuSections.ChickenBurgers:
 					case MenuSections.SidesAndDips:
 					case MenuSections.NewOnTheMenu:
+					case MenuSections.Favourites:
 						ComboMealGeneration(tsMenu, section, menuSection, featuredItems); 
 						break;
 					case MenuSections.FamilyMeals: 
 						FamilyMealGeneration(tsMenu, section, menuSection, featuredItems); 
 						break;
 					case MenuSections.KingsChicken:
-					case MenuSections.Favourites:
 					case MenuSections.KingValueMeals:
 						KingBoxMealGeneration(tsMenu, section, menuSection, featuredItems); 
 						break;
@@ -310,7 +310,7 @@ namespace Utilities
 
 					menuSection.items.Add(new Item
 					{
-						name = meal.Key,
+						name = meal.Key.Replace("Meal", ""),
 						id = itemId,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
@@ -365,7 +365,7 @@ namespace Utilities
 
 					menuSection.items.Add(new Item
 					{
-						name = meal.Key,
+						name = meal.Key.Replace("Meal", ""),
 						id = itemId,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
@@ -425,7 +425,8 @@ namespace Utilities
 			
 			var groupedComboMeals = section.SectionItems
 						.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 || item.Tags.Any(tag => tag == section.Title))
-						.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
+						.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02"))
+						?? item.Tags.FirstOrDefault(tag => tag == section.Title))
 						.Select(meal => new
 						{
 							Key = meal.Key,
@@ -467,7 +468,7 @@ namespace Utilities
 
 				menuSection.items.Add(new Item
 				{
-					name = meal.Key,
+					name = meal.Key.Replace("Meal", ""),
 					id = id,
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = meal.LastOrDefault()?.ALaCarte.ImageUrl,
