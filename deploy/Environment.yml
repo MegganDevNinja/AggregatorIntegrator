@@ -46,8 +46,8 @@ jobs:
                 scriptType: bash
                 scriptLocation: inlineScript
                 inlineScript: |
-                  echo "Installing stable Bicep CLI v0.19.5..."
-                    az bicep install --version 0.19.5
+                  echo "Installing stable Bicep CLI v0.20.6"
+                    az bicep install --version 0.20.6
                     az bicep version
                   echo "Running Bicep deployment..."
 
