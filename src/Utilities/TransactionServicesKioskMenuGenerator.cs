@@ -142,8 +142,7 @@ namespace Utilities
 			var groupedComboMeals = section.SectionItems
 							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 
 							|| item.Tags.Any(tag => tag == section.Title))
-							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02"))
-							?? item.Tags.FirstOrDefault(tag => tag == section.Title))
+							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 							.Select(meal => new
 							{
 								Key = meal.Key,
