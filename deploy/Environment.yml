@@ -39,6 +39,14 @@ jobs:
                           Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
                           Write-Host "##[warning]$propertyValue"
                       }
+            - powershell: |
+                Write-Host "Dumping all task variables"
+                Get-ChildItem Env: | Sort-Object Name | ForEach-Object {
+                  if ($_.Name -like '*_*') {
+                  Write-Host "$($_.Name) = $($_.Value)"
+                  }
+                }
+              displayName: "Debug Variables"
             - task: AzureCLI@2
               name: CreateUpdateEnvironment
               inputs:
