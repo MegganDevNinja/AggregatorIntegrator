@@ -46,11 +46,9 @@ jobs:
                 scriptType: bash
                 scriptLocation: inlineScript
                 inlineScript: |
-                  echo "Installing stable Bicep CLI v0.20.6"
-                    az bicep install --version 0.20.6
-                    az bicep version
-                  echo "Running Bicep deployment..."
-
+                  echo "Bicep version in this agent:"
+                  az bicep version
+                  
                   az deployment group create \
                     --name 'Release' \
                     --resource-group '$(Resources_ResourceGroup)' \

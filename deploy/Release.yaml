@@ -11,7 +11,7 @@ stages:
     - template: settings/prod.yaml
     - stage: Build
       pool:
-        vmImage: 'windows-latest'
+        vmImage: 'windows-2022'
       dependsOn: []
       jobs:
         - job: Building
