@@ -59,7 +59,7 @@ jobs:
                   az deployment group create \
                     --name 'Release' \
                     --resource-group '$(Resources_ResourceGroup)' \
-                    --template-file ./Infrastructure.bicep \
+                    --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
                     --parameters '{ \
                         "EnvName": {"value": "dev"},
                         "AppServicePlan": {"value": "B1"},
