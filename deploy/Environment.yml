@@ -45,16 +45,26 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 scriptType: bash
                 scriptLocation: inlineScript
+                # inlineScript: |
+                #   az deployment group create \
+                #     --name 'Release' \
+                #     --resource-group '$(Resources_ResourceGroup)' \
+                #     --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                #     --parameters '{ \
+                #         "EnvName": {"value": "$(CurrentEnvironment)"},
+                #         "AppServicePlan": {"value": "$(appServicePlan)"},
+                #         "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
+                #         "DeployWorkflowAppServicePlan": {"value": "$(deployWorkflowAppServicePlan)" } }'
                 inlineScript: |
                   az deployment group create \
                     --name 'Release' \
                     --resource-group '$(Resources_ResourceGroup)' \
-                    --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                    --template-file ./Infrastructure.bicep \
                     --parameters '{ \
-                        "EnvName": {"value": "$(CurrentEnvironment)"},
-                        "AppServicePlan": {"value": "$(appServicePlan)"},
-                        "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
-                        "DeployWorkflowAppServicePlan": {"value": "$(deployWorkflowAppServicePlan)" } }'
+                        "EnvName": {"value": "dev"},
+                        "AppServicePlan": {"value": "B1"},
+                        "WorkflowAppServicePlan": {"value": "B1"},
+                        "DeployWorkflowAppServicePlan": {"value": false } }'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
