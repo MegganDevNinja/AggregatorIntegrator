@@ -31,7 +31,8 @@ var keyvaultSettings = {
   name: 'kv-${SystemName}-${EnvName}'
 }
 var webAppsLocation = {
-  location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
+  //location: EnvName == 'dev' ? 'southafricanorth' : defaultLocation
+  location: 'southafricanorth'
 }
 var appConfigurationStoreSettings = {
   name: 'appcs-${SystemName}-${EnvName}'
@@ -41,10 +42,10 @@ var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
-var envAccessPolicies = EnvName == 'dev'
-  ? accessPolicies.outputs.DevAccessPolicies
-  : accessPolicies.outputs.ProdAccessPolicies
-var serverFarmId = DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
+// var envAccessPolicies = EnvName == 'dev'
+//   ? accessPolicies.outputs.DevAccessPolicies
+//   : accessPolicies.outputs.ProdAccessPolicies
+//var serverFarmId = DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
 
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
@@ -208,7 +209,7 @@ module apiSite 'Websites.bicep' = {
 module workflowHostSite 'Websites.bicep' = {
   name:WorkflowHostSiteSettings.name
   params:{
-    serverFarmId: serverFarmId
+    serverFarmId: workflowHostingPlan.id
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
     addIpRuleForKiosk : false
@@ -345,7 +346,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: envAccessPolicies
+    accessPolicies: accessPolicies.outputs.DevAccessPolicies
   }
 }
 
