@@ -36,14 +36,13 @@ jobs:
                       { 
                           $formatedPropertyName = $property.Name.Replace('.','_'); 
                           $propertyValue = $property.Value;
-                          Write-Host "##vso[task.setvariable variable=$formatedPropertyName;]$propertyValue";
-                          Write-Host "##[warning]$propertyValue"
+                          Write-Host "$formatedPropertyName";
+                          Write-Host "$propertyValue"
                       }
             - powershell: |
                 Write-Host "Dumping mySetting for analysis:"
                 Write-Host "$(mySetting)"
-                displayName: "Debug Raw static_settings"
-
+              displayName: "Debug Raw static_settings"
             - task: AzureCLI@2
               name: CreateUpdateEnvironment
               inputs:
