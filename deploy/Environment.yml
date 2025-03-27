@@ -65,7 +65,7 @@ jobs:
                 scriptLocation: inlineScript
                 inlineScript: |
                   echo "Running az bicep build..."
-                  if ! az bicep build --file $(Pipeline.Workspace)/environment/Infrastructure.bicep --stdout; then
+                  if ! az bicep build --file $(Pipeline.Workspace)/environment/Infrastructure.bicep; then
                     echo "Bicep build failed — likely due to a semantic or regex validation error."
                     exit 1
                   fi
@@ -76,27 +76,6 @@ jobs:
                 scriptType: bash
                 scriptLocation: inlineScript
                 inlineScript: |
-                  echo "Bicep version:"
-                  az bicep version
-
-                  echo "Validating parameter values..."
-
-                  validate_param() {
-                    local name="$1"
-                    local value="$2"
-                    if [[ "$value" =~ (\(\?!|\(\?<!|\\(\\?\?!)|\\(\\?\?<!) ) ]]; then
-                      echo "Invalid pattern found in parameter '$name': $value"
-                      exit 1
-                    fi
-                    echo "$name = $value"
-                  }
-
-                  validate_param "Resources_ResourceGroup" "$(Resources_ResourceGroup)"
-                  validate_param "CurrentEnvironment" "$(CurrentEnvironment)"
-                  validate_param "appServicePlan" "$(appServicePlan)"
-                  validate_param "workflowAppServicePlan" "$(workflowAppServicePlan)"
-                  validate_param "deployWorkflowAppServicePlan" "$(deployWorkflowAppServicePlan)"
-
                   az deployment group create \
                     --name 'Release' \
                     --resource-group '$(Resources_ResourceGroup)' \
@@ -105,7 +84,7 @@ jobs:
                         "EnvName": {"value": "$(CurrentEnvironment)"},
                         "AppServicePlan": {"value": "$(appServicePlan)"},
                         "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
-                        "DeployWorkflowAppServicePlan": {"value": "$(deployWorkflowAppServicePlan)" } }'
+                        "DeployWorkflowAppServicePlan": {"value": $(deployWorkflowAppServicePlan) } }'
             - task: AzureCLI@2
               name: ReleaseProperties
               inputs:
