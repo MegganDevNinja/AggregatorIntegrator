@@ -52,8 +52,26 @@ jobs:
                 scriptType: bash
                 scriptLocation: inlineScript
                 inlineScript: |
-                  echo "Bicep version in this agent:"
+                  echo "Bicep version:"
                   az bicep version
+
+                  echo "Validating parameter values..."
+
+                  validate_param() {
+                    local name="$1"
+                    local value="$2"
+                    if [[ "$value" =~ (\(\?!|\(\?<!|\\(\\?\?!)|\\(\\?\?<!) ) ]]; then
+                      echo "Invalid pattern found in parameter '$name': $value"
+                      exit 1
+                    fi
+                    echo "$name = $value"
+                  }
+
+                  validate_param "Resources_ResourceGroup" "$(Resources_ResourceGroup)"
+                  validate_param "CurrentEnvironment" "$(CurrentEnvironment)"
+                  validate_param "appServicePlan" "$(appServicePlan)"
+                  validate_param "workflowAppServicePlan" "$(workflowAppServicePlan)"
+                  validate_param "deployWorkflowAppServicePlan" "$(deployWorkflowAppServicePlan)"
 
                   az deployment group create \
                     --name 'Release' \
