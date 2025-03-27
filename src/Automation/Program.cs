@@ -1,8 +1,10 @@
 ﻿using System;
 using Automation;
+using Automation.Services;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.ResourceManager;
+using Azure.Security.KeyVault.Secrets;
 using Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +54,9 @@ var host = new HostBuilder()
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddTransient<ResetOraclePassword>();
+	services.AddSingleton<IPasswordResetService, PasswordResetService>();
+	services.AddSingleton<IBrowserAutomationService, BrowserAutomationService>();
+
 
 	services.AddSingleton(serviceProvider =>
 			{
@@ -85,12 +90,19 @@ var host = new HostBuilder()
 		return new TableServiceClient(context.Configuration["Settings:StorageConnectionString"]);
 	});
 
+	services.AddSingleton<SecretClient>(client =>
+	{
+		return new SecretClient(new Uri(context.Configuration["Settings:KeyVaultUri"]), new DefaultAzureCredential());
+	});
+
 	services.AddOptions<AzureCredentials>().Configure<IConfiguration>((options, configuration) =>
 	{
 		configuration.GetSection(nameof(AzureCredentials)).Bind(options);
 	});
 
 	services.AddApplicationInsightsTelemetry();
+
+	services.AddHttpClient();
 
 	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
 	{
