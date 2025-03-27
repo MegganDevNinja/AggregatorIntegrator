@@ -32,7 +32,7 @@ jobs:
           steps:
             - powershell: |
                 $settings = ConvertFrom-Json -InputObject '$(mySetting)';
-                $rg = $settings.'Resources_KioskResourceGroup'
+                $rg = $settings.'Resources.KioskResourceGroup'
                 if (-not $rg) 
                 {
                     throw "Resources_KioskResourceGroup not found in static_settings"
