@@ -46,8 +46,19 @@ jobs:
                 Write-Host "##vso[task.setvariable variable=Resources_ResourceGroup;]$rg"
               displayName: "Extract and Validate Resource Group"
             - task: AzureCLI@2
+              displayName: "Upgrade Bicep CLI Version"
+              inputs:
+                azureSubscription: ${{ parameters.service_connection }}
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  echo "Upgrading Bicep..."
+                  az bicep upgrade
+                  echo "Bicep version installed:"
+                  az bicep version
+            - task: AzureCLI@2
               name: CompileInfrastructureBicep
-              displayName: "Bicep Build (Compile Only)"
+              displayName: "Bicep Build"
               inputs:
                 azureSubscription: ${{ parameters.service_connection }}
                 scriptType: bash
