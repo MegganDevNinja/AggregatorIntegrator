@@ -139,9 +139,9 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   name: functionAppSettings.name
   location: webAppsLocation.location
   kind: 'functionapp'
-  // identity: {
-  //   type: 'SystemAssigned'
-  // }
+  identity: {
+    type: 'SystemAssigned'
+  }
   properties: {
     serverFarmId: hostingPlan.id
     httpsOnly: true
@@ -346,7 +346,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: accessPolicies.outputs.DevAccessPolicies
+    // accessPolicies: accessPolicies.outputs.DevAccessPolicies
   }
 }
 
