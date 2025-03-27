@@ -139,9 +139,9 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   name: functionAppSettings.name
   location: webAppsLocation.location
   kind: 'functionapp'
-  identity: {
-    type: 'SystemAssigned'
-  }
+  // identity: {
+  //   type: 'SystemAssigned'
+  // }
   properties: {
     serverFarmId: hostingPlan.id
     httpsOnly: true
