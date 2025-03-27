@@ -31,18 +31,20 @@ jobs:
         deploy:
           steps:
             - powershell: |
-                  $settings = ConvertFrom-Json -InputObject '$(mySetting)';
-                  foreach($property in $settings.PsObject.Properties) 
-                      { 
-                          $formatedPropertyName = $property.Name.Replace('.','_'); 
-                          $propertyValue = $property.Value;
-                          Write-Host "$formatedPropertyName";
-                          Write-Host "$propertyValue"
-                      }
-            - powershell: |
-                Write-Host "Dumping mySetting for analysis:"
-                Write-Host "$(mySetting)"
-              displayName: "Debug Raw static_settings"
+                $settings = ConvertFrom-Json -InputObject '$(mySetting)';
+                $rg = $settings.'Resources.ResourceGroup'
+                if (-not $rg) 
+                {
+                    throw "Resources.ResourceGroup not found in static_settings"
+                }
+                # Defensive check for unsafe regex patterns
+                if ($rg -match '\(\?!|\(\?<!') 
+                {
+                    throw "Invalid regex pattern detected in resource group value: $rg"
+                }
+                Write-Host "Setting safe pipeline variable: Resources_ResourceGroup = $rg"
+                Write-Host "##vso[task.setvariable variable=Resources_ResourceGroup;]$rg"
+              displayName: "Extract and Validate Resource Group"
             - task: AzureCLI@2
               name: CreateUpdateEnvironment
               inputs:
