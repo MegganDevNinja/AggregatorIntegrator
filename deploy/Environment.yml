@@ -46,6 +46,19 @@ jobs:
                 Write-Host "##vso[task.setvariable variable=Resources_ResourceGroup;]$rg"
               displayName: "Extract and Validate Resource Group"
             - task: AzureCLI@2
+              name: CompileInfrastructureBicep
+              displayName: "Bicep Build (Compile Only)"
+              inputs:
+                azureSubscription: ${{ parameters.service_connection }}
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  echo "Running az bicep build..."
+                  if ! az bicep build --file $(Pipeline.Workspace)/environment/Infrastructure.bicep; then
+                    echo "Bicep build failed — likely due to a semantic or regex validation error."
+                    exit 1
+                  fi
+            - task: AzureCLI@2
               name: CreateUpdateEnvironment
               inputs:
                 azureSubscription: ${{ parameters.service_connection }}
