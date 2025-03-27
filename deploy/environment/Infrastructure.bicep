@@ -42,6 +42,12 @@ var functionAppSettings = {
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
 
+var envAccessPolicies = EnvName == 'dev'
+  ? accessPolicies.outputs.DevAccessPolicies
+  : accessPolicies.outputs.ProdAccessPolicies
+
+var serverFarmId = DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
+
 resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-05-01' = {
   name: 'vnet-${SystemName}-${EnvName}'
   location: webAppsLocation.location
@@ -204,7 +210,7 @@ module apiSite 'Websites.bicep' = {
 module workflowHostSite 'Websites.bicep' = {
   name:WorkflowHostSiteSettings.name
   params:{
-    serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
+    serverFarmId: serverFarmId
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
     addIpRuleForKiosk : false
@@ -341,7 +347,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: EnvName == 'dev' ? accessPolicies.outputs.DevAccessPolicies : accessPolicies.outputs.ProdAccessPolicies
+    accessPolicies: envAccessPolicies
   }
 }
 
