@@ -54,7 +54,7 @@ jobs:
                 scriptLocation: inlineScript
                 inlineScript: |
                   echo "Running az bicep build..."
-                  if ! az bicep build --file $(Pipeline.Workspace)/environment/Infrastructure.bicep; then
+                  if ! az bicep build --file $(Pipeline.Workspace)/environment/Infrastructure.bicep --stdout; then
                     echo "Bicep build failed — likely due to a semantic or regex validation error."
                     exit 1
                   fi
