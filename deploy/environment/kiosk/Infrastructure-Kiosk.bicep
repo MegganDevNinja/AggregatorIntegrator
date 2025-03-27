@@ -5,6 +5,10 @@ param WorkflowAppServicePlan string = 'B1'
 param DeployWorkflowAppServicePlan bool
 param ScaleUpCronExpression string = '0 */5 * * * *'
 param ScaleDownCronExpression string = '5 0 * * *'
+param PlaywrightBrowserPath string = 'C:\\home\\data'
+param ResetPasswordCronExpression string = '0 0 1 * * *'
+param PASSWORD_VALIDITY_DAYS string = '60'
+
 var SystemName = 'kioskint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var workflowHostingPlanName = 'plan-${SystemName}-workflowhost-${EnvName}'
@@ -179,6 +183,18 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
         {
           name: 'ScaleDownCronExpression'
           value: ScaleDownCronExpression
+        }
+        { 
+          name:'PLAYWRIGHT_BROWSERS_PATH'
+          value: PlaywrightBrowserPath
+        }
+        {
+          name: 'ResetPasswordCronExpression'
+          value: ResetPasswordCronExpression
+        }
+        {
+          name: 'PASSWORD_VALIDITY_DAYS'
+          value: PASSWORD_VALIDITY_DAYS
         }
       ]
     }
