@@ -38,7 +38,7 @@ var webAppsLocation = {
 }
 var appConfigurationStoreSettings = {
   name: 'appcs-${SystemName}-${EnvName}'
-  skuName: EnvName == 'dev' ? 'free' : 'standard'
+  skuName: 'standard'
 }
 var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'

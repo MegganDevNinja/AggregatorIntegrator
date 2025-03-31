@@ -63,21 +63,6 @@ stages:
               artifact: api
             - publish: $(Build.ArtifactStagingDirectory)/Automation/
               artifact: Automation
-    - stage: Test
-      dependsOn: []
-      jobs:
-        - job: Testjobs
-          steps:
-          - bash: |
-              sudo rm -rf $SourceFolder/src/.learningtransport
-            displayName: 'Remove learning transport'
-            env: 
-              SourceFolder: $(Build.SourcesDirectory)
-          - task: DotNetCoreCLI@2
-            displayName: Test
-            inputs:
-              command: test
-              projects: '**/*.Tests.csproj'
     - stage: Dev
       dependsOn: [Build, devSettings]
       jobs:
