@@ -14,7 +14,6 @@ param baseTime string = utcNow('u')
 param automation object 
 
 param workbookOperationsId string = '6ec91979-1bf5-4c5c-b766-541a4cd1fb64'
-param workbookMenusId string = '65b3ecfa-7668-41b9-8034-614824d06cd9'
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-09-01' existing = {
    name: storageAccountName
@@ -402,100 +401,6 @@ var workbookContentOperations = {
     ]
 }
 
-var workbookContentMenus ={
-  version: 'Notebook/1.0'
-  items: [
-      {
-        type: 11
-        content:{
-          version: 'LinkItem/1.0'
-          style:'bullets'
-          links:[
-            {
-            id:''
-            cellValue:'${automation.url}GenerateMenus?code=${automation.key}'
-            linkTarget:'Url'
-            linkLabel:'Update Menus'
-            preText:''
-            style:'link'
-            }
-          ]
-        }
-        name: 'Manual processes'
-      }
-      {
-        type: 3
-        content: {
-          version: 'KqlItem/1.0'
-          query: 'AppTraces${newLine}| where OperationName == ${'"'}GenerateMenus${'"'}${newLine}| where Message !contains ${'"'}Menu type${'"'}${newLine}| project TimeGenerated, Message'
-          size: 0
-          title: 'Menu generations logs'
-          noDataMessage: 'No messages for time period'
-          timeContext: {
-            durationMs: 86400000
-          }
-          queryType: 0
-          resourceType: 'microsoft.operationalinsights/workspaces'
-        }
-        name: 'Menu Generation Logs'
-      }
-      {
-        type: 3
-        content: {
-          version: 'KqlItem/1.0'
-          query: 'AppTraces${newLine}| where OperationName == ${'"'}GenerateMenus${'"'}${newLine}| where Message contains ${'"'}Menu type${'"'}${newLine}| project TimeGenerated, Message'
-          size: 0
-          title: 'Menu Generated Ids'
-          noDataMessage: 'No menus generated'
-          timeContext: {
-            durationMs: 86400000
-          }
-          queryType: 0
-          resourceType: 'microsoft.operationalinsights/workspaces'
-        }
-        name: 'Menu Generated Ids'
-      }
-      {
-        type: 11
-        content:{
-          version: 'LinkItem/1.0'
-          style:'bullets'
-          links:[
-            {
-            id:''
-            cellValue:'${automation.url}GenerateUberEatsMenus?code=${automation.key}'
-            linkTarget:'Url'
-            linkLabel:'Update Uber Menus'
-            preText:''
-            style:'link'
-            }
-          ]
-        }
-        name: 'Manual processes'
-      }
-      {
-        type: 3
-        content: {
-          version: 'KqlItem/1.0'
-          query: 'AppTraces${newLine}| where OperationName == ${'"'}GenerateUberEatsMenus${'"'}${newLine}| project TimeGenerated, Message'
-          size: 0
-          title: 'Menu generations logs'
-          noDataMessage: 'No messages for time period'
-          timeContext: {
-            durationMs: 86400000
-          }
-          queryType: 0
-          resourceType: 'microsoft.operationalinsights/workspaces'
-        }
-        name: 'Menu Generation Logs'
-      }
-    ]
-    isLocked: false
-    fallbackResourceIds: [
-      workspaceId
-    ]
-}
-
 resource workbookOperations 'Microsoft.Insights/workbooks@2021-08-01' = {
   name: workbookOperationsId
   location: location
@@ -504,18 +409,6 @@ resource workbookOperations 'Microsoft.Insights/workbooks@2021-08-01' = {
   properties:{
     displayName:'Operational Dashboard Queries'
     serializedData: string(workbookContentOperations)
-    sourceId: workspaceId
-    category: 'workbook'
-  }
-}
-
-resource workbookMenus 'Microsoft.Insights/workbooks@2021-08-01' = {
-  name: workbookMenusId
-  location: location
-  kind: 'shared'
-  properties:{
-    displayName:'Menu operations'
-    serializedData: string(workbookContentMenus)
     sourceId: workspaceId
     category: 'workbook'
   }
