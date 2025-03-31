@@ -38,7 +38,7 @@ var webAppsLocation = {
 }
 var appConfigurationStoreSettings = {
   name: 'appcs-${SystemName}-${EnvName}'
-  skuName: 'standard'
+  skuName: EnvName == 'dev' ? 'free' : 'standard'
 }
 var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
@@ -389,40 +389,6 @@ resource criticalActionGroup 'Microsoft.Insights/actionGroups@2022-04-01' = {
       }
     ]
   }
-}
-
-resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-01' = {
-  name: 'LoggingCapReached'
-  location: defaultLocation
-  properties: {
-    actions: {
-      actionGroups: [
-        criticalActionGroup.id
-      ]
-    }
-    scopes: [
-      logAnalyticalWorkspace.id
-    ]
-    severity: 0
-    evaluationFrequency: 'PT5M'
-    windowSize: 'PT5M'
-    criteria: {
-      allOf: [
-        {
-          query: '_LogOperation | where Operation =~ "Data collection stopped" | where Detail contains "OverQuota"\n'
-          timeAggregation: 'Count'
-          resourceIdColumn: '_ResourceId'
-          operator: 'GreaterThan'
-          threshold: 0
-          failingPeriods: {
-            numberOfEvaluationPeriods: 1
-            minFailingPeriodsToAlert: 1
-          }
-        }
-      ]
-    }
-  }
-
 }
 
 resource AppInsights 'Microsoft.Insights/components@2020-02-02' = {
