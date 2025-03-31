@@ -7,7 +7,6 @@ stages:
             - script: |
                 echo "##vso[task.setvariable variable=ResourceGroup;isOutput=true]aggint-dev"
                 echo "##vso[task.setvariable variable=KioskResourceGroup;isOutput=true]aggint-kiosk-dev"
-                echo "##vso[task.setvariable variable=LoadTestResource;isOutput=true]lt-aggint-dev"
               name: Resources
             - script: |
                 echo "##vso[task.setvariable variable=UserName;isOutput=true]mrdservice@whopper.co.za"
