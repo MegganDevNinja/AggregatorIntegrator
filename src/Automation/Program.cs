@@ -92,7 +92,13 @@ var host = new HostBuilder()
 
 	services.AddSingleton<SecretClient>(client =>
 	{
-		return new SecretClient(new Uri(context.Configuration["Settings:KeyVaultUri"]), new DefaultAzureCredential());
+		var settings = new Settings();
+		context.Configuration.Bind(nameof(Settings), settings);
+
+		if (string.IsNullOrWhiteSpace(settings.KeyVaultUri))
+			throw new InvalidOperationException("Missing KeyVaultUri in production config.");
+
+		return new SecretClient(new Uri(settings.KeyVaultUri), new DefaultAzureCredential());
 	});
 
 	services.AddOptions<AzureCredentials>().Configure<IConfiguration>((options, configuration) =>
