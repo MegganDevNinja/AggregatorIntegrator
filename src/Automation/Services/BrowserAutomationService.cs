@@ -181,7 +181,7 @@ namespace Automation.Services
 					{
 						// Upload to Azure Blob Storage
 						string blobName = $"passwordscreenshot - {Guid.NewGuid()}.png";
-						var blobClient = new BlobClient(_settings.StorageConnectionString, Constants.ImagesBlobContainerName, blobName);
+						var blobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, blobName);
 						await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
 
 						_logger.LogInformation($"{blobName} uploaded successfully to images blob storage container...");

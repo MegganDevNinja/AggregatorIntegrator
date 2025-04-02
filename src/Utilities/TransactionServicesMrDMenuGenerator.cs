@@ -11,6 +11,7 @@ using MrD.Menu;
 using Newtonsoft.Json;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using Utilities.Models;
@@ -30,6 +31,10 @@ namespace Utilities
 		private readonly MrDRSSPService _mrdService;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
+		private readonly ITokenService _tokenService;
+		private readonly IBlobClientService _blobService;
+		private readonly ITSAuthenticationService _tsAuthenticationService;
+		private readonly TSSignInService _signInService;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _ignoreShakes = false;
@@ -38,19 +43,21 @@ namespace Utilities
 		private MrDMenu _mrdMenu = new MrDMenu();
 
 
-		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, OHEICSService service, TransactionService transactionService, MrDRSSPService mrdService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService)
+		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, TransactionService transactionService, MrDRSSPService mrdService, IOptions<MenuGenerationSettings> menuGenerationSettings, 
+			ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService, ITSAuthenticationService tsAuthenticationService) : base(logger, transactionService)
 		{
 			_mrdService = mrdService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
 			_logger = logger;
+			_tokenService = tokenService;
+			_blobService = blobClientService;
+			_signInService = signInService;
+			_tsAuthenticationService = tsAuthenticationService;
 		}
 
 		public async Task MenuGenerator()
 		{
-			var signIn = new SignInHostedService(_service);
-			await signIn.StartAsync(CancellationToken.None);
-
 			var menuResponseList = new List<MenuResponseModel>();
 			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
 			var tasks = new List<Task>();

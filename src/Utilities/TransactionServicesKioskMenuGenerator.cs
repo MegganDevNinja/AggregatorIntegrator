@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using static Utilities.Enums;
@@ -26,6 +27,10 @@ namespace Utilities
 	{
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
+		private readonly ITokenService _tokenService;
+		private readonly IBlobClientService _blobService;
+		private readonly ITSAuthenticationService _tsAuthenticationService;
+		private readonly TSSignInService _signInService;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _classic;
@@ -33,19 +38,22 @@ namespace Utilities
 
 		private KioskMenu kioskMenu = new KioskMenu();
 
-		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, OHEICSService service, TransactionService transactionService, BlobStorageClient blobStorageClient, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository) : base(logger, transactionService)
+		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, TransactionService transactionService, 
+			IOptions<MenuGenerationSettings> menuGenerationSettings, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
+			ITSAuthenticationService tsAuthenticationService) : base(logger, transactionService)
 		{
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
 			_logger = logger;
+			_tokenService = tokenService;
+			_blobService = blobClientService;
+			_signInService = signInService;
+			_tsAuthenticationService = tsAuthenticationService;
 		}
 
 
 		public async Task<Result<string>> MenuGenerator(string storeId)
 		{
-			var signIn = new SignInHostedService(_service);
-			await signIn.StartAsync(CancellationToken.None);
-
 			var tsMenu = await GetTransactionServicesMenu(storeId, TSConstants.KioskRevenueCentre); // Map StoreId in config to Store Idin MenuSumarry call
 
 			if(tsMenu.IsFailure)
