@@ -13,6 +13,8 @@ using Microsoft.FeatureManagement;
 using MrD;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
+using TransactionServices;
 using UberEats;
 using Utilities;
 
@@ -45,6 +47,10 @@ var host = new HostBuilder()
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+	services.AddScoped<ITokenService, TokenService>();
+	services.AddScoped<IBlobClientService, BlobClientService>();
+	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
+	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddTransient<BlobStorageClient>();

@@ -8,6 +8,7 @@ using Microsoft.FeatureManagement;
 using Persistence;
 using Persistence.Entities;
 using PoS;
+using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using UberEats;
@@ -23,6 +24,10 @@ namespace Utilities
 		private readonly UberService _uberService;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private readonly TransactionService _service;
+		private readonly ITokenService _tokenService;
+		private readonly IBlobClientService _blobService;
+		private readonly ITSAuthenticationService _tsAuthenticationService;
+		private readonly TSSignInService _signInService;
 		private readonly Repository _repository;
 		private readonly IFeatureManager _featureManager;
 		private readonly ILogger _logger;
@@ -46,8 +51,9 @@ namespace Utilities
 			"Fries"
 		};
 
-		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, OHEICSService service, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
-			IFeatureManager featureManager) : base(logger, transactionService)
+		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
+			IFeatureManager featureManager, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
+			ITSAuthenticationService tsAuthenticationService) : base(logger, transactionService)
 		{
 			_uberService = uberService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -55,14 +61,15 @@ namespace Utilities
 			_logger = logger;
 			_repository = repository;
 			_featureManager = featureManager;
+			_tokenService = tokenService;
+			_blobService = blobClientService;
+			_signInService = signInService;
+			_tsAuthenticationService = tsAuthenticationService;
 		}
 
 		
 		public async Task<List<MenuResponseModel>> CreateUberEatsMenu()
 		{
-			var signIn = new SignInHostedService(_service);
-			await signIn.StartAsync(CancellationToken.None);
-
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
 

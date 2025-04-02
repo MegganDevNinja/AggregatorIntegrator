@@ -25,13 +25,6 @@ namespace API.Controllers
 			_repository = repository;
 		}
 
-		[HttpGet]
-		public async Task<IActionResult> GetToken()
-		{
-			var token = await _service.GetAccessToken();
-
-			return Ok(token.Value);
-		}
 
 		[HttpPost]
 		public Task<IActionResult> Post(UberEatsOrderRequest request) =>
