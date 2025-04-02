@@ -10,7 +10,7 @@
 		},
 		"ApplicationInsights": {
 			"LogLevel": {
-				"Default": "Information",
+				"Default": "Error",
 				"Function":  "Information",
 				"Utilities.MrDMenuGenerator": "Information",
 				"Utilities.UberMenuGenerator": "Information"
