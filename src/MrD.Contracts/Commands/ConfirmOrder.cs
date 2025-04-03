@@ -10,5 +10,6 @@ namespace MrD.Contracts.Commands
 		public Uri NotificationEndpoint { get; set; } = default!;
 		public string StoreId { get; set; } = default!;
 		public bool IsTsStore { get; set; }
+		public string OperationID { get; set; } = default!;
 	}
 }

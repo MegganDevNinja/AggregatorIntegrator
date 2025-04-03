@@ -8,5 +8,6 @@ namespace UberEats.Contracts.Commands
 		public string StoreId { get; set; } = default!;
 		public string DisplayId { get; set; } = default!;
 		public bool IsTsStore { get; set; }
+		public string OperationID { get; set; } = default!;
 	}
 }

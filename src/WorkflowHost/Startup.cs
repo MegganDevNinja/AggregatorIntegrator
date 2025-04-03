@@ -1,4 +1,5 @@
 ﻿using System;
+using AggregatorIntegrator;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -60,6 +61,7 @@ namespace WorkflowHost
 			services.AddHostedService<SignInHostedService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+			services.AddSingleton(typeof(iOrderLogger),typeof(OrderLogging));
 		}
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

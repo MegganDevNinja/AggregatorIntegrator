@@ -82,7 +82,8 @@ namespace PoS.Handlers
 					OrderId = message.OrderId,
 					StoreId = order.StoreId,
 					DisplayId = message.DisplayId,
-					Error = ex.Message
+					Error = ex.Message,
+					OperationId = message.OperationID
 				});
 				return;
 			}
@@ -98,6 +99,7 @@ namespace PoS.Handlers
 					StoreId = order.StoreId,
 					DisplayId = message.DisplayId,
 					Error = response.Error,
+					OperationId = message.OperationID,
 				});
 
 				return;
@@ -117,7 +119,9 @@ namespace PoS.Handlers
 		{
 			OrderId = message.OrderId,
 			StoreId = order.StoreId,
-			Reference = order.Reference
+			Reference = order.Reference,
+			OperationID = message.OperationID,
+			
 		};
 
 		private MrDConfirmOrder CreateMrDConfirmOrder(Order order, TSPrepareOrder message) => new MrDConfirmOrder()
@@ -125,7 +129,8 @@ namespace PoS.Handlers
 			OrderId = message.OrderId,
 			NotificationEndpoint = message.NotificationEndpoint,
 			StoreId = order.StoreId,
-			IsTsStore = true
+			IsTsStore = true,
+			OperationID = message.OperationID,
 		};
 
 		private UberConfirmOrder UberConfirmOrder(Order order, TSPrepareOrder message) => new UberConfirmOrder
@@ -133,7 +138,8 @@ namespace PoS.Handlers
 			OrderId = message.OrderId,
 			StoreId = order.StoreId,
 			DisplayId = message.DisplayId,
-			IsTsStore = true
+			IsTsStore = true,
+			OperationID = message.OperationID,
 		};
 
 		private static List<ComboMeals> GetComboMeals(Order order)

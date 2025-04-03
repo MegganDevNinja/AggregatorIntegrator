@@ -11,5 +11,6 @@ namespace PoS.Contracts.Commands
 		public OrderPaymentOption PaymentOption { get; set; } = OrderPaymentOption.Card;
 		public OrderAggregator Aggregator { get; set; }
 		public Uri NotificationEndpoint { get; set; } = default!;
+		public string OperationID { get; set; } = default!;
 	}
 }
