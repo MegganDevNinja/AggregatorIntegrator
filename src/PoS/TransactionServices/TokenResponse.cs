@@ -16,5 +16,6 @@ namespace PoS.TransactionServices
 		public string status { get; set; } = default!;
 		public string message { get; set; } = default!;
 		public string code { get; set; } = default!;
+		public DateTime ExpiryDate => DateTime.UtcNow.AddSeconds(expires_in);
 	}
 }

@@ -136,11 +136,6 @@ resource tracingOrderProcessorDelayTable 'Microsoft.Storage/storageAccounts/tabl
   parent: storageAccountTables
 }
 
-resource generatedMenus 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-01-01' = {
-  name: 'generatedmenus'
-  parent: storageAccountTables
-}
-
 
 
 

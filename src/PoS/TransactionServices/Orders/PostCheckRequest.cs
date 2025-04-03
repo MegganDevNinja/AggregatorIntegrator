@@ -4,15 +4,20 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.Orders
 {
 	public class PostCheckRequest
 	{
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<MenuItems> menuItems { get; set; } = new();
+
 		public Header header { get; set; } = new();
 		public List<Tenders> tenders { get; set; }
+		
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<ComboMeals> comboMeals { get; set; } = new();
 	}
 

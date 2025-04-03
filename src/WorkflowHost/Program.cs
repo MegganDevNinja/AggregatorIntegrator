@@ -37,7 +37,7 @@ namespace WorkflowHost
 
 					var endpointConfiguration = new EndpointConfiguration(Constants.Endpoints.OrderProcessor);
 
-					endpointConfiguration.LimitMessageProcessingConcurrencyTo(15);
+					endpointConfiguration.LimitMessageProcessingConcurrencyTo(5);
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
 					

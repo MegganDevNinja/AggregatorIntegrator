@@ -5,6 +5,7 @@ namespace Common
     public class Settings
     {
         public string StorageConnectionString { get; set; } = default!;
+		public string KeyVaultUri { get; set; } = default!;
 		/// <summary>
 		/// Usernames and passwords used authenticating request received by our API
 		/// </summary>

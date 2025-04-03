@@ -10,8 +10,7 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Default",
-			"Coupons",
-			"Savers"
+			"Coupons"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -36,7 +35,7 @@ namespace Utilities
 			{ 0 ,"Coupons" },
 			{ 1, "Favourites" },
 			{ 5, "Family Meals" },
-			{ 9, "Savers" },
+			{ 9, "King Value Meals" },
 			{ 10, "Beverages"}
 
 		};
@@ -88,6 +87,7 @@ namespace Utilities
 		internal static string Fries = "Fries";
 		internal static string MozzarellaSticks = "Mozzarella Sticks";
 		public const string MedFries = "Med Fries";
+		public const string MediumFries = "Medium Fries";
 		public const string Sides = "Sides";
 		public const string Drinks = "Drinks";
 		public const string KingDrink = "King 2L Drink";
@@ -112,6 +112,9 @@ namespace Utilities
 		public const string MrDRevenueCentre = "301";
 		public const string KioskRevenueCentre = "701";
 		public const string TagSplit = "-";
+		public const string KingValue = "Value";
+		public const string LoadedFries = "Loaded Fries";
+		public const string VeganRoyale = "Vegan Royale";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

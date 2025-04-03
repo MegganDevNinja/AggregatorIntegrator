@@ -5,6 +5,10 @@ param WorkflowAppServicePlan string = 'B1'
 param DeployWorkflowAppServicePlan bool
 param ScaleUpCronExpression string = '0 */5 * * * *'
 param ScaleDownCronExpression string = '5 0 * * *'
+param PlaywrightBrowserPath string = 'C:\\home\\data'
+param ResetPasswordCronExpression string = '0 0 1 * * *'
+param PASSWORD_VALIDITY_DAYS string = '60'
+
 var SystemName = 'kioskint'
 var hostingPlanName = 'plan-${SystemName}-${EnvName}'
 var workflowHostingPlanName = 'plan-${SystemName}-workflowhost-${EnvName}'
@@ -37,6 +41,12 @@ var functionAppSettings = {
   name: 'fa-${SystemName}-${EnvName}'
 }
 var devopsServicePrincipalId = 'efab129c-2a62-45fc-a235-a4c14a79860e'
+
+var envAccessPolicies = EnvName == 'dev'
+  ? accessPolicies.outputs.DevAccessPolicies
+  : accessPolicies.outputs.ProdAccessPolicies
+
+var serverFarmId = DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
 
 resource existingSubnet 'Microsoft.Network/virtualNetworks/subnets@2021-05-01' existing = {
   name: 'vnet-aggint-${EnvName}/externalSubnet'
@@ -180,6 +190,18 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
           name: 'ScaleDownCronExpression'
           value: ScaleDownCronExpression
         }
+        { 
+          name:'PLAYWRIGHT_BROWSERS_PATH'
+          value: PlaywrightBrowserPath
+        }
+        {
+          name: 'ResetPasswordCronExpression'
+          value: ResetPasswordCronExpression
+        }
+        {
+          name: 'PASSWORD_VALIDITY_DAYS'
+          value: PASSWORD_VALIDITY_DAYS
+        }
       ]
     }
   }
@@ -208,7 +230,7 @@ module apiSite '../Websites.bicep' = {
 module workflowHostSite '../Websites.bicep' = {
   name:WorkflowHostSiteSettings.name
   params:{
-    serverFarmId: DeployWorkflowAppServicePlan ? workflowHostingPlan.id : hostingPlan.id
+    serverFarmId: serverFarmId
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
     addIpRuleForKiosk : true
@@ -312,7 +334,7 @@ resource keyvault 'Microsoft.KeyVault/vaults@2021-06-01-preview' = {
       name: 'standard'
     }
     tenantId: subscription().tenantId
-    accessPolicies: EnvName == 'dev' ? accessPolicies.outputs.DevAccessPolicies : accessPolicies.outputs.ProdAccessPolicies
+    accessPolicies: envAccessPolicies
   }
 }
 
@@ -345,39 +367,6 @@ resource criticalActionGroup 'Microsoft.Insights/actionGroups@2022-04-01' = {
   }
 }
 
-resource alertLoggingCapReached 'Microsoft.Insights/scheduledQueryRules@2021-08-01' = {
-  name: 'LoggingCapReached'
-  location: defaultLocation
-  properties: {
-    actions: {
-      actionGroups: [
-        criticalActionGroup.id
-      ]
-    }
-    scopes: [
-      logAnalyticalWorkspace.id
-    ]
-    severity: 0
-    evaluationFrequency: 'PT5M'
-    windowSize: 'PT5M'
-    criteria: {
-      allOf: [
-        {
-          query: '_LogOperation | where Operation =~ "Data collection stopped" | where Detail contains "OverQuota"\n'
-          timeAggregation: 'Count'
-          resourceIdColumn: '_ResourceId'
-          operator: 'GreaterThan'
-          threshold: 0
-          failingPeriods: {
-            numberOfEvaluationPeriods: 1
-            minFailingPeriodsToAlert: 1
-          }
-        }
-      ]
-    }
-  }
-
-}
 
 resource AppInsights 'Microsoft.Insights/components@2020-02-02' = {
   name: 'ai-${SystemName}-${EnvName}'

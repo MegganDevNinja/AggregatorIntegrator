@@ -84,10 +84,13 @@ namespace API
 			services.AddTransient<TransactionService>();
 			services.AddTransient<TransactionServicesKioskMenuGenerator>();
 			services.AddTransient<OrderValidationAndRetryService>();
-			services.AddHostedService<SignInHostedService>();
+			services.AddHostedService<TokenService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
-			services.AddHostedService<TTLService>();
+			services.AddSingleton<ITokenService, TokenService>();
+			services.AddSingleton<IBlobClientService, BlobClientService>();
+			services.AddSingleton<ITSAuthenticationService, TSAuthenticationService>();
+			services.AddSingleton<TSSignInService>();
 			services.AddTransient<Settings>();
 
 			services.AddControllers();

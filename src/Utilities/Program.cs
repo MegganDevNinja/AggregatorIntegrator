@@ -11,6 +11,7 @@ using Microsoft.FeatureManagement;
 using MrD;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
@@ -84,9 +85,13 @@ void ConfigureServices(IServiceCollection services)
 
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
-	services.AddHostedService<SignInHostedService>();
+	services.AddHostedService<TokenService>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+	services.AddScoped<ITokenService, TokenService>();
+	services.AddScoped<IBlobClientService, BlobClientService>();
+	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
+	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddSingleton<MrDMenuGenerator>();
@@ -246,7 +251,7 @@ do
 			case ConsoleKey.Q:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesKioskMenuGenerator>();
-					await menuGenerator.MenuGenerator("101017").ConfigureAwait(false);
+					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
 				}
 				break;
 			default:

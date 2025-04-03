@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
 using TransactionServices;
 
 namespace WorkflowHost
@@ -58,9 +59,13 @@ namespace WorkflowHost
 			});
 			services.AddSingleton<Repository>();
 			services.AddTransient<TransactionService>();
-			services.AddHostedService<SignInHostedService>();
+			services.AddHostedService<TokenService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+			services.AddSingleton<ITokenService, TokenService>();
+			services.AddSingleton<IBlobClientService, BlobClientService>();
+			services.AddSingleton<ITSAuthenticationService, TSAuthenticationService>();
+			services.AddSingleton<TSSignInService>();
 			services.AddSingleton(typeof(iOrderLogger),typeof(OrderLogging));
 		}
 

@@ -1,9 +1,13 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using AggregatorIntegrator.Contracts;
 using Common;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using static Common.ICacheService;
 
 namespace Persistence
 {
@@ -15,13 +19,23 @@ namespace Persistence
 			_memoryCache = memoryCache ?? throw new ArgumentNullException(nameof(memoryCache));
 		}
 
-		public string? Get()
+		public CachedToken? Get()
 		{
-			if (_memoryCache.TryGetValue("id_token", out string accessToken))
+			try
 			{
-				return accessToken;
+				_memoryCache.TryGetValue("access_token", out string? accessToken);
+				_memoryCache.TryGetValue("expiry_date", out DateTime expiryDate);
+
+				return new CachedToken
+				{
+					AccessToken = accessToken ?? string.Empty,
+					ExpiryDate = expiryDate
+				};
 			}
-			return null;
+			catch 
+			{
+				return null;
+			}
 		}
 
 		public string? GetRefreshToken()
@@ -54,16 +68,11 @@ namespace Persistence
 			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
 
-		public void Set(string accessToken, string refreshToken)
+		public void Set(string accessToken, string refreshToken, DateTime expiryDate)
 		{
-			var cacheEntryOptions = new MemoryCacheEntryOptions
-			{
-				AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(14),
-			};
-
-			_memoryCache.Set("refresh_token", refreshToken, cacheEntryOptions);
-			_memoryCache.Set("id_token", accessToken, cacheEntryOptions);
-			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
+			_memoryCache.Set("refresh_token", refreshToken);
+			_memoryCache.Set("access_token", accessToken);
+			_memoryCache.Set("expiry_date", expiryDate);
 		}
 
 		public TimeSpan? GetTokenExpiryTime()

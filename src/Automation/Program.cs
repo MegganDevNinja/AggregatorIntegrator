@@ -1,7 +1,10 @@
 ﻿using System;
+using Automation;
+using Automation.Services;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.ResourceManager;
+using Azure.Security.KeyVault.Secrets;
 using Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +13,8 @@ using Microsoft.FeatureManagement;
 using MrD;
 using Persistence;
 using PoS;
+using PoS.TransactionServices;
+using TransactionServices;
 using UberEats;
 using Utilities;
 
@@ -42,6 +47,10 @@ var host = new HostBuilder()
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+	services.AddScoped<ITokenService, TokenService>();
+	services.AddScoped<IBlobClientService, BlobClientService>();
+	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
+	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddTransient<BlobStorageClient>();
@@ -50,6 +59,10 @@ var host = new HostBuilder()
 	services.AddTransient<TransactionService>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
+	services.AddTransient<ResetOraclePassword>();
+	services.AddSingleton<IPasswordResetService, PasswordResetService>();
+	services.AddSingleton<IBrowserAutomationService, BrowserAutomationService>();
+
 
 	services.AddSingleton(serviceProvider =>
 			{
@@ -83,12 +96,25 @@ var host = new HostBuilder()
 		return new TableServiceClient(context.Configuration["Settings:StorageConnectionString"]);
 	});
 
+	services.AddSingleton<SecretClient>(client =>
+	{
+		var settings = new Settings();
+		context.Configuration.Bind(nameof(Settings), settings);
+
+		if (string.IsNullOrWhiteSpace(settings.KeyVaultUri))
+			throw new InvalidOperationException("Missing KeyVaultUri in production config.");
+
+		return new SecretClient(new Uri(settings.KeyVaultUri), new DefaultAzureCredential());
+	});
+
 	services.AddOptions<AzureCredentials>().Configure<IConfiguration>((options, configuration) =>
 	{
 		configuration.GetSection(nameof(AzureCredentials)).Bind(options);
 	});
 
 	services.AddApplicationInsightsTelemetry();
+
+	services.AddHttpClient();
 
 	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
 	{
