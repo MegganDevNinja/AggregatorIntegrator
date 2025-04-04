@@ -49,6 +49,7 @@
 		public const string TokenType = "Bearer";
 		public const string TSPasswordName = "TSPassword";
 		public const string LookUpBlobContainerName = "lookup";
+		public const string PasswordResetEnabled = "PasswordResetEnabled";
 
 		public const string MainItemCondimentsIdentifier = "/001";
 		public const string OptionsUniqunessIdentifier = "/*";

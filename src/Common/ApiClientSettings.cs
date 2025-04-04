@@ -15,6 +15,7 @@
 		public string OrgShortName { get; set; }
 		public string ResetPasswordUrl { get; set; }
 		public string ResetPasswordLogicAppUrl { get; set; }
+		public string FailedNotificationEmailLogicAppUrl { get; set; }
 		public bool IgnoreTSFlag { get; set; }
 
 	}
