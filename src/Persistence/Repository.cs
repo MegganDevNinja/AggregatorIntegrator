@@ -20,7 +20,7 @@ namespace Persistence
 		private readonly TableClient _storesTableClient;
 		private readonly TableServiceClient _tableServiceClient;
 		private const string SerializedDataColumnName = "data";
-		private readonly ILogger _logger;
+		private readonly ILogger<Repository> _logger;
 
 		protected Repository() { }
 
@@ -84,15 +84,15 @@ namespace Persistence
 
 					if (retryCount == MaxRetries)
 					{
-						Console.WriteLine($"Failed to update Order: {order.Id} after {MaxRetries} retries.");
+						_logger.LogError($"Failed to update Order: {order.Id} after {MaxRetries} retries.");
 						throw; // Give up after max retries
 					}
 
-					Console.WriteLine($"ETag conflict for Order: {order.Id}, retrying ({retryCount}/{MaxRetries})...");
+					_logger.LogError($"ETag conflict for Order: {order.Id}, retrying ({retryCount}/{MaxRetries})...");
 				}
 				catch(Exception ex) 
 				{
-					Console.WriteLine($"Critical Exception: {ex.Message} for Order Id: {order.Id}");
+					_logger.LogError($"Critical Exception: {ex.Message} for Order Id: {order.Id}");
 					throw; // Give up after max retries
 				}
 			}

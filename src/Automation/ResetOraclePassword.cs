@@ -1,16 +1,14 @@
 ﻿using System;
 using System.IO;
-using System.Net.Http;
 using System.Threading.Tasks;
 using Automation.Services;
-using Azure.Security.KeyVault.Secrets;
 using Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.Playwright;
+using Newtonsoft.Json;
 
 namespace Automation
 {
@@ -70,9 +68,9 @@ namespace Automation
 		}
 
 		[Function("CompleteOraclePasswordReset")]
-		public async Task<IActionResult> PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", Route = null)] HttpRequest req)
+		public async Task<IActionResult> PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
-
+			string errorMessage;
 			try
 			{
 				await _browserService.GetOrCreateBrowserContextAsync();
@@ -103,13 +101,31 @@ namespace Automation
 				}
 				else
 				{
-					_logger.LogError("Maximum retries reached. Page failed to load properly and could not fill password fields.");
+					errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
+					_logger.LogError(errorMessage);
+					
+					var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+
+					if(notificationSent is not OkObjectResult)
+					{
+						_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+					}
+
 					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
 				}
 			}
 			catch (Exception ex)
 			{
-				_logger.LogError($"An error occurred in completing the password reset: {ex.Message}");
+				errorMessage = $"An error occurred in completing the password reset: {ex.Message}";
+				_logger.LogError(errorMessage);
+
+				var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+				
+				if(notificationSent is not OkObjectResult)
+				{
+					_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+				}
+
 				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
 			finally

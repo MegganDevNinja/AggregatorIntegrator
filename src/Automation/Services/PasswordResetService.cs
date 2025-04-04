@@ -1,16 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using Azure.Security.KeyVault.Secrets;
-using Microsoft.Extensions.Logging;
 using Common;
-using System.Net.Http;
-using Microsoft.Extensions.Options;
-using PasswordGenerator;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
+using PasswordGenerator;
 
 namespace Automation.Services
 {
@@ -20,47 +21,61 @@ namespace Automation.Services
 		private readonly SecretClient _secretClient;
 		private readonly Settings _settings;
 		private readonly HttpClient _httpClient;
+		private readonly IFeatureManager _featureManager;
+		private readonly ISecretClientFactory _secretClientFactory;
+		private readonly List<string> _keyVaultUris;
 
-		public PasswordResetService(ILogger<PasswordResetService> logger, SecretClient secretClient, IOptions<Settings> settings, HttpClient httpClient) 
+		public PasswordResetService(ILogger<PasswordResetService> logger, SecretClient secretClient, IOptions<Settings> settings, HttpClient httpClient, IFeatureManager featureManager,
+			ISecretClientFactory secretClientFactory) 
 		{
 			_logger = logger;
-			_secretClient = secretClient;
+			_secretClientFactory = secretClientFactory;
 			_settings = settings.Value;
 			_httpClient = httpClient;
+			_featureManager = featureManager;
+			_keyVaultUris = _settings.KeyVaultUris;
+
 		}
 
 		public async Task<bool> ShouldResetPasswordAsync()
 		{
 			try
 			{
-				bool shouldReset = false;
-				double daysUntilExpiration = 0;
-				int.TryParse(Environment.GetEnvironmentVariable("PASSWORD_VALIDITY_DAYS"), out var passwordValidityDays);
-
-				var secret = await _secretClient.GetSecretAsync(Constants.TSPasswordName);
-
-				if (secret.Value is not null)
+				if (await _featureManager.IsEnabledAsync(Constants.PasswordResetEnabled))
 				{
+					bool shouldReset = false;
+					double daysUntilExpiration = 0;
+					int.TryParse(Environment.GetEnvironmentVariable("PASSWORD_VALIDITY_DAYS"), out var passwordValidityDays);
 
-					_logger.LogInformation($"{Constants.TSPasswordName} successfully retrieved from Key Vault.");
-					var lastUpdatedDate = secret.Value.Properties.UpdatedOn ?? secret.Value.Properties.CreatedOn;
-					daysUntilExpiration = (lastUpdatedDate.Value.Date.AddDays(passwordValidityDays) - DateTime.UtcNow.Date).TotalDays;
+					var secret = await _secretClient.GetSecretAsync(Constants.TSPasswordName);
 
-					if (daysUntilExpiration >= (passwordValidityDays - 2))
+					if (secret.Value is not null)
 					{
-						shouldReset = true;
+						_logger.LogInformation($"{Constants.TSPasswordName} successfully retrieved from Key Vault.");
+						var lastUpdatedDate = secret.Value.Properties.UpdatedOn ?? secret.Value.Properties.CreatedOn;
+						daysUntilExpiration = (lastUpdatedDate.Value.Date.AddDays(passwordValidityDays) - DateTime.UtcNow.Date).TotalDays;
+
+						if (daysUntilExpiration >= (passwordValidityDays - 2))
+						{
+							shouldReset = true;
+						}
+						else
+						{
+							_logger.LogInformation($"Password still valid for {daysUntilExpiration} days. No need to reset.");
+						}
 					}
 					else
 					{
-						_logger.LogInformation($"Password still valid for {daysUntilExpiration} days. No need to reset.");
+						_logger.LogError($"Failed to retrieve password from Key Vault: {secret.Value}");
 					}
+
+					return shouldReset;
 				}
 				else
 				{
-					_logger.LogError($"Failed to retrieve password from Key Vault: {secret.Value}");
+					_logger.LogInformation("Oracle Password Reset is not enabled for this environment...");
+					return false;
 				}
-
-				return shouldReset;
 			}
 			catch (Exception ex)
 			{
@@ -103,22 +118,56 @@ namespace Automation.Services
 		{
 			try
 			{
-				var response = await _secretClient.SetSecretAsync(Constants.TSPasswordName, password);
+				//Save password to all environments in the keyvault i.e kiosk and aggint
+				foreach(var uri in _keyVaultUris)
+				{
+					var secretClient = _secretClientFactory.CreateSecretClient(uri);
+					var response = await secretClient.SetSecretAsync(Constants.TSPasswordName, password);
 
-				if (response.Value is not null)
-				{
-					_logger.LogInformation($"Password successfully saved to Key Vault under secret name '{Constants.TSPasswordName}'.");
-					return new StatusCodeResult(StatusCodes.Status200OK);
+					if (response.Value is not null)
+					{
+						_logger.LogInformation($"Password successfully saved to Key Vault {uri} under secret name '{Constants.TSPasswordName}'.");
+					}
+					else
+					{
+						_logger.LogError($"Failed to save password to Key Vault {uri}: {response.Value}");
+						return new StatusCodeResult(StatusCodes.Status400BadRequest);
+					}
 				}
-				else
-				{
-					_logger.LogError($"Failed to save password to Key Vault: {response.Value}");
-					return new StatusCodeResult(StatusCodes.Status400BadRequest);
-				}
+
+				return new StatusCodeResult(StatusCodes.Status200OK);
 			}
 			catch (Exception ex)
 			{
 				_logger.LogError($"Exception trying to save password to Key Vault: {ex.Message}");
+				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+			}
+		}
+
+		public async Task<IActionResult> TriggerFailedNotificationEmailLogicApp(string errorMessage)
+		{
+			try
+			{
+				string message;
+				using var content = new StringContent(errorMessage, Encoding.UTF8, "text/plain");
+				var response = await _httpClient.PostAsync(_settings.TSApiSettings.FailedNotificationEmailLogicAppUrl, content);
+
+				if (response.IsSuccessStatusCode)
+				{
+					message = "PasswordResetFailedNotification logic app successfully triggered...";
+					_logger.LogInformation(message);
+					return new OkObjectResult(message);
+				}
+				else
+				{
+					message = $"Could not trigger PasswordResetFailedNotification logic app: {response.ReasonPhrase}";
+					_logger.LogError(message);
+					return new BadRequestObjectResult(message);
+				}
+			}
+			catch(Exception ex)
+			{
+				_logger.LogError($"Error trying to trigger PasswordResetFailedNotification logic app: {ex.Message}");
 				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
 		}

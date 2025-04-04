@@ -13,6 +13,7 @@ namespace Automation.Services
 		Task TriggerLogicAppAsync();
 		string GeneratePassword();
 		Task<IActionResult> SavePasswordToKeyVaultAsync(string password);
+		Task<IActionResult> TriggerFailedNotificationEmailLogicApp(string errorMessage);
 
 	}
 }

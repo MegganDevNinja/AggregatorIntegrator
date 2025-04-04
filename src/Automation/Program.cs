@@ -62,6 +62,7 @@ var host = new HostBuilder()
 	services.AddTransient<ResetOraclePassword>();
 	services.AddSingleton<IPasswordResetService, PasswordResetService>();
 	services.AddSingleton<IBrowserAutomationService, BrowserAutomationService>();
+	services.AddSingleton<ISecretClientFactory, SecretClientFactory>();
 
 
 	services.AddSingleton(serviceProvider =>
