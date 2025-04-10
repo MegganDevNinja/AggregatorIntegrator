@@ -735,8 +735,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.CondimentRefItems.Count(),
-					minimum_select = 0,
+					maximum_select = condiments.MaximumCount,
+					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
 				};
@@ -876,8 +876,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.CondimentRefItems.Count(),
-					minimum_select = 0,
+					maximum_select = condiments.MaximumCount,
+					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
 				};
@@ -916,8 +916,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.CondimentRefItems.Count(),
-					minimum_select = 0,
+					maximum_select = condiments.MaximumCount,
+					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
 				};
@@ -998,8 +998,8 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.CondimentRefItems.Count(),
-					minimum_select = 0,
+					maximum_select = condiments.MaximumCount,
+					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
 				};
