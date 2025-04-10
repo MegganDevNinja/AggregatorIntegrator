@@ -726,8 +726,10 @@ namespace Utilities
 					Desserts = dessert.OrderBy(x => x.Tags.FirstOrDefault(tag => tag.StartsWith("03"))).ToList()
 				});
 
+
 			if (desserts.Any())
 			{
+				
 				foreach (var dessert in desserts.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
@@ -738,7 +740,8 @@ namespace Utilities
 						image_url = dessert.Desserts.FirstOrDefault()?.ImageUrl,
 						visible = true,
 						description = dessert.Desserts.FirstOrDefault()?.Description,
-						variants = dessert.Desserts.Select(x => new Kiosk.Menu.Variant
+						variants = !dessert.Key.Contains("Shakes") ? dessert.Desserts
+						.Select(x => new Kiosk.Menu.Variant
 						{
 							name = x.Name,
 							id = _uniqueNumberGenerator.Next(),
@@ -747,6 +750,16 @@ namespace Utilities
 							sku = x.MenuItemId,
 							image_url = x.ImageUrl,
 							options = x.CondimentsGroups.Condiments.Any() ? CreateDessertOptions(x, (m) => kioskMenu.options.Add(m)) : new List<OptionReference>()
+						}).ToList()
+						: dessert.Desserts.GroupBy(y => TSConstants.KioskBeverageExclusions.Replace(y.Name, "").Trim())
+						.Select(x => new Kiosk.Menu.Variant
+						{
+							name = x.Key,
+							id = _uniqueNumberGenerator.Next(),
+							price = x.FirstOrDefault().Prices.Any() ? x.FirstOrDefault().Prices.FirstOrDefault().FormattedPrice : 0,
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							image_url = x.FirstOrDefault()?.ImageUrl,
+							options = CreateDessertShakeOptions(x.ToList(), (m) => kioskMenu.options.Add(m))
 						}).ToList()
 					});
 				}
@@ -1273,6 +1286,44 @@ namespace Utilities
 			optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 
 			return optionList;
+
+		}
+
+		private List<OptionReference> CreateDessertShakeOptions(List<Dessert> shakes, Action<Option> addOptionToMenu)
+		{
+			var optionList = new List<OptionReference>();
+
+			var mainItemOptions = CreateShakeOptions(shakes);
+			mainItemOptions.ForEach(option => addOptionToMenu(option));
+			optionList.AddRange(mainItemOptions.Select(x => new OptionReference(x)));
+
+			return optionList;
+		}
+
+		private List<Kiosk.Menu.Option> CreateShakeOptions(List<Dessert> shakes)
+		{
+			var options = new List<Option>();
+
+			var option = new Option()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				sku = _uniqueNumberGenerator.Next().ToString(),
+				label = "Select Your Size",
+				items = shakes.Select(shake => new Item
+				{
+					id = _uniqueNumberGenerator.Next(),
+					name = shake.Name,
+					sku = shake.MenuItemId,
+					price = shake?.Prices.FirstOrDefault()?.FormattedPrice,
+					ordering_price = shake?.Prices.FirstOrDefault()?.FormattedPrice,
+					image_url = shake.ImageUrl
+
+				}).ToList()
+			};
+
+			options.Add(option);
+
+			return options;
 
 		}
 
