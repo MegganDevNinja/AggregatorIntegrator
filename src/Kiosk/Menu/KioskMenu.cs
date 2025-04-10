@@ -103,6 +103,7 @@ namespace Kiosk.Menu
 
 	public class AddonItem
 	{
+		public string name { get; set; }
 		public int variant_id { get; set; }
 		public bool send_down_options { get; set; }
 		public int id { get; set; }

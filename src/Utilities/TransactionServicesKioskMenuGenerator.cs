@@ -8,7 +8,6 @@ using Kiosk.Menu;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
-using Persistence;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
@@ -717,6 +716,7 @@ namespace Utilities
 
 		private void DessertGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
+			var mapSkuToVariantId = new Dictionary<string, int>();
 			var desserts = tsMenu.Desserts
 				.Where(x => x != null && section.SectionItems.Any(y => y.ItemName == x.Name) && x.Tags is not null)
 				.GroupBy(x => x.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
@@ -729,7 +729,6 @@ namespace Utilities
 
 			if (desserts.Any())
 			{
-				
 				foreach (var dessert in desserts.Where(x => x.Key is not null))
 				{
 					menuSection.items.Add(new Item
@@ -752,20 +751,27 @@ namespace Utilities
 							options = x.CondimentsGroups.Condiments.Any() ? CreateDessertOptions(x, (m) => kioskMenu.options.Add(m)) : new List<OptionReference>()
 						}).ToList()
 						: dessert.Desserts.GroupBy(y => TSConstants.KioskBeverageExclusions.Replace(y.Name, "").Trim())
-						.Select(x => new Kiosk.Menu.Variant
+						.Select(x =>
 						{
-							name = x.Key,
-							id = _uniqueNumberGenerator.Next(),
-							price = x.FirstOrDefault().Prices.Any() ? x.FirstOrDefault().Prices.FirstOrDefault().FormattedPrice : 0,
-							sku = _uniqueNumberGenerator.Next().ToString(),
-							image_url = x.FirstOrDefault()?.ImageUrl,
-							options = CreateDessertShakeOptions(x.ToList(), (m) => kioskMenu.options.Add(m))
+							return new Kiosk.Menu.Variant
+							{
+								name = x.Key,
+								id = _uniqueNumberGenerator.Next(),
+								price = default,
+								sku = _uniqueNumberGenerator.Next().ToString(),
+								_default = false,
+								has_identical_display = true,
+								image_url = x.FirstOrDefault().ImageUrl,
+								addons = CreateDessertShakeAddOn(x.ToList(), (m) => kioskMenu.addons.Add(m))
+							};
 						}).ToList()
 					});
 				}
 				AddMenuSection(menuSection);
 			}
 		}
+
+
 
 		private void CouponMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
@@ -1170,6 +1176,54 @@ namespace Utilities
 							});
 						}
 					}
+				}
+			}
+			addOns.Add(addOnGroup);
+
+			return addOns;
+		}
+
+		private List<AddOnReference> CreateDessertShakeAddOn(List<Dessert> shakes, Action<Addon> addOptionToMenu)
+		{
+			var addOnList = new List<AddOnReference>();
+
+			var mainItemAddOns = shakes != null ? MainDessertShakeAddOns(shakes) : new List<Addon>();
+			mainItemAddOns.ForEach(option => addOptionToMenu(option));
+			addOnList.AddRange(mainItemAddOns.Select(x => new Kiosk.Menu.AddOnReference(x)));
+
+			return addOnList;
+		}
+
+		private List<Kiosk.Menu.Addon> MainDessertShakeAddOns(List<Dessert> shakes, Dictionary<string, int> mapSkuToVariantId = default!)
+		{
+			List<Addon> addOns = new List<Addon>();
+			var optionId = _uniqueNumberGenerator.Next();
+
+			Kiosk.Menu.Addon addOnGroup = new Kiosk.Menu.Addon()
+			{
+				id = optionId,
+				maximum_select = 1,
+				minimum_select = 1,
+				sku = "No Sku",
+				label = "Select Your Size",
+				price_modifier = "0"
+			};
+
+			foreach (var shake in shakes.OrderBy(x => x.Tags.FirstOrDefault(tag => tag.StartsWith("03"))))
+			{
+				if (shake is not null)
+				{
+					addOnGroup.items.Add(new AddonItem()
+					{
+						name = shake.Name,
+						id = _uniqueNumberGenerator.Next(),
+						variant_id = _uniqueNumberGenerator.Next(),
+						sku = $"{shake.MenuItemId}-B-{BeverageTypeIdentifier(shake.Tags)}",
+						send_down_extras = true,
+						send_down_options = true,
+						price = shake.Prices.FirstOrDefault() != null ? shake.Prices?.FirstOrDefault()?.FormattedPrice : default,
+						ordering_price = shake?.Prices?.FirstOrDefault()?.FormattedPrice
+					});
 				}
 			}
 			addOns.Add(addOnGroup);
