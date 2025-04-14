@@ -1218,7 +1218,7 @@ namespace Utilities
 						name = shake.Name,
 						id = _uniqueNumberGenerator.Next(),
 						variant_id = _uniqueNumberGenerator.Next(),
-						sku = $"{shake.MenuItemId}{Constants.OptionsUniqueIdentifier}{optionId}{BeverageTypeIdentifier(shake.Tags)}",
+						sku = $"{shake.MenuItemId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(shake.Tags)}",
 						send_down_extras = true,
 						send_down_options = true,
 						price = shake.Prices.FirstOrDefault() != null ? shake.Prices?.FirstOrDefault()?.FormattedPrice : default,
