@@ -13,7 +13,14 @@ namespace Common
 		public Dictionary<string, string> Replacements { get; set; }
 		public Dictionary<string, bool> AlaCartePromo { get; set; }
 		public Dictionary<string, bool> LargePromo { get; set; }
+		public List<string> MediumSides { get; set; }
+		public List<string> LargeSides { get; set; }
+
 		public List<string> Coupons { get; set; }
+		public List<string> KingJrDefaultItems { get; set;}
+		public List<string> KingSizeComboDefaultItems { get; set; }
+		public List<string> UnconventionalMeals { get; set; }
+
 
 
 		public List<Section> SectionMappings { get; set; }

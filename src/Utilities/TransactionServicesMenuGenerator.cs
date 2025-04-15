@@ -14,6 +14,7 @@ using TransactionServices;
 using UberEats;
 using UberEats.Menu;
 using Utilities.Models;
+using Utilities.Services;
 using static Utilities.Enums;
 using UberEatsStore = UberEats.Order;
 
@@ -27,6 +28,7 @@ namespace Utilities
 		private readonly ITokenService _tokenService;
 		private readonly IBlobClientService _blobService;
 		private readonly ITSAuthenticationService _tsAuthenticationService;
+		private readonly IMenuBuilder _menuBuilder;
 		private readonly TSSignInService _signInService;
 		private readonly Repository _repository;
 		private readonly IFeatureManager _featureManager;
@@ -53,7 +55,7 @@ namespace Utilities
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
 			IFeatureManager featureManager, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
-			ITSAuthenticationService tsAuthenticationService) : base(logger, transactionService)
+			ITSAuthenticationService tsAuthenticationService, IMenuBuilder menuBuilder) : base(logger, transactionService, menuBuilder)
 		{
 			_uberService = uberService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -65,6 +67,7 @@ namespace Utilities
 			_blobService = blobClientService;
 			_signInService = signInService;
 			_tsAuthenticationService = tsAuthenticationService;
+			_menuBuilder = menuBuilder;
 		}
 
 		
@@ -94,15 +97,9 @@ namespace Utilities
 		{
 			if (!cachedMenus.ContainsKey(detail.StoreId))
 			{
-				var tsMenu = await GetTransactionServicesMenu(detail.StoreId, TSConstants.UberEatsRevenueCentre);
+				var tsMenu = await BuildMenuAsync(detail.StoreId, TSConstants.UberEatsRevenueCentre);
 
-				if (tsMenu.IsFailure)
-				{
-					_logger.LogError($"Failed to retrieve menu for store {detail.StoreId}: {tsMenu.Error}");
-					return new List<(UberEatsMenu, string)> { };
-				}
-
-				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value);
+				cachedMenus.TryAdd(detail.StoreId, tsMenu);
 			}
 
 			_noShakes = detail.MenuType.Contains("NoShakes");
@@ -251,7 +248,8 @@ namespace Utilities
 				tsMenu.Sections.Add(new Section
 				{
 					Title = "Shakes",
-					SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Beverages").SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake") || item.ItemName.Contains("Milkshake"))).ToList()
+					SectionItems = tsMenu.Sections.Where(section => section.StrippedTitle == "Desserts")
+					.SelectMany(x => x.SectionItems.Where(item => (item.ItemName.Contains("Shake") || item.ItemName.Contains("Milkshake")) && item.Tags.Any(tag => tag.Contains("Shakes")))).ToList()
 				});
 			}
 
@@ -283,170 +281,173 @@ namespace Utilities
 				bool isKingBoxMeals = sectionTitle == MenuSections.Favourites || sectionTitle == MenuSections.ChickenBurgers;
 				bool isKingValueMeals = sectionTitle == MenuSections.KingValueMeals;
 
-				ILookup<string, List<ComboGroups>> comboMeals;
-				ILookup<string, Meal> standardMeals;
-				IEnumerable<IGrouping<string, Drinks>> beverages;
-				GetSectionItems(tsMenu, section, sectionTitle, out comboMeals, out standardMeals, out beverages);
+				var sectionMeals = GetMenuSectionItems(tsMenu, section);
 
-				foreach (var meal in standardMeals)
+				foreach(var meal in sectionMeals)
 				{
-					if (section.StrippedTitle == Constants.UpcomingPromos)
-					{
-						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
-						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Replace("meal", "").Trim().Equals(x.Key.ToLower()) && x.Value == true
-							|| meal.Any(y => $"{y.ALaCarte.Name} {y.Name}" == x.Key)) == true;
-							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
-							var product = alaCarteProduct
-												? meal.FirstOrDefault(x => !x.Name.Contains(Constants.Medium) && !x.Name.Contains(Constants.Large))
-												: largeMeal
-												? meal.FirstOrDefault(x => x.Name.Contains(Constants.Large))
-												: meal.FirstOrDefault(x => x.Name.Contains(Constants.Medium));
-
-							product.IsPromo = true;
-							product.IsPromoPricing = alaCarteProduct;
-							product.IsLargeMealPromoPricing = largeMeal;
-
-							var promoItem = new Item
-							{
-								id = $"{product.ALaCarte.Name} {product.Name} - Promo",
-								title = new Title().CreateTitle($"{product.ALaCarte.Name} {product.Name}"),
-								description = new Description().CreateDescription(product.ALaCarte.Description),
-								image_url = product.ALaCarte.ImageUrl,
-								external_data = $"{product.ALaCarte.MenuItemId} - Promo",
-								price_info = new Price_Info
-								{
-									price = (int)Math.Truncate(VariantPricing(product))
-								}
-							};
-
-							var variant = CreateVariant(product, promoItem);
-							product.IsPromo = false;
-							var promoModifierGroup = AlacarteModifierGroup(variant);
-							promoItem.modifier_group_ids.ids.Add(promoModifierGroup.id);
-							uberMenu.modifier_groups.Add(promoModifierGroup);
-							uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
-							uberMenu.items.Add(promoItem);
-							uberMenu.items.Add(variant.Item);
-							uberMenu.items.AddRange(variant.ModifierItems);
-							entities.Add(promoItem.AsEntity());
-						}
-					}
-					else
-					{
-						
-						var mainItem = CreateStandardMealMainItem(meal, section.StrippedTitle);
-						//Large, medium, A la carte
-						var variants = CreateStandardMealVariants(meal, mainItem);
-
-						//Main modifier group i.e. Select Meal Type
-						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
-
-						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-						uberMenu.modifier_groups.Add(modifierGroup);
-						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
-
-						uberMenu.items.Add(mainItem);
-						uberMenu.items.AddRange(variants.Select(x => x.Item));
-						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-						entities.Add(mainItem.AsEntity());
-						
-
-					}
-				}
-
-				foreach (var meal in comboMeals)
-				{
-					if(sectionTitle == MenuSections.KingValueMeals)
-					{
-						var alacarteItem = CreateKingValueMealsAlacarteItem(meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault());
-						var alacarteVariant = CreateAlacarteVariant(meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault(), alacarteItem);
-						var alacartemodifierGroup = AlacarteModifierGroup(alacarteVariant);
-						alacarteItem.modifier_group_ids.ids.Add(alacartemodifierGroup.id);
-						uberMenu.modifier_groups.Add(alacartemodifierGroup);
-						uberMenu.modifier_groups.AddRange(alacarteVariant.ModifierGroups);
-						uberMenu.items.Add(alacarteItem);
-						uberMenu.items.Add(alacarteVariant.Item);
-						uberMenu.items.AddRange(alacarteVariant.ModifierItems);
-						entities.Add(alacarteItem.AsEntity());
-
-					}
-
-					var mainItem = CreateComboMealsMainItem(meal, isKidsJrMeals);
-					var variants = CreateComboMealVariants(meal, mainItem, isKingBoxMeals, isKidsJrMeals, isFamilyMeals, isKingValueMeals);
-					//var variants = CreateFamilyMealVariants(meal, mainItem);
-					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
-
-					mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-					uberMenu.modifier_groups.Add(modifierGroup);
-					uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
-
-					uberMenu.items.Add(mainItem);
-					uberMenu.items.AddRange(variants.Select(x => x.Item));
-					uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-					entities.Add(mainItem.AsEntity());
-				}
-
-				foreach (var beverage in beverages)
-				{
-
-					if (section.StrippedTitle == Constants.UpcomingPromos)
-					{
-						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
-						{
-							var promoDrinks = beverage.FirstOrDefault();
-							promoDrinks.IsPromo = true;
-
-							var promoItem = new Item
-							{
-								id = $"{promoDrinks.Name} - Promo",
-								title = new Title().CreateTitle($"{promoDrinks.Name}"),
-								description = new Description().CreateDescription(promoDrinks.Description),
-								image_url = promoDrinks.ImageUrl,
-								external_data = $"{promoDrinks.MenuItemId} - Promo",
-								price_info = new Price_Info
-								{
-									price = (int)Math.Truncate(BeveragesMainItemPricing(beverage))
-								}
-							};
-
-							uberMenu.items.Add(promoItem);
-							entities.Add(promoItem.AsEntity());
-						}
-					}
-					else
-					{
-
-						var mainItem = CreateBeveragesMainItem(beverage);
-						//Large, medium, A la carte
-						var variants = CreateBeverageVariants(beverage, mainItem);
-
-						//Main modifier group i.e. Select Meal Type
-						var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
-
-						mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
-						uberMenu.modifier_groups.Add(modifierGroup);
-						uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
-
-						uberMenu.items.Add(mainItem);
-						uberMenu.items.AddRange(variants.Select(x => x.Item));
-						uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
-						entities.Add(mainItem.AsEntity());
-					}
-				}
-
-				categories.Add(new UberEats.Menu.Category
-				{
-					id = _uniqueNumberGenerator.Next().ToString(),
-					title = new Title().CreateTitle(section.StrippedTitle),
-					entities = entities
-				});
 					
+				}
 
+				//	foreach (var meal in standardMeals)
+				//	{
+				//		continue;
+				//		if (section.StrippedTitle == Constants.UpcomingPromos)
+				//		{
+				//			if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
+				//			{
+				//				var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => meal.Key.ToLower().Replace("meal", "").Trim().Equals(x.Key.ToLower()) && x.Value == true
+				//				|| meal.Any(y => $"{y.ALaCarte.Name} {y.Name}" == x.Key)) == true;
+				//				var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => meal.Key.ToLower().Contains(x.Key.ToLower()) && x.Value) == true;
+				//				var product = alaCarteProduct
+				//									? meal.FirstOrDefault(x => !x.Name.Contains(Constants.Medium) && !x.Name.Contains(Constants.Large))
+				//									: largeMeal
+				//									? meal.FirstOrDefault(x => x.Name.Contains(Constants.Large))
+				//									: meal.FirstOrDefault(x => x.Name.Contains(Constants.Medium));
+
+				//				product.IsPromo = true;
+				//				product.IsPromoPricing = alaCarteProduct;
+				//				product.IsLargeMealPromoPricing = largeMeal;
+
+				//				var promoItem = new Item
+				//				{
+				//					id = $"{product.ALaCarte.Name} {product.Name} - Promo",
+				//					title = new Title().CreateTitle($"{product.ALaCarte.Name} {product.Name}"),
+				//					description = new Description().CreateDescription(product.ALaCarte.Description),
+				//					image_url = product.ALaCarte.ImageUrl,
+				//					external_data = $"{product.ALaCarte.MenuItemId} - Promo",
+				//					price_info = new Price_Info
+				//					{
+				//						price = (int)Math.Truncate(VariantPricing(product))
+				//					}
+				//				};
+
+				//				var variant = CreateVariant(product, promoItem);
+				//				product.IsPromo = false;
+				//				var promoModifierGroup = AlacarteModifierGroup(variant);
+				//				promoItem.modifier_group_ids.ids.Add(promoModifierGroup.id);
+				//				uberMenu.modifier_groups.Add(promoModifierGroup);
+				//				uberMenu.modifier_groups.AddRange(variant.ModifierGroups);
+				//				uberMenu.items.Add(promoItem);
+				//				uberMenu.items.Add(variant.Item);
+				//				uberMenu.items.AddRange(variant.ModifierItems);
+				//				entities.Add(promoItem.AsEntity());
+				//			}
+				//		}
+				//		else
+				//		{
+
+				//			var mainItem = CreateStandardMealMainItem(meal, section.StrippedTitle);
+				//			//Large, medium, A la carte
+				//			var variants = CreateStandardMealVariants(meal, mainItem);
+
+				//			//Main modifier group i.e. Select Meal Type
+				//			var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+				//			mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+				//			uberMenu.modifier_groups.Add(modifierGroup);
+				//			uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+
+				//			uberMenu.items.Add(mainItem);
+				//			uberMenu.items.AddRange(variants.Select(x => x.Item));
+				//			uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+				//			entities.Add(mainItem.AsEntity());
+
+
+				//		}
+				//	}
+
+				//	foreach (var meal in comboMeals)
+				//	{
+				//		if(sectionTitle == MenuSections.KingValueMeals)
+				//		{
+				//			var alacarteItem = CreateKingValueMealsAlacarteItem(meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault());
+				//			var alacarteVariant = CreateAlacarteVariant(meal.FirstOrDefault()?.FirstOrDefault()?.ComboMealItems.FirstOrDefault(), alacarteItem);
+				//			var alacartemodifierGroup = AlacarteModifierGroup(alacarteVariant);
+				//			alacarteItem.modifier_group_ids.ids.Add(alacartemodifierGroup.id);
+				//			uberMenu.modifier_groups.Add(alacartemodifierGroup);
+				//			uberMenu.modifier_groups.AddRange(alacarteVariant.ModifierGroups);
+				//			uberMenu.items.Add(alacarteItem);
+				//			uberMenu.items.Add(alacarteVariant.Item);
+				//			uberMenu.items.AddRange(alacarteVariant.ModifierItems);
+				//			entities.Add(alacarteItem.AsEntity());
+
+				//		}
+
+				//		var mainItem = CreateComboMealsMainItem(meal, isKidsJrMeals);
+				//		var variants = CreateComboMealVariants(meal, mainItem, isKingBoxMeals, isKidsJrMeals, isFamilyMeals, isKingValueMeals);
+				//		//var variants = CreateFamilyMealVariants(meal, mainItem);
+				//		var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+				//		mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+				//		uberMenu.modifier_groups.Add(modifierGroup);
+				//		uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+
+				//		uberMenu.items.Add(mainItem);
+				//		uberMenu.items.AddRange(variants.Select(x => x.Item));
+				//		uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+				//		entities.Add(mainItem.AsEntity());
+				//	}
+
+				//	foreach (var beverage in beverages)
+				//	{
+
+				//		if (section.StrippedTitle == Constants.UpcomingPromos)
+				//		{
+				//			if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
+				//			{
+				//				var promoDrinks = beverage.FirstOrDefault();
+				//				promoDrinks.IsPromo = true;
+
+				//				var promoItem = new Item
+				//				{
+				//					id = $"{promoDrinks.Name} - Promo",
+				//					title = new Title().CreateTitle($"{promoDrinks.Name}"),
+				//					description = new Description().CreateDescription(promoDrinks.Description),
+				//					image_url = promoDrinks.ImageUrl,
+				//					external_data = $"{promoDrinks.MenuItemId} - Promo",
+				//					price_info = new Price_Info
+				//					{
+				//						price = (int)Math.Truncate(BeveragesMainItemPricing(beverage))
+				//					}
+				//				};
+
+				//				uberMenu.items.Add(promoItem);
+				//				entities.Add(promoItem.AsEntity());
+				//			}
+				//		}
+				//		else
+				//		{
+
+				//			var mainItem = CreateBeveragesMainItem(beverage);
+				//			//Large, medium, A la carte
+				//			var variants = CreateBeverageVariants(beverage, mainItem);
+
+				//			//Main modifier group i.e. Select Meal Type
+				//			var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
+
+				//			mainItem.modifier_group_ids.ids.Add(modifierGroup.id);
+				//			uberMenu.modifier_groups.Add(modifierGroup);
+				//			uberMenu.modifier_groups.AddRange(variants.SelectMany(x => x.ModifierGroups));
+
+				//			uberMenu.items.Add(mainItem);
+				//			uberMenu.items.AddRange(variants.Select(x => x.Item));
+				//			uberMenu.items.AddRange(variants.SelectMany(x => x.ModifierItems));
+				//			entities.Add(mainItem.AsEntity());
+				//		}
+				//	}
+
+				//	categories.Add(new UberEats.Menu.Category
+				//	{
+				//		id = _uniqueNumberGenerator.Next().ToString(),
+				//		title = new Title().CreateTitle(section.StrippedTitle),
+				//		entities = entities
+				//	});
+
+
+				//}
+				//menu.category_ids.AddRange(categories.Select(x => x.id));
+				//uberMenu.categories.AddRange(categories);
 			}
-			menu.category_ids.AddRange(categories.Select(x => x.id));
-			uberMenu.categories.AddRange(categories);
-			
 			return uberMenu;
 		}
 
@@ -475,116 +476,116 @@ namespace Utilities
 			};
 		}
 
-		private void GetSectionItems(TSMenu tsMenu, Section? section, MenuSections sectionTitle, out ILookup<string, List<ComboGroups>> comboMeals, out ILookup<string, Meal> standardMeals, 
-			out IEnumerable<IGrouping<string, Drinks>> beverages)
-		{
+		//private void GetSectionItems(TSMenu tsMenu, Section? section, MenuSections sectionTitle, out ILookup<string, List<ComboGroups>> comboMeals, out ILookup<string, Meal> standardMeals, 
+		//	out IEnumerable<IGrouping<string, Drinks>> beverages)
+		//{
 
-			var sectionMeals = tsMenu.ComboMeals.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name));
+		//	var sectionMeals = tsMenu.ComboMeals.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name));
 		
-			if (section.StrippedTitle == "Sides & Dips")
-			{
+		//	if (section.StrippedTitle == "Sides & Dips")
+		//	{
 
-				var outlierProducts = tsMenu.OutlierProducts.Where(x => section.SectionItems.Any(y => y.MenuItemId == x.ALaCarte.MenuItemId))
-					.Select(product => new ComboMeals
-					{
-						Name = product.Name,
-						SectionTitle = section.Title,
-						ALaCarte = product
-					});
+		//		var outlierProducts = tsMenu.OutlierProducts.Where(x => section.SectionItems.Any(y => y.MenuItemId == x.ALaCarte.MenuItemId))
+		//			.Select(product => new ComboMeals
+		//			{
+		//				Name = product.Name,
+		//				SectionTitle = section.Title,
+		//				ALaCarte = product
+		//			});
 
-				sectionMeals = sectionMeals.Concat(outlierProducts);
-			}
+		//		sectionMeals = sectionMeals.Concat(outlierProducts);
+		//	}
 
-			comboMeals = Enumerable.Empty<List<ComboGroups>>().ToLookup(cg => cg.Select(x => x.Name)?.FirstOrDefault());
-			standardMeals = Enumerable.Empty<Meal>().ToLookup(m => m.Name);
-			beverages = new List<IGrouping<string, Drinks>>();
+		//	comboMeals = Enumerable.Empty<List<ComboGroups>>().ToLookup(cg => cg.Select(x => x.Name)?.FirstOrDefault());
+		//	standardMeals = Enumerable.Empty<Meal>().ToLookup(m => m.Name);
+		//	beverages = new List<IGrouping<string, Drinks>>();
 
-			switch (sectionTitle)
-			{
-				case MenuSections.FamilyMeals:
-					comboMeals = sectionMeals.Where(x => x.Name != Constants.FamilyFeast).SelectMany(x => new[] { x.FamilyCombos },
-									(x, meal) => new { x.Name, Meal = meal })
-									.Where(x => x.Meal.Count > 0)
-									.ToLookup(
-										x => x.Name,
-										x => x.Meal
-									);
-					break;
-				case MenuSections.KidsJuniorMeals:
-					comboMeals = sectionMeals.SelectMany(x => new[] { x.KidsJuniorMeals },
-								 (x, meal) => new { x.Name, Meal = meal })
-									.ToLookup(
-										x => x.Name,
-										x => x.Meal
-									);
-					break;
-				case MenuSections.KingValueMeals:
-					comboMeals = sectionMeals
-											.Where(x => x.KingValueMeals.Any())
-											.SelectMany(x => new[] { x.KingValueMeals },
-														 (x, meal) => new { x.Name, Meal = meal })
-											.ToLookup(
-												x => x.Name,
-												x => x.Meal
-											);
-					break;
-				case MenuSections.ChickenBurgers:
-					comboMeals = sectionMeals.Where(x => x.KingBoxMeals.Any()).SelectMany(x => new[] { x.KingBoxMeals },
-								 (x, meal) => new { x.Name, Meal = meal })
-									.ToLookup(
-										x => x.Name,
-										x => x.Meal
-									);
-					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-								 (x, meal) => new { x.Name, Meal = meal })
-								.ToLookup(
-									x => x.Name,
-									x => x.Meal
-								);
-					break;
-				case MenuSections.SidesAndDips:
-					standardMeals = sectionMeals
-						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-									(x, meal) => new { x.Name, Meal = meal })
-						.Where(x => x.Meal is not null)
-						.ToLookup(x => x.Name, x => x.Meal)
-						.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item);
-					break;
-				case MenuSections.Beverages:
-					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Cold Beverages")) 
-					&& !x.Name.Contains("Pepsi Max Float"))
-							.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
-					break;
-				case MenuSections.Shakes:
-					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Shakes")))
-					.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
-					break;
-				case MenuSections.UpcomingPromos:
-					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-								 (x, meal) => new { x.Name, Meal = meal })
-								.ToLookup(
-									x => x.Name,
-									x => x.Meal
-								).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item);
-					beverages = beverages = tsMenu.Beverages.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name))
-						.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim()); ;
-					break;
-				default:
-					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-								 (x, meal) => new { x.Name, Meal = meal })
-								.ToLookup(
-									x => x.Name,
-									x => x.Meal
-								).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item);
-					break;
-			}
-		}
+		//	switch (sectionTitle)
+		//	{
+		//		case MenuSections.FamilyMeals:
+		//			comboMeals = sectionMeals.Where(x => x.Name != Constants.FamilyFeast).SelectMany(x => new[] { x.FamilyCombos },
+		//							(x, meal) => new { x.Name, Meal = meal })
+		//							.Where(x => x.Meal.Count > 0)
+		//							.ToLookup(
+		//								x => x.Name,
+		//								x => x.Meal
+		//							);
+		//			break;
+		//		case MenuSections.KidsJuniorMeals:
+		//			comboMeals = sectionMeals.SelectMany(x => new[] { x.KidsJuniorMeals },
+		//						 (x, meal) => new { x.Name, Meal = meal })
+		//							.ToLookup(
+		//								x => x.Name,
+		//								x => x.Meal
+		//							);
+		//			break;
+		//		case MenuSections.KingValueMeals:
+		//			comboMeals = sectionMeals
+		//									.Where(x => x.KingValueMeals.Any())
+		//									.SelectMany(x => new[] { x.KingValueMeals },
+		//												 (x, meal) => new { x.Name, Meal = meal })
+		//									.ToLookup(
+		//										x => x.Name,
+		//										x => x.Meal
+		//									);
+		//			break;
+		//		case MenuSections.ChickenBurgers:
+		//			comboMeals = sectionMeals.Where(x => x.KingBoxMeals.Any()).SelectMany(x => new[] { x.KingBoxMeals },
+		//						 (x, meal) => new { x.Name, Meal = meal })
+		//							.ToLookup(
+		//								x => x.Name,
+		//								x => x.Meal
+		//							);
+		//			standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+		//						 (x, meal) => new { x.Name, Meal = meal })
+		//						.ToLookup(
+		//							x => x.Name,
+		//							x => x.Meal
+		//						);
+		//			break;
+		//		case MenuSections.SidesAndDips:
+		//			standardMeals = sectionMeals
+		//				.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+		//							(x, meal) => new { x.Name, Meal = meal })
+		//				.Where(x => x.Meal is not null)
+		//				.ToLookup(x => x.Name, x => x.Meal)
+		//				.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+		//							.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+		//							.ToLookup(x => x.Key, x => x.Item);
+		//			break;
+		//		case MenuSections.Beverages:
+		//			beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Cold Beverages")) 
+		//			&& !x.Name.Contains("Pepsi Max Float"))
+		//					.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+		//			break;
+		//		case MenuSections.Shakes:
+		//			beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Shakes")))
+		//			.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim());
+		//			break;
+		//		case MenuSections.UpcomingPromos:
+		//			standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+		//						 (x, meal) => new { x.Name, Meal = meal })
+		//						.ToLookup(
+		//							x => x.Name,
+		//							x => x.Meal
+		//						).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+		//							.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+		//							.ToLookup(x => x.Key, x => x.Item);
+		//			beverages = beverages = tsMenu.Beverages.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name))
+		//				.GroupBy(x => TSConstants.BeverageExclusions.Replace(x.Name, "").Trim()); ;
+		//			break;
+		//		default:
+		//			standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+		//						 (x, meal) => new { x.Name, Meal = meal })
+		//						.ToLookup(
+		//							x => x.Name,
+		//							x => x.Meal
+		//						).GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
+		//							.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
+		//							.ToLookup(x => x.Key, x => x.Item);
+		//			break;
+		//	}
+		//}
 
 
 		private Item CreateStandardMealMainItem(IGrouping<string, Meal> meal, string sectionTitle)

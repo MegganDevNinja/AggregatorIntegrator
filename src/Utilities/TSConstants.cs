@@ -64,7 +64,8 @@ namespace Utilities
 			"Crispy Dunked Wings",
 			"Dunked Wings",
 			"Nacho Cheese Loaded Fries",
-			"Bacon Loaded Fries"
+			"Bacon Loaded Fries",
+			"Fries"
 		};
 
 		internal static List<string> ExcludedEspressoBeverages = new List<string>
@@ -116,6 +117,8 @@ namespace Utilities
 		public const string LoadedFries = "Loaded Fries";
 		public const string VeganRoyale = "Vegan Royale";
 		public const string LevelOneTag = "01-";
+		public const string Meal = "Meal";
+		public const string HotBeverages = "Hot Beverages";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

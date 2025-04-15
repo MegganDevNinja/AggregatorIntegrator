@@ -15,6 +15,7 @@ using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
+using Utilities.Services;
 
 IConfiguration configuration;
 
@@ -91,6 +92,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddScoped<ITokenService, TokenService>();
 	services.AddScoped<IBlobClientService, BlobClientService>();
 	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
+	services.AddScoped<IMenuBuilder, MenuBuilder>();
 	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();

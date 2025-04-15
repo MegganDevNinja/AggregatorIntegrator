@@ -15,6 +15,7 @@ using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using Utilities.Models;
+using Utilities.Services;
 using static Utilities.Enums;
 using Addon = MrD.Menu.Addon;
 using AddonItem = MrD.Menu.AddonItem;
@@ -34,6 +35,7 @@ namespace Utilities
 		private readonly ITokenService _tokenService;
 		private readonly IBlobClientService _blobService;
 		private readonly ITSAuthenticationService _tsAuthenticationService;
+		private readonly IMenuBuilder _menuBuilder;
 		private readonly TSSignInService _signInService;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
@@ -44,7 +46,8 @@ namespace Utilities
 
 
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, TransactionService transactionService, MrDRSSPService mrdService, IOptions<MenuGenerationSettings> menuGenerationSettings, 
-			ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService, ITSAuthenticationService tsAuthenticationService) : base(logger, transactionService)
+			ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService, ITSAuthenticationService tsAuthenticationService,
+			IMenuBuilder menuBuilder) : base(logger, transactionService, menuBuilder)
 		{
 			_mrdService = mrdService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -54,6 +57,7 @@ namespace Utilities
 			_blobService = blobClientService;
 			_signInService = signInService;
 			_tsAuthenticationService = tsAuthenticationService;
+			_menuBuilder = menuBuilder;
 		}
 
 		public async Task MenuGenerator()
@@ -77,14 +81,9 @@ namespace Utilities
 		{
 			if (!cachedMenus.ContainsKey(detail.StoreId))
 			{
-				var tsMenu = await GetTransactionServicesMenu(detail.StoreId, TSConstants.MrDRevenueCentre);
-				if (tsMenu.IsFailure)
-				{
-					_logger.LogError($"Failed to retrieve menu for store {detail.StoreId}: {tsMenu.Error}");
-					return;
-				}
+				var tsMenu = await BuildMenuAsync(detail.StoreId, TSConstants.MrDRevenueCentre);
 
-				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value);
+				cachedMenus.TryAdd(detail.StoreId, tsMenu);
 			}
 
 			_ignoreShakes = detail.MenuType.Contains("NoShakes");
