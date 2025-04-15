@@ -10,6 +10,7 @@ using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Persistence.Entities;
 
 namespace Persistence
@@ -97,6 +98,37 @@ namespace Persistence
 				}
 			}
 		}
+
+		public async Task UpdateFieldAsync(string orderId, string propertyName, object value)
+		{
+			var response = await _tableClient.GetEntityAsync<TableEntity>(nameof(Order), orderId).ConfigureAwait(false);
+			var entity = response.Value;
+
+			if (!entity.ContainsKey(SerializedDataColumnName))
+				throw new InvalidOperationException($"Column '{SerializedDataColumnName}' not found in entity {orderId}");
+
+			var rawJson = entity[SerializedDataColumnName]?.ToString();
+			if (string.IsNullOrWhiteSpace(rawJson))
+				throw new InvalidOperationException($"JSON in column '{SerializedDataColumnName}' is null or empty");
+
+			var jsonObj = JObject.Parse(rawJson);
+
+			var currentValue = jsonObj[propertyName]?.ToString();
+			if (currentValue == value?.ToString())
+			{
+				_logger.LogTrace($"No change detected for Order {orderId} field '{propertyName}', skipping update.");
+				return;
+			}
+
+			jsonObj[propertyName] = JToken.FromObject(value);
+
+			entity[SerializedDataColumnName] = jsonObj.ToString(Formatting.None);
+
+			_logger.LogTrace($"Updating field '{propertyName}' to '{value}' for Order {orderId}");
+
+			await _tableClient.UpdateEntityAsync(entity, entity.ETag, TableUpdateMode.Merge).ConfigureAwait(false);
+		}
+
 
 		/// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
 		public virtual async Task<Order> Get(string id)
