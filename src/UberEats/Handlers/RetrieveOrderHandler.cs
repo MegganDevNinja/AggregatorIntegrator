@@ -51,7 +51,7 @@ namespace UberEats.Handlers
 							var order = s.AsOrder(isTsStore.Value);
 							
 							await _repository.Update(order);
-							_logger.LogTrace($"Updating order {message.Id} : {JsonConvert.SerializeObject(order)} in Uber RetrieveOrderHandler. . .");
+							_logger.LogTrace($"Successfully updated order {message.Id} in Uber RetrieveOrderHandler. . .");
 
 							if (isTsStore.Value)
 							{

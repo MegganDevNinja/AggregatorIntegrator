@@ -23,8 +23,7 @@ namespace Tracing
 		{
 			var order = await _repository.Get(orderId).ConfigureAwait(false);
 			_logger.LogTrace($"Retrieved order for {orderId} in OrderUpdateHandler: {JsonConvert.SerializeObject(order)}");
-			order.Status = status.ToString();
-			await _repository.Update(order).ConfigureAwait(false);	
+			await _repository.UpdateFieldAsync(orderId, "Status", status.ToString()).ConfigureAwait(false);	
 		}
 
 		public async Task Handle(OrderStatusChanged message, IMessageHandlerContext context)
