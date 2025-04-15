@@ -760,7 +760,7 @@ namespace Utilities
 										name = variant.Name,
 										id = variantId,
 										price = variant.Prices.FirstOrDefault()?.FormattedPrice,
-										sku = variant.MenuItemId,
+										sku = $"{variant.MenuItemId}-{_uniqueNumberGenerator.Next()}",
 										_default = false,
 										has_identical_display = true,
 										image_url = variant.ImageUrl,
