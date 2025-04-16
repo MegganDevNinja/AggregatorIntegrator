@@ -726,8 +726,52 @@ namespace Utilities
 
 			if (desserts.Any())
 			{
+				var addonSection = CreateAddOnSection("02-02-Shakes");
 				foreach (var dessert in desserts.Where(x => x.Key is not null))
 				{
+					if (dessert.Key.Contains("Shakes"))
+					{
+						addonSection.items.Add(new Item
+						{
+							name = Regex.Replace(dessert.Key, @"[\d-]", ""),
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							image_url = dessert.Desserts.FirstOrDefault()?.ImageUrl,
+							visible = true,
+							description = dessert.Desserts.FirstOrDefault()?.Description,
+							variants = dessert.Desserts.GroupBy(y => TSConstants.KioskBeverageExclusions.Replace(y.Name, "").Trim())
+							.SelectMany(variants =>
+							{
+								var variantList = new List<Kiosk.Menu.Variant>();
+								foreach (var variant in variants)
+								{
+									var variantId = _uniqueNumberGenerator.Next();
+
+									if (!mapSkuToVariantId.ContainsKey(variant.MenuItemId))
+									{
+										mapSkuToVariantId.Add(variant.MenuItemId, variantId);
+									}
+
+									var shakeVariant = new Kiosk.Menu.Variant
+									{
+										name = variant.Name,
+										id = variantId,
+										price = variant.Prices.FirstOrDefault()?.FormattedPrice,
+										sku = $"{variant.MenuItemId}{Constants.OptionsUniqueIdentifier}{_uniqueNumberGenerator.Next()}",
+										_default = false,
+										has_identical_display = true,
+										image_url = variant.ImageUrl,
+										ordering_price = variant.Prices.FirstOrDefault()?.FormattedPrice
+									};
+
+									variantList.Add(shakeVariant);
+								}
+
+								return variantList;
+							}).ToList()
+						});
+					}
+
 					menuSection.items.Add(new Item
 					{
 						name = Regex.Replace(dessert.Key, @"[\d-]", ""),
@@ -736,7 +780,8 @@ namespace Utilities
 						image_url = dessert.Desserts.FirstOrDefault()?.ImageUrl,
 						visible = true,
 						description = dessert.Desserts.FirstOrDefault()?.Description,
-						variants = !dessert.Key.Contains("Shakes") ? dessert.Desserts
+						variants = !dessert.Key.Contains("Shakes")
+						? dessert.Desserts
 						.Select(x => new Kiosk.Menu.Variant
 						{
 							name = x.Name,
@@ -745,25 +790,28 @@ namespace Utilities
 							ordering_price = x.Prices.FirstOrDefault()?.FormattedPrice,
 							sku = x.MenuItemId,
 							image_url = x.ImageUrl,
-							options = x.CondimentsGroups.Condiments.Any() ? CreateDessertOptions(x, (m) => kioskMenu.options.Add(m)) : new List<OptionReference>()
+							options = x.CondimentsGroups.Condiments.Any()
+							? CreateDessertOptions(x, (m) => kioskMenu.options.Add(m)) 
+							: new List<OptionReference>(),
 						}).ToList()
 						: dessert.Desserts.GroupBy(y => TSConstants.KioskBeverageExclusions.Replace(y.Name, "").Trim())
-						.Select(x =>
+						.Select(x => new Kiosk.Menu.Variant
 						{
-							return new Kiosk.Menu.Variant
-							{
-								name = x.Key,
-								id = _uniqueNumberGenerator.Next(),
-								price = default,
-								sku = _uniqueNumberGenerator.Next().ToString(),
-								_default = false,
-								has_identical_display = true,
-								image_url = x.FirstOrDefault().ImageUrl,
-								addons = CreateDessertShakeAddOn(x.ToList(), (m) => kioskMenu.addons.Add(m))
-							};
+							name = x.Key,
+							id = _uniqueNumberGenerator.Next(),
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							image_url = x.FirstOrDefault()?.ImageUrl,
+							addons = CreateDessertShakeAddOn(x.ToList(), (m) => kioskMenu.addons.Add(m), mapSkuToVariantId)
 						}).ToList()
 					});
 				}
+
+				if (addonSection.items.Any())
+				{
+					kioskMenu.variants.Add(addonSection);
+					kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				}
+
 				AddMenuSection(menuSection);
 			}
 		}
@@ -1180,18 +1228,18 @@ namespace Utilities
 			return addOns;
 		}
 
-		private List<AddOnReference> CreateDessertShakeAddOn(List<Dessert> shakes, Action<Addon> addOptionToMenu)
+		private List<AddOnReference> CreateDessertShakeAddOn(List<Dessert> shakes, Action<Addon> addOptionToMenu, Dictionary<string, int> mapSkuToVariantId = default!)
 		{
 			var addOnList = new List<AddOnReference>();
 
-			var mainItemAddOns = shakes != null ? MainDessertShakeAddOns(shakes) : new List<Addon>();
+			var mainItemAddOns = shakes != null ? MainDessertShakeAddOns(shakes, mapSkuToVariantId) : new List<Addon>();
 			mainItemAddOns.ForEach(option => addOptionToMenu(option));
 			addOnList.AddRange(mainItemAddOns.Select(x => new Kiosk.Menu.AddOnReference(x)));
 
 			return addOnList;
 		}
 
-		private List<Kiosk.Menu.Addon> MainDessertShakeAddOns(List<Dessert> shakes, Dictionary<string, int> mapSkuToVariantId = default!)
+		private List<Kiosk.Menu.Addon> MainDessertShakeAddOns(List<Dessert> shakes, Dictionary<string, int> mapSkuToVariantId)
 		{
 			List<Addon> addOns = new List<Addon>();
 			var optionId = _uniqueNumberGenerator.Next();
@@ -1210,17 +1258,25 @@ namespace Utilities
 			{
 				if (shake is not null)
 				{
-					addOnGroup.items.Add(new AddonItem()
+					if (mapSkuToVariantId.ContainsKey(shake.MenuItemId))
 					{
-						name = shake.Name,
-						id = _uniqueNumberGenerator.Next(),
-						variant_id = _uniqueNumberGenerator.Next(),
-						sku = $"{shake.MenuItemId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(shake.Tags)}",
-						send_down_extras = true,
-						send_down_options = true,
-						price = shake.Prices.FirstOrDefault() != null ? shake.Prices?.FirstOrDefault()?.FormattedPrice : default,
-						ordering_price = shake?.Prices?.FirstOrDefault()?.FormattedPrice
-					});
+						var variantId = mapSkuToVariantId[shake.MenuItemId];
+
+						if (variantId != 0)
+						{
+							addOnGroup.items.Add(new AddonItem()
+							{
+								name = shake.Name,
+								id = _uniqueNumberGenerator.Next(),
+								variant_id = variantId,
+								sku = $"{shake.MenuItemId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(shake.Tags)}",
+								send_down_extras = true,
+								send_down_options = true,
+								price = shake.Prices.FirstOrDefault() != null ? shake.Prices?.FirstOrDefault()?.FormattedPrice : default,
+								ordering_price = shake?.Prices?.FirstOrDefault()?.FormattedPrice
+							});
+						}
+					}
 				}
 			}
 			addOns.Add(addOnGroup);

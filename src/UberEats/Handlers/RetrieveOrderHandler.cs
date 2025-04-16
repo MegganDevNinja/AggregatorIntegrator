@@ -6,6 +6,7 @@ using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 using NServiceBus;
 using OrderRouting;
 using Persistence;
@@ -47,10 +48,12 @@ namespace UberEats.Handlers
 								isTsStore = await _processOrchestrator.SelectOrderProcess(s.store.merchant_store_id);
 							}
 
-							_logger.LogTrace($"Updating order {message.Id} in Uber RetrieveOrderHandler. . .");
-							await _repository.Update(s.AsOrder(isTsStore.Value));
+							var order = s.AsOrder(isTsStore.Value);
 							
-							if(isTsStore.Value)
+							await _repository.Update(order);
+							_logger.LogTrace($"Successfully updated order {message.Id} in Uber RetrieveOrderHandler. . .");
+
+							if (isTsStore.Value)
 							{
 								await context.Publish(new AggregatorOrderPlaced
 								{
