@@ -99,7 +99,7 @@ namespace Utilities
 		public const string LargeMeal = "Large Meal";
 		public const string MediumMeal = "Medium Meal";
 		public const string Nuggets = "Nuggets";
-		public const string Shakes = "Shake";
+		public const string Shakes = "shake";
 		public const string Bacon = "Bacon";
 		public const string Halaal = "Halaal";
 		public const string Classic = "Classic";
@@ -116,6 +116,7 @@ namespace Utilities
 		public const string LoadedFries = "Loaded Fries";
 		public const string VeganRoyale = "Vegan Royale";
 		public const string LevelOneTag = "01-";
+		public const string Milkshake = "Milkshake";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

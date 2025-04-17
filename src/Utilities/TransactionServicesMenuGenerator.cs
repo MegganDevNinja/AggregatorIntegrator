@@ -719,7 +719,7 @@ namespace Utilities
 			var drinks = meal.IsPromo && meal.Drinks is not null
 				? meal.Drinks.Where(drink => drink.IsDefault).ToList()
 				: _noShakes
-				? meal?.Drinks?.Where(drink => !drink.Name.Contains(TSConstants.Shakes)).ToList()
+				? meal?.Drinks?.Where(drink => !drink.Name.ToLower().Contains(TSConstants.Shakes)).ToList()
 				: meal.Drinks;
 
 			var item = new Item()
@@ -1113,7 +1113,7 @@ namespace Utilities
 				: kingBoxMeals
 				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault)
 				: _noShakes && variantGroup.Name.Contains(TSConstants.Drinks)
-				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Shakes))
+				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.ToLower().Contains(TSConstants.Shakes))
 				: _halaal && variantGroup.Name.Contains(TSConstants.Sides)
 				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
 				: variantGroup.ComboMealItems;
