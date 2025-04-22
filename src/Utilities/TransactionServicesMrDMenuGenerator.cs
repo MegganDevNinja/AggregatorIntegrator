@@ -210,7 +210,6 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Small") ? true : false,
 						}).ToList()
 					});
 				}
@@ -249,7 +248,6 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Short") ? true : false,
 						}).ToList()
 					});
 				}
@@ -287,7 +285,6 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Small") ? true : false,
 						}).ToList()
 					});
 				}
@@ -735,7 +732,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -782,7 +779,6 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						name = side?.Name,
 						sku = $"{side?.MenuItemId} : {side?.Prices.FirstOrDefault()?.Price}" ?? $"{_uniqueNumberGenerator.Next()} : {side?.Prices.FirstOrDefault()?.Price}",
-						_default = side.IsDefault,
 						price = side.Prices.Any() ? (side.IsDefault ? 0.00F : (float)side.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) : (float)0.00
 					});
 				}
@@ -812,7 +808,6 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
 						sku = $"{drink?.MenuItemId} : {drink?.Prices.FirstOrDefault()?.Price}" ?? $"{_uniqueNumberGenerator.Next()} : {drink?.Prices.FirstOrDefault()?.Price}",
-						_default = drink.IsDefault,
 						price = drink.Prices.Any() && drink.IsDefault || ((float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) < 0
 						? 0.00F 
 						: (float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice
@@ -876,7 +871,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -916,7 +911,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -972,7 +967,6 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = $"{item?.MenuRefId} : {item?.ComboPrices.FirstOrDefault()?.Price}",
-					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = price < 0
 					? 0
 					: item.Tags is null || !item.Tags.Any(x => x.Contains("Default"))
@@ -998,7 +992,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -1056,7 +1050,6 @@ namespace Utilities
 					sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups)
 					? $"{item?.MenuRefId}{Constants.MainItemIdentifier} : {item?.ComboPrices.FirstOrDefault()?.Price}"
 					: $"{item?.MenuRefId.ToString()} : {item?.ComboPrices.FirstOrDefault()?.Price}" ,
-					_default = item?.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)defaultPrice,
 				});
 			}
