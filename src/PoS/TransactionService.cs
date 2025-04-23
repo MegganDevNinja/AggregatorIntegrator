@@ -139,32 +139,35 @@ namespace PoS
 			}
 		}
 
-		private async Task<Result<TokenResponse>> SetupAccessToken()
+		private async Task<Result<string>> SetupAccessToken()
 		{
-			Result<TokenResponse> tokenResponse = new TokenResponse();
-
-			_logger.LogInformation("Getting token from cache...");
-			var cachedToken = _cacheService.Get();
-
-			if (string.IsNullOrEmpty(cachedToken?.AccessToken) || DateTime.UtcNow.Date >= (cachedToken.ExpiryDate - TimeSpan.FromDays(1)))
-			{
-				_logger.LogInformation("Cached token returned null or has expired, retrieving new token...");
-				tokenResponse = await _tokenService.ValidateOrRefreshTokenAsync();
-			}
-
-			if(tokenResponse.IsFailure)
-			{
-				_logger.LogTrace($"Failed to retrieve new access token from TS: {tokenResponse.Value.message}");
-				return Result.Failure<TokenResponse>($"{tokenResponse}");
-			}
-
-			var accessToken = string.IsNullOrEmpty(cachedToken?.AccessToken)
-				? tokenResponse.Value.access_token
-				: cachedToken?.AccessToken;
-			
+			var accessToken = await GetValidTokenAsync();
 			SetAuthenticationHeader(accessToken);
+			return Result.Success(accessToken);
+		}
 
-			return Result.Success(tokenResponse.Value);
+		private async Task<string> GetValidTokenAsync()
+		{
+			_logger.LogInformation("Retrieving token from blob storage...");
+			var blobToken = await _tokenService.GetTokenBlob();
+
+			if (IsValid(blobToken))
+			{
+				_logger.LogInformation("Token is still valid, no need to renew token.");
+				return blobToken.access_token;
+			}
+
+			_logger.LogInformation("Blob token expired or is invalid, refreshing token...");
+			var refreshedToken = await _tokenService.ValidateOrRefreshTokenAsync();
+
+			return IsValid(refreshedToken)
+				? refreshedToken.access_token
+				: _cacheService.Get()?.AccessToken ?? refreshedToken.access_token;
+		}
+
+		private bool IsValid(TokenResponse token)
+		{
+			return token is not null && !token.IsExpired && !string.IsNullOrEmpty(token.access_token);
 		}
 
 		private void SetAuthenticationHeader(string accessToken)

@@ -1,10 +1,12 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using CSharpFunctionalExtensions;
 
 namespace PoS.TransactionServices
 {
 	public interface ITokenService
 	{
-		Task<Result<TokenResponse>> ValidateOrRefreshTokenAsync();
+		Task<TokenResponse> ValidateOrRefreshTokenAsync();
+		Task<TokenResponse> GetTokenBlob();
 	}
 }

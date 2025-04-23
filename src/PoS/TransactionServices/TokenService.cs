@@ -15,6 +15,9 @@ namespace PoS.TransactionServices
 		private readonly IBlobClientService _blobClientService;
 		private readonly ICacheService _cacheService;
 		private readonly TSSignInService _signInService;
+		private TokenResponse _tokenBlobResponse = new();
+		private DateTime _tokenExpiryDate;
+
 		public TokenService(ILogger<TokenService> logger, IBlobClientService blobClientService, ICacheService cacheService,
 			TSSignInService signInService)
 		{
@@ -34,20 +37,28 @@ namespace PoS.TransactionServices
 			return Task.CompletedTask;
 		}
 
-		public async Task<Result<TokenResponse>> ValidateOrRefreshTokenAsync()
+		public async Task<TokenResponse> ValidateOrRefreshTokenAsync()
 		{
 			var blobTokenResponse = await _blobClientService.ReadFromBlobAsync();
 
 			var blobToken = await ValidateTokenFromBlobStorage(blobTokenResponse);
 
-			return Result.Success(blobToken.Value);
+			if(blobToken.IsFailure)
+			{
+				_logger.LogError($"Token from blob storage could not be validated: {blobToken.Error}");
+				return null;
+			}
+
+			return blobToken.Value;
 		}
 
 		public async Task<Result<TokenResponse>> ValidateTokenFromBlobStorage(Result<TokenResponse> blobTokenResponse)
 		{
 			if (blobTokenResponse.IsSuccess)
 			{
-				if ((DateTime.UtcNow.Date < (blobTokenResponse.Value?.ExpiryDate.Date - TimeSpan.FromDays(1))) && blobTokenResponse.Value is not null)
+				_tokenBlobResponse = blobTokenResponse.Value;
+
+				if (!blobTokenResponse.Value.IsExpired && blobTokenResponse.Value is not null)
 				{
 					_logger.LogInformation("Token still valid, no need to retrieve new token...");
 					CacheToken(blobTokenResponse.Value);
@@ -95,6 +106,18 @@ namespace PoS.TransactionServices
 				_logger.LogError($"Failed to successfully upload blob: {ex.Message}");
 				return Result.Failure<TokenResponse>("Failed to successfully upload blob to blob storage");
 			}
+		}
+
+		public async Task<TokenResponse> GetTokenBlob()
+		{
+			if(_tokenBlobResponse?.ExpiryDate.Date == DateTime.MinValue.Date)
+			{
+				_tokenBlobResponse = await ValidateOrRefreshTokenAsync();
+
+				return _tokenBlobResponse;
+			}
+
+			return _tokenBlobResponse;
 		}
 
 		private void CacheToken(TokenResponse? token)
