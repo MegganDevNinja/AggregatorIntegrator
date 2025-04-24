@@ -5,6 +5,7 @@ using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TransactionServices;
 
 namespace PoS.TransactionServices
@@ -16,15 +17,16 @@ namespace PoS.TransactionServices
 		private readonly ICacheService _cacheService;
 		private readonly TSSignInService _signInService;
 		private TokenResponse _tokenBlobResponse = new();
-		private DateTime _tokenExpiryDate;
+		private readonly Settings _settings;
 
 		public TokenService(ILogger<TokenService> logger, IBlobClientService blobClientService, ICacheService cacheService,
-			TSSignInService signInService)
+			TSSignInService signInService, IOptions<Settings> settings)
 		{
 			_logger = logger;
 			_blobClientService = blobClientService;
 			_cacheService = cacheService;
 			_signInService = signInService;
+			_settings = settings.Value;
 		}
 
 		public async Task StartAsync(CancellationToken cancellationToken)
@@ -43,9 +45,12 @@ namespace PoS.TransactionServices
 
 			var blobToken = await ValidateTokenFromBlobStorage(blobTokenResponse);
 
-			if(blobToken.IsFailure)
+			if (string.IsNullOrEmpty(blobToken.Value.access_token) || blobToken.IsFailure)
 			{
-				_logger.LogError($"Token from blob storage could not be validated: {blobToken.Error}");
+				_logger.LogInformation(string.IsNullOrEmpty(blobToken.Value.access_token)
+									? "Token refresh not enabled for this environment..."
+									: $"Token could not be validated: {blobToken.Error}");
+
 				return null;
 			}
 
@@ -60,24 +65,31 @@ namespace PoS.TransactionServices
 
 				if (!blobTokenResponse.Value.IsExpired && blobTokenResponse.Value is not null)
 				{
-					_logger.LogInformation("Token still valid, no need to retrieve new token...");
+					_logger.LogInformation($"Token still valid until {blobTokenResponse.Value.ExpiryDate.Date}, no need to retrieve new token...");
 					CacheToken(blobTokenResponse.Value);
 				}
 			}
 			else
 			{
+
 				_logger.LogInformation("Token is null or has expired, retrieving new token...");
 
-				var tokenResponse = await RetrieveNewTokenFromTS();
-
-				if (tokenResponse.IsFailure)
+				if (bool.Parse(_settings.CanRefreshToken))
 				{
-					_logger.LogError($"Failed to retrieve new token from TS: {tokenResponse.Error}");
-					return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
+					var tokenResponse = await RetrieveNewTokenFromTS();
+
+					if (tokenResponse.IsFailure)
+					{
+						_logger.LogError($"Failed to retrieve new token from TS: {tokenResponse.Error}");
+						return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
+					}
+
+					_logger.LogError("New token successfully retrieved from TS...");
+					return Result.Success(tokenResponse.Value);
 				}
 
-				_logger.LogError("New token successfully retrieved from TS...");
-				return Result.Success(tokenResponse.Value);
+				_logger.LogInformation("Token refresh not enabled for this environment...");
+				return Result.Success(new TokenResponse());
 			}
 
 			return Result.Success(blobTokenResponse.Value);

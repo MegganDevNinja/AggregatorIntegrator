@@ -7,6 +7,8 @@ namespace Common
         public string StorageConnectionString { get; set; } = default!;
 		public string KeyVaultUri { get; set; } = default!;
 		public List<string> KeyVaultUris { get; set; }
+		public List<string> StorageConnectionStrings { get; set; }
+		public string CanRefreshToken { get; set; }
 		/// <summary>
 		/// Usernames and passwords used authenticating request received by our API
 		/// </summary>

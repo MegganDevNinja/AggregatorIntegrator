@@ -91,6 +91,7 @@ void ConfigureServices(IServiceCollection services)
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 	services.AddScoped<ITokenService, TokenService>();
 	services.AddScoped<IBlobClientService, BlobClientService>();
+	services.AddScoped<IBlobClientFactory, BlobClientFactory>();
 	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
 	services.AddScoped<IMenuBuilder, MenuBuilder>();
 	services.AddScoped<TSSignInService>();

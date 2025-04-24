@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Azure.Storage.Blobs;
@@ -17,12 +19,14 @@ namespace PoS.TransactionServices
 		private readonly Settings _settings;
 		private string _tokenBlobName = "TSToken";
 		private ILogger<BlobClientService> _logger;
+		private IBlobClientFactory _blobClientFactory;
 
-		public BlobClientService(IOptions<Settings> settings, ILogger<BlobClientService> logger) 
+		public BlobClientService(IOptions<Settings> settings, IBlobClientFactory blobClientFactory, ILogger<BlobClientService> logger) 
 		{
 			_settings = settings.Value;
-			_lookupBlobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, _tokenBlobName);
+			_blobClientFactory = blobClientFactory;
 			_logger = logger;
+			_lookupBlobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, _tokenBlobName);
 		}
 
 		public async Task<Result<TokenResponse>> ReadFromBlobAsync()
@@ -62,10 +66,21 @@ namespace PoS.TransactionServices
 
 				var tokenJson = JsonConvert.SerializeObject(token);
 				using var stream = new MemoryStream(Encoding.UTF8.GetBytes(tokenJson));
-				await _lookupBlobClient.UploadAsync(stream, overwrite: true);
 
-				_logger.LogInformation("Token blob successfully uploaded to lookup blob container");
+				if(bool.Parse(_settings.CanRefreshToken))
+				{
+					foreach (var connectionString in _settings.StorageConnectionStrings)
+					{
+						var blobClient = _blobClientFactory.CreateBlobClient(connectionString, Constants.LookUpBlobContainerName, _tokenBlobName);
+						await blobClient.UploadAsync(stream, overwrite: true);
 
+						_logger.LogInformation($"Token blob successfully uploaded to {connectionString} lookup blob container under '{_tokenBlobName}'");
+						return;
+					}
+				}
+
+				_logger.LogInformation("Saving of token blob not enabled for this environment...");
+				return;
 			}
 			catch(Exception ex)
 			{
