@@ -57,6 +57,7 @@ namespace PoS.TransactionServices
 		{
 			try
 			{
+				token.InitializeExpiryDate();
 				_logger.LogInformation("Attempting to upload blob to blob storage...");
 
 				var tokenJson = JsonConvert.SerializeObject(token);

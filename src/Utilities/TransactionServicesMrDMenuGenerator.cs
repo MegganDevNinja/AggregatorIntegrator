@@ -209,7 +209,6 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Small") ? true : false,
 						}).ToList()
 					});
 				}
@@ -248,7 +247,6 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Short") ? true : false,
 						}).ToList()
 					});
 				}
@@ -286,7 +284,6 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							price = x.Prices.Any() ? (float)x.Prices.FirstOrDefault()?.Price : (float)0.00,
 							sku = $"{x.MenuItemId} : {x.Prices.FirstOrDefault()?.Price}",
-							_default = x.Name.Contains("Small") ? true : false,
 						}).ToList()
 					});
 				}
@@ -734,7 +731,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -781,7 +778,6 @@ namespace Utilities
 						id = _uniqueNumberGenerator.Next(),
 						name = side?.Name,
 						sku = $"{side?.MenuItemId} : {side?.Prices.FirstOrDefault()?.Price}" ?? $"{_uniqueNumberGenerator.Next()} : {side?.Prices.FirstOrDefault()?.Price}",
-						_default = side.IsDefault,
 						price = side.Prices.Any() ? (side.IsDefault ? 0.00F : (float)side.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) : (float)0.00
 					});
 				}
@@ -804,14 +800,13 @@ namespace Utilities
 				var filteredDrinks = drinks.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains));
 				var defaultPrice = filteredDrinks.Any(x => x.IsDefault) ? filteredDrinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var drink in filteredDrinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.Contains("Shakes")) : x.DrinkTags.Any()))
+				foreach (var drink in filteredDrinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.ToLower().Contains("shake")) : x.DrinkTags.Any()))
 				{
 					drinkOption.items.Add(new Item()
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = drink?.Name,
 						sku = $"{drink?.MenuItemId} : {drink?.Prices.FirstOrDefault()?.Price}" ?? $"{_uniqueNumberGenerator.Next()} : {drink?.Prices.FirstOrDefault()?.Price}",
-						_default = drink.IsDefault,
 						price = drink.Prices.Any() && drink.IsDefault || ((float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice) < 0
 						? 0.00F 
 						: (float)drink.Prices?.FirstOrDefault()?.Price - (float)defaultPrice
@@ -875,7 +870,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -915,7 +910,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -958,7 +953,7 @@ namespace Utilities
 			};
 
 			var filteredComboMealItems = _ignoreShakes
-				? comboMealItems.Where(x => !x.MenuItemName.Contains(TSConstants.Shakes))
+				? comboMealItems.Where(x => !x.MenuItemName.ToLower().Contains(TSConstants.Shakes))
 				: comboMealItems;
 
 			var defaultPrice = filteredComboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? filteredComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
@@ -971,7 +966,6 @@ namespace Utilities
 					id = _uniqueNumberGenerator.Next(),
 					name = item?.MenuItemName,
 					sku = $"{item?.MenuRefId} : {item?.ComboPrices.FirstOrDefault()?.Price}",
-					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = price < 0
 					? 0
 					: item.Tags is null || !item.Tags.Any(x => x.Contains("Default"))
@@ -997,7 +991,7 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
@@ -1055,7 +1049,6 @@ namespace Utilities
 					sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups)
 					? $"{item?.MenuRefId}{Constants.MainItemIdentifier} : {item?.ComboPrices.FirstOrDefault()?.Price}"
 					: $"{item?.MenuRefId.ToString()} : {item?.ComboPrices.FirstOrDefault()?.Price}" ,
-					_default = item?.Tags is not null ? item.Tags.Any(x => x.Contains(lowestDefaultMeal)) : false,
 					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)defaultPrice,
 				});
 			}
