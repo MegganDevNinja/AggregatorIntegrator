@@ -47,8 +47,10 @@ var host = new HostBuilder()
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
+	services.AddHostedService<TokenService>();
 	services.AddScoped<ITokenService, TokenService>();
 	services.AddScoped<IBlobClientService, BlobClientService>();
+	services.AddScoped<IBlobClientFactory, BlobClientFactory>();
 	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
 	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();

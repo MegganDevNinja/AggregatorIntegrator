@@ -63,6 +63,7 @@ namespace WorkflowHost
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
 			services.AddSingleton<ITokenService, TokenService>();
 			services.AddSingleton<IBlobClientService, BlobClientService>();
+			services.AddSingleton<IBlobClientFactory, BlobClientFactory>();
 			services.AddSingleton<ITSAuthenticationService, TSAuthenticationService>();
 			services.AddSingleton<TSSignInService>();
 		}

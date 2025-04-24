@@ -42,7 +42,13 @@ namespace PoS
 		public async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string LocRef, string RvcRef)
 		{
 			_logger.LogInformation("Setting up access token...");
-			await SetupAccessToken();
+			var accessToken = await SetupAccessToken();
+
+			if(accessToken.IsFailure)
+			{
+				_logger.LogTrace($"Access token could not be successfully setup:{accessToken.Error}");
+				return Result.Failure<MenuSummariesResponse>($"{accessToken.Error}");
+			}
 
 			var request = new MenuSummariesRequest
 			{
@@ -68,7 +74,13 @@ namespace PoS
 
 		public async Task<Result<MenuResponse>> GetMenu(string menuId, string orgShortName, string locRef, string rvcRef)
 		{
-			await SetupAccessToken();
+			var accessToken = await SetupAccessToken();
+
+			if (accessToken.IsFailure)
+			{
+				_logger.LogTrace($"Access token could not be successfully setup:{accessToken.Error}");
+				return Result.Failure<MenuResponse>($"{accessToken.Error}");
+			}
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuRequest(menuId, orgShortName, locRef, rvcRef, HttpMethod.Get, Urls.Menu)).ConfigureAwait(false);
 
@@ -114,7 +126,13 @@ namespace PoS
 		{
 			try
 			{
-				await SetupAccessToken();
+				var accessToken = await SetupAccessToken();
+
+				if (accessToken.IsFailure)
+				{
+					_logger.LogTrace($"Access token could not be successfully setup:{accessToken.Error}");
+					return Result.Failure<PostCheckResponse>($"{accessToken.Error}");
+				}
 
 				var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
 
@@ -142,6 +160,13 @@ namespace PoS
 		private async Task<Result<string>> SetupAccessToken()
 		{
 			var accessToken = await GetValidTokenAsync();
+			
+			if(string.IsNullOrEmpty(accessToken))
+			{
+				_logger.LogError("Access token returned null or empty, can't set request authentication header");
+				return Result.Failure<string>("Access token returned null or empty, can't set request authentication header");
+			}
+
 			SetAuthenticationHeader(accessToken);
 			return Result.Success(accessToken);
 		}
@@ -153,7 +178,7 @@ namespace PoS
 
 			if (IsValid(blobToken))
 			{
-				_logger.LogInformation("Token is still valid, no need to renew token.");
+				_logger.LogInformation($"Token is still valid until {blobToken.ExpiryDate.Date}, no need to renew token.");
 				return blobToken.access_token;
 			}
 
