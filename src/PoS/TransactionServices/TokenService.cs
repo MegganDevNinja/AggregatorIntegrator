@@ -87,7 +87,7 @@ namespace PoS.TransactionServices
 					return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
 				}
 
-				_logger.LogError("New token successfully retrieved from TS...");
+				_logger.LogInformation("New token successfully retrieved from TS...");
 				return Result.Success(tokenResponse.Value);
 			}
 		}
