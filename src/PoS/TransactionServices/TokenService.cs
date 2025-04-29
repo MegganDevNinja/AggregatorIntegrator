@@ -68,14 +68,35 @@ namespace PoS.TransactionServices
 					_logger.LogInformation($"Token still valid until {blobTokenResponse.Value.ExpiryDate.Date}, no need to retrieve new token...");
 					CacheToken(blobTokenResponse.Value);
 				}
+				else
+				{
+					_logger.LogInformation("Token is null or has expired, retrieving new token...");
+
+					if (bool.Parse(_settings.CanRefreshToken))
+					{
+						var tokenResponse = await RetrieveNewTokenFromTS();
+
+						if (tokenResponse.IsFailure)
+						{
+							_logger.LogError($"Failed to retrieve new token from TS: {tokenResponse.Error}");
+							return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
+						}
+
+						_logger.LogError("New token successfully retrieved from TS...");
+						return Result.Success(tokenResponse.Value);
+					}
+
+					_logger.LogInformation("Token refresh not enabled for this environment...");
+					return Result.Success(new TokenResponse());
+				}
 			}
 			else
 			{
-
-				_logger.LogInformation("Token is null or has expired, retrieving new token...");
+				_logger.LogError("Failed to retrieve token from blob storage, treating token as expired...");
 
 				if (bool.Parse(_settings.CanRefreshToken))
 				{
+					_logger.LogInformation("Attempting to retrieve new token from TS...");
 					var tokenResponse = await RetrieveNewTokenFromTS();
 
 					if (tokenResponse.IsFailure)
@@ -84,14 +105,14 @@ namespace PoS.TransactionServices
 						return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
 					}
 
-					_logger.LogError("New token successfully retrieved from TS...");
+					_logger.LogInformation("New token successfully retrieved from TS...");
 					return Result.Success(tokenResponse.Value);
 				}
 
 				_logger.LogInformation("Token refresh not enabled for this environment...");
 				return Result.Success(new TokenResponse());
 			}
-
+			
 			return Result.Success(blobTokenResponse.Value);
 		}
 
