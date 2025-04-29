@@ -65,18 +65,19 @@ namespace PoS.TransactionServices
 				_logger.LogInformation("Attempting to upload blob to blob storage...");
 
 				var tokenJson = JsonConvert.SerializeObject(token);
-				using var stream = new MemoryStream(Encoding.UTF8.GetBytes(tokenJson));
+				var bytes = Encoding.UTF8.GetBytes(tokenJson);
 
 				if(bool.Parse(_settings.CanRefreshToken))
 				{
 					foreach (var connectionString in _settings.StorageConnectionStrings)
 					{
+						using var stream = new MemoryStream(bytes);
 						var blobClient = _blobClientFactory.CreateBlobClient(connectionString, Constants.LookUpBlobContainerName, _tokenBlobName);
 						await blobClient.UploadAsync(stream, overwrite: true);
 
-						_logger.LogInformation($"Token blob successfully uploaded to {connectionString} lookup blob container under '{_tokenBlobName}'");
-						return;
+						_logger.LogInformation($"Token blob successfully uploaded to {blobClient.AccountName} lookup blob container under '{_tokenBlobName}'");
 					}
+					return;
 				}
 
 				_logger.LogInformation("Saving of token blob not enabled for this environment...");
@@ -86,7 +87,6 @@ namespace PoS.TransactionServices
 			{
 				_logger.LogError($"Error uploading token blob to lookup blob container: {ex.Message}");
 			}
-			
 		}
 	}
 }
