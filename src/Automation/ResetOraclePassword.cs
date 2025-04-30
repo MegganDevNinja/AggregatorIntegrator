@@ -130,7 +130,7 @@ namespace Automation
 			}
 			finally
 			{
-				_logger.LogInformation("Tearing down browser instance.");
+				_logger.LogInformation("Password reset process complete...Tearing down browser instance.");
 				await _browserService.Teardown();
 			}
 		}
