@@ -47,7 +47,7 @@ stages:
             - task: NodeTool@0
               displayName: 'Install Node.js'
               inputs:
-              versionSpec: '18.x'
+                versionSpec: '18.x'
             - script: |
                 npm install playwright
                 npx playwright install --with-deps
