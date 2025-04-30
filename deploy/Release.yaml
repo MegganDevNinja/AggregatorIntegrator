@@ -49,10 +49,9 @@ stages:
               inputs:
                 versionSpec: '18.x'
             - script: |
-                npm install playwright
-                npx playwright install --with-deps
+                npx playwright install chromium --with-deps --target=.playwright
               workingDirectory: '$(Build.SourcesDirectory)'
-              displayName: 'Install Playwright and Browsers'
+              displayName: 'Install Playwright and Browsers to .playwright'
             - task: DotNetCoreCLI@2
               name: BuildAutomation
               inputs:
@@ -63,7 +62,7 @@ stages:
             - task: CopyFiles@2
               displayName: 'Copy Playwright Browsers to Automation Output'
               inputs:
-                SourceFolder: '$(Build.SourcesDirectory)/node_modules/playwright/.local-browsers'
+                SourceFolder: '$(Build.SourcesDirectory)/.playwright'
                 Contents: '**/*'
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/Automation/.playwright'
             - task: DotNetCoreCLI@2
