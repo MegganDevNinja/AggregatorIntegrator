@@ -63,7 +63,7 @@ stages:
             - task: CopyFiles@2
               displayName: 'Copy Playwright Browsers to Automation Output'
               inputs:
-                SourceFolder: '$(Build.SourcesDirectory)/.playwright'
+                SourceFolder: '$(Build.SourcesDirectory)/node_modules/playwright/.local-browsers'
                 Contents: '**/*'
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/Automation/.playwright'
             - task: DotNetCoreCLI@2
