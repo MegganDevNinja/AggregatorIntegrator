@@ -44,6 +44,15 @@ stages:
                 publishWebProjects: false
                 projects: '$(Build.SourcesDirectory)/src/UberEatsHost/UberEatsHost.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/UberEatsHost/'
+            - task: NodeTool@0
+              displayName: 'Install Node.js'
+              inputs:
+              versionSpec: '18.x'
+            - script: |
+                npm install playwright
+                npx playwright install --with-deps
+              workingDirectory: '$(Build.SourcesDirectory)'
+              displayName: 'Install Playwright and Browsers'
             - task: DotNetCoreCLI@2
               name: BuildAutomation
               inputs:
@@ -51,6 +60,12 @@ stages:
                 publishWebProjects: false
                 projects: '$(Build.SourcesDirectory)/src/Automation/Automation.csproj'
                 arguments: '--output $(Build.ArtifactStagingDirectory)/Automation/'
+            - task: CopyFiles@2
+              displayName: 'Copy Playwright Browsers to Automation Output'
+              inputs:
+                SourceFolder: '$(Build.SourcesDirectory)/.playwright'
+                Contents: '**/*'
+                TargetFolder: '$(Build.ArtifactStagingDirectory)/Automation/.playwright'
             - task: DotNetCoreCLI@2
               name: BuildTracing
               inputs:
