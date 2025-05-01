@@ -146,6 +146,7 @@ namespace Automation.Services
 					else
 					{
 						_logger.LogInformation("Could not find relevant page fields, Reloading page...");
+						await UploadScreenshotToBlobStorage(page);
 						await page.ReloadAsync(new PageReloadOptions
 						{
 							WaitUntil = WaitUntilState.DOMContentLoaded
@@ -184,7 +185,7 @@ namespace Automation.Services
 						var blobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, blobName);
 						await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
 
-						_logger.LogInformation($"{blobName} uploaded successfully to images blob storage container...");
+						_logger.LogInformation($"{blobName} uploaded successfully to lookup blob storage container...");
 					}
 				}
 				catch (Exception ex)
