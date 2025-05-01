@@ -84,7 +84,7 @@ stages:
             - task: CopyFiles@2
               displayName: 'Copy Chromium to Automation Output'
               inputs:
-                SourceFolder: 'D:\home\data\chromium_headless_shell-1148'
+                SourceFolder: 'C:\home\data\chromium_headless_shell-1148'
                 Contents: '**/*'
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/Automation/.playwright'
     - stage: Dev
