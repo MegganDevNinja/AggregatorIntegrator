@@ -51,12 +51,16 @@ stages:
             - script: |
                 npm install playwright@1.42.0
                 npx playwright install chromium --with-deps
+                npx playwright show-path > $(Build.ArtifactStagingDirectory)/pwPath.txt
+                echo "Chromium installed to:"
+                type $(Build.ArtifactStagingDirectory)/pwPath.txt
               workingDirectory: '$(Build.SourcesDirectory)'
               displayName: 'Install Playwright and Chromium'
-            - script: |
-                echo "Verifying Chromium install location:"
-                dir "$(Build.SourcesDirectory)\node_modules\playwright\.local-browsers" /s
-              displayName: 'Verify Playwright Browser Folder'
+            - powershell: |
+                $path = Get-Content "$(Build.ArtifactStagingDirectory)/pwPath.txt"
+                Write-Host "Chromium path: $path"
+                Write-Host "##vso[task.setvariable variable=PlaywrightPath]$path"
+              displayName: 'Extract Playwright Path to Variable'
             - task: DotNetCoreCLI@2
               name: BuildAutomation
               inputs:
@@ -67,7 +71,7 @@ stages:
             - task: CopyFiles@2
               displayName: 'Copy Playwright Browsers to Automation Output'
               inputs:
-                SourceFolder: '$(Build.SourcesDirectory)/node_modules/playwright/.local-browsers'
+                SourceFolder: '$(PlaywrightPath)'
                 Contents: '**/*'
                 TargetFolder: '$(Build.ArtifactStagingDirectory)/Automation/.playwright'
             - task: DotNetCoreCLI@2
