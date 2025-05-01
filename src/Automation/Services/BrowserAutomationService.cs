@@ -96,9 +96,15 @@ namespace Automation.Services
 
 		public async Task<bool> TrySendResetPasswordEmail(IPage page)
 		{
+			await page.GetByLabel("Email or User Name").WaitForAsync(new()
+			{
+				State = WaitForSelectorState.Visible,
+				Timeout = 10000 // 10 seconds max
+			});
+
 			bool emailOrUsernameFilled = false;
 			var emailOrUsernameField = page.GetByLabel("Email or User Name");
-
+		
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
@@ -114,6 +120,12 @@ namespace Automation.Services
 		public async Task<bool> TryFillPasswordFieldsAsync(string generatedPassword, IPage page)
 		{
 			_logger.LogInformation("Checking for password fields...");
+			await page.GetByLabel("New Password").WaitForAsync(new()
+			{
+				State = WaitForSelectorState.Visible,
+				Timeout = 10000 // 10 seconds max
+			});
+
 			bool passwordFieldsFilled = false;
 			var newPasswordField = page.GetByLabel("New Password");
 
