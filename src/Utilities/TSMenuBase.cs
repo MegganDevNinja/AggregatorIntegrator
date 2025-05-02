@@ -467,7 +467,43 @@ namespace Utilities
 													ImageUrl = x.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
 													CondimentGroups = new CondimentsGroups
 													{
-														Condiments = new List<Condiments>(),
+														Condiments = x?.definitions?.FirstOrDefault()?.condimentGroupRules?
+														.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206).OrderByDescending(x => x.condimentGroupRef).Select(x =>
+														new Condiments
+														{
+															Name = menu.condimentGroups
+																				.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+
+
+															CondimentGroupRefId = x?.condimentGroupRef,
+															MaximumCount = x.maximumCount,
+															MinimumCount = x.minimumCount,
+															CondimentRefItems = menu.condimentGroups
+																				.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
+																				.SelectMany(cg => cg.condimentItemRefs
+																				.SelectMany(cir =>
+																				{
+																					var ci = menu.condimentItems.FirstOrDefault(ci => ci.condimentId == cir
+																					&& ci.definitions.FirstOrDefault()?.prices is not null) ?? new CondimentItem();
+
+																					return ci.definitions
+																								.Take(1)
+																								.SelectMany(d => d.prices
+																												.Where(pricingSequenceCheck)
+																												.Select(_ => new CondimentRefItems
+																												{
+																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value,
+																													CondimentId = ci.condimentId.ToString(),
+																													Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
+																													{
+																														Price = price.price,
+																														PricingTier = price.priceSequence
+																													}),
+																													ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty
+																												}));
+
+																				}))
+														}).ToList() ?? new List<Condiments>()
 													},
 													Prices = x.definitions?.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
 														.Select(price => new Prices
