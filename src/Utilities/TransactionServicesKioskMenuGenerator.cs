@@ -1039,14 +1039,14 @@ namespace Utilities
 					: comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
 					ordering_price = comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = comboMealItem.ImageUrl,
-					options = comboMealItem?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
+					options = isSide ? comboMealItem?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
 					{
 						id = _uniqueNumberGenerator.Next(),
-						name = condimentGroup.Name,
+						name = string.IsNullOrEmpty(condimentGroup.Name) ? "Choose Your Dip" : condimentGroup.Name,
 						maximum_select = condimentGroup.MaximumCount,
 						minimum_select = condimentGroup.MinimumCount,
 						sku = $"{_uniqueNumberGenerator.Next()}",
-						label = condimentGroup.Name,
+						label = string.IsNullOrEmpty(condimentGroup.Name) ? "Choose Your Dip" : condimentGroup.Name,
 						items = condimentGroup?.CondimentRefItems?.Select(condimentItem => new Item
 						{
 							id = _uniqueNumberGenerator.Next(),
@@ -1056,7 +1056,7 @@ namespace Utilities
 							price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
 							ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
 						}).ToList() ?? new List<Item>()
-					}).ToList() ?? new List<Option>()
+					}).ToList() ?? new List<Option>() : new List<Option>()
 				});
 
 				if (!isDrink && !isSide)
@@ -1491,11 +1491,17 @@ namespace Utilities
 			var condiments = orderedCondimentGroups.Select(condiment => new Option
 			{
 				id = _uniqueNumberGenerator.Next(),
-				name = condiment.Name,
+				name = condiment.CondimentGroupRefId.ToString() == "204"
+				? "Add Extra Dip?"
+				: string.IsNullOrEmpty(condiment.Name)
+				? "Choose Your Side Dip" : condiment.Name,
 				maximum_select = condiment.MaximumCount,
 				minimum_select = condiment.MinimumCount,
 				sku = condiment.CondimentGroupRefId.ToString(),
-				label = condiment.Name,
+				label = condiment.CondimentGroupRefId.ToString() == "204" 
+				? "Add Extra Dip?"
+				: string.IsNullOrEmpty(condiment.Name) 
+				? "Choose Your Side Dip" : condiment.Name,
 				items = condiment.CondimentRefItems.Select(condimentItem => new Item
 				{
 					id = _uniqueNumberGenerator.Next(),
@@ -1542,11 +1548,11 @@ namespace Utilities
 						options = side?.CondimentGroups?.Condiments.Select(condiment => new Option
 						{
 							id = _uniqueNumberGenerator.Next(),
-							name = condiment.Name,
+							name = string.IsNullOrEmpty(condiment.Name) ? "Choose Your Side Dip" : condiment.Name,
 							maximum_select = condiment.MaximumCount,
 							minimum_select = condiment.MinimumCount,
 							sku = condiment.CondimentGroupRefId.ToString(),
-							label = condiment.Name,
+							label = string.IsNullOrEmpty(condiment.Name) ? "Choose Your Side Dip" : condiment.Name,
 							items = condiment?.CondimentRefItems.Select(condimentItem => new Item
 							{
 								id = _uniqueNumberGenerator.Next(),
@@ -1644,11 +1650,11 @@ namespace Utilities
 					options = item?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
 					{
 						id = _uniqueNumberGenerator.Next(),
-						name = condimentGroup.Name,
+						name = string.IsNullOrEmpty(condimentGroup.Name) ? "Choose Your Side Dip" : condimentGroup.Name,
 						maximum_select = condimentGroup.MaximumCount,
 						minimum_select = condimentGroup.MinimumCount,
 						sku = condimentGroup.CondimentGroupRefId.ToString(),
-						label = condimentGroup.Name,
+						label = string.IsNullOrEmpty(condimentGroup.Name) ? "Choose Your Side Dip" : condimentGroup.Name,
 						items = condimentGroup?.CondimentRefItems.Select(condimentItem => new Item
 						{
 							id = _uniqueNumberGenerator.Next(),
@@ -1742,11 +1748,11 @@ namespace Utilities
 					options = item?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
 					{
 						id = _uniqueNumberGenerator.Next(),
-						name = condimentGroup.Name,
+						name = string.IsNullOrEmpty(condimentGroup.Name) ? "Choose Your Junior Side Dip" : condimentGroup.Name,
 						maximum_select = condimentGroup.MaximumCount,
 						minimum_select = condimentGroup.MinimumCount,
 						sku = $"{_uniqueNumberGenerator.Next()}",
-						label = condimentGroup.Name,
+						label = string.IsNullOrEmpty(condimentGroup.Name) ? "Choose Your Junior Side Dip" : condimentGroup.Name,
 						items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
 						{
 							id = _uniqueNumberGenerator.Next(),
