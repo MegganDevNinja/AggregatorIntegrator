@@ -390,6 +390,7 @@ namespace Utilities
 								 MenuItemId = sideItem.MenuRefId,
 								 Prices = sideItem.ComboPrices.ToList(),
 								 ImageUrl = sideItem.ImageUrl,
+								 CondimentGroups = sideItem.CondimentsGroups,
 								 IsDefault = sideItem.Tags?.Any(tag => tag.Contains(TSConstants.Default, StringComparison.OrdinalIgnoreCase)) ?? false
 							 }).ToList(),
 				Drinks = drinkItems.Select(drink => new Drinks

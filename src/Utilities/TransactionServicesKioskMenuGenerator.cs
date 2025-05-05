@@ -11,6 +11,8 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
+using PoS.TransactionServices.Orders;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
@@ -66,7 +68,7 @@ namespace Utilities
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
+			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -1036,7 +1038,25 @@ namespace Utilities
 					? 0 
 					: comboMealItem.ComboPrices.Select(x => x.FormattedPrice).FirstOrDefault() - defaultPrice,
 					ordering_price = comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
-					image_url = comboMealItem.ImageUrl
+					image_url = comboMealItem.ImageUrl,
+					options = comboMealItem?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = $"{_uniqueNumberGenerator.Next()}",
+						label = condimentGroup.Name,
+						items = condimentGroup?.CondimentRefItems?.Select(condimentItem => new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem.Name,
+							sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							image_url = condimentItem.ImageUrl,
+							price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+						}).ToList() ?? new List<Item>()
+					}).ToList() ?? new List<Option>()
 				});
 
 				if (!isDrink && !isSide)
@@ -1518,7 +1538,25 @@ namespace Utilities
 						_default = side.IsDefault,
 						image_url = side.ImageUrl,
 						price = side.Prices.Any() ? (side.IsDefault ? 0 : (side.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) : 0,
-						ordering_price = side?.Prices?.FirstOrDefault()?.FormattedPrice
+						ordering_price = side?.Prices?.FirstOrDefault()?.FormattedPrice,
+						options = side?.CondimentGroups?.Condiments.Select(condiment => new Option
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condiment.Name,
+							maximum_select = condiment.MaximumCount,
+							minimum_select = condiment.MinimumCount,
+							sku = condiment.CondimentGroupRefId.ToString(),
+							label = condiment.Name,
+							items = condiment?.CondimentRefItems.Select(condimentItem => new Item
+							{
+								id = _uniqueNumberGenerator.Next(),
+								name = condimentItem.Name,
+								sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+								price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
+								ordering_price = condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice,
+								image_url = condimentItem.ImageUrl,
+							}).ToList() ?? new List<Item>()
+						}).ToList() ?? new List<Option>()
 					});
 				}
 
@@ -1602,7 +1640,25 @@ namespace Utilities
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}", 
 					image_url = item?.ImageUrl,
 					price = item.Tags is null && !item.MenuItemName.ToLower().Contains("wings") ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
-					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice
+					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
+					options = item?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = condimentGroup.CondimentGroupRefId.ToString(),
+						label = condimentGroup.Name,
+						items = condimentGroup?.CondimentRefItems.Select(condimentItem => new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem.Name,
+							sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
+							ordering_price = condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice,
+							image_url = condimentItem.ImageUrl,
+						}).ToList() ?? new List<Item>()
+					}).ToList() ?? new List<Option>()
 				});
 			}
 			options.Add(category);
@@ -1682,7 +1738,25 @@ namespace Utilities
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? item?.ComboPrices?.FirstOrDefault()?.FormattedPrice - defaultPrice : 0,
 					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
-					image_url = item.ImageUrl
+					image_url = item.ImageUrl,
+					options = item?.CondimentsGroups?.Condiments.Select(condimentGroup => new Option
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = $"{_uniqueNumberGenerator.Next()}",
+						label = condimentGroup.Name,
+						items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem.Name,
+							sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							image_url = condimentItem.ImageUrl,
+							price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+						}).ToList() ?? new List<Item>()
+					}).ToList() ?? new List<Option>()
 				});
 			}
 			options.Add(category);
@@ -1791,7 +1865,26 @@ namespace Utilities
 					: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					price = (item.Tags is null || !item.Tags.Any()) && !isSide ? 0 : item?.ComboPrices.FirstOrDefault()?.FormattedPrice - lowestDefaultPrice,
 					ordering_price = item?.ComboPrices.FirstOrDefault()?.FormattedPrice,
-					image_url = item.ImageUrl
+					image_url = item.ImageUrl,
+					options = item.CondimentsGroups.Condiments.Any()
+					? item.CondimentsGroups.Condiments.Select(condimentGroup => new Option
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = $"{_uniqueNumberGenerator.Next()}",
+						label = condimentGroup.Name,
+						items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condimentItem.Name,
+							sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							image_url = condimentItem.ImageUrl,
+							price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+						}).ToList()
+					}).ToList() : new List<Option>()
 				});
 
 				if (!isDrink && !isSide)
