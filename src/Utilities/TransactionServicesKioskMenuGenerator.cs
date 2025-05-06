@@ -1095,7 +1095,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = condiment?.Name,
-						sku = $"{condiment?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+						sku = condiment.CondimentId,
 						_default = false,
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1588,7 +1588,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condiment?.Name,
-							sku = $"{condiment?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+							sku = condiment.CondimentId,
 							_default = false,
 							image_url = condiment.ImageUrl,
 							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1704,7 +1704,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = condiment?.Name,
-						sku = $"{condiment?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+						sku = condiment?.CondimentId,
 						_default = false,
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1815,7 +1815,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = condiment?.Name,
-						sku = $"{condiment?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+						sku = condiment?.CondimentId,
 						_default = false,
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1988,7 +1988,7 @@ namespace Utilities
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name = condiment?.Name,
-						sku = $"{condiment?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
+						sku = condiment?.CondimentId,
 						_default = false,
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
