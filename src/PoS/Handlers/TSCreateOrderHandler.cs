@@ -188,7 +188,7 @@ namespace PoS.Handlers
 										quantity = y.Quantity,
 										unitPrice = y.Price,
 										total = y.Price * y.Quantity,
-										condiments = y.Modifiers.Where(x => x.IsCondiment)
+										condiments = y.Modifiers
 														.Select(condiment => new Condiments
 														{
 															condimentId = Convert.ToInt32(condiment.Sku),
