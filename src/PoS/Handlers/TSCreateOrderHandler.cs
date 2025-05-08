@@ -160,8 +160,8 @@ namespace PoS.Handlers
 										quantity = item.Quantity,
 										unitPrice = item.Price,
 										total = item.Price * item.Quantity,
-										condiments = x.Modifiers.Where(m => m.IsCondiment).Any()
-										? x.Modifiers.Where(m => m.IsCondiment)
+										condiments = x.Modifiers.Any()
+										? x.Modifiers
 											.Select(condiment => new Condiments
 											{
 												condimentId = Convert.ToInt32(condiment.Sku),
@@ -170,7 +170,7 @@ namespace PoS.Handlers
 												unitPrice = condiment.Price,
 												total = condiment.Price * condiment.Quantity
 											}).ToList()
-											: item.Modifiers.Where(m => m.IsCondiment)
+											: item.Modifiers
 											.Select(condiment => new Condiments
 											{
 												condimentId = Convert.ToInt32(condiment.Sku),
