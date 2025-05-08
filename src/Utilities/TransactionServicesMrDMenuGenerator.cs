@@ -921,7 +921,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condimentItem?.Name,
-							sku = $"{condimentItem?.CondimentId} : {condimentItem.Prices.FirstOrDefault()?.Price}",
+							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier} : {condimentItem.Prices.FirstOrDefault()?.Price}",
 							price = condimentItem.Prices.Any() ? (float)condimentItem?.Prices?.FirstOrDefault()?.Price : (float)0.00,
 						});
 					}
@@ -1204,7 +1204,9 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condiments.Name,
-					maximum_select = condiments.CondimentRefItems.Count(),
+					maximum_select = condiments.MaximumCount == 0 
+					? condiments.CondimentRefItems.Count() 
+					: condiments.MaximumCount,
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name
