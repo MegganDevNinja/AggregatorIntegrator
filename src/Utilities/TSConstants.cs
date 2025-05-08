@@ -67,6 +67,17 @@ namespace Utilities
 			"Bacon Loaded Fries"
 		};
 
+		internal static List<string> SideDipGroups = new()
+		{
+			"Crispy Chicken Wings",
+			"Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites",
+			"Mozzarella Cheese Sticks 4pc Meal"
+		};
+
 		internal static List<string> ExcludedEspressoBeverages = new List<string>
 		{
 			"Single Espresso",
