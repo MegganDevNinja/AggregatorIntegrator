@@ -1056,7 +1056,7 @@ namespace Utilities
 								minimum_select = condimentGroup.MinimumCount,
 								sku = $"{_uniqueNumberGenerator.Next()}",
 								label = condimentGroup.Name,
-								items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
+								items = condimentGroup.CondimentRefItems.OrderBy(item => item?.Tag).Select(condimentItem => new Item
 								{
 									id = _uniqueNumberGenerator.Next(),
 									name = condimentItem.Name,
@@ -1517,7 +1517,7 @@ namespace Utilities
 				? "Add Extra Dip?"
 				: string.IsNullOrEmpty(condiment.Name) 
 				? "Choose Your Side Dip" : condiment.Name,
-				items = condiment.CondimentRefItems.Select(condimentItem => new Item
+				items = condiment.CondimentRefItems.OrderBy(item => item?.Tag).Select(condimentItem => new Item
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condimentItem.Name,
@@ -1736,7 +1736,7 @@ namespace Utilities
 					label = condiments.Name
 				};
 
-				foreach (var condimentItem in condiments.CondimentRefItems)
+				foreach (var condimentItem in condiments.CondimentRefItems.OrderBy(item => item?.Tag))
 				{
 					if (condimentItem.Prices is not null)
 					{
@@ -1836,10 +1836,6 @@ namespace Utilities
 
 			foreach (var condiments in orderedCondiments)
 			{
-				if (string.IsNullOrEmpty(condiments.Name))
-				{
-					continue;
-				}
 				Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 				{
 					id = _uniqueNumberGenerator.Next(),
@@ -1949,7 +1945,7 @@ namespace Utilities
 								minimum_select = condimentGroup.MinimumCount,
 								sku = $"{_uniqueNumberGenerator.Next()}",
 								label = condimentGroup.Name,
-								items = condimentGroup.CondimentRefItems.Select(condimentItem => new Item
+								items = condimentGroup.CondimentRefItems.OrderBy(item => item?.Tag).Select(condimentItem => new Item
 								{
 									id = _uniqueNumberGenerator.Next(),
 									name = condimentItem.Name,

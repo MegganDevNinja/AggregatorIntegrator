@@ -911,7 +911,8 @@ namespace Utilities
 				};
 
 				var filteredCondimentItems = _halaal ? condiments.CondimentRefItems.Where(item => !item.Name.Contains(TSConstants.Bacon))
-					: condiments.CondimentRefItems;
+					.OrderBy(item => item.Tag)
+					: condiments.CondimentRefItems.OrderBy(item => item.Tag);
 
 				foreach (var condimentItem in filteredCondimentItems)
 				{
@@ -951,7 +952,8 @@ namespace Utilities
 				};
 
 				var filteredCondimentItems = _halaal ? condiments.CondimentRefItems.Where(item => !item.Name.Contains(TSConstants.Bacon))
-					: condiments.CondimentRefItems;
+					.OrderBy(item => item.Tag)
+					: condiments.CondimentRefItems.OrderBy(item => item.Tag);
 
 				foreach (var condimentItem in filteredCondimentItems)
 				{
@@ -1090,7 +1092,8 @@ namespace Utilities
 				};
 
 				var filteredCondimentItems = _halaal ? condiments.CondimentRefItems.Where(item => !item.Name.Contains(TSConstants.Bacon))
-					: condiments.CondimentRefItems;
+					.OrderBy(item => item.Tag)
+					: condiments.CondimentRefItems.OrderBy(item => item.Tag);
 
 				foreach (var condimentItem in filteredCondimentItems)
 				{
@@ -1132,7 +1135,7 @@ namespace Utilities
 					label = condiments.Name
 				};
 
-				foreach (var condimentItem in condiments.CondimentRefItems)
+				foreach (var condimentItem in condiments.CondimentRefItems.OrderBy(item => item.Tag))
 				{
 					if (condimentItem.Prices is not null)
 					{
@@ -1213,7 +1216,8 @@ namespace Utilities
 				};
 
 				var filteredCondimentItems = _halaal ? condiments.CondimentRefItems.Where(item => !item.Name.Contains(TSConstants.Bacon))
-					: condiments.CondimentRefItems;
+					.OrderBy(item => item.Tag)
+					: condiments.CondimentRefItems.OrderBy(item => item.Tag);
 
 				foreach (var condimentItem in filteredCondimentItems)
 				{
