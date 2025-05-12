@@ -848,7 +848,8 @@ namespace Utilities
 			var variantModifierItems = new List<Item>();
 
 			var filteredCondiments = _halaal ? condiments.CondimentRefItems.Where(item => !item.Name.Contains(TSConstants.Bacon))
-				: condiments.CondimentRefItems;
+				.OrderBy(item => item.Tag)
+				: condiments.CondimentRefItems.OrderBy(item => item.Tag);
 
 			if(filteredCondiments.Any())
 			{
@@ -987,7 +988,7 @@ namespace Utilities
 
 			if (isKidsJrMeals)
 			{
-				if(comboGroups.SelectMany(x => x).Where(x => x.Name.Contains("Nugget")).Select(x => x.ComboMealItems.Select(x => x.CondimentsGroups.Condiments.Any())).Any())
+				if(comboGroups.SelectMany(x => x).Select(x => x.ComboMealItems.Select(x => x.CondimentsGroups.Condiments.Any())).Any())
 				{
 					foreach(var group in comboGroups.SelectMany(x => x).Where(x => x.IsMainItem).Select(x => x.ComboMealItems.Select(x => x.CondimentsGroups).FirstOrDefault()))
 					{

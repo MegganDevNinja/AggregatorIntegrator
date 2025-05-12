@@ -455,7 +455,8 @@ namespace Utilities
 		{
 			tsMenu.OutlierProducts.AddRange(menu.menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault()?.Contains(MenuSections.SidesAndDips.Humanize()) == true
-											&& x.definitions.Any(x => x.tags.Any(y => y.Contains(TSConstants.Default) || y.Contains(TSConstants.LoadedFries)) == true))
+											&& x.definitions.Any(x => x.tags.Any(y => y.Contains(TSConstants.Default) || y.Contains(TSConstants.LoadedFries)) == true)
+											&& x.definitions.FirstOrDefault().prices.Any(pricingSequenceCheck))
 											.SelectMany(x => new List<Meal>
 											{
 												new Meal
@@ -659,7 +660,8 @@ namespace Utilities
 																												Price = price.price,
 																												PricingTier = price.priceSequence
 																											}),
-																											ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty
+																											ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+																											Tag = d?.tags?.FirstOrDefault() ?? string.Empty
 																										}));
 
 																		}))
