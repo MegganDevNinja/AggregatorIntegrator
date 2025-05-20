@@ -59,40 +59,37 @@ namespace PoS.TransactionServices
 
 		public async Task<Result<TokenResponse>> ValidateTokenFromBlobStorage(Result<TokenResponse> blobTokenResponse)
 		{
-			if (blobTokenResponse.IsSuccess)
+
+			if (blobTokenResponse.IsSuccess && !blobTokenResponse.Value.IsExpired && blobTokenResponse.Value is not null)
 			{
 				_tokenBlobResponse = blobTokenResponse.Value;
 
-				if (!blobTokenResponse.Value.IsExpired && blobTokenResponse.Value is not null)
-				{
-					_logger.LogInformation($"Token still valid until {blobTokenResponse.Value.ExpiryDate.Date}, no need to retrieve new token...");
-					CacheToken(blobTokenResponse.Value);
-				}
+				_logger.LogInformation($"Token still valid until {blobTokenResponse.Value.ExpiryDate.Date}, no need to retrieve new token...");
+				CacheToken(blobTokenResponse.Value);
+
+				return Result.Success(blobTokenResponse.Value);
 			}
 			else
 			{
+				_logger.LogInformation("Token is invalid or has expired, retrieving new token...");
 
-				_logger.LogInformation("Token is null or has expired, retrieving new token...");
-
-				if (bool.Parse(_settings.CanRefreshToken))
+				if(!bool.Parse(_settings.CanRefreshToken))
 				{
-					var tokenResponse = await RetrieveNewTokenFromTS();
-
-					if (tokenResponse.IsFailure)
-					{
-						_logger.LogError($"Failed to retrieve new token from TS: {tokenResponse.Error}");
-						return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
-					}
-
-					_logger.LogError("New token successfully retrieved from TS...");
-					return Result.Success(tokenResponse.Value);
+					_logger.LogInformation("Token refresh not enabled for this environment...");
+					return Result.Success(new TokenResponse());
 				}
 
-				_logger.LogInformation("Token refresh not enabled for this environment...");
-				return Result.Success(new TokenResponse());
-			}
+				var tokenResponse = await RetrieveNewTokenFromTS();
 
-			return Result.Success(blobTokenResponse.Value);
+				if (tokenResponse.IsFailure)
+				{
+					_logger.LogError($"Failed to retrieve new token from TS: {tokenResponse.Error}");
+					return Result.Failure<TokenResponse>("Failed to retrieve new token from TS");
+				}
+
+				_logger.LogInformation("New token successfully retrieved from TS...");
+				return Result.Success(tokenResponse.Value);
+			}
 		}
 
 		private async Task<Result<TokenResponse>> RetrieveNewTokenFromTS()
@@ -108,6 +105,8 @@ namespace PoS.TransactionServices
 				}
 
 				_logger.LogInformation("Token successfully retrieved from TS, saving to blob storage...");
+				
+				_tokenBlobResponse = tokenResponse.Value;
 				await _blobClientService.SaveToBlobAsync(tokenResponse.Value);
 
 				CacheToken(tokenResponse.Value);

@@ -96,9 +96,15 @@ namespace Automation.Services
 
 		public async Task<bool> TrySendResetPasswordEmail(IPage page)
 		{
+			await page.GetByLabel("Email or User Name").WaitForAsync(new()
+			{
+				State = WaitForSelectorState.Visible,
+				Timeout = 10000 // 10 seconds max
+			});
+
 			bool emailOrUsernameFilled = false;
 			var emailOrUsernameField = page.GetByLabel("Email or User Name");
-
+		
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
@@ -114,6 +120,12 @@ namespace Automation.Services
 		public async Task<bool> TryFillPasswordFieldsAsync(string generatedPassword, IPage page)
 		{
 			_logger.LogInformation("Checking for password fields...");
+			await page.GetByLabel("New Password").WaitForAsync(new()
+			{
+				State = WaitForSelectorState.Visible,
+				Timeout = 10000 // 10 seconds max
+			});
+
 			bool passwordFieldsFilled = false;
 			var newPasswordField = page.GetByLabel("New Password");
 
@@ -146,6 +158,7 @@ namespace Automation.Services
 					else
 					{
 						_logger.LogInformation("Could not find relevant page fields, Reloading page...");
+						await UploadScreenshotToBlobStorage(page);
 						await page.ReloadAsync(new PageReloadOptions
 						{
 							WaitUntil = WaitUntilState.DOMContentLoaded
@@ -184,7 +197,7 @@ namespace Automation.Services
 						var blobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, blobName);
 						await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
 
-						_logger.LogInformation($"{blobName} uploaded successfully to images blob storage container...");
+						_logger.LogInformation($"{blobName} uploaded successfully to lookup blob storage container...");
 					}
 				}
 				catch (Exception ex)

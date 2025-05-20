@@ -29,6 +29,7 @@ namespace Automation.Services
 			ISecretClientFactory secretClientFactory) 
 		{
 			_logger = logger;
+			_secretClient = secretClient;
 			_secretClientFactory = secretClientFactory;
 			_settings = settings.Value;
 			_httpClient = httpClient;
@@ -55,8 +56,9 @@ namespace Automation.Services
 						var lastUpdatedDate = secret.Value.Properties.UpdatedOn ?? secret.Value.Properties.CreatedOn;
 						daysUntilExpiration = (lastUpdatedDate.Value.Date.AddDays(passwordValidityDays) - DateTime.UtcNow.Date).TotalDays;
 
-						if (daysUntilExpiration >= (passwordValidityDays - 2))
+						if (daysUntilExpiration <= 2)
 						{
+							_logger.LogInformation($"Password is expiring in {daysUntilExpiration}, attempting to reset...");
 							shouldReset = true;
 						}
 						else

@@ -167,6 +167,7 @@ namespace PoS.TransactionServices.DTO
 		public string MenuItemId { get; set; } = default!;
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
+		public CondimentsGroups CondimentGroups { get; set; }
 		public List<Prices> Prices { get; set; }
 	}
 
@@ -235,6 +236,7 @@ namespace PoS.TransactionServices.DTO
 		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
 		public string ImageUrl { get; set; } = default!;
+		public string Tag { get; set; } = default!; 
 	}
 
 }
