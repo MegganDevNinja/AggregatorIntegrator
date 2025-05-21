@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Azure.ResourceManager.Resources.Models;
 using Common;
 using CSharpFunctionalExtensions;
 using Humanizer;
@@ -1056,14 +1057,15 @@ namespace Utilities
 								minimum_select = condimentGroup.MinimumCount,
 								sku = $"{_uniqueNumberGenerator.Next()}",
 								label = condimentGroup.Name,
-								items = condimentGroup.CondimentRefItems.OrderBy(item => item?.Tag).Select(condimentItem => new Item
+								items = condimentGroup.CondimentRefItems.OrderBy(item => item?.Tags.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier))).Select(condimentItem => new Item
 								{
 									id = _uniqueNumberGenerator.Next(),
 									name = condimentItem.Name,
 									sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 									image_url = condimentItem.ImageUrl,
 									price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
-									ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+									ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+									has_multiplier = condimentItem?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 								}).ToList()
 							});
 					}
@@ -1100,6 +1102,7 @@ namespace Utilities
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
 						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 					});
 				}
 				options.Add(sideModifierOption);
@@ -1517,7 +1520,7 @@ namespace Utilities
 				? "Add Extra Dip?"
 				: string.IsNullOrEmpty(condiment.Name) 
 				? "Choose Your Side Dip" : condiment.Name,
-				items = condiment.CondimentRefItems.OrderBy(item => item?.Tag).Select(condimentItem => new Item
+				items = condiment.CondimentRefItems.OrderBy(item => item.Tags is not null ? item?.Tags?.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier)) : string.Empty).Select(condimentItem => new Item
 				{
 					id = _uniqueNumberGenerator.Next(),
 					name = condimentItem.Name,
@@ -1525,6 +1528,7 @@ namespace Utilities
 					price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
 					ordering_price = condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice,
 					image_url = condimentItem.ImageUrl,
+					has_multiplier = condimentItem.Tags is not null ? condimentItem.Tags.Any(tag => tag.Contains(TSConstants.Multiplier)) : false
 				}).ToList()
 			});
 
@@ -1593,6 +1597,7 @@ namespace Utilities
 							image_url = condiment.ImageUrl,
 							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
 							ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 						});
 					}
 					options.Add(sideModifierOption);
@@ -1709,6 +1714,7 @@ namespace Utilities
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
 						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 					});
 				}
 				options.Add(sideModifierOption);	
@@ -1736,7 +1742,7 @@ namespace Utilities
 					label = condiments.Name
 				};
 
-				foreach (var condimentItem in condiments.CondimentRefItems.OrderBy(item => item?.Tag))
+				foreach (var condimentItem in condiments.CondimentRefItems.OrderBy(item => item?.Tags.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier))))
 				{
 					if (condimentItem.Prices is not null)
 					{
@@ -1747,7 +1753,8 @@ namespace Utilities
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
 							ordering_price = condimentItem?.Prices.FirstOrDefault()?.FormattedPrice,
-							image_url = condimentItem.ImageUrl
+							image_url = condimentItem.ImageUrl,
+							has_multiplier = condimentItem?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 						});
 
 					}
@@ -1820,6 +1827,7 @@ namespace Utilities
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
 						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 					});
 				}
 				options.Add(sideModifierOption);
@@ -1857,7 +1865,8 @@ namespace Utilities
 							sku = $"{condimentItem?.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 							price = condimentItem.Prices.Any() ? condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice : 0,
 							ordering_price = condimentItem?.Prices?.FirstOrDefault()?.FormattedPrice,
-							image_url = condimentItem.ImageUrl
+							image_url = condimentItem.ImageUrl,
+							has_multiplier = condimentItem?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 						});
 					}
 
@@ -1945,14 +1954,15 @@ namespace Utilities
 								minimum_select = condimentGroup.MinimumCount,
 								sku = $"{_uniqueNumberGenerator.Next()}",
 								label = condimentGroup.Name,
-								items = condimentGroup.CondimentRefItems.OrderBy(item => item?.Tag).Select(condimentItem => new Item
+								items = condimentGroup.CondimentRefItems.OrderBy(item => item?.Tags.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier))).Select(condimentItem => new Item
 								{
 									id = _uniqueNumberGenerator.Next(),
 									name = condimentItem.Name,
 									sku = $"{condimentItem.CondimentId} {Constants.MainItemCondimentsIdentifier}",
 									image_url = condimentItem.ImageUrl,
 									price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
-									ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice
+									ordering_price = condimentItem.Prices?.FirstOrDefault()?.FormattedPrice,
+									has_multiplier = condimentItem?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 								}).ToList()
 							});
 					}
@@ -1989,6 +1999,7 @@ namespace Utilities
 						image_url = condiment.ImageUrl,
 						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
 						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
 					});
 				}
 				options.Add(sideModifierOption);
