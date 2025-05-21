@@ -223,7 +223,7 @@ namespace PoS.TransactionServices.DTO
 		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
 		public string ImageUrl { get; set; } = default!;
-		public string Tag { get; set; } = default!; 
+		public List<string> Tags { get; set; } = default!; 
 	}
 
 }

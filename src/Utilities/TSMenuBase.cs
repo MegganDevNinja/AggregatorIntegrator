@@ -661,7 +661,7 @@ namespace Utilities
 																												PricingTier = price.priceSequence
 																											}),
 																											ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-																											Tag = d?.tags?.FirstOrDefault() ?? string.Empty
+																											Tags = d?.tags ?? new List<string>()
 																										}));
 
 																		}))

@@ -128,6 +128,7 @@ namespace Utilities
 		public const string VeganRoyale = "Vegan Royale";
 		public const string LevelOneTag = "01-";
 		public const string Milkshake = "Milkshake";
+		public const string Multiplier = "Multiplier";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

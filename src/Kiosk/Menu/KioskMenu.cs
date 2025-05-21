@@ -149,6 +149,7 @@ namespace Kiosk.Menu
 		public List<MealOptions> mealOptions { get; set; }
 		public bool collect_only { get; set; }
 		public bool has_sub_menu { get; set; } = default;
+		public bool has_multiplier { get; set; }
 	}
 
 	public class MealOptions
