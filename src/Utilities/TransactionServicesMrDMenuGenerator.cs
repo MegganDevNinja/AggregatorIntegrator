@@ -126,6 +126,7 @@ namespace Utilities
 			var featuredItems = new Dictionary<int, string>();
 			bool addonSectionCreated = false;
 			var variantIdDictionary = new Dictionary<string, int>();
+			var addons = new List<AddOnReference>();
 			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
@@ -138,7 +139,7 @@ namespace Utilities
 					case MenuSections.SidesAndDips:
 					case MenuSections.NewOnTheMenu:
 					case MenuSections.Favourites:
-						ComboMealGeneration(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary); 
+						ComboMealGeneration(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary, addons); 
 						break;
 					case MenuSections.FamilyMeals: 
 						FamilyMealGeneration(tsMenu, section, menuSection, featuredItems); 
@@ -340,7 +341,7 @@ namespace Utilities
 						{
 							addOnSection.items.Add(new Item
 							{
-								name = mealGroup.Name.Contains("Fries Small") ? TSConstants.Fries : mealGroup.Name,
+								name = mealGroup.Name.Contains(TSConstants.FriesSmall) ? TSConstants.Fries : mealGroup.Name,
 								id = _uniqueNumberGenerator.Next(),
 								sku = _uniqueNumberGenerator.Next().ToString(),
 								visible = true,
@@ -472,7 +473,7 @@ namespace Utilities
 						{
 							addOnSection.items.Add(new Item
 							{
-								name = mealGroup.Name.Contains("Fries Small") ? TSConstants.Fries : mealGroup.Name,
+								name = mealGroup.Name.Contains(TSConstants.FriesSmall) ? TSConstants.Fries : mealGroup.Name,
 								id = _uniqueNumberGenerator.Next(),
 								sku = _uniqueNumberGenerator.Next().ToString(),
 								visible = true,
@@ -527,14 +528,14 @@ namespace Utilities
 		}
 
 		private void ComboMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, Dictionary<int, string> featuredItems,
-			ref bool addonSectionCreated, Dictionary<string, int> variantIdDictionary)
+			ref bool addonSectionCreated, Dictionary<string, int> variantIdDictionary, List<AddOnReference> addons)
 		{
-			DefaultComboMeals(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary);
+			DefaultComboMeals(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary, addons);
 			KingBoxMealGeneration(tsMenu, section, menuSection, featuredItems);
 		}
 
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, Dictionary<int, string> featuredItems,
-			ref bool addonSectionCreated, Dictionary<string, int> variantIdDictionary)
+			ref bool addonSectionCreated, Dictionary<string, int> variantIdDictionary, List<AddOnReference> addons)
 		{
 			
 			var groupedComboMeals = section.SectionItems
@@ -577,6 +578,17 @@ namespace Utilities
 			var addonSections = new List<Section>();
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
+				var addonsCreated = addonSectionCreated;
+
+				if (!addonSectionCreated)
+				{
+					addons.AddRange(meal
+						.Where(variant => variant.Sides is not null)
+						.SelectMany(variant => CreateStandardMealAddon(variant.Sides, m => _mrdMenu.addons.Add(m), variant.Name))
+						.ToList());
+				}
+
+
 				var id = _uniqueNumberGenerator.Next();
 				FeaturedItemCheck(meal.Key, id, featuredItems);
 
@@ -599,7 +611,7 @@ namespace Utilities
 							: $"{x.Id} - {x.ALaCarte.MenuItemId} : {x.ALaCarte.Prices.FirstOrDefault()?.Price}",
 							_default = x.Name == TSConstants.Only ? true : false,
 							options = CreateVarientOption(x, (m) => _mrdMenu.options.Add(m)),
-							addons = x.Sides is not null ? CreateStandardMealAddon(x.Sides, (m) => _mrdMenu.addons.Add(m), x.Name) : new List<AddOnReference>()
+							addons = x.Sides is not null ? addons.Where(addon => addon.name.Contains(x.Name.Replace("Meal", ""))).ToList() : new List<AddOnReference>()
 						};
 					}).ToList()
 				});
@@ -1381,7 +1393,11 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = "No Sku",
-				label = comboGroups.Name.Contains("Nuggets") ? "Nuggets" : $"Choose your - {comboGroups.Name}",
+				label = comboGroups.Name.Contains("Nuggets") 
+				? "Nuggets" 
+				: comboGroups.Name.Contains(TSConstants.FriesSmall)
+				? $"Choose your Fries"
+				: $"Choose your - {comboGroups.Name}",
 				price_modifier = "0"
 			};
 
