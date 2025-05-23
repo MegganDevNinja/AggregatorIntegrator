@@ -96,6 +96,7 @@ namespace Utilities
 
 		private async Task<List<MenuResponseModel>> UploadMenu(MrDMenu menu, List<MenuResponseModel> menuResponseList)
 		{
+			var menujson = JsonConvert.SerializeObject(menu);
 			var menuResult = await _mrdService.UploadMenu(menu).ConfigureAwait(false);
 			if (!menuResult.IsSuccess)
 			{
@@ -125,8 +126,11 @@ namespace Utilities
 			_mrdMenu.menu_type = menuType;
 			var featuredItems = new Dictionary<int, string>();
 			bool addonSectionCreated = false;
+			bool kingValueAddonsCreated = false;
 			var variantIdDictionary = new Dictionary<string, int>();
-			var addons = new List<AddOnReference>();
+			var standardMealAddons = new List<AddOnReference>();
+			var kingValueMealAddons = new List<AddOnReference>();
+
 			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
@@ -139,14 +143,14 @@ namespace Utilities
 					case MenuSections.SidesAndDips:
 					case MenuSections.NewOnTheMenu:
 					case MenuSections.Favourites:
-						ComboMealGeneration(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary, addons); 
+						ComboMealGeneration(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary, standardMealAddons); 
 						break;
 					case MenuSections.FamilyMeals: 
 						FamilyMealGeneration(tsMenu, section, menuSection, featuredItems); 
 						break;
 					case MenuSections.KingsChicken:
 					case MenuSections.KingValueMeals:
-						KingBoxMealGeneration(tsMenu, section, menuSection, featuredItems); 
+						KingBoxMealGeneration(tsMenu, section, menuSection, featuredItems, ref kingValueAddonsCreated, kingValueMealAddons); 
 						break;
 					case MenuSections.KidsJuniorMeals:
 						KidsMealGeneration(tsMenu, section, menuSection, featuredItems); 
@@ -313,7 +317,9 @@ namespace Utilities
 					var kidMealsFlattened = meal.SelectMany(x => x).ToList();
 					var variantIdDictionary = new Dictionary<string, int>();
 					var itemId = _uniqueNumberGenerator.Next();
+					var friesUniqueId = $"{Constants.OptionsUniqueIdentifier}{_uniqueNumberGenerator.Next()}";
 					FeaturedItemCheck(meal.Key, itemId, featuredItems);
+
 
 					menuSection.items.Add(new Item
 					{
@@ -355,7 +361,7 @@ namespace Utilities
 										name = side.MenuItemName,
 										id = variantID,
 										price = (int)Math.Truncate(side.ComboPrices.FirstOrDefault().Price),
-										sku = side?.MenuRefId,
+										sku = side.MenuItemName.Contains(TSConstants.MediumFries) ? $"{side?.MenuRefId} {friesUniqueId}" : side?.MenuRefId,
 										options = CreateSideAddOnVariantOption(side.CondimentsGroups, (m) => _mrdMenu.options.Add(m)),
 										visible = true
 
@@ -390,7 +396,8 @@ namespace Utilities
 
 		}
 
-		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, Dictionary<int, string> featuredItems)
+		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, Dictionary<int, string> featuredItems,
+			ref bool kingValueAddonsCreated, List<AddOnReference> kingValueAddons = default!)
 		{
 			var groupedKingBoxComboMeals = tsMenu.ComboMeals
 											.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingBoxMeals.Any())
@@ -419,6 +426,15 @@ namespace Utilities
 				
 				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
 				{
+					var uniqueIdForFries = $"{Constants.OptionsUniqueIdentifier}{_uniqueNumberGenerator.Next()}";
+					if (!kingValueAddonsCreated)
+					{
+						kingValueAddons.AddRange(meal
+							.Where(variant => variant?.FirstOrDefault(side => side.Name.Contains(TSConstants.Fries)) is not null)
+							.SelectMany(variant => CreateKingBoxAddons(variant?.FirstOrDefault(side => side.Name.Contains(TSConstants.Fries)), (m) => _mrdMenu.addons.Add(m), uniqueIdForFries))
+							.ToList());
+					}
+
 					var variantIdDictionary = new Dictionary<string, int>();
 					var itemId = _uniqueNumberGenerator.Next();
 					FeaturedItemCheck(meal.Key, itemId, featuredItems);
@@ -439,7 +455,7 @@ namespace Utilities
 							sku = $"{x.FirstOrDefault()?.ComboMealId} - {x.FirstOrDefault()?.ComboMealItems.FirstOrDefault()?.MenuRefId} " +
 							$": {x.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price}",
 							options = CreateKingBoxMealOption(x, (m) => _mrdMenu.options.Add(m)),
-							addons =  CreateKingBoxAddons(x.FirstOrDefault(y => y.Name.Contains(TSConstants.Fries)), (m) => _mrdMenu.addons.Add(m))
+							addons = kingValueAddons
 						}).ToList()
 					});
 
@@ -467,34 +483,42 @@ namespace Utilities
 						});
 					}
 
-					foreach (var mealGroup in meal.SelectMany(x => x).Where(x => x.Name.Contains(TSConstants.Fries)))
+					if (!kingValueAddonsCreated)
 					{
-						if (mealGroup.ComboMealItems.Any())
+						foreach (var mealGroup in meal.SelectMany(x => x).Where(x => x.Name.Contains(TSConstants.Fries)))
 						{
-							addOnSection.items.Add(new Item
+							if (mealGroup.ComboMealItems.Any())
 							{
-								name = mealGroup.Name.Contains(TSConstants.FriesSmall) ? TSConstants.Fries : mealGroup.Name,
-								id = _uniqueNumberGenerator.Next(),
-								sku = _uniqueNumberGenerator.Next().ToString(),
-								visible = true,
-								variants = mealGroup.ComboMealItems.Select(side =>
+								addOnSection.items.Add(new Item
 								{
-									var variantID = _uniqueNumberGenerator.Next();
-									variantIdDictionary.TryAdd(side.MenuRefId, variantID);
-
-									return new MrD.Menu.Variant
+									name = mealGroup.Name.Contains(TSConstants.FriesSmall) ? TSConstants.Fries : mealGroup.Name,
+									id = _uniqueNumberGenerator.Next(),
+									sku = _uniqueNumberGenerator.Next().ToString(),
+									visible = true,
+									variants = mealGroup.ComboMealItems.Select(side =>
 									{
-										name = side.MenuItemName,
-										id = variantID,
-										price = (int)Math.Truncate(side.ComboPrices.FirstOrDefault().Price),
-										sku = side?.MenuRefId,
-										options = CreateSideAddOnVariantOption(side.CondimentsGroups, (m) => _mrdMenu.options.Add(m)),
-										visible = true
+										var variantID = _uniqueNumberGenerator.Next();
+										var sku = side.MenuItemName.Contains(TSConstants.MediumFries) 
+										? $"{side.MenuRefId} : {side.ComboPrices?.FirstOrDefault()?.Price} {uniqueIdForFries}" 
+										: $"{side.MenuRefId} : {side.ComboPrices?.FirstOrDefault()?.Price}";
+										variantIdDictionary.TryAdd(side.MenuRefId, variantID);
 
-									};
-								}).ToList()
-							});
+										return new MrD.Menu.Variant
+										{
+											name = side.MenuItemName,
+											id = variantID,
+											price = (int)Math.Truncate(side.ComboPrices.FirstOrDefault().Price),
+											sku = side.MenuRefId,
+											options = CreateSideAddOnVariantOption(side.CondimentsGroups, (m) => _mrdMenu.options.Add(m)),
+											visible = true
+
+										};
+									}).ToList()
+								});
+							}
 						}
+
+						kingValueAddonsCreated = true;
 					}
 
 					_mrdMenu.addons.ForEach(x =>
@@ -531,7 +555,7 @@ namespace Utilities
 			ref bool addonSectionCreated, Dictionary<string, int> variantIdDictionary, List<AddOnReference> addons)
 		{
 			DefaultComboMeals(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated, variantIdDictionary, addons);
-			KingBoxMealGeneration(tsMenu, section, menuSection, featuredItems);
+			KingBoxMealGeneration(tsMenu, section, menuSection, featuredItems, ref addonSectionCreated);
 		}
 
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection, Dictionary<int, string> featuredItems,
@@ -578,8 +602,6 @@ namespace Utilities
 			var addonSections = new List<Section>();
 			foreach (var meal in groupedComboMeals.Where(x => x.Key is not null))
 			{
-				var addonsCreated = addonSectionCreated;
-
 				if (!addonSectionCreated)
 				{
 					addons.AddRange(meal
@@ -738,6 +760,7 @@ namespace Utilities
 
 					var variantIdDictionary = new Dictionary<string, int>();
 					var itemId = _uniqueNumberGenerator.Next();
+					var friesUniqueId = $"{Constants.OptionsUniqueIdentifier}{_uniqueNumberGenerator.Next()}";
 					FeaturedItemCheck(familyMeal.Key, itemId, featuredItems);
 
 					menuSection.items.Add(new Item
@@ -755,7 +778,7 @@ namespace Utilities
 							price = (float)MainFamilyMealItemPricing(x),
 							sku = x.FirstOrDefault()?.ComboMealId,
 							options = CreateFamilyMealOption(options, (m) => _mrdMenu.options.Add(m)),
-							addons = CreateFamilyMealAddOn(addOns, (m) => _mrdMenu.addons.Add(m)),
+							addons = CreateFamilyMealAddOn(addOns, (m) => _mrdMenu.addons.Add(m), friesUniqueId),
 							visible = true
 						}).ToList()
 					});
@@ -1315,20 +1338,20 @@ namespace Utilities
 			return addOnList;
 		}
 
-		private List<AddOnReference> CreateKingBoxAddons(ComboGroups sideGroup, Action<Addon> addOptionToMenu)
+		private List<AddOnReference> CreateKingBoxAddons(ComboGroups sideGroup, Action<Addon> addOptionToMenu, string friesUniqueId = "")
 		{
 			var addOnList = new List<AddOnReference>();
 			var mainItemCheckComplete = false;
 			var mainItemCount = 0;
 
-			var itemAddOns = MainItemFamilyMealAddOns(sideGroup, ref mainItemCheckComplete, ref mainItemCount) ?? new List<Addon>();
+			var itemAddOns = MainItemFamilyMealAddOns(sideGroup, ref mainItemCheckComplete, ref mainItemCount, friesUniqueId) ?? new List<Addon>();
 			itemAddOns.ForEach(option => addOptionToMenu(option));
 			addOnList.AddRange(itemAddOns.Select(x => new MrD.Menu.AddOnReference(x)));
 
 			return addOnList;
 		}
 
-		private List<AddOnReference> CreateFamilyMealAddOn(List<ComboGroups> comboGroups, Action<Addon> addOptionToMenu)
+		private List<AddOnReference> CreateFamilyMealAddOn(List<ComboGroups> comboGroups, Action<Addon> addOptionToMenu, string friesUniqueId)
 		{
 			var addOnList = new List<AddOnReference>();
 			var mainItemCheckComplete = false;
@@ -1382,7 +1405,7 @@ namespace Utilities
 		}
 
 		private List<MrD.Menu.Addon> MainItemFamilyMealAddOns(ComboGroups comboGroups,
-			ref bool mainItemCheckComplete, ref int mainItemCount)
+			ref bool mainItemCheckComplete, ref int mainItemCount, string uniqueFriesId = "")
 		{
 			List<Addon> options = new List<Addon>();
 
@@ -1416,6 +1439,8 @@ namespace Utilities
 						sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups) && 
 						(!comboGroups.Name.Contains(TSConstants.Fries) || !comboGroups.Name.Contains(TSConstants.Sides))
 						? $"{item.MenuRefId}{Constants.MainItemIdentifier} : {item.ComboPrices?.FirstOrDefault()?.Price}"
+						: comboGroups.Name.Contains(TSConstants.FriesSmall) && item.MenuItemName.Contains(TSConstants.MediumFries)
+						? $"{item.MenuRefId} : {item.ComboPrices?.FirstOrDefault()?.Price} {uniqueFriesId}"
 						: $"{item.MenuRefId} : {item.ComboPrices?.FirstOrDefault()?.Price}",
 						send_down_extras = true,
 						send_down_options = true,
