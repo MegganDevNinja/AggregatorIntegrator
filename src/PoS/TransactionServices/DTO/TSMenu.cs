@@ -42,6 +42,7 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMeals : MealItem
 	{
 		public string Name { get; set; } = default!;
+		public string MealType { get; set; } = default!;
 		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public Meal ALaCarte { get; set; } = new();
@@ -57,7 +58,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> UnconventionalMeals { get; set; } = new();
 	}
 
-	public class ComboGroups
+	public class ComboGroups : MealItem
 	{
 		public string Name { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
@@ -129,7 +130,7 @@ namespace PoS.TransactionServices.DTO
 		public double PriceInRandsAndCents => (double)Price * 100;
 	}
 
-	public class Meal
+	public class Meal : MealItem
 	{
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
@@ -191,6 +192,8 @@ namespace PoS.TransactionServices.DTO
 	public abstract class MealItem
 	{
 		public string Name { get; set; }
+		public ComboMeals ComboMeals { get; set; }
+		public Drinks Drinks { get; set; } 
 	}
 
 	public class Dessert

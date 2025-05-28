@@ -62,7 +62,11 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
-			"Dunked Wings",
+			"Dunked Wings"
+		};
+
+		internal static List<string> OutlierGroups = new List<string>
+		{
 			"Nacho Cheese Loaded Fries",
 			"Bacon Loaded Fries",
 			"Fries"
@@ -103,7 +107,8 @@ namespace Utilities
 		public const string Sides = "Sides";
 		public const string Drinks = "Drinks";
 		public const string KingDrink = "King 2L Drink";
-		internal static string Only = "Only";
+		public const string Only = "Only";
+		public const string Promo = "Promo";
 		internal static string LargeMealTitle = "Go Large";
 		internal static string LargeMealSubtitle = "Large Side & Drink";
 		internal static string MediumMealSubtitle = "Medium Side & Drink";

@@ -11,8 +11,8 @@ namespace Common
 		public Dictionary<string, string> ImageSynonyms { get; set; }
 
 		public Dictionary<string, string> Replacements { get; set; }
-		public Dictionary<string, bool> AlaCartePromo { get; set; }
-		public Dictionary<string, bool> LargePromo { get; set; }
+		public Dictionary<string, string> AlaCartePromo { get; set; }
+		public Dictionary<string, string> LargePromo { get; set; }
 		public List<string> MediumSides { get; set; }
 		public List<string> LargeSides { get; set; }
 

@@ -37,11 +37,12 @@ namespace Utilities
 		private readonly ITokenService _tokenService;
 		private readonly IBlobClientService _blobService;
 		private readonly ITSAuthenticationService _tsAuthenticationService;
-		private readonly IMenuBuilder _menuBuilder;
+		private readonly ITSMenuBuilder _menuBuilder;
+		private readonly IMenuGeneratorBuilder _menuGeneratorBuilder;
 		private readonly TSSignInService _signInService;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
-		private bool _ignoreShakes = false;
+		private bool _noShakes;
 		private bool _halaal;
 
 		private MrDMenu _mrdMenu = new MrDMenu();
@@ -49,7 +50,7 @@ namespace Utilities
 
 		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, TransactionService transactionService, MrDRSSPService mrdService, IOptions<MenuGenerationSettings> menuGenerationSettings, 
 			ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService, ITSAuthenticationService tsAuthenticationService,
-			IMenuBuilder menuBuilder) : base(logger, transactionService, menuBuilder)
+			ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder) : base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
 			_mrdService = mrdService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -60,6 +61,7 @@ namespace Utilities
 			_signInService = signInService;
 			_tsAuthenticationService = tsAuthenticationService;
 			_menuBuilder = menuBuilder;
+			_menuGeneratorBuilder = menuGeneratorBuilder;
 		}
 
 		public async Task MenuGenerator()
@@ -83,13 +85,11 @@ namespace Utilities
 		{
 			if (!cachedMenus.ContainsKey(detail.StoreId))
 			{
-				var tsMenu = await BuildMenuAsync(detail.StoreId, TSConstants.MrDRevenueCentre);
+				var tsMenu = await GetMenuAsync(detail.StoreId, TSConstants.MrDRevenueCentre);
 
-				cachedMenus.TryAdd(detail.StoreId, tsMenu);
+				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value.Build());
 			}
 
-			_ignoreShakes = detail.MenuType.Contains("NoShakes");
-			_halaal = detail.MenuType.ToLower().Contains("halaal");
 			_mrdMenu = new MrDMenu();
 
 			var menu = PopulateMrDMenu(cachedMenus[detail.StoreId], detail.MenuType);
@@ -114,7 +114,7 @@ namespace Utilities
 					MenuType = menu.menu_type,
 					MenuId = menuResult.Value.ToString()
 				});
-				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{_ignoreShakes} uploaded");
+				_logger.LogInformation($"MrD Menu type: {menu.menu_type} id:{menuResult.Value} NoShakes:{_noShakes} uploaded");
 			}
 			var jsonMenuResponse = JsonConvert.SerializeObject(menuResponseList);
 			return menuResponseList;
@@ -127,10 +127,22 @@ namespace Utilities
 			_mrdMenu.menu_type = menuType;
 			var featuredItems = new Dictionary<int, string>();
 
+			_noShakes = IncludeShakes(menuType);
+			_halaal = IsHalaalMenu(menuType);
+
+			tsMenu = _menuGeneratorBuilder
+				.InjectPopulatedMenu(tsMenu)
+				.ConfigureShakes(_noShakes)
+				.BuildMenu();
+
+
 			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
-				
+				var sectionMeals = _menuGeneratorBuilder.GetSectionItems(section)
+				.FormatSectionItems(section)
+				.BuildItems();
+
 				switch (section.StrippedTitle.DehumanizeTo<MenuSections>())
 				{
 					case MenuSections.Whoppers:
@@ -185,7 +197,7 @@ namespace Utilities
 
 		private void PopulateShakes(TSMenu tsMenu, Dictionary<int, string> featuredItems)
 		{
-			if (!_ignoreShakes)
+			if (!_noShakes)
 			{
 				var shakeMenuSection = new Section() { name = "Shakes", sku = _uniqueNumberGenerator.Next().ToString() };
 				var shakes = tsMenu.Beverages
@@ -1018,7 +1030,7 @@ namespace Utilities
 				var filteredDrinks = drinks.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains));
 				var defaultPrice = filteredDrinks.Any(x => x.IsDefault) ? filteredDrinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var drink in filteredDrinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.ToLower().Contains("shake")) : x.DrinkTags.Any()))
+				foreach (var drink in filteredDrinks.Where(x => _noShakes ? !x.DrinkTags.Any(y => y.Contains("Shakes")) : x.DrinkTags.Any()))
 				{
 					drinkOption.items.Add(new Item()
 					{
@@ -1170,8 +1182,8 @@ namespace Utilities
 				label = $"Choose Your {mealName}"
 			};
 
-			var filteredComboMealItems = _ignoreShakes
-				? comboMealItems.Where(x => !x.MenuItemName.ToLower().Contains(TSConstants.Shakes))
+			var filteredComboMealItems = _noShakes
+				? comboMealItems.Where(x => !x.MenuItemName.Contains(TSConstants.Shakes))
 				: comboMealItems;
 
 			var defaultPrice = filteredComboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? filteredComboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;

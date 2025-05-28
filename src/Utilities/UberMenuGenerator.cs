@@ -222,8 +222,8 @@ namespace Utilities
 					{
 						if (await _featureManager.IsEnabledAsync(Constants.UpcomingPromos))
 						{
-							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => x.Key == sourceItem.Key && x.Value || sourceItem.Any(item => item.Title == x.Key)) == true;
-							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => x.Key == sourceItem.Key && x.Value) == true;
+							var alaCarteProduct = _menuGenerationSettings.AlaCartePromo?.Any(x => x.Value == sourceItem.Key || sourceItem.Any(item => item.Title == x.Key)) == true;
+							var largeMeal = _menuGenerationSettings.LargePromo?.Any(x => x.Value == sourceItem.Key) == true;
 							var product = alaCarteProduct || sourceItem.Count() == 1
 												? sourceItem.FirstOrDefault(x => !x.Title.Contains(Constants.Medium) && !x.Title.Contains(Constants.Large))
 												: largeMeal

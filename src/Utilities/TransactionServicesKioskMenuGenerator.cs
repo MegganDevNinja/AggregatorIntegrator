@@ -32,7 +32,8 @@ namespace Utilities
 		private readonly ITokenService _tokenService;
 		private readonly IBlobClientService _blobService;
 		private readonly ITSAuthenticationService _tsAuthenticationService;
-		private readonly IMenuBuilder _menuBuilder;
+		private readonly ITSMenuBuilder _menuBuilder;
+		private readonly IMenuGeneratorBuilder _menuGeneratorBuilder;
 		private readonly TSSignInService _signInService;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
@@ -43,7 +44,8 @@ namespace Utilities
 
 		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, TransactionService transactionService, 
 			IOptions<MenuGenerationSettings> menuGenerationSettings, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
-			ITSAuthenticationService tsAuthenticationService, IMenuBuilder menuBuilder) : base(logger, transactionService, menuBuilder)
+			ITSAuthenticationService tsAuthenticationService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder) 
+			: base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
 			_menuGenerationSettings = menuGenerationSettings.Value;
 			_service = transactionService;
@@ -53,18 +55,25 @@ namespace Utilities
 			_signInService = signInService;
 			_tsAuthenticationService = tsAuthenticationService;
 			_menuBuilder = menuBuilder;
+			_menuGeneratorBuilder = menuGeneratorBuilder;
 		}
 
 
 		public async Task<Result<string>> MenuGenerator(string storeId)
 		{
-			var tsMenu = await BuildMenuAsync(storeId, TSConstants.KioskRevenueCentre); // Map StoreId in config to Store Idin MenuSumarry call
+			var tsMenu = await GetMenuAsync(storeId, TSConstants.KioskRevenueCentre); // Map StoreId in config to Store Idin MenuSumarry call
 
-			_classic = tsMenu.ComboMeals.Any(comboMeal => comboMeal.Name.Contains(TSConstants.Bacon, StringComparison.OrdinalIgnoreCase));
+			if(tsMenu.IsFailure)
+			{
+				_logger.LogError("TS menu could not be retrieved, please try again...");
+				return Result.Failure<string>("TS menu could not be retrieved, please try again...");
+			}
+
+			//_classic = tsMenu.ComboMeals.Any(comboMeal => comboMeal.Name.Contains(TSConstants.Bacon, StringComparison.OrdinalIgnoreCase));
 
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
-			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu, menuType));
+			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value.Build(), menuType));
 			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
@@ -76,10 +85,19 @@ namespace Utilities
 
 			kioskMenu.name = $"{MenuName} - {menuType}";
 			kioskMenu.menu_type = menuType;
+			
+			tsMenu = _menuGeneratorBuilder
+			.InjectPopulatedMenu(tsMenu)
+			.BuildMenu();
 
 			foreach (var section in tsMenu.OrderedSections.Where(x => !TSConstants.KioskExcludedSections.Any(y => x.Title.Contains(y))))
 			{
+
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
+
+				var sectionMeals = _menuGeneratorBuilder.GetSectionItems(section)
+				.FormatSectionItems(section)
+				.BuildItems();
 
 				switch (section.StrippedTitle.DehumanizeTo<KioskMenuSections>())
 				{
