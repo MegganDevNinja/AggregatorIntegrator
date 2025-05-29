@@ -1,8 +1,11 @@
 ﻿using CSharpFunctionalExtensions;
+using Humanizer;
 using Microsoft.Extensions.Logging;
 using PoS;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
 using Utilities.Services;
+using static Utilities.Enums;
 
 namespace Utilities
 {

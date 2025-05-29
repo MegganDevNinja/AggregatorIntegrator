@@ -537,7 +537,8 @@ namespace Utilities
 				variantModifierGroups.Add(CreateVariantModifierGroup(meal.Drinks.FirstOrDefault().GroupName ?? string.Empty, 1, 1, drinkModifierItems, meal.Name));
 			}
 
-			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => group.title?.translations?.FirstOrDefault().Value != "Would you like to add a sauce").Select(x => x.id));
+			item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => group.title?.translations?.FirstOrDefault().Value != "Would you like to add a sauce" 
+			|| mainItem.title.translations.FirstOrDefault().Value.Contains(TSConstants.Fries)).Select(x => x.id));
 			return new Variant()
 			{
 				Item = item,
