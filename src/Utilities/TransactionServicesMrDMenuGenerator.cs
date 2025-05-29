@@ -67,7 +67,7 @@ namespace Utilities
 		public async Task MenuGenerator()
 		{
 			var menuResponseList = new List<MenuResponseModel>();
-			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
+			var cachedMenus = new ConcurrentDictionary<string, Result<ITSMenuBuilder>>();
 			var tasks = new List<Task>();
 
 			foreach(var detail in _menuGenerationSettings.MrD.TSMenuDetail)
@@ -81,18 +81,21 @@ namespace Utilities
 			
 		}
 
-		public async Task ProcessMenuDetail(ConcurrentDictionary<string, TSMenu> cachedMenus, TSMenuDetail detail, List<MenuResponseModel> menuResponseList)
+		public async Task ProcessMenuDetail(ConcurrentDictionary<string, Result<ITSMenuBuilder>> cachedMenus, TSMenuDetail detail, List<MenuResponseModel> menuResponseList)
 		{
 			if (!cachedMenus.ContainsKey(detail.StoreId))
 			{
 				var tsMenu = await GetMenuAsync(detail.StoreId, TSConstants.MrDRevenueCentre);
 
-				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value.Build());
+				cachedMenus.TryAdd(detail.StoreId, tsMenu);
 			}
 
 			_mrdMenu = new MrDMenu();
+			IsHalaalMenu(detail.MenuType);
+			_noShakes = IncludeShakes(detail.MenuType);
+			var customBuiltMenu = BuildMenuAsync(cachedMenus[detail.StoreId], TSConstants.UberEatsRevenueCentre);
 
-			var menu = PopulateMrDMenu(cachedMenus[detail.StoreId], detail.MenuType);
+			var menu = PopulateMrDMenu(customBuiltMenu, detail.MenuType);
 			await UploadMenu(menu, menuResponseList);
 		}
 
@@ -127,14 +130,10 @@ namespace Utilities
 			_mrdMenu.menu_type = menuType;
 			var featuredItems = new Dictionary<int, string>();
 
-			_noShakes = IncludeShakes(menuType);
-			_halaal = IsHalaalMenu(menuType);
-
 			tsMenu = _menuGeneratorBuilder
 				.InjectPopulatedMenu(tsMenu)
 				.ConfigureShakes(_noShakes)
 				.BuildMenu();
-
 
 			foreach (var section in tsMenu.Sections.OrderBy(x => x.Title).Where(x => !TSConstants.ExcludedSections.Any(y => x.Title.Contains(y))))
 			{
@@ -693,7 +692,6 @@ namespace Utilities
 								})
 							.Select(x => x.Key)
 							.ToList()
-
 					}
 				};
 			}
