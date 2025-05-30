@@ -848,8 +848,8 @@ namespace Utilities
 			var variantModifierItems = new List<Item>();
 
 			var filteredCondiments = _halaal ? condiments.CondimentRefItems.Where(item => !item.Name.Contains(TSConstants.Bacon))
-				.OrderBy(item => item.Tag)
-				: condiments.CondimentRefItems.OrderBy(item => item.Tag);
+				.OrderBy(item => item.Tags is not null ? item?.Tags?.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier)) : string.Empty)
+				: condiments.CondimentRefItems.OrderBy(item => item.Tags is not null ? item?.Tags?.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier)) : string.Empty);
 
 			if(filteredCondiments.Any())
 			{
