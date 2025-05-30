@@ -326,7 +326,7 @@ namespace Utilities
 					{
 						kingJrAddons.AddRange(meal
 							.Where(variant => variant?.FirstOrDefault(side => side.Name.Contains(TSConstants.Small)) is not null)
-							.SelectMany(variant => CreateKingBoxAddons(variant?.FirstOrDefault(side => side.Name.Contains(TSConstants.Sides)), (m) => _mrdMenu.addons.Add(m)))
+							.SelectMany(variant => CreateKingJuniorAddons(variant?.FirstOrDefault(side => side.Name.Contains(TSConstants.Sides)), (m) => _mrdMenu.addons.Add(m)))
 							.ToList());
 					}
 
@@ -350,20 +350,19 @@ namespace Utilities
 						}).ToList()
 					});
 
-
 					if (!kingJrAddonsCreated)
 					{
-						foreach (var mealGroup in meal.SelectMany(x => x).Where(x => x.Name.Contains(TSConstants.Sides)))
+						foreach (var comboGroup in meal.SelectMany(x => x).Where(x => x.Name.Contains(TSConstants.Sides)))
 						{
-							if (mealGroup.ComboMealItems.Any())
+							if (comboGroup.ComboMealItems.Any())
 							{
 								addOnSection.items.Add(new Item
 								{
-									name = mealGroup.Name.Contains(TSConstants.FriesSmall) ? TSConstants.Fries : mealGroup.Name,
+									name = comboGroup.ComboMealItems?.FirstOrDefault()?.MenuItemName,
 									id = _uniqueNumberGenerator.Next(),
 									sku = _uniqueNumberGenerator.Next().ToString(),
 									visible = true,
-									variants = mealGroup.ComboMealItems.Select(side =>
+									variants = comboGroup.ComboMealItems.Select(side =>
 									{
 										var variantID = _uniqueNumberGenerator.Next();
 										variantIdDictionary.TryAdd(side.MenuRefId, variantID);
@@ -376,7 +375,6 @@ namespace Utilities
 											sku = side?.MenuRefId,
 											options = CreateSideAddOnVariantOption(side.CondimentsGroups, (m) => _mrdMenu.options.Add(m)),
 											visible = true
-
 										};
 									}).ToList()
 								});
@@ -386,7 +384,7 @@ namespace Utilities
 						kingJrAddonsCreated = true;
 					}
 
-					_mrdMenu.addons.LastOrDefault(x => x.name.Contains(TSConstants.SidesKingJr))?.items.ForEach(item =>
+					_mrdMenu.addons.LastOrDefault(x => x.name.Contains(TSConstants.SmallFries))?.items.ForEach(item =>
 					{
 						variantIdDictionary.TryGetValue(item.sku.Split(":")[0].Trim(), out var newValue);
 						if (newValue != 0)
@@ -1368,6 +1366,19 @@ namespace Utilities
 			return addOnList;
 		}
 
+		private List<AddOnReference> CreateKingJuniorAddons(ComboGroups sideGroup, Action<Addon> addOptionToMenu)
+		{
+			var addOnList = new List<AddOnReference>();
+			var mainItemCheckComplete = false;
+			var mainItemCount = 0;
+
+			var itemAddOns = SideItemKingJuniorAddOns(sideGroup) ?? new List<Addon>();
+			itemAddOns.ForEach(option => addOptionToMenu(option));
+			addOnList.AddRange(itemAddOns.Select(x => new MrD.Menu.AddOnReference(x)));
+
+			return addOnList;
+		}
+
 		private List<AddOnReference> CreateFamilyMealAddOn(List<ComboGroups> comboGroups, Action<Addon> addOptionToMenu)
 		{
 			var addOnList = new List<AddOnReference>();
@@ -1463,6 +1474,45 @@ namespace Utilities
 						? (float)(item.ComboPrices.FirstOrDefault()?.Price - defaultPrice)
 						: 0.00F
 
+					});
+				}
+			}
+			options.Add(category);
+
+			return options;
+		}
+
+		private List<MrD.Menu.Addon> SideItemKingJuniorAddOns(ComboGroups comboGroups)
+		{
+			List<Addon> options = new List<Addon>();
+
+			MrD.Menu.Addon category = new MrD.Menu.Addon()
+			{
+				id = _uniqueNumberGenerator.Next(),
+				name = comboGroups.ComboMealItems?.FirstOrDefault()?.MenuItemName,
+				maximum_select = 1,
+				minimum_select = 1,
+				sku = "No Sku",
+				label = "Choose Your Fries",
+				price_modifier = "0",
+			};
+
+			var filteredCmbItems = _halaal ? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
+				: comboGroups.ComboMealItems;
+
+			foreach (var item in filteredCmbItems)
+			{
+				if (item.ComboPrices is not null)
+				{
+					var defaultPrice = filteredCmbItems.FirstOrDefault(x => x.IsDefault).ComboPrices?.FirstOrDefault()?.Price;
+					category.items.Add(new AddonItem()
+					{
+						id = _uniqueNumberGenerator.Next(),
+						variant_id = 0,
+						sku = $"{item.MenuRefId} : {item.ComboPrices?.FirstOrDefault()?.Price}",
+						send_down_extras = true,
+						send_down_options = true,
+						price = (float)(item.ComboPrices.FirstOrDefault()?.Price - defaultPrice)
 					});
 				}
 			}
