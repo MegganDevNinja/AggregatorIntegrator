@@ -1882,7 +1882,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = mealName.ToLower().Contains("drink");
-			var isSide = mealName.ToLower().Contains("sides") || mealName.ToLower().Contains("fries small");
+			var isSide = mealName.ToLower().Contains("sides") || mealName.ToLower().Contains(TSConstants.FriesSmall.ToLower());
 			var isNuggets = mealName.ToLower().Contains("nuggets");
 			var isMainItem = false;
 			

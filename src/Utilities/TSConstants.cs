@@ -99,7 +99,9 @@ namespace Utilities
 		internal static string MozzarellaSticks = "Mozzarella Sticks";
 		public const string MedFries = "Med Fries";
 		public const string MediumFries = "Medium Fries";
+		public const string SmallFries = "Small Fries";
 		public const string Sides = "Sides";
+		public const string FriesSmall = "Fries Small";
 		public const string Drinks = "Drinks";
 		public const string KingDrink = "King 2L Drink";
 		internal static string Only = "Only";
@@ -128,6 +130,7 @@ namespace Utilities
 		public const string VeganRoyale = "Vegan Royale";
 		public const string LevelOneTag = "01-";
 		public const string Milkshake = "Milkshake";
+		public const string SidesKingJr = "Sides King Jr";
 		public const string Multiplier = "Multiplier";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
