@@ -18,6 +18,7 @@ namespace Utilities
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 		private bool _noShakes;
 		private bool _isHalaal;
+		public bool UnconventionalMeal;
 
 		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder) 
 		{
@@ -55,7 +56,8 @@ namespace Utilities
 			var tsMenuBuilder = tsMenu.Value
 				.PopulateMenuSections(rvcRef);
 
-			foreach (var section in tsMenuBuilder.BuildMenuSections())
+			var sections = tsMenuBuilder.BuildMenuSections();
+			foreach (var section in sections)
 			{
 				tsMenuBuilder
 					.PopulateComboMeals(section, _isHalaal, _noShakes)
@@ -91,6 +93,73 @@ namespace Utilities
 		}
 
 		public string RemoveMealSuffix(string mealName) => mealName.Replace("Meal", "");
+
+		public double GetMainItemPrice(ComboMeals? meal, Drinks? drink, ALaCarte? standardMeal, Meal promoMeal, bool promosActive)
+		{
+			return UnconventionalMeal
+							? ComboMealMainItemPricing(meal.UnconventionalMeals)
+							: drink is not null
+							? drink.Prices.FirstOrDefault().PriceInRandsAndCents
+							: meal.MediumMeal is not null && MainItemPricing(meal.MediumMeal) == 0 && !promosActive
+							? standardMeal.Prices.FirstOrDefault().PriceInRandsAndCents
+							: promosActive
+							? MainItemPricing(promoMeal)
+							: MainItemPricing(meal.MediumMeal ?? meal.ALaCarte);
+		}
+
+		public string GetMainItemSku(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
+		{
+			return UnconventionalMeal
+							? unconventionalMeal.ComboMealId
+							: drink is not null
+							? drink.MenuItemId
+							: promoMeal is not null
+							? $"{promoMeal.ALaCarte?.MenuItemId} - {TSConstants.Promo}"
+							: standardMeal?.MenuItemId ?? string.Empty;
+		}
+
+		public string GetMainItemImage(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
+		{
+			return UnconventionalMeal
+							? unconventionalMeal.ImageUrl
+							: drink is not null
+							? drink.ImageUrl
+							: promoMeal is not null
+							? promoMeal.ALaCarte.ImageUrl
+							: standardMeal?.ImageUrl ?? string.Empty;
+		}
+
+		public string GetMainItemDescription(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
+		{
+			return UnconventionalMeal
+							? unconventionalMeal.Description
+							: drink is not null
+							? drink.Description
+							: promoMeal is not null
+							? promoMeal.ALaCarte.Description
+							: standardMeal?.Description ?? string.Empty;
+		}
+
+		public double ComboMealMainItemPricing(List<ComboGroups> meal)
+		{
+			var defaultItems = meal?.Where(x => x.ComboMealItems.Any(item => item.IsDefault))
+				.SelectMany(x => x.ComboMealItems.Where(item => item.IsDefault && !string.IsNullOrEmpty(item.MenuItemName)));
+
+			var price = defaultItems?.Sum(item => item.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents);
+
+			return price ?? 0;
+		}
+
+		public double MainItemPricing(Meal? meal)
+		{
+
+			var mainItem = meal?.ALaCarte is not null ? meal?.ALaCarte.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
+			var defaultSide = meal.Sides is not null && meal.Sides.Any() ? meal?.Sides.FirstOrDefault(side => side.IsDefault)?.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
+			var defaultDrink = meal.Drinks is not null && meal.Drinks.Any() ? meal?.Drinks.FirstOrDefault(drink => drink.IsDefault)?.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
+			double price = (double)mainItem + (double)defaultSide + (double)defaultDrink;
+
+			return price;
+		}
 
 	}
 

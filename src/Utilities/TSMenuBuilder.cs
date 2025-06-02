@@ -908,7 +908,7 @@ namespace Utilities
 			};
 		}
 
-		public bool IsMenuResponseValid() => _menuResponse.menuItems.Any() && _menuResponse.comboMeals.Any();
+		public bool IsMenuResponseValid() => _menuResponse is not null && _menuResponse.menuItems.Any() && _menuResponse.comboMeals.Any();
 		public List<Section> BuildMenuSections() => _tsMenu.Sections;
 		public TSMenu Build() => _tsMenu;
 	}

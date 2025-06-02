@@ -99,7 +99,7 @@ namespace Utilities
 			NewOnTheMenu
 		}
 
-		public static string GetDescription(Enum value)
+		private static string GetDescription(Enum value)
 		{
 			var field = value.GetType().GetField(value.ToString());
 			var attribute = Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) as DescriptionAttribute;

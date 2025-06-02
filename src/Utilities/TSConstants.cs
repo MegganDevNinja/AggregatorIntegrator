@@ -10,7 +10,9 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Default",
-			"Coupons"
+			"Coupons",
+			"Beverages",
+			"Shakes"
 		};
 
 		internal static List<string> IncludedSections = new List<string>

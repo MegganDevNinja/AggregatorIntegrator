@@ -37,7 +37,7 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private int menuItemId = 1;
-		private bool _unconventionalMeal;
+		private bool UnconventionalMeal = false;
 		private bool _noShakes;
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
@@ -258,7 +258,7 @@ namespace Utilities
 					var comboMeals = meal.OfType<ComboMeals>().ToList();
 					var drinks = meal.OfType<Drinks>();
 
-					_unconventionalMeal = comboMeals?.FirstOrDefault()?.UnconventionalMeals.Any() ?? false;
+					UnconventionalMeal = comboMeals?.FirstOrDefault()?.UnconventionalMeals.Any() ?? false;
 					var promoType = promosActive ? GetPromoType(meal) : string.Empty;
 					var promoMeal = promosActive ? GetPromoMeal(comboMeals, promoType) : null;
 
@@ -350,7 +350,7 @@ namespace Utilities
 
 		private double GetMainItemPrice(ComboMeals? meal, Drinks? drink, ALaCarte? standardMeal, Meal promoMeal, bool promosActive)
 		{
-			return _unconventionalMeal
+			return UnconventionalMeal
 							? ComboMealMainItemPricing(meal.UnconventionalMeals)
 							: drink is not null
 							? drink.Prices.FirstOrDefault().PriceInRandsAndCents
@@ -363,7 +363,7 @@ namespace Utilities
 
 		private string GetMainItemSku(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
 		{
-			return _unconventionalMeal
+			return UnconventionalMeal
 							? unconventionalMeal.ComboMealId
 							: drink is not null
 							? drink.MenuItemId
@@ -374,7 +374,7 @@ namespace Utilities
 
 		private string GetMainItemImage(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
 		{
-			return _unconventionalMeal
+			return UnconventionalMeal
 							? unconventionalMeal.ImageUrl
 							: drink is not null
 							? drink.ImageUrl
@@ -385,7 +385,7 @@ namespace Utilities
 
 		private string GetMainItemDescription(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
 		{
-			return _unconventionalMeal
+			return UnconventionalMeal
 							? unconventionalMeal.Description
 							: drink is not null
 							? drink.Description
@@ -422,7 +422,7 @@ namespace Utilities
 
 			foreach (var meal in meals)
 			{
-				if (!_unconventionalMeal)
+				if (!UnconventionalMeal)
 				{
 					if (promosActive)
 					{
