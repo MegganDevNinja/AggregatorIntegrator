@@ -1240,7 +1240,7 @@ namespace Utilities
 					: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
 					{
-						price = item.IsDefault || price - defaultPrice < 0
+						price = item.IsDefault || price - defaultPrice < 0 && item.MenuItemName != "No Toy"
 						? 0
 						: (int)Math.Round(price - defaultPrice)
 					}

@@ -1,7 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Azure.ResourceManager.Resources.Models;
 using Common;
 using CSharpFunctionalExtensions;
 using Humanizer;
@@ -12,8 +11,6 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
-using PoS.TransactionServices.Orders;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
@@ -69,7 +66,7 @@ namespace Utilities
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
+			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -1634,8 +1631,10 @@ namespace Utilities
 						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqueIdentifier}{drinkSectionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(drink.DrinkTags)}",
 						_default = drink.IsDefault,
 						image_url = drink.ImageUrl,
-						price = drink.Prices.Any() ? (drink.IsDefault || drink.DrinkTags.Any(x => x.Contains("Hot Beverages")) 
-						? 0 : (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
+						price = drink.Prices.Any() 
+						? (drink.IsDefault || drink.DrinkTags.Any(x => x.Contains("Hot Beverages")) || (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice) < 0
+						? 0 
+						: (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
 						: 0,
 						ordering_price = drink?.Prices?.FirstOrDefault()?.FormattedPrice
 					});
