@@ -1,7 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Azure.ResourceManager.Resources.Models;
 using Common;
 using CSharpFunctionalExtensions;
 using Humanizer;
@@ -13,7 +12,6 @@ using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
-using PoS.TransactionServices.Orders;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
@@ -1078,34 +1076,37 @@ namespace Utilities
 
 			if (hasSideCondiments)
 			{
-				var condimentItems = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.SelectMany(condiments => condiments.CondimentRefItems).ToList();
+				var condimentGroups = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.ToList();
 
-				Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
+				foreach(var condimentGroup in condimentGroups)
 				{
-
-					id = _uniqueNumberGenerator.Next(),
-					name = "Choose Your Side Dip",
-					maximum_select = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentItems.Count(),
-					minimum_select = 0,
-					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = "Choose Your Side Dip"
-				};
-
-				foreach (var condiment in condimentItems)
-				{
-					sideModifierOption.items.Add(new Item
+					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
+
 						id = _uniqueNumberGenerator.Next(),
-						name = condiment?.Name,
-						sku = condiment.CondimentId,
-						_default = false,
-						image_url = condiment.ImageUrl,
-						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
-					});
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						label = condimentGroup.Name
+					};
+
+					foreach (var condiment in condimentGroup.CondimentRefItems)
+					{
+						sideModifierOption.items.Add(new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condiment?.Name,
+							sku = condiment.CondimentId,
+							_default = false,
+							image_url = condiment.ImageUrl,
+							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
+						});
+					}
+					options.Add(sideModifierOption);
 				}
-				options.Add(sideModifierOption);
 			}
 			
 			return options;
@@ -1509,17 +1510,11 @@ namespace Utilities
 			var condiments = orderedCondimentGroups.Select(condiment => new Option
 			{
 				id = _uniqueNumberGenerator.Next(),
-				name = condiment.CondimentGroupRefId.ToString() == "204"
-				? "Add Extra Dip?"
-				: string.IsNullOrEmpty(condiment.Name)
-				? "Choose Your Side Dip" : condiment.Name,
+				name = condiment.Name,
 				maximum_select = condiment.MaximumCount,
 				minimum_select = condiment.MinimumCount,
 				sku = condiment.CondimentGroupRefId.ToString(),
-				label = condiment.CondimentGroupRefId.ToString() == "204" 
-				? "Add Extra Dip?"
-				: string.IsNullOrEmpty(condiment.Name) 
-				? "Choose Your Side Dip" : condiment.Name,
+				label = condiment.Name,
 				items = condiment.CondimentRefItems.OrderBy(item => item.Tags is not null ? item?.Tags?.FirstOrDefault(tag => !tag.Contains(TSConstants.Multiplier)) : string.Empty).Select(condimentItem => new Item
 				{
 					id = _uniqueNumberGenerator.Next(),
@@ -1572,35 +1567,38 @@ namespace Utilities
 
 				if (filteredSides.Any(side => side.CondimentGroups.Condiments.Any()))
 				{
-					var condimentItems = filteredSides.FirstOrDefault()?.CondimentGroups.Condiments.SelectMany(condiments => condiments.CondimentRefItems).ToList();
+					var sideCondimentGroups = filteredSides.FirstOrDefault()?.CondimentGroups.Condiments.ToList();
 
-					var sideModifierOptionId = _uniqueNumberGenerator.Next();
-					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
+					foreach(var condimentGroup in sideCondimentGroups)
 					{
-
-						id = sideModifierOptionId,
-						name = "Choose Your Side Dip",
-						maximum_select = filteredSides.FirstOrDefault()?.CondimentGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentItems.Count(),
-						minimum_select = 0,
-						sku = _uniqueNumberGenerator.Next().ToString(),
-						label = "Choose Your Side Dip"
-					};
-
-					foreach(var condiment in condimentItems)
-					{
-						sideModifierOption.items.Add(new Item
+						var sideModifierOptionId = _uniqueNumberGenerator.Next();
+						Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 						{
-							id = _uniqueNumberGenerator.Next(),
-							name = condiment?.Name,
-							sku = condiment.CondimentId,
-							_default = false,
-							image_url = condiment.ImageUrl,
-							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-							ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-							has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
-						});
+
+							id = sideModifierOptionId,
+							name = condimentGroup.Name,
+							maximum_select = condimentGroup.MaximumCount,
+							minimum_select = condimentGroup.MinimumCount,
+							sku = _uniqueNumberGenerator.Next().ToString(),
+							label = condimentGroup.Name
+						};
+
+						foreach (var condiment in condimentGroup.CondimentRefItems)
+						{
+							sideModifierOption.items.Add(new Item
+							{
+								id = _uniqueNumberGenerator.Next(),
+								name = condiment?.Name,
+								sku = condiment.CondimentId,
+								_default = false,
+								image_url = condiment.ImageUrl,
+								price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+								ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+								has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
+							});
+						}
+						options.Add(sideModifierOption);
 					}
-					options.Add(sideModifierOption);
 				}
 			}
 
@@ -1634,8 +1632,10 @@ namespace Utilities
 						sku = $"{drink?.MenuItemId}{Constants.OptionsUniqueIdentifier}{drinkSectionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(drink.DrinkTags)}",
 						_default = drink.IsDefault,
 						image_url = drink.ImageUrl,
-						price = drink.Prices.Any() ? (drink.IsDefault || drink.DrinkTags.Any(x => x.Contains("Hot Beverages")) 
-						? 0 : (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
+						price = drink.Prices.Any() 
+						? (drink.IsDefault || drink.DrinkTags.Any(x => x.Contains("Hot Beverages")) || (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice) < 0
+						? 0 
+						: (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
 						: 0,
 						ordering_price = drink?.Prices?.FirstOrDefault()?.FormattedPrice
 					});
@@ -1690,34 +1690,37 @@ namespace Utilities
 
 			if (hasSideCondiments)
 			{
-				var condimentItems = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.SelectMany(condiments => condiments.CondimentRefItems).ToList();
+				var condimentGroups = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.ToList();
 
-				Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
+				foreach(var condimentGroup in condimentGroups)
 				{
-
-					id = _uniqueNumberGenerator.Next(),
-					name = "Choose Your Side Dip",
-					maximum_select = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentItems.Count(),
-					minimum_select = 0,
-					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = "Choose Your Side Dip"
-				};
-
-				foreach (var condiment in condimentItems)
-				{
-					sideModifierOption.items.Add(new Item
+					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
+
 						id = _uniqueNumberGenerator.Next(),
-						name = condiment?.Name,
-						sku = condiment?.CondimentId,
-						_default = false,
-						image_url = condiment.ImageUrl,
-						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
-					});
-				}
-				options.Add(sideModifierOption);	
+						name = condimentGroup.Name,
+						maximum_select = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentGroups.Count(),
+						minimum_select = 0,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						label = condimentGroup.Name
+					};
+
+					foreach (var condiment in condimentGroup.CondimentRefItems)
+					{
+						sideModifierOption.items.Add(new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condiment?.Name,
+							sku = condiment?.CondimentId,
+							_default = false,
+							image_url = condiment.ImageUrl,
+							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
+						});
+					}
+					options.Add(sideModifierOption);
+				}	
 			}
 
 			return options;
@@ -1803,34 +1806,37 @@ namespace Utilities
 
 			if (hasSideCondiments)
 			{
-				var condimentItems = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.SelectMany(condiments => condiments.CondimentRefItems).ToList();
+				var condimentGroups = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.ToList();
 
-				Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
+				foreach(var condimentGroup in condimentGroups)
 				{
-
-					id = _uniqueNumberGenerator.Next(),
-					name = "Choose Your Side Dip",
-					maximum_select = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentItems.Count(),
-					minimum_select = 0,
-					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = "Choose Your Side Dip"
-				};
-
-				foreach (var condiment in condimentItems)
-				{
-					sideModifierOption.items.Add(new Item
+					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
+
 						id = _uniqueNumberGenerator.Next(),
-						name = condiment?.Name,
-						sku = condiment?.CondimentId,
-						_default = false,
-						image_url = condiment.ImageUrl,
-						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
-					});
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						label = condimentGroup.Name
+					};
+
+					foreach (var condiment in condimentGroup.CondimentRefItems)
+					{
+						sideModifierOption.items.Add(new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condiment?.Name,
+							sku = condiment?.CondimentId,
+							_default = false,
+							image_url = condiment.ImageUrl,
+							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
+						});
+					}
+					options.Add(sideModifierOption);
 				}
-				options.Add(sideModifierOption);
 			}
 
 			return options;
@@ -1975,34 +1981,37 @@ namespace Utilities
 
 			if (hasSideCondiments)
 			{
-				var condimentItems = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.SelectMany(condiments => condiments.CondimentRefItems).ToList();
-
-				Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
+				foreach(var condimentGroup in comboMealItems?.FirstOrDefault()?.CondimentsGroups.Condiments)
 				{
-
-					id = _uniqueNumberGenerator.Next(),
-					name = "Choose Your Side Dip",
-					maximum_select = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentItems.Count(),
-					minimum_select = 0,
-					sku = _uniqueNumberGenerator.Next().ToString(),
-					label = "Choose Your Side Dip"
-				};
-
-				foreach (var condiment in condimentItems)
-				{
-					sideModifierOption.items.Add(new Item
+					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
+
 						id = _uniqueNumberGenerator.Next(),
-						name = condiment?.Name,
-						sku = condiment?.CondimentId,
-						_default = false,
-						image_url = condiment.ImageUrl,
-						price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
-						has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
-					});
+						name = condimentGroup.Name,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						label = condimentGroup.Name
+					};
+
+					foreach (var condiment in condimentGroup.CondimentRefItems)
+					{
+						sideModifierOption.items.Add(new Item
+						{
+							id = _uniqueNumberGenerator.Next(),
+							name = condiment?.Name,
+							sku = condiment?.CondimentId,
+							_default = false,
+							image_url = condiment.ImageUrl,
+							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							ordering_price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
+							has_multiplier = condiment?.Tags?.Any(tag => tag.Contains(TSConstants.Multiplier)) ?? false
+						});
+					}
+
+					options.Add(sideModifierOption);
 				}
-				options.Add(sideModifierOption);
+				
 			}
 			
 			return options;
