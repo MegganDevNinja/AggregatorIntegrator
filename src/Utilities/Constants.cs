@@ -27,6 +27,7 @@ namespace Utilities
 		public const string NinePieceTS = "9 Pc";
 		public const string SixPieceTS = "6 Pc";
 		public const string MainItemCondimentsIdentifier = "/001";
+		public const string SideItemCondimentsIdentifier = "/002";
 		public const string OptionsUniqueIdentifier = "/*";
 		public const string BeverageCategorySeperator = "--";
 		public const string MainItemIdentifier = "--M";

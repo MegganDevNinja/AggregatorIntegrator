@@ -11,6 +11,7 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
@@ -1096,7 +1097,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condiment?.Name,
-							sku = condiment.CondimentId,
+							sku = $"{condiment.CondimentId} {Constants.SideItemCondimentsIdentifier}",
 							_default = false,
 							image_url = condiment.ImageUrl,
 							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1588,7 +1589,7 @@ namespace Utilities
 							{
 								id = _uniqueNumberGenerator.Next(),
 								name = condiment?.Name,
-								sku = condiment.CondimentId,
+								sku = $"{condiment.CondimentId} {Constants.SideItemCondimentsIdentifier}",
 								_default = false,
 								image_url = condiment.ImageUrl,
 								price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1710,7 +1711,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condiment?.Name,
-							sku = condiment?.CondimentId,
+							sku = $"{condiment.CondimentId} {Constants.SideItemCondimentsIdentifier}",
 							_default = false,
 							image_url = condiment.ImageUrl,
 							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1826,7 +1827,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condiment?.Name,
-							sku = condiment?.CondimentId,
+							sku = $"{condiment.CondimentId} {Constants.SideItemCondimentsIdentifier}",
 							_default = false,
 							image_url = condiment.ImageUrl,
 							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
@@ -1999,7 +2000,7 @@ namespace Utilities
 						{
 							id = _uniqueNumberGenerator.Next(),
 							name = condiment?.Name,
-							sku = condiment?.CondimentId,
+							sku = $"{condiment.CondimentId} {Constants.SideItemCondimentsIdentifier}",
 							_default = false,
 							image_url = condiment.ImageUrl,
 							price = condiment?.Prices?.FirstOrDefault()?.FormattedPrice,
