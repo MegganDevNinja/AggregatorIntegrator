@@ -52,6 +52,7 @@
 		public const string PasswordResetEnabled = "PasswordResetEnabled";
 
 		public const string MainItemCondimentsIdentifier = "/001";
+		public const string SideItemCondimentsIdentifier = "/002";
 		public const string OptionsUniqunessIdentifier = "/*";
 		public const string MainItemIdentifier = "--M";
 

@@ -138,7 +138,8 @@ namespace API.Models.Extensions
 								   x.Sku.Contains(Constants.MainItemIdentifier)
 								   ? true
 								   : false,
-								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
+								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier)
+								   || x.Sku.Contains(Constants.SideItemCondimentsIdentifier));
 							});
 		}
 
