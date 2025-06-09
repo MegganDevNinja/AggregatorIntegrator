@@ -11,7 +11,6 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using static Utilities.Enums;
 using Addon = Kiosk.Menu.Addon;
@@ -1078,7 +1077,7 @@ namespace Utilities
 			{
 				var condimentGroups = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.ToList();
 
-				foreach(var condimentGroup in condimentGroups)
+				foreach(var condimentGroup in condimentGroups.OrderBy(group => group.CondimentGroupRefId))
 				{
 					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
@@ -1569,7 +1568,7 @@ namespace Utilities
 				{
 					var sideCondimentGroups = filteredSides.FirstOrDefault()?.CondimentGroups.Condiments.ToList();
 
-					foreach(var condimentGroup in sideCondimentGroups)
+					foreach(var condimentGroup in sideCondimentGroups.OrderBy(group => group.CondimentGroupRefId))
 					{
 						var sideModifierOptionId = _uniqueNumberGenerator.Next();
 						Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
@@ -1692,15 +1691,15 @@ namespace Utilities
 			{
 				var condimentGroups = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.ToList();
 
-				foreach(var condimentGroup in condimentGroups)
+				foreach(var condimentGroup in condimentGroups.OrderBy(group => group.CondimentGroupRefId))
 				{
 					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
 
 						id = _uniqueNumberGenerator.Next(),
 						name = condimentGroup.Name,
-						maximum_select = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments?.FirstOrDefault()?.MaximumCount ?? condimentGroups.Count(),
-						minimum_select = 0,
+						maximum_select = condimentGroup.MaximumCount,
+						minimum_select = condimentGroup.MinimumCount,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						label = condimentGroup.Name
 					};
@@ -1808,7 +1807,7 @@ namespace Utilities
 			{
 				var condimentGroups = comboMealItems.FirstOrDefault()?.CondimentsGroups.Condiments.ToList();
 
-				foreach(var condimentGroup in condimentGroups)
+				foreach(var condimentGroup in condimentGroups.OrderBy(group => group.CondimentGroupRefId))
 				{
 					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{
@@ -1981,7 +1980,7 @@ namespace Utilities
 
 			if (hasSideCondiments)
 			{
-				foreach(var condimentGroup in comboMealItems?.FirstOrDefault()?.CondimentsGroups.Condiments)
+				foreach(var condimentGroup in comboMealItems?.FirstOrDefault()?.CondimentsGroups.Condiments.OrderBy(group => group.CondimentGroupRefId))
 				{
 					Kiosk.Menu.Option sideModifierOption = new Kiosk.Menu.Option()
 					{

@@ -10,7 +10,6 @@ using Persistence.Entities;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using UberEats;
 using UberEats.Menu;
@@ -73,7 +72,7 @@ namespace Utilities
 		{
 			var oheicsUberStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
-
+			
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
@@ -88,8 +87,6 @@ namespace Utilities
 			var menuResponseList = await HandleMenuUpload(oheicsUberStores, uberStores, generatedMenus.ToList(), allStoresHours.Value);
 			return menuResponseList;
 		}
-
-
 
 		public async Task<List<(UberEatsMenu, string)>> ProcessMenuDetailAsync(TSMenuDetail detail, ConcurrentDictionary<string, TSMenu> cachedMenus, List<(UberEatsMenu, string)> generatedMenus)
 		{
@@ -776,15 +773,16 @@ namespace Utilities
 						{
 							var sideCondiments = BurgerModifierItems(condiment, meal.Name, item, false);
 							variantModifierItems.AddRange(sideCondiments);
-							variantModifierGroups.Add(CreateVariantModifierGroup("Choose Your Side Dip", 0, condiment?.CondimentRefItems.Count() ?? 0, sideCondiments, meal.Name));
+							variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, 0, condiment?.CondimentRefItems.Count() ?? 0, sideCondiments, meal.Name, condiment?.CondimentGroupRefId));
 
-							var test = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Choose Your Side Dip");
-							if (test.Any())
+							var condimentGroup = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == 
+								(string.IsNullOrEmpty(condiment?.Name) ? "Choose Free Dips" : condiment?.Name));
+							if (condimentGroup.Any())
 							{
 								foreach(var side in sides)
 								{
 									sideModifierItems.Where(x => x.title.translations.FirstOrDefault().Value == side.Name).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
-											.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Choose Your Side Dip")
+											.Add(condimentGroup
 											.Select(x => x.id).FirstOrDefault());
 								}
 							}
@@ -808,7 +806,7 @@ namespace Utilities
 			}
 			else
 			{
-				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => group.title.translations.FirstOrDefault().Value != "Choose Your Side Dip").Select(x => x.id));
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => !group.id.Contains("149") && !group.id.Contains("148")).Select(x => x.id));
 			}
 
 			return new Variant()
@@ -923,31 +921,27 @@ namespace Utilities
 			return variantModifierItems;
 		}
 
-		private Modifier_Groups CreateVariantModifierGroup(string groupName, int condimentItemsMin, int condimentItemsMax, List<Item> variantModifierItems, string productTitle, int? condimentGroupId = 0)
-		{
-			var modifierGroupName = condimentGroupId == 204
-			? "Add Extra Dip"
-				: condimentGroupId == 149
-				? "Choose Your Dip" : groupName;
-			
-			var id = $"{productTitle} - {modifierGroupName} - {menuItemId++}";
-			return new Modifier_Groups()
-			{
-				id = id.Length < 255 ? id : id.Substring(0, 255),
-				title = !string.IsNullOrEmpty(modifierGroupName) 
-				? new Title { translations = new Dictionary<string, string>() { { "Title", $"{modifierGroupName}" } } }
-				:  new Title { translations = new Dictionary<string, string>() { { "Title", $"Empty in TS - {menuItemId++}" } } }, //[TODO] : Follow up with Jason
+        private Modifier_Groups CreateVariantModifierGroup(string groupName, int condimentItemsMin, int condimentItemsMax, List<Item> variantModifierItems, string productTitle, int? condimentGroupId = 0)
+        {
+            var id = $"{(condimentGroupId == 0 ? productTitle : condimentGroupId)} - {groupName} - {menuItemId++}";
+            return new Modifier_Groups()
+            {
+                id = id.Length < 255 ? id : id.Substring(0, 255),
+                title = !string.IsNullOrEmpty(groupName)
+				? new Title { translations = new Dictionary<string, string>() { { "Title", $"{groupName}" } } }
+				: new Title { translations = new Dictionary<string, string>() { { "Title", "Choose Free Dips" } } },
+
 				quantity_info = new Quantity_Info1()
-				{
-					quantity = new Quantity1()
-					{
-						min_permitted = condimentItemsMin,
-						max_permitted = condimentItemsMax
-					}
-				},
-				modifier_options = variantModifierItems.AsModifierOptions().ToList()
-			};
-		}
+                {
+                    quantity = new Quantity1()
+                    {
+                        min_permitted = condimentItemsMin,
+                        max_permitted = condimentItemsMax
+                    }
+                },
+                modifier_options = variantModifierItems.AsModifierOptions().ToList()
+            };
+        }
 
 		private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
 		{
@@ -1013,19 +1007,24 @@ namespace Utilities
 					{
 						if (group.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any()))
 						{
-							foreach (var condiment in group.ComboMealItems.Select(item => item.CondimentsGroups.Condiments))
+							foreach (var condimentGroups in group.ComboMealItems.Select(item => item.CondimentsGroups.Condiments))
 							{
-								var sideCondiments = BurgerModifierItems(condiment?.FirstOrDefault(), TSConstants.Sides, item, false);
-								variantModifierItems.AddRange(sideCondiments);
-								variantModifierGroups.Add(CreateVariantModifierGroup("Choose Your Side Dip", 0, condiment?.FirstOrDefault()?.MaximumCount ?? 0, sideCondiments, condiment?.FirstOrDefault()?.Name));
-
-								var test = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Choose Your Side Dip");
-								if (test.Any())
+								foreach(var condimentGroup in condimentGroups)
 								{
-									sideDrinkGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Small Fries").Select(x => x.modifier_group_ids.ids).FirstOrDefault()
-											.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Choose Your Side Dip")
-											.Select(x => x.id).FirstOrDefault());
+									var sideCondiments = BurgerModifierItems(condimentGroup, TSConstants.Sides, item, false);
+									variantModifierItems.AddRange(sideCondiments);
+									variantModifierGroups.Add(CreateVariantModifierGroup(condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, sideCondiments, condimentGroup.Name,
+										condimentGroup.CondimentGroupRefId));
 
+									var condiments = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == 
+									(!string.IsNullOrEmpty(condimentGroup.Name) ? condimentGroup.Name : "Choose Free Dips"));
+									if (condiments.Any())
+									{
+										sideDrinkGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Small Fries").Select(x => x.modifier_group_ids.ids).FirstOrDefault()
+												.Add(condiments
+												.Select(x => x.id).FirstOrDefault());
+
+									}
 								}
 							}
 						}
@@ -1051,10 +1050,8 @@ namespace Utilities
 							variantModifierItems.AddRange(burgerModifiers);
 							variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, condiment.MinimumCount, condiment.MaximumCount, burgerModifiers, item.title.translations.FirstOrDefault().Value, condiment.CondimentGroupRefId));
 
-							var name = condiment.CondimentGroupRefId == 204
-								? "Add Extra Dip"
-								: condiment.CondimentGroupRefId == 149 
-								? "Choose Your Dip" : condiment.Name;
+							var name = condiment.CondimentGroupRefId == 148 
+								? "Choose Free Dips" : condiment.Name;
 
 							var test = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == name);
 							if (test.Any())
@@ -1095,13 +1092,14 @@ namespace Utilities
 							{
 								var sideCondiments = BurgerModifierItems(condiment, TSConstants.Sides, item, false);
 								variantModifierItems.AddRange(sideCondiments);
-								variantModifierGroups.Add(CreateVariantModifierGroup("Choose Your Side Dip", 0, condiment?.MaximumCount ?? 0, sideCondiments, condiment?.Name, condiment?.CondimentGroupRefId));
+								variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, 0, condiment?.MaximumCount ?? 0, sideCondiments, condiment?.Name, condiment?.CondimentGroupRefId));
 
-								var test = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Choose Your Dip");
-								if (test.Any())
+								var condimentGroup = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == (string.IsNullOrEmpty(condiment.Name) ? "Choose Free Dips"
+								: condiment.Name));
+								if (condimentGroup.Any())
 								{
 									burgers.Where(x => x.title.translations.FirstOrDefault().Value == comboMealItem.MenuItemName).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
-											.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == "Choose Your Dip")
+											.Add(condimentGroup
 											.Select(x => x.id).FirstOrDefault());
 
 								}
@@ -1115,12 +1113,8 @@ namespace Utilities
 			{
 				if(isFamilyMeals)
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 9 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
-
-				if(isKidsJrMeals)
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value != "Choose Your Side Dip").Select(x => x.id));
-
-				if(isKingValueMeals)
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value != "Choose Your Dip").Select(x => x.id));
+				else
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.id.Contains("149") && !x.id.Contains("148")).Select(x => x.id));
 			}
 			else
 			{
