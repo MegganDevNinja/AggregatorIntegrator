@@ -78,18 +78,24 @@ namespace UberEats.Handlers
 						}
 						catch(Exception ex)
 						{
+							_logger.LogError($"Error processing order {s.display_id} from Uber Eats: {ex.Message}, storeId: {s.store.merchant_store_id}");
 							await context.Publish(new UberOrderRetrievalFailed
 							{
-								OrderId = message.Id
+								OrderId = s.display_id,
+								StoreId = s.store.merchant_store_id,
+								Aggregator = OrderAggregator.UberEats,
+								ErrorMessage = ex.Message
 							});
 						}
 					})
-				.TapError(
-					async () =>
+				.TapError(async 
+					error =>
 					{
+						_logger.LogError($"Error retrieving order {message.Id} from Uber Eats: {error}");
 						await context.Publish(new UberOrderRetrievalFailed
 						{
-							OrderId = message.Id
+							OrderId = message.Id,
+							ErrorMessage = error
 						});
 					});
         }

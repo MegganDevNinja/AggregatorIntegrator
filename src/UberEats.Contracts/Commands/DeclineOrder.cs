@@ -1,4 +1,5 @@
-﻿using NServiceBus;
+﻿using AggregatorIntegrator.Contracts;
+using NServiceBus;
 
 namespace UberEats.Contracts.Commands
 {
@@ -7,5 +8,7 @@ namespace UberEats.Contracts.Commands
 		public string OrderId { get; set; } = default!;
 		public string StoreId { get; set; } = default!;
 		public string DisplayId { get; set; } = default!;
+		public string ErrorMessage { get; set; } = default!;
+		public OrderAggregator Aggregator { get; set; } = OrderAggregator.UberEats;
 	}
 }

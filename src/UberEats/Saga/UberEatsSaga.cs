@@ -46,7 +46,7 @@ namespace UberEats.Saga
 		}
 		public async Task Handle(UberDeclineOrder message, IMessageHandlerContext context)
 		{
-			await context.SendLocal(new DeclineOrder() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId });
+			await context.SendLocal(new DeclineOrder() { OrderId = message.OrderId, StoreId = message.StoreId, ErrorMessage = message.ErrorMessage });
 		}
 
 		public async Task Handle(UberConfirmOrder message, IMessageHandlerContext context)
@@ -69,7 +69,13 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderRetrievalFailed message, IMessageHandlerContext context)
 		{
-			await context.Send(new AbortOrder() { OrderId = message.OrderId });
+			await context.Send(new AbortOrder() 
+			{ 
+				OrderId = message.OrderId, 
+				StoreId = message.StoreId, 
+				Aggregator = OrderAggregator.UberEats, 
+				ErrorMessage = message.ErrorMessage 
+			});
 		}
 
 		public async Task Handle(UberOrderConfirmed message, IMessageHandlerContext context)
@@ -86,7 +92,7 @@ namespace UberEats.Saga
 
 		public async Task Handle(UberOrderDeclined message, IMessageHandlerContext context)
 		{
-			await context.Publish(new OrderDeclined() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId, Aggregator = OrderAggregator.UberEats });
+			await context.Publish(new OrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, ErrorMessage = message.ErrorMessage, Aggregator = OrderAggregator.UberEats });
 			MarkAsComplete();
 		}
 

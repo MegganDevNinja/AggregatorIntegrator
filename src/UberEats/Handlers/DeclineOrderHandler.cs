@@ -22,7 +22,7 @@ namespace UberEats.Handlers
 
 			await _uberEatsService.OrderFailed(message.OrderId)
 				.Match(
-				() => context.Publish(new UberOrderDeclined() { OrderId = message.OrderId, DisplayId = message.DisplayId, StoreId = message.StoreId }),
+				() => context.Publish(new UberOrderDeclined() { OrderId = message.OrderId, StoreId = message.StoreId, ErrorMessage = message.ErrorMessage }),
 				async s =>
 				{
 					if (retryCount < 2)
