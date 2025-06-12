@@ -62,7 +62,7 @@ namespace AggregatorIntegrator
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, NotificationEndpoint = Data.NotificationEndpoint, Error = error},
-				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, DisplayId = displayId, StoreId = detail.storeId},
+				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, ErrorMessage = error, Aggregator = OrderAggregator.UberEats},
 				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
@@ -274,7 +274,7 @@ namespace AggregatorIntegrator
 
 		public async Task Handle(AbortOrder message, IMessageHandlerContext context)
 		{
-			await context.Send(DeclineOrderWithAggregator((Data.OrderId, Data.StoreId), Data.Aggregator, Data.Reference, Data.DisplayId));
+			await context.Send(DeclineOrderWithAggregator((message.OrderId, message.StoreId), message.Aggregator, Data.Reference, message.OrderId, message.ErrorMessage));
 		}
 
 		public async Task Handle(OrderCompleted message, IMessageHandlerContext context)
