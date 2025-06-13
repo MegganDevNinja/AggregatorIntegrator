@@ -99,7 +99,6 @@ namespace UberEats.Order
 					.Replace("ZAR", "")
 					.Replace("R", "")
 					.Trim()
-					.Replace(".", "")
 					.Replace(',', '.');
 
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
