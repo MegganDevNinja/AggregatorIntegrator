@@ -1053,12 +1053,11 @@ namespace Utilities
 							var name = condiment.CondimentGroupRefId == 148 
 								? "Choose Free Dips" : condiment.Name;
 
-							var test = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == name);
-							if (test.Any())
+							var condimentGroup = variantModifierGroups.LastOrDefault(x => x.title.translations.FirstOrDefault().Value == condiment.Name);
+							if (condimentGroup is not null)
 							{
 								burgers.Where(x => x.title.translations.FirstOrDefault().Value == modifier.MenuItemName).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
-											.Add(variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == name)
-											.Select(x => x.id).FirstOrDefault());
+											.Add(condimentGroup.id);
 							}
 						}
 					}
@@ -1112,7 +1111,8 @@ namespace Utilities
 			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals)
 			{
 				if(isFamilyMeals)
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 9 && x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 9 && x.quantity_info.quantity.max_permitted == 1
+					&& !x.id.Contains("149") && !x.id.Contains("148")).Select(x => x.id));
 				else
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.id.Contains("149") && !x.id.Contains("148")).Select(x => x.id));
 			}
