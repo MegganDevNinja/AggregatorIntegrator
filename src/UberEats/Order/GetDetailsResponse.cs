@@ -94,13 +94,19 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public string StrippedAmount => new string(formatted_amount
-					.Where(c => char.IsDigit(c) || c == ',' || c == '.')
-					.ToArray());
+
+		public string StrippedAmount => formatted_amount
+					.Replace("ZAR", "")
+					.Replace("R", "")
+					.Trim()
+					.Replace(".", "")
+					.Replace(',', '.');
+
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+
 	}
 
-    public class Base_Unit_Price
+	public class Base_Unit_Price
     {
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
