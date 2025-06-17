@@ -806,7 +806,7 @@ namespace Utilities
 			}
 			else
 			{
-				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => !group.id.Contains("149") && !group.id.Contains("148")).Select(x => x.id));
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => !group.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
 			}
 
 			return new Variant()
@@ -1050,9 +1050,6 @@ namespace Utilities
 							variantModifierItems.AddRange(burgerModifiers);
 							variantModifierGroups.Add(CreateVariantModifierGroup(condiment.Name, condiment.MinimumCount, condiment.MaximumCount, burgerModifiers, item.title.translations.FirstOrDefault().Value, condiment.CondimentGroupRefId));
 
-							var name = condiment.CondimentGroupRefId == 148 
-								? "Choose Free Dips" : condiment.Name;
-
 							var condimentGroup = variantModifierGroups.LastOrDefault(x => x.title.translations.FirstOrDefault().Value == condiment.Name);
 							if (condimentGroup is not null)
 							{
@@ -1112,9 +1109,9 @@ namespace Utilities
 			{
 				if(isFamilyMeals)
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 9 && x.quantity_info.quantity.max_permitted == 1
-					&& !x.id.Contains("149") && !x.id.Contains("148")).Select(x => x.id));
+					&& !x.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
 				else
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.id.Contains("149") && !x.id.Contains("148")).Select(x => x.id));
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
 			}
 			else
 			{

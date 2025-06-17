@@ -1503,7 +1503,7 @@ namespace Utilities
 
 			var orderedCondimentGroups = condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 				? condimentGroups.Condiments
-				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 203 || x.CondimentGroupRefId == 201)
+				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 203 || x.CondimentGroupRefId == 201 || x.CondimentGroupRefId == 149)
 				? condimentGroups.Condiments.OrderBy(x => x.CondimentGroupRefId)
 				: condimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 

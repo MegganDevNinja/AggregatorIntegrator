@@ -95,11 +95,15 @@ namespace UberEats.Order
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
 
-		public string StrippedAmount => formatted_amount
-					.Replace("ZAR", "")
-					.Replace("R", "")
-					.Trim()
-					.Replace(',', '.');
+		public string StrippedAmount => new string(formatted_amount
+								.Replace("ZAR", "")
+								.Replace("R", "")
+								.Replace('\u00A0', ' ')  // non-breaking space invisible character
+								.Trim()
+								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
+								.ToArray())
+								.Replace(" ", "")
+								.Replace(',', '.');
 
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
