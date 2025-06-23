@@ -53,15 +53,24 @@ namespace Utilities
                     .ToList());
                     break;
                 case MenuSections.Beverages:
-                case MenuSections.Shakes:
-                    _sectionItems = _tsMenu.Beverages.Where(beverage => section.SectionItems.Any(item => item.ItemName == beverage.Name))
+                    _sectionItems = _tsMenu.Beverages.Where(beverage => section.SectionItems.Any(item => item.ItemName == beverage.Name
+					&& item.Tags.Any(tag => tag.Contains(TSConstants.ColdBeverages))))
                     .Select(beverage =>
                     new ComboMeals
                     {
                         Beverages = new List<Drinks> { beverage }
                     }).ToList();
                     break;
-                case MenuSections.KingValueMeals:
+				case MenuSections.Shakes:
+					_sectionItems = _tsMenu.Beverages.Where(beverage => section.SectionItems.Any(item => item.ItemName == beverage.Name
+					&& beverage.DrinkTags.Any(tag => !tag.Contains(MenuSections.Desserts.Humanize()))))
+					.Select(beverage =>
+					new ComboMeals
+					{
+						Beverages = new List<Drinks> { beverage }
+					}).ToList();
+					break;
+				case MenuSections.KingValueMeals:
                     _sectionItems = _tsMenu.ComboMeals.Where(meal => section.SectionItems.Any(item => item.ItemName == meal.Name))
                     .ToList();
                     // Append the burgers (main items) of these meals:
@@ -88,6 +97,15 @@ namespace Utilities
 							}
 						}
 					})));
+					break;
+				case MenuSections.EspressoBeverages:
+					_sectionItems = _tsMenu.Beverages.Where(item => item.DrinkTags.Any(tag => tag.Contains(TSConstants.HotBeverages))
+					&& !TSConstants.ExcludedEspressoBeverages.Any(item.Name.Contains))
+						.Select(beverage =>
+							new ComboMeals
+							{
+								Beverages = new List<Drinks> { beverage }
+							}).ToList();
 					break;
                 default:
                     _sectionItems = _tsMenu.ComboMeals.Where(meal => section.SectionItems.Any(item => item.ItemName == meal.Name)).ToList();
@@ -122,9 +140,10 @@ namespace Utilities
 
 		private ILookup<string, MealItem> FormatItemsToLookup(List<ComboMeals> sectionMeals, string? section = null)
 		{
+			var test = sectionMeals.SelectMany(item => item.Beverages.Select(bev => bev.Name));
 			return sectionMeals.Any(item => item.Beverages.Any())
 				? sectionMeals
-					.SelectMany(beverage => beverage.Beverages.Where(bev => !bev.DrinkTags.Any(tag => tag.Contains("Hot Beverages"))))
+					.SelectMany(beverage => beverage.Beverages)
 					.ToLookup(beverage => TSConstants.BeverageExclusions.Replace(beverage.Name, "").Trim(), beverage => (MealItem)beverage)
 				: sectionMeals
 					.ToLookup(item => TSConstants.SideGroups.FirstOrDefault(sideGroup => item.Name.Contains(sideGroup)) ?? item.Name, item => (MealItem)item);
@@ -140,7 +159,7 @@ namespace Utilities
 					{
 						Title = MenuSections.Shakes.Humanize(),
 						SectionItems = _tsMenu?.Sections.Where(section => section.StrippedTitle == MenuSections.Desserts.Humanize())
-							?.SelectMany(x => x.SectionItems.Where(item => (item.ItemName.Contains("Shake") || item.ItemName.Contains("Milkshake")) && item.Tags.Any(tag => tag.Contains("Shakes")))).ToList()
+							?.SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
 							?? new List<SectionItems>()
 					});
 
@@ -175,6 +194,19 @@ namespace Utilities
 					});
 				}
 			}
+
+			return this;
+		}
+
+		public IMenuGeneratorBuilder ConfigureEspressoBeverages()
+		{
+			_tsMenu.Sections.Add(new Section
+			{
+				Title = Constants.EspressoBeverage,
+				SectionItems = _tsMenu.Sections.Where(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
+				.SelectMany(beverage => beverage.SectionItems.Where(item => item.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages))))
+				.ToList()
+			});
 
 			return this;
 		}

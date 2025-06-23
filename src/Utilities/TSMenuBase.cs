@@ -59,9 +59,7 @@ namespace Utilities
 			var sections = tsMenuBuilder.BuildMenuSections();
 			foreach (var section in sections)
 			{
-				tsMenuBuilder
-					.PopulateComboMeals(section, _isHalaal, _noShakes)
-					.PopulateBeverages(section.Title);
+				tsMenuBuilder.PopulateComboMeals(section, _isHalaal, _noShakes);
 			}
 
 			if (!_noShakes)
@@ -72,6 +70,7 @@ namespace Utilities
 				tsMenuBuilder.PopulateDessert();
 
 			tsMenuBuilder
+				.PopulateBeverages()
 				.PopulateOutlierProducts(_isHalaal)
 				.PopulateComboMealVariants(_isHalaal, _noShakes);
 

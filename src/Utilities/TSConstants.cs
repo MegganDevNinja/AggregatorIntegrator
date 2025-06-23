@@ -10,9 +10,7 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Default",
-			"Coupons",
-			"Beverages",
-			"Shakes"
+			"Coupons"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -142,6 +140,7 @@ namespace Utilities
 		public const string Milkshake = "Milkshake";
 		public const string Multiplier = "Multiplier";
 		public const string SidesKingJr = "Sides King Jr";
+		public const string ColdBeverages = "Cold Beverages";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

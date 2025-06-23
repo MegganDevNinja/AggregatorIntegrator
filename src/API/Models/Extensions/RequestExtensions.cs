@@ -116,17 +116,8 @@ namespace API.Models.Extensions
 
 
 
-		private static IEnumerable<Order.Item> AsKioskModifiers(this MrDItem[] items, bool isKingSizeCombo4 = false)
+		private static IEnumerable<Order.Item> AsKioskModifiers(this MrDItem[] items)
 		{
-
-			if (isKingSizeCombo4)
-			{
-				var dips = items.Where(item => item.IsDip);
-				var nuggets = items.Where(item => item.IsNuggets);
-				nuggets.FirstOrDefault().Modifiers = dips.ToArray();
-				items = items.Where(item => !item.IsDip).ToArray();
-			}
-
 			return items.Where(x => x != null)
 							.Select(x =>
 							{
@@ -138,7 +129,8 @@ namespace API.Models.Extensions
 								   x.Sku.Contains(Constants.MainItemIdentifier)
 								   ? true
 								   : false,
-								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier));
+								   x.Sku.Contains(Constants.MainItemCondimentsIdentifier)
+								   || x.Sku.Contains(Constants.SideItemCondimentsIdentifier));
 							});
 		}
 
@@ -181,7 +173,7 @@ namespace API.Models.Extensions
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku.Substring(0, 7), 
 					x.Price, 
 					x.Quantity, 
-					x.Modifiers is not null ? x.Modifiers.AsKioskModifiers(x.IsKingSizeCombo4) : new List<Order.Item>(), string.Empty, 
+					x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(), string.Empty, 
 					x.Modifiers is not null ? true : false, 
 					isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo || x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
 				OrderStatus.Received,

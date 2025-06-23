@@ -148,7 +148,7 @@ namespace Utilities
 				switch (section.StrippedTitle.DehumanizeTo<MenuSections>())
 				{
 					case MenuSections.Beverages:
-						PopulateBeverages(section.Title);
+						PopulateBeverages();
 						break;
 					case MenuSections.Desserts:
 						PopulateDessert();
@@ -167,11 +167,9 @@ namespace Utilities
 			return this;
 		}
 
-		public ITSMenuBuilder PopulateBeverages(string sectionTitle)
+		public ITSMenuBuilder PopulateBeverages()
 		{
-			_tsMenu.Beverages.AddRange(_menuResponse.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault() == sectionTitle && x.definitions.FirstOrDefault()?.prices is not null
-											&& x.definitions.FirstOrDefault()?.prices.Any() == true && x.definitions.FirstOrDefault().prices.Any(GetMenuPricingSequence(_rvcRef)))
+			_tsMenu.Beverages.AddRange(_menuResponse.menuItems.Where(IsBeverageWithoutShakeTagAndHasValidPrice)
 											.SelectMany(x => new List<Drinks>
 											{
 												new Drinks
@@ -180,7 +178,6 @@ namespace Utilities
 													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													DrinkType = sectionTitle,
 													DrinkTags = x.definitions.FirstOrDefault()?.tags ?? new List<string>(),
 													Prices = x.definitions.FirstOrDefault()?.prices?.Where(GetMenuPricingSequence(_rvcRef))
 														.Select(price => new Prices
@@ -196,10 +193,21 @@ namespace Utilities
 			return this;
 		}
 
+
+		private bool IsBeverageWithoutShakeTagAndHasValidPrice(MenuItem x)
+		{
+			var def = x?.definitions?.FirstOrDefault();
+			var tags = def?.tags;
+			return tags?.Any(tag => tag.Contains(MenuSections.Beverages.Humanize())) == true
+						  && tags?.All(tag => !tag.Contains(MenuSections.Shakes.Humanize())) == true
+						  && def?.prices?.Any(GetMenuPricingSequence(_rvcRef)) == true;
+		}
+
+
 		public ITSMenuBuilder PopulateDessert()
 		{
 			_tsMenu.Desserts.AddRange(_menuResponse.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault() == MenuSections.Desserts.Humanize())
+											.Where(x => x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains(MenuSections.Desserts.Humanize())) ?? false)
 											.SelectMany(x => new List<Dessert>
 											{
 												new Dessert
@@ -265,7 +273,8 @@ namespace Utilities
 		public ITSMenuBuilder PopulateShakes()
 		{
 			_tsMenu.Beverages.AddRange(_menuResponse.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains("Shakes")) ?? false)
+											.Where(x => (x.definitions?.FirstOrDefault()?.prices.Any() ?? false) 
+											&& (x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains(MenuSections.Shakes.Humanize())) ?? false))
 											.SelectMany(x => new List<Drinks>
 											{
 												new Drinks

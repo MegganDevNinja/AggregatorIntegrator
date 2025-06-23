@@ -14,7 +14,7 @@ namespace Utilities.Services
 		Task<Result<ITSMenuBuilder>> GetMenuFromTS(string locRef, string rvcRef);
 		ITSMenuBuilder PopulateMenuSections(string rvcRef);
 		ITSMenuBuilder MapMenuItemsToMenuSections();
-		ITSMenuBuilder PopulateBeverages(string sectionTitle);
+		ITSMenuBuilder PopulateBeverages();
 		ITSMenuBuilder PopulateDessert();
 		ITSMenuBuilder PopulateShakes();
 		ITSMenuBuilder PopulateComboMeals(Section section, bool isHalaal, bool noShakes);

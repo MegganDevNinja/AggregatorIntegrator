@@ -10,4 +10,8 @@
     <PackageReference Include="NServiceBus" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
