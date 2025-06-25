@@ -1634,7 +1634,7 @@ namespace Utilities
 				var drinkCategories = drinks.SelectMany(drink => drink.DrinkTags.Where(tag => tag.StartsWith("02"))).OrderBy(x => x.Split("-")[1]).ToList();
 				var drinkGroups = drinks.GroupBy(drink =>
 						drinkCategories.IndexOf(drinkCategories?.FirstOrDefault(category => drink.DrinkTags.Contains(category))));
-				var orderedDrinks = drinkGroups.SelectMany(group => group.OrderBy(drink => drink.DrinkTags.LastOrDefault().Split("-")[1])).ToList();
+				var orderedDrinks = drinkGroups.SelectMany(group => group.OrderBy(drink => drink.DrinkTags.FirstOrDefault(tag => tag.StartsWith("03")).Split("-")[1])).ToList();
 
 				var defaultPrice = orderedDrinks.Any(x => x.IsDefault) ? orderedDrinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
 
