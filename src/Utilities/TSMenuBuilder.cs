@@ -571,7 +571,10 @@ namespace Utilities
 
 				var lowestTag = meal.ComboMealItems
 					.SelectMany(item => item.Tags ?? Enumerable.Empty<string>())
-					.FirstOrDefault(tag => tag.StartsWith(TSConstants.Default));
+					.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
+					.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
+					.FirstOrDefault();
+
 
 				Parallel.ForEach(meal.ComboMealItems, comboMealItem =>
 				{

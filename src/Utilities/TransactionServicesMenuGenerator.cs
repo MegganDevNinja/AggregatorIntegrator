@@ -85,6 +85,36 @@ namespace Utilities
 			return menuResponseList;
 		}
 
+        /// <summary>
+        /// Gets a formatted TS menu for a single store by storeId and menu type.
+        /// </summary>
+        /// <param name="storeId">The store identifier.</param>
+        /// <param name="menuType">The menu type (e.g., Classic, Halaal).</param>
+        /// <returns>The formatted TSMenu, or null if retrieval/build fails.</returns>
+        public async Task<TSMenu?> GetFormattedTSMenuForStoreAsync(string storeId, string menuType)
+        {
+            // Retrieve the TS menu builder result for the store and UberEats revenue centre
+            var tsMenuResult = await GetMenuAsync(storeId, TSConstants.UberEatsRevenueCentre);
+            if (tsMenuResult.IsFailure || tsMenuResult.Value is null)
+            {
+                _logger.LogError($"Failed to retrieve TS menu for store {storeId}.");
+                return null;
+            }
+
+            // Set up menu type specifics
+            IsHalaalMenu(menuType);
+            var noShakes = IncludeShakes(menuType);
+
+            // Build the TSMenu using the menu generator builder
+            var tsMenu = _menuGeneratorBuilder
+                .InjectPopulatedMenu(BuildMenuAsync(tsMenuResult, TSConstants.UberEatsRevenueCentre))
+                .BuildMenu();
+
+            return tsMenu;
+        }
+
+
+
 
 		public async Task<List<(UberEatsMenu, string)>> ProcessMenuDetailAsync(TSMenuDetail detail, ConcurrentDictionary<string, Result<ITSMenuBuilder>> cachedMenus, List<(UberEatsMenu, string)> generatedMenus)
 		{

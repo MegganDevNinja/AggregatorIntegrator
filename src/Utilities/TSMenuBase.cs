@@ -42,11 +42,6 @@ namespace Utilities
 			}
 
 			return tsMenu;
-			//return tsMenu.Value
-			//.PopulateMenuSections()
-			//.MapMenuItemsToMenuSections()
-			//.PopulateComboMeals()
-			//.Build();
 		}
 
 		public TSMenu BuildMenuAsync(Result<ITSMenuBuilder> tsMenu, string rvcRef)
