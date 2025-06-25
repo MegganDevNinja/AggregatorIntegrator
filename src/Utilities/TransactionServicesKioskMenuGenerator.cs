@@ -2120,8 +2120,15 @@ namespace Utilities
 				}
 				else
 				{
-					totalFamilyMeal += group.ComboMealItems.FirstOrDefault(item => item.IsMediumDefault).ComboPrices
-					.FirstOrDefault().FormattedPrice * group.Count;
+					if(group.Name == TSConstants.FriesSmall)
+					{
+						totalFamilyMeal += group.ComboMealItems?.FirstOrDefault(item => item.IsDefault)?.ComboPrices?.FirstOrDefault()?.FormattedPrice * group.Count ?? 0;
+					}
+					else
+					{
+						totalFamilyMeal += group.ComboMealItems.FirstOrDefault(item => item.IsMediumDefault && group.Name != TSConstants.SmallFries).ComboPrices
+						.FirstOrDefault().FormattedPrice * group.Count;
+					}
 				}
 				
 			}
