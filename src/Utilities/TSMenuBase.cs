@@ -297,7 +297,7 @@ namespace Utilities
 
 			if (title == MenuSections.ChickenBurgers.Humanize() ||
 				(title == MenuSections.FamilyMeals.Humanize() && item.Name.Contains(TSConstants.KingBox)) ||
-				(title == MenuSections.Favourites.Humanize() && !item.Name.Contains(TSConstants.TwoForDeals) && !item.Name.Contains(TSConstants.VeganRoyale)))
+				(title == MenuSections.Favourites.Humanize() && !item.IsTwoForDeal && !item.Name.Contains(TSConstants.VeganRoyale)))
 			{
 				item.KingBoxMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.KingBoxMeals, kingBoxMeal =>
@@ -315,7 +315,7 @@ namespace Utilities
 			}
 
 			if (title == MenuSections.Coupons.Humanize() ||
-				(title == KioskMenuSections.Favourites.Humanize() && item.Name.Contains(TSConstants.TwoForDeals)))
+				(title == KioskMenuSections.Favourites.Humanize() && item.IsTwoForDeal))
 			{
 				item.CouponMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.CouponMeals, couponMeal =>
@@ -409,9 +409,11 @@ namespace Utilities
 
 		private bool IsLowestDefaultItem(IEnumerable<ComboMealItems> comboMealItems, ComboMealItems comboMealItem)
 		{
-			var lowestTag = comboMealItems.Select(item => item)
-				.Where(item => item.Tags is not null && item.Tags.Any(tag => tag.StartsWith(TSConstants.Default)))
-				.Select(item => item.Tags.FirstOrDefault(tag => tag.StartsWith(TSConstants.Default))).FirstOrDefault();
+			var lowestTag = comboMealItems
+					.SelectMany(item => item.Tags ?? Enumerable.Empty<string>())
+					.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
+					.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
+					.FirstOrDefault();
 
 			return !string.IsNullOrEmpty(lowestTag) && comboMealItem.Tags is not null && comboMealItem.Tags.Any(tag => tag.Contains(lowestTag));
 		}

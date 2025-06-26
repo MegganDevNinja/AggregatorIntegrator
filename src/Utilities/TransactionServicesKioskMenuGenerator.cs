@@ -836,10 +836,10 @@ namespace Utilities
 				var addOnSection = CreateAddOnSection(section.Title);
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
-					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(couponMeal.Key.Contains)
-						|| couponMeal.Key.Contains("2")
-						? couponMeal.SelectMany(x => x).ToList()
-						: new List<ComboGroups>();
+					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(coupon => couponMeal.Key.Contains(coupon)) ||
+						  couponMeal.SelectMany(meal => meal).Any(item => item.IsTwoForDeal)
+							? couponMeal.SelectMany(x => x).ToList()
+							: new List<ComboGroups>();
 
 					var options = flattenedCouponMeal.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
 					var addOns = flattenedCouponMeal.Except(options).ToList();
@@ -2082,13 +2082,11 @@ namespace Utilities
 				{
 					if (x.IsMainItem)
 					{
-						total += (decimal)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.FormattedPrice;
+						total += (decimal?)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.FormattedPrice ?? 0;
 					}
 					else
 					{
-						total += (decimal)x.ComboMealItems.Where(x => x.Tags is not null
-						&& x.Tags.Any(x => x.Contains("Default")))
-						.Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.FormattedPrice;
+						total += (decimal?)x.ComboMealItems.FirstOrDefault(item => item.IsDefault)?.ComboPrices?.FirstOrDefault()?.Price ?? 0;
 					}
 				});
 			}

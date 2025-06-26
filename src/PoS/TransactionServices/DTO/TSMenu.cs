@@ -41,6 +41,12 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMeals
 	{
 		public string Name { get; set; } = default!;
+		public bool IsTwoForDeal => Name.Contains("2")
+			|| Name.Contains("Crispy Chicken Deal")
+			|| Name.Contains("Crispy Chicken Cheese Deal")
+			|| Name.Contains("BK® Crunch Deal")
+			|| Name.Contains("BK® Crunch Cheese Deal");
+
 		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public Meal ALaCarte { get; set; } = new();
@@ -84,6 +90,12 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("extra long chilli cheeseburger");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
+
+		public bool IsTwoForDeal => Name.Contains("2")
+		|| Name.Contains("Crispy Chicken Deal")
+		|| Name.Contains("Crispy Chicken Cheese Deal")
+		|| Name.Contains("BK® Crunch Deal")
+		|| Name.Contains("BK® Crunch Cheese Deal");
 	}
 
 	public class Variants
