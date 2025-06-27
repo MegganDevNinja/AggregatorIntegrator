@@ -2151,12 +2151,24 @@ namespace Utilities
 			}
 		}
 
-		public decimal FindLowestDefaultPrice(IEnumerable<ComboMealItems> comboMealItems)
+
+		public decimal? FindLowestDefaultPrice(IEnumerable<ComboMealItems> comboMealItems)
 		{
-			return comboMealItems.Where(x => x.Tags is not null && x.Tags.Any(tag => tag.StartsWith("Default")))
-				.Select(x => x.ComboPrices.FirstOrDefault().FormattedPrice)
-				.FirstOrDefault();
+			return comboMealItems
+					.Where(item => item.Tags != null && item.Tags.Any(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase)))
+					.Select(item => new
+					{
+						Item = item,
+						DefaultTagNumber = item.Tags
+							.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
+							.Select(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var n) ? n : int.MaxValue)
+							.Min()
+					})
+					.OrderBy(x => x.DefaultTagNumber)
+					.Select(x => x.Item.ComboPrices?.FirstOrDefault()?.Price)
+					.FirstOrDefault() ?? 0;
 		}
+
 
 		private string BeverageTypeIdentifier(List<string> drinkTags)
 		{
