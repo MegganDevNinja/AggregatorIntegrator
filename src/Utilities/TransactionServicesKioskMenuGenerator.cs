@@ -1633,7 +1633,7 @@ namespace Utilities
 						_default = drink.IsDefault,
 						image_url = drink.ImageUrl,
 						price = drink.Prices.Any() 
-						? (drink.IsDefault || drink.DrinkTags.Any(x => x.Contains("Hot Beverages")) || (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice) < 0
+						? (drink.IsDefault || (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice) < 0
 						? 0 
 						: (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
 						: 0,
