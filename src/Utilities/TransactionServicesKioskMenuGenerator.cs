@@ -1048,7 +1048,7 @@ namespace Utilities
 				{
 					var orderedCondimentGroups = comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 					? comboMealItem.CondimentsGroups.Condiments
-					: comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 149)
+					: comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 149 || x.CondimentGroupRefId == 203)
 					? comboMealItem.CondimentsGroups.Condiments.OrderBy(x => x.CondimentGroupRefId)
 					: comboMealItem.CondimentsGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 					
