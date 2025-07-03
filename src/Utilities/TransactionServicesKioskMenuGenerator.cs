@@ -836,12 +836,10 @@ namespace Utilities
 				var addOnSection = CreateAddOnSection(section.Title);
 				foreach (var couponMeal in groupedCouponMeals.Where(x => x.Key is not null))
 				{
-					var flattenedCouponMeal = _menuGenerationSettings.Coupons.Any(coupon => couponMeal.Key.Contains(coupon)) ||
-						  couponMeal.SelectMany(meal => meal).Any(item => item.IsTwoForDeal)
-							? couponMeal.SelectMany(x => x).ToList()
-							: new List<ComboGroups>();
+					var flattenedCouponMeal = couponMeal.SelectMany(meal => meal).ToList();
 
-					var options = flattenedCouponMeal.Where(x => x.Name.Contains("Fries") || x.Name.Contains("Sides") || x.Name.Contains("Drink")).ToList();
+					var options = flattenedCouponMeal.Where(x => x.Name.Contains("Drink") || x.Name.Contains("Shake")
+					|| x.Name.Contains("Med Salted Caramel")).ToList();
 					var addOns = flattenedCouponMeal.Except(options).ToList();
 
 					foreach (var meal in addOns)
@@ -954,23 +952,31 @@ namespace Utilities
 								.ToList();
 		}
 
-		private static List<decimal> GetDefaultSidesDrinksPrices(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
+		private static List<decimal> GetDefaultSidesDrinksPrices(List<ComboGroups> comboGroups, IEnumerable<ComboGroups> defaultMainItems)
 		{
-			var unconventionalGroups = comboGroup.Where(group => group.UnconventionalCouponGroup)
-				.SelectMany(group => group.ComboMealItems.SelectMany(prices => prices.ComboPrices.Select(price => price.FormattedPrice))).ToList();
+			var unconventionalPrices = comboGroups
+				.Where(g => g.UnconventionalCouponGroup)
+				.SelectMany(g => g.ComboMealItems.SelectMany(i => i.ComboPrices.Select(p => p.FormattedPrice)))
+				.ToList();
 
-			return comboGroup.Any(x => x.Name.Contains(TSConstants.Large))
-							? comboGroup.Except(defaultMainItems)
-								.SelectMany(group => group.ComboMealItems)
-								.Where(item => item.Tags is not null && item.IsLargeDefault)
-								.SelectMany(item => item.ComboPrices.Select(x => x.FormattedPrice))
-								.ToList().Concat(unconventionalGroups).ToList()
-							: comboGroup.Except(defaultMainItems)
-								 .SelectMany(group => group.ComboMealItems)
-								 .Where(item => item.Tags is not null && item.IsMediumDefault)
-								 .SelectMany(item => item.ComboPrices.Select(price => price.FormattedPrice))
-								 .ToList().Concat(unconventionalGroups).ToList();
+			var isKingSizeCoupon = comboGroups.Any(g => g.ComboMealItems.Any(i => i.IsDefault)) &&
+								   defaultMainItems.Any(g => g.Name.Contains(TSConstants.KingDrink));
+
+			var filteredGroups = comboGroups.Except(defaultMainItems).ToList();
+
+			List<decimal> GetPrices(Func<ComboMealItems, bool> predicate) =>
+				filteredGroups
+					.SelectMany(g => g.ComboMealItems.Where(predicate))
+					.SelectMany(i => i.ComboPrices.Select(p => p.FormattedPrice))
+					.ToList();
+
+			return isKingSizeCoupon
+				? GetPrices(i => i.IsDefault)
+				: comboGroups.Any(g => g.Name.Contains(TSConstants.Large))
+					? GetPrices(i => i.Tags is not null && i.IsLargeDefault).Concat(unconventionalPrices).ToList()
+					: GetPrices(i => i.Tags is not null && i.IsMediumDefault).Concat(unconventionalPrices).ToList();
 		}
+
 
 		private decimal CalculateDefaultMainItemsPrice(List<ComboGroups> comboGroup, IEnumerable<ComboGroups> defaultMainItems)
 		{
@@ -1042,6 +1048,8 @@ namespace Utilities
 				{
 					var orderedCondimentGroups = comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 					? comboMealItem.CondimentsGroups.Condiments
+					: comboMealItem.CondimentsGroups.Condiments.Any(x => x.CondimentGroupRefId == 149)
+					? comboMealItem.CondimentsGroups.Condiments.OrderBy(x => x.CondimentGroupRefId)
 					: comboMealItem.CondimentsGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 					
 					foreach (var condimentGroup in orderedCondimentGroups)

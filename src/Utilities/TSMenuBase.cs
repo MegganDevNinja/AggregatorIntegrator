@@ -631,7 +631,7 @@ namespace Utilities
 											CondimentsGroups = new CondimentsGroups
 											{
 												Condiments = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.condimentGroupRules?
-												.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206).OrderByDescending(x => x.condimentGroupRef).Select(x =>
+												.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206 && x.condimentGroupRef != 255 && x.condimentGroupRef != 254).OrderByDescending(x => x.condimentGroupRef).Select(x =>
 												new Condiments
 												{
 													Name = menu.condimentGroups
