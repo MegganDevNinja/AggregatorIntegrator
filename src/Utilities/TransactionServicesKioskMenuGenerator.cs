@@ -524,6 +524,9 @@ namespace Utilities
 
 			if(section?.StrippedTitle == KioskMenuSections.KingValueMeals.Humanize() || section?.StrippedTitle == KioskMenuSections.Favourites.Humanize())
 				DefaultComboMeals(tsMenu, section, menuSection);
+
+			if (section?.StrippedTitle == KioskMenuSections.Favourites.Humanize())
+				KidsMealGeneration(tsMenu, section, menuSection);
 		}
 
 		private void KingBoxMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
@@ -550,7 +553,7 @@ namespace Utilities
 											);
 			}
 
-			if (groupedKingBoxComboMeals.Any())
+			if (groupedKingBoxComboMeals.Any() && section?.StrippedTitle != MenuSections.Favourites.Humanize())
 			{
 				foreach (var meal in groupedKingBoxComboMeals.Where(x => x.Key is not null))
 				{
@@ -602,6 +605,19 @@ namespace Utilities
 							x => x.Name,
 							x => x.Meal
 						);
+
+			if(section?.StrippedTitle == MenuSections.Favourites.Humanize())
+			{
+				groupedKidsJuniorMeals = tsMenu.ComboMeals
+						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KingBoxMeals.Any())
+						.SelectMany(x => new[] { x.KingBoxMeals },
+									 (x, meal) => new { x.Name, Meal = meal })
+						.OrderBy(group => sectionItemOrder.ContainsKey(group.Name) ? sectionItemOrder[group.Name] : int.MaxValue)
+						.ToLookup(
+							x => x.Name,
+							x => x.Meal
+						);
+			}
 
 
 			if (groupedKidsJuniorMeals.Any())
