@@ -1660,7 +1660,7 @@ namespace Utilities
 			List<Option> options = new List<Option>();
 			var optionId = _uniqueNumberGenerator.Next();
 			var isDrink = mealName.ToLower().Contains("drink");
-			var isSide = mealName.ToLower().Contains("fries");
+			var isSide = mealName.ToLower().Contains("fries") || mealName.ToLower().Contains(TSConstants.Sides, StringComparison.OrdinalIgnoreCase);
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
 			{
 				id = optionId,
