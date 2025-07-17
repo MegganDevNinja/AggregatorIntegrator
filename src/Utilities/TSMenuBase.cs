@@ -73,6 +73,14 @@ namespace Utilities
 			"Original Chilli Cheese Chicken",
 		};
 
+		private List<string> _favouritesDefaultItems = new List<string>
+		{
+			"Naruto Burger",
+			"Naruto Bacon Burger",
+			"Sasuke Burger",
+			"Sasuke Bacon Burger"
+		};
+
 		private List<string> _unconventionalMeals = new List<string>
 		{
 			"Family Meals",
@@ -273,7 +281,8 @@ namespace Utilities
 						comboMealItem.IsDefault = _kingSizeComboDefaultItems.Any(defaultItem =>
 								defaultItem.Contains(comboMealItem.MenuItemName)) ||
 								(comboMealItem.MenuItemName == TSConstants.CheeseBurger && !isCheeseBurgerDefaultSet) ||
-								(comboMealItem.MenuItemName == TSConstants.MediumFries && combo.Name == TSConstants.Sides);
+								(comboMealItem.MenuItemName == TSConstants.MediumFries && combo.Name == TSConstants.Sides)
+								|| IsLowestDefaultItem(combo.ComboMealItems, comboMealItem);
 					});
 				}
 			}
@@ -307,7 +316,7 @@ namespace Utilities
 
 					Parallel.ForEach(kingBoxMeal.ComboMealItems, comboMealItem =>
 					{
-						comboMealItem.IsDefault = _kingBoxDefaultItems.Any(defaultItem =>
+						comboMealItem.IsDefault = _favouritesDefaultItems.Any(defaultItem =>
 								defaultItem.Contains(comboMealItem.MenuItemName)) ||
 								IsLowestDefaultItem(kingBoxMeal.ComboMealItems, comboMealItem);
 					});

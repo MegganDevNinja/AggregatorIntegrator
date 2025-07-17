@@ -527,13 +527,14 @@ namespace Utilities
 											);
 					break;
 				case MenuSections.ChickenBurgers:
+				case MenuSections.Favourites:
 					comboMeals = sectionMeals.Where(x => x.KingBoxMeals.Any()).SelectMany(x => new[] { x.KingBoxMeals },
 								 (x, meal) => new { x.Name, Meal = meal })
 									.ToLookup(
 										x => x.Name,
 										x => x.Meal
 									);
-					standardMeals = sectionMeals.Where(meal => !meal.Name.Contains("King Box")).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
+					standardMeals = sectionMeals.Where(meal => !meal.KingBoxMeals.Any()).SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
 								 (x, meal) => new { x.Name, Meal = meal })
 								.ToLookup(
 									x => x.Name,
@@ -714,11 +715,13 @@ namespace Utilities
 				: _halaal && meal.Sides is not null
 				? meal.Sides.Where(side => !side.Name.Contains(TSConstants.Bacon)).ToList()
 				: meal.Sides;
-			var drinks = meal.IsPromo && meal.Drinks is not null
+			var drinks = meal.Drinks is null
+				? null
+				: meal.IsPromo
 				? meal.Drinks.Where(drink => drink.IsDefault).ToList()
 				: _noShakes
-				? meal?.Drinks?.Where(drink => !drink.Name.ToLower().Contains(TSConstants.Shakes)).ToList()
-				: meal.Drinks;
+				? meal?.Drinks?.Where(drink => !drink.Name.ToLower().Contains(TSConstants.Shakes) && !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList()
+				: meal?.Drinks?.Where(drink => !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList();
 
 			var item = new Item()
 			{
@@ -1041,8 +1044,8 @@ namespace Utilities
 					variantModifierItems.AddRange(burgers);
 					variantModifierGroups.Add(CreateVariantModifierGroup(group.Name, 1, 1, burgers, item.title.translations.FirstOrDefault().Value));
 
-					foreach (var modifier in group.ComboMealItems.Where(x => _halaal ? !x.MenuItemName.Contains(TSConstants.Bacon) && !x.MenuItemName.Contains("Pepsi") :
-					!x.MenuItemName.Contains("Pepsi")))
+					foreach (var modifier in group.ComboMealItems.Where(x => _halaal ? !x.MenuItemName.Contains(TSConstants.Bacon) && !group.Name.Contains(Constants.Beverages) :
+					!group.Name.Contains(Constants.Beverages)))
 					{
 						foreach (var condiment in modifier.CondimentsGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId))
 						{
@@ -1080,7 +1083,7 @@ namespace Utilities
 					variantModifierItems.AddRange(burgers);
 					variantModifierGroups.Add(CreateVariantModifierGroup(comboGroup.Name, 1, 1, burgers, item.title.translations.FirstOrDefault().Value));
 
-					if(comboGroup.Name.Contains(TSConstants.Fries) && comboGroup.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any()))
+					if((comboGroup.Name.Contains(TSConstants.Sides) || comboGroup.Name.Contains(TSConstants.Fries)) && comboGroup.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any()))
 					{
 						foreach(var comboMealItem in comboGroup.ComboMealItems)
 						{
@@ -1105,10 +1108,10 @@ namespace Utilities
 				}
 			}
 
-			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals)
+			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals || isKingBoxMeals)
 			{
 				if(isFamilyMeals)
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.modifier_options.Count() <= 9 && x.quantity_info.quantity.max_permitted == 1
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1
 					&& !x.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
 				else
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
@@ -1206,15 +1209,12 @@ namespace Utilities
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = kingBoxMeals && _noShakes
-				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault && !item.MenuItemName.Contains(TSConstants.Shakes))
-				: kingBoxMeals
-				? variantGroup.ComboMealItems.Where(item => !item.IsSecondaryDefault)
-				: _noShakes && variantGroup.Name.Contains(TSConstants.Drinks)
-				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.ToLower().Contains(TSConstants.Shakes))
+			var items = _noShakes
+				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase) 
+				&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage)))
 				: _halaal && variantGroup.Name.Contains(TSConstants.Sides)
 				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
-				: variantGroup.ComboMealItems;
+				: variantGroup.ComboMealItems.Where(item => !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage)));
 
 			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
 
