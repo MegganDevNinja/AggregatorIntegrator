@@ -174,7 +174,9 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("original chicken chilli cheese")
-			|| Name.ToLower().Contains("extra long chilli cheeseburger");
+			|| Name.ToLower().Contains("extra long chilli cheeseburger")
+			|| Name.ToLower().Contains("sasuke")
+			|| Name.ToLower().Contains("naruto");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 
