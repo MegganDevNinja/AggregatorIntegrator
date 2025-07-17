@@ -322,7 +322,10 @@ namespace Utilities
 				kioskMenu.variants.ForEach(x => x.id = _uniqueNumberGenerator.Next());
 			}
 
-			AddMenuSection(menuSection);
+			if (section?.StrippedTitle != KioskMenuSections.Favourites.Humanize())
+			{
+				AddMenuSection(menuSection);
+			}
 		}
 
 		private List<MealOptions> GenerateMealOptions(IGrouping<string, ILookup<string, Meal>> items, string alacarteItemName, string sectionTitle)
