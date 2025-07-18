@@ -1824,7 +1824,7 @@ namespace Utilities
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
 					price = item.Tags is null 
 					|| !item.Tags.Any(x => x.Contains("Default"))
-					|| item.MenuItemName.Contains("Large Fries")? item?.ComboPrices?.FirstOrDefault()?.FormattedPrice - defaultPrice : 0,
+					|| item.MenuItemName.Contains(TSConstants.Large)? item?.ComboPrices?.FirstOrDefault()?.FormattedPrice - defaultPrice : 0,
 					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = item.ImageUrl,
 				});
