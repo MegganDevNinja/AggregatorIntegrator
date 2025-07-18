@@ -1646,8 +1646,7 @@ namespace Utilities
 					}
 					else
 					{
-						total += (decimal)x.ComboMealItems.Where(x => x?.Tags is not null
-							&& x.Tags.Any(x => x.Contains("Default")))
+						total += (decimal)x.ComboMealItems.Where(x => x.IsDefault)
 						.Select(x => x.ComboPrices?.FirstOrDefault()).FirstOrDefault()?.Price;
 					}
 				});
