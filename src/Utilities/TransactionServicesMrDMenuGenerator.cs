@@ -712,7 +712,7 @@ namespace Utilities
 						name = $"Addons for Sides",
 						availability = new Availability
 						{
-							status = "hidden"
+							status = "hidden_addon"
 						}
 					};				
 
@@ -945,7 +945,7 @@ namespace Utilities
 				name = $"AddOns For {section}",
 				availability = new Availability
 				{
-					status = "hidden"
+					status = "hidden_addon"
 				}
 			};
 		}

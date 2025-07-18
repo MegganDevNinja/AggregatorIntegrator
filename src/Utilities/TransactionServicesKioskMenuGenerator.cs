@@ -1822,7 +1822,9 @@ namespace Utilities
 					sku = isDrink ? $"{item?.MenuRefId.ToString()}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags)}"
 									: $"{item?.MenuRefId.ToString()}{Constants.OptionsUniqueIdentifier}{optionId}",
 					_default = item.Tags is not null ? item.Tags.Any(x => x.Contains("Default")) : false,
-					price = item.Tags is null || !item.Tags.Any(x => x.Contains("Default")) ? item?.ComboPrices?.FirstOrDefault()?.FormattedPrice - defaultPrice : 0,
+					price = item.Tags is null 
+					|| !item.Tags.Any(x => x.Contains("Default"))
+					|| item.MenuItemName.Contains("Large Fries")? item?.ComboPrices?.FirstOrDefault()?.FormattedPrice - defaultPrice : 0,
 					ordering_price = item?.ComboPrices?.FirstOrDefault()?.FormattedPrice,
 					image_url = item.ImageUrl,
 				});
