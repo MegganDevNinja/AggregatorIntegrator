@@ -1028,7 +1028,7 @@ namespace Utilities
 				: "Choose Your Side"
 			};
 			
-			var defaultPrice = GetCouponDefaultPrice(comboGroups);
+			var defaultPrice = FindLowestDefaultPrice(comboGroups.ComboMealItems);
 			var comboMealItems = isDrink
 				? comboGroups.ComboMealItems.Where(item => item.Tags is not null)
 				.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
