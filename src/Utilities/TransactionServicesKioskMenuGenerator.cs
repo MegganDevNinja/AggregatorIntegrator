@@ -200,8 +200,16 @@ namespace Utilities
 			if(section.Title.Contains("Sides & Dips"))
 			{
 				tsMenu.OutlierProducts.Reverse();
+
 				var fries = tsMenu.OutlierProducts
-				.GroupBy(product => TSConstants.DessertExclusions.Replace(product.Name, "").Trim())
+				.GroupBy(product =>
+				{
+					var cleanedName = TSConstants.DessertExclusions.Replace(product.Name, "").Trim();
+					return product.Name.Contains("Dip") || product.Name.Contains("Sachet")
+						? TSConstants.DipsAndSauces
+						: cleanedName;
+				})
+					.ToList()
 				.Select(y => new
 				{
 					Key = y.Key,
