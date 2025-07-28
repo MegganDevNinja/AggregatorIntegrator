@@ -543,13 +543,15 @@ namespace Utilities
 					break;
 				case MenuSections.SidesAndDips:
 					standardMeals = sectionMeals
-						.SelectMany(x => new[] { x.ALaCarte, x.MediumMeal, x.LargeMeal },
-									(x, meal) => new { x.Name, Meal = meal })
-						.Where(x => x.Meal is not null)
+						.SelectMany(meal => new[] { meal.ALaCarte, meal.MediumMeal, meal.LargeMeal }
+							.Where(m => m is not null)
+							.Select(m => new { meal.Name, Meal = m }))
 						.ToLookup(x => x.Name, x => x.Meal)
-						.GroupBy(x => sideGroups.FirstOrDefault(sideGroup => x.Key.Contains(sideGroup)) ?? x.Key)
-									.SelectMany(grp => grp.SelectMany(x => x.Select(item => new { grp.Key, Item = item })))
-									.ToLookup(x => x.Key, x => x.Item);
+						.GroupBy(x => sideGroups.FirstOrDefault(group => x.Key.Contains(group))
+							?? ((x.Key.Contains("Dip") || x.Key.Contains("Sachet")) ? TSConstants.DipsAndSauces : x.Key))
+						.SelectMany(group => group.SelectMany(meal => meal.Select(m => new { group.Key, Item = m })))
+						.ToLookup(x => x.Key, x => x.Item);
+
 					break;
 				case MenuSections.Beverages:
 					beverages = tsMenu.Beverages.Where(x => x.DrinkTags.Any(tag => tag.Contains("Cold Beverages")) 
@@ -588,7 +590,10 @@ namespace Utilities
 
 		private Item CreateStandardMealMainItem(IGrouping<string, Meal> meal, string sectionTitle)
 		{
-			var imageUrl = meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
+			var isDipsAndSauces = meal.Key.Contains(TSConstants.DipsAndSauces);
+			var imageUrl = isDipsAndSauces
+				? meal?.LastOrDefault()?.ALaCarte?.ImageUrl
+				: meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
 				? meal.FirstOrDefault()?.ALaCarte.ImageUrl
 				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.ALaCarte?.ImageUrl;
 
@@ -596,7 +601,9 @@ namespace Utilities
 				? meal.FirstOrDefault()?.ALaCarte.MenuItemId
 				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.Id ?? meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium))?.ALaCarte.MenuItemId;
 
-			var defaultMeal = meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
+			var defaultMeal = isDipsAndSauces
+				? meal?.LastOrDefault()
+				: meal.Count() > 3 || sectionTitle.Contains(TSConstants.Sides)
 				? meal?.FirstOrDefault()
 				: meal?.FirstOrDefault(x => x.Name.Contains(TSConstants.Medium));
 
@@ -737,6 +744,7 @@ namespace Utilities
 					price = (int)Math.Truncate(VariantPricing(meal, mainMealItem))
 				}
 			};
+
 			//burger modifiers
 			if (meal.Name.Contains("Only"))
 			{
@@ -1083,7 +1091,7 @@ namespace Utilities
 					variantModifierItems.AddRange(burgers);
 					variantModifierGroups.Add(CreateVariantModifierGroup(comboGroup.Name, 1, 1, burgers, item.title.translations.FirstOrDefault().Value));
 
-					if((comboGroup.Name.Contains(TSConstants.Sides) || comboGroup.Name.Contains(TSConstants.Fries)) && comboGroup.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any()))
+					if((comboGroup.Name.Contains(TSConstants.Sides) || comboGroup.Name.Contains("T-Shirt") || comboGroup.Name.Contains(TSConstants.Fries)) && comboGroup.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any()))
 					{
 						foreach(var comboMealItem in comboGroup.ComboMealItems)
 						{
@@ -1111,10 +1119,10 @@ namespace Utilities
 			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals || isKingBoxMeals)
 			{
 				if(isFamilyMeals)
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1
-					&& !x.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 				else
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("sauce")
+					&& !x.title.translations.FirstOrDefault().Value.Contains("size")).Select(x => x.id));
 			}
 			else
 			{
