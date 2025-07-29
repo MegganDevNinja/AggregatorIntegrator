@@ -191,6 +191,7 @@ namespace Kiosk.Menu
 		public List<OptionReference> options { get; set; } = new();
 
 		public List<AddOnReference> addons { get; set; } = new();
+		public int orderindex { get; set; }
 	}
 
 	public class AddOnReference
