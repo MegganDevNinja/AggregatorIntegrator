@@ -134,16 +134,6 @@ namespace API.Models.Extensions
 							});
 		}
 
-		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
-			Order.CreateOrder(
-				request.order_id.ToString(),
-				request.order_type,
-				"1526",
-				0,
-				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers(), string.Empty, false)).ToList(),
-				OrderStatus.Received,
-				OrderAggregator.Bolt);
-
 		public static Result<Order> AsOrder(this UberEatsOrderRequest request)
 		{
 			try
@@ -222,13 +212,6 @@ namespace API.Models.Extensions
 				: new List<Order.Item> { Order.MainItem(mealMainItem, meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 
 			return kioskMeal;
-		}
-
-
-
-		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
-		{
-			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>(), string.Empty, false));
 		}
 
 		public static string RemoveAlphaCharacters(this string input)

@@ -39,11 +39,7 @@ var host = new HostBuilder()
 .ConfigureServices((context, services) =>
 {
 	services.AddFeatureManagement(context.Configuration);
-	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
-	services.AddTransient<LookupDataGenerator>();
-	services.AddTransient<MrDMenuGenerator>();
-	services.AddTransient<UberMenuGenerator>();
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
@@ -55,8 +51,6 @@ var host = new HostBuilder()
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddTransient<BlobStorageClient>();
-	services.AddTransient<MenuExporter>();
-	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<TransactionService>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
@@ -117,13 +111,6 @@ var host = new HostBuilder()
 	services.AddApplicationInsightsTelemetry();
 
 	services.AddHttpClient();
-
-	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
-	{
-		var settings = new Settings();
-		context.Configuration.Bind(nameof(Settings), settings);
-		config.BaseAddress = new Uri(settings.OheicsSettings.ApiEndpoint);
-	});
 
 	services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
 	{

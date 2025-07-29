@@ -35,12 +35,7 @@ namespace WorkflowHost
             services.AddHealthChecks()
                 .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
             services.AddControllers();
-			
 
-            services.AddHttpClient(Constants.OHEICSClient, config =>
-            {
-                config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.OheicsSettings)}:{nameof(Settings.OheicsSettings.ApiEndpoint)}"]);
-			});
 			services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
 			{
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
@@ -51,7 +46,6 @@ namespace WorkflowHost
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
 			});
 			services.AddSingleton<ITelemetryInitializer, OperationCorrelationTelemetryInitializer>();
-			services.AddTransient<OHEICSService>();
 			services.AddSingleton<TableServiceClient>(client =>
 			{
 				return new TableServiceClient(Configuration["Settings:StorageConnectionString"]);

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
+using UberEats.Menu;
 using static Utilities.Enums;
 using MenuResponse = PoS.TransactionServices.Menus.MenuResponse;
 using Section = PoS.TransactionServices.DTO.Section;
@@ -22,6 +23,13 @@ namespace Utilities
 		{
 			_logger = logger;
 			_transactionService = transactionService;
+		}
+
+		public class Variant
+		{
+			public Item Item { get; set; }
+			public List<Modifier_Groups> ModifierGroups { get; set; } = new();
+			public List<Item> ModifierItems { get; set; } = new();
 		}
 
 		private List<string> _mediumSidesList = new List<string>

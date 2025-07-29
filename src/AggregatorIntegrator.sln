@@ -25,10 +25,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "MrD.Contracts", "MrD.Contra
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UberEats.Contracts", "UberEats.Contracts\UberEats.Contracts.csproj", "{0BE39C67-D0CD-4862-95F1-BF091C1862B2}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Bolt", "Bolt\Bolt.csproj", "{54F7F721-91BE-40A9-BA68-0FE10CA7A736}"
-EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Bolt.Contracts", "Bolt.Contracts\Bolt.Contracts.csproj", "{CD07544C-EF05-48D4-A3B6-916F6EC8FA1A}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{545FBC59-86C4-441B-A517-AAF08FB8EE22}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AggregatorIntegrator.Tests", "AggregatorIntegrator.Tests\AggregatorIntegrator.Tests.csproj", "{E85EACAF-7DB6-403B-92F7-98A5A35141BC}"
@@ -116,14 +112,6 @@ Global
 		{0BE39C67-D0CD-4862-95F1-BF091C1862B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0BE39C67-D0CD-4862-95F1-BF091C1862B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0BE39C67-D0CD-4862-95F1-BF091C1862B2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{54F7F721-91BE-40A9-BA68-0FE10CA7A736}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{54F7F721-91BE-40A9-BA68-0FE10CA7A736}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{54F7F721-91BE-40A9-BA68-0FE10CA7A736}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{54F7F721-91BE-40A9-BA68-0FE10CA7A736}.Release|Any CPU.Build.0 = Release|Any CPU
-		{CD07544C-EF05-48D4-A3B6-916F6EC8FA1A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{CD07544C-EF05-48D4-A3B6-916F6EC8FA1A}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{CD07544C-EF05-48D4-A3B6-916F6EC8FA1A}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{CD07544C-EF05-48D4-A3B6-916F6EC8FA1A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{E85EACAF-7DB6-403B-92F7-98A5A35141BC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{E85EACAF-7DB6-403B-92F7-98A5A35141BC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E85EACAF-7DB6-403B-92F7-98A5A35141BC}.Release|Any CPU.ActiveCfg = Release|Any CPU

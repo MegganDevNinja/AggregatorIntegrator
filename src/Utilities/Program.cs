@@ -51,10 +51,6 @@ void ConfigureServices(IServiceCollection services)
 	services.Configure<Settings>(configuration.GetSection("Settings"));
 	services.Configure<MenuGenerationSettings>(configuration.GetSection("MenuGenerationSettings"));
 
-	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
-	{
-		config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
-	});
 	services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
 	{
 		var settings = new MenuGenerationSettings();
@@ -83,7 +79,6 @@ void ConfigureServices(IServiceCollection services)
 		config.BaseAddress = new Uri(configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
 	});
 
-	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
 	services.AddHostedService<TokenService>();
 	services.AddMemoryCache();
@@ -95,15 +90,9 @@ void ConfigureServices(IServiceCollection services)
 	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
-	services.AddSingleton<MrDMenuGenerator>();
-	services.AddTransient<UberMenuGenerator>();
-	services.AddTransient<BoltMenuGenerator>();
 	services.AddFeatureManagement(configuration);
 	services.AddTransient<TelemetryClient>();
-	services.AddTransient<LookupDataGenerator>();
-	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<BlobStorageClient>();
-	services.AddTransient<MenuExporter>();
 	services.AddTransient<Repository>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
@@ -148,95 +137,6 @@ do
 	{
 		switch (Console.ReadKey().Key)
 		{
-			case ConsoleKey.D1:
-				{
-					var lookupService = services.GetRequiredService<LookupDataGenerator>();
-					await lookupService.RefreshLookupData().ConfigureAwait(false);
-					await lookupService.RefreshItemLookupData(OrderAggregator.MrD, "2330");
-				}
-				break;
-			case ConsoleKey.D2:
-				{
-					var menuExporter = services.GetRequiredService<MenuExporter>();
-
-					await menuExporter.ExportMenuToStorage("2330", OrderAggregator.MrD,p => true);
-					
-				}
-				break;
-			case ConsoleKey.D3:
-				{
-
-				}
-				break;
-			case ConsoleKey.D4:
-				{
-					var uploader = services.GetRequiredService<SharepointImageUploader>();
-					await uploader.GetMenuAndImagesAndSave("2330", OrderAggregator.MrD).ConfigureAwait(false);
-				}
-				break;
-			case ConsoleKey.D5:
-				{
-					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.UpdateMrDMenus();
-						//GenerateMrDMenu("2330", true, configuration["BaseImageUrl"]).ConfigureAwait(false);
-				}
-				break;
-			//case ConsoleKey.D6:
-			//	{
-			//		var oheicsService = services.GetRequiredService<OHEICSService>();
-			//		var modifiers = new List<Order.Item>()
-			//				{
-			//					new Order.Item
-			//					(
-			//						"27486",
-			//						10,
-			//						1,
-			//						new List<Order.Item>
-			//						{
-			//							new Order.Item("27409",0,1, new List<Order.Item>
-			//							{
-			//								new Order.Item("27217", 0, 1, null)
-			//							})
-			//						}
-			//					)
-			//				};
-			//		var result = await oheicsService.CreateOrder(Order.CreateOrder(
-			//			"123a",
-			//			"1",
-			//			"1526",
-			//			new List<Order.Item>
-			//			{
-			//						new Order.Item("26862", 0, 1, modifiers)
-			//			},
-			//			OrderStatus.SentToPoS,
-			//			OrderAggregator.MrD
-			//		)).ConfigureAwait(false);
-			//	}
-			//	break;
-			case ConsoleKey.D7:
-				{
-					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					await menuGenerator.WriteOHEICSMenu("2968", OrderAggregator.MrD).ConfigureAwait(false);
-				}
-				break;
-			case ConsoleKey.D8:
-				{
-					var menuGenerator = services.GetRequiredService<MrDMenuGenerator>();
-					//await menuGenerator.GetAllNegativePricedItems("1526").ConfigureAwait(false);
-				}
-				break;
-			case ConsoleKey.D9:
-				{
-					var menuGenerator = services.GetRequiredService<BoltMenuGenerator>();
-					await menuGenerator.GenerateBoltMenu("not available", false).ConfigureAwait(false);
-				}
-				break;
-			case ConsoleKey.D0:
-				{
-					var menuGenerator = services.GetRequiredService<UberMenuGenerator>();
-					await menuGenerator.CreateUberEatsMenu().ConfigureAwait(false);
-				}
-				break;
 			case ConsoleKey.T:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesMenuGenerator>();

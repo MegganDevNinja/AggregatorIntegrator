@@ -18,8 +18,6 @@ namespace Common
 
 		public List<string> ApiKeys { get; set; } = default!;
 
-		public OheicsSettings OheicsSettings { get; set; } = default!;
-
 		public ApiClientSettings MrDApiSettings { get; set; } = default!;
 
 		public ApiClientSettings UberEatsApiSettings { get; set; } = default!;

@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
-using Bolt.Contracts.Commands;
 using Kiosk.Contracts.Commands;
 using MrD.Contracts.Commands;
 using NServiceBus;
@@ -51,7 +50,6 @@ namespace AggregatorIntegrator
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
-				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, DisplayId = displayId, StoreId = storeId },
 				OrderAggregator.Kiosk => new KioskConfirmOrder() { OrderId = orderId, Reference = reference, StoreId = storeId },
 				_ => throw new NotImplementedException()
@@ -63,7 +61,6 @@ namespace AggregatorIntegrator
 			{
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, NotificationEndpoint = Data.NotificationEndpoint, Error = error},
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, ErrorMessage = error, Aggregator = OrderAggregator.UberEats},
-				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
 				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId},
 				_ => throw new NotImplementedException("Still need to do these")
 			};
@@ -146,9 +143,6 @@ namespace AggregatorIntegrator
 					break;
 				case OrderAggregator.UberEats:
 					await context.Send(new UberPlaceOrder() { OrderId = message.OrderId });
-					break;
-				case OrderAggregator.Bolt:
-					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
 					break;
 				case OrderAggregator.Kiosk:
 					Data.PlacingOrder = true;

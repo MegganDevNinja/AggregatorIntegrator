@@ -22,15 +22,13 @@ namespace API.Controllers
 	public class MrDController : BaseController
 	{
 		private readonly Repository _repository;
-		private readonly MrDMenuGenerator _menuGenerator;
 		private readonly OrderProcessOrchestrator _processOrchestrator;
 		private readonly Settings _settings;
 
-		public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, MrDMenuGenerator menuGenerator, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings) :
+		public MrDController(ILogger<MrDController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings) :
 			base(logger, messageSession, telemetryClient)
 		{
 			_repository = repository;
-			_menuGenerator = menuGenerator;
 			_processOrchestrator = processOrchestrator;
 			_settings = settings.Value;
 		}
@@ -62,17 +60,5 @@ namespace API.Controllers
 						})
 					 .TapError(error => _logger.LogError(error))
 			.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
-
-
-		[HttpGet]
-		public async Task<IActionResult> GetMenu()
-		{
-			var menu = await _menuGenerator.GetMrDMenuJson();
-
-			if (menu.IsFailure)
-				return BadRequest($"Error generating menu for Mr D: {menu.Error}");
-
-			return Ok(menu.Value);
-		}
 	}
 }
