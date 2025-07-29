@@ -274,10 +274,10 @@ namespace Utilities
 
 								return new Kiosk.Menu.Variant
 								{
-									name = name,
-									subtitle = subtitle,
+									name = printName.Contains("Sachet") || printName.Contains("Dip") ? string.Empty : name,
+									subtitle = printName.Contains("Sachet") || printName.Contains("Dip") ? string.Empty : subtitle,
 									id = variantId,
-									print_name = printName,
+									print_name = printName.Contains("Sachet") || printName.Contains("Dip") ? x.Name : printName,
 									sku = sku,
 									image_url = x.ALaCarte.ImageUrl,
 									options = CreateComboAddOnVariantOption(x, m => kioskMenu.options.Add(m)),
@@ -1806,7 +1806,8 @@ namespace Utilities
 		private List<Kiosk.Menu.Option> SideItemKidsMealOptions(IEnumerable<ComboMealItems> comboMealItems, string mealName)
 		{
 			List<Option> options = new List<Option>();
-			var isDrink = mealName.ToLower().Contains("drink");
+			var isDrink = mealName.ToLower().Contains(TSConstants.Drinks.ToLower());
+			var isSide = mealName.ToLower().Contains(TSConstants.Sides.ToLower());
 			var optionId = _uniqueNumberGenerator.Next();
 
 			Kiosk.Menu.Option category = new Kiosk.Menu.Option()
@@ -1816,7 +1817,11 @@ namespace Utilities
 				maximum_select = 1,
 				minimum_select = 1,
 				sku = $"{_uniqueNumberGenerator.Next()}",
-				label = (!isDrink) ? "Choose Your Side" : "Choose Your Drink",
+				label = isDrink ?
+				"Choose Your Drink"
+				: isSide
+				? "Choose Your Side"
+				: $"Choose Your {mealName}",
 			};
 
 			var defaultPrice = comboMealItems.Any(x => x.Tags is not null && x.Tags.Any(x => x.Contains("Default"))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains("Default"))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
