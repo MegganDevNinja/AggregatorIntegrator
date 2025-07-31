@@ -44,6 +44,7 @@ namespace UberEats.Order
     {
         public Item[] items { get; set; } = default!;
 		public Fulfillment_Issues[] fulfillment_issues { get; set; } = default!;
+		public string special_instructions { get; set; } = default!;
 	}
 
     public class Item

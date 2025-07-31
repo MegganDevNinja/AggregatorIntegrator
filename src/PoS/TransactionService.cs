@@ -138,7 +138,7 @@ namespace PoS
 
 				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-				_logger.LogTrace("Response from TS Place Order endpoint: {placeOrderResponse}", JsonConvert.SerializeObject(body));
+				_logger.LogTrace($"Response from TS Place Order endpoint: {JsonConvert.DeserializeObject(body)}");
 
 				var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
 

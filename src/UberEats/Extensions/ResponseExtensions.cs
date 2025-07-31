@@ -24,7 +24,7 @@ namespace UberEats.Extensions
 			foreach (var item in response.cart.items)
 			{
 				orderTotal += item.price.total_price.FormattedAmount;
-				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
+				meal = item.selected_modifier_groups.FirstOrDefault()?.selected_items.FirstOrDefault();
 				//Add burger to meal
 				AddMainItemToMeal(meal, item, isTsStore);
 
@@ -51,7 +51,8 @@ namespace UberEats.Extensions
 				items,
 				OrderStatus.Received,
 				OrderAggregator.UberEats,
-				meal.title);
+				meal.title,
+				!string.IsNullOrEmpty(response.cart.special_instructions) ? response.cart.special_instructions : string.Empty);
 
 			return order;
 		}
@@ -73,7 +74,8 @@ namespace UberEats.Extensions
 										meal.title,
 										false,
 										false,
-										meal.external_data.Contains(SkuSplit) ? true : false
+										meal.external_data.Contains(SkuSplit) ? true : false,
+										!string.IsNullOrEmpty(item.special_instructions) ? item.special_instructions : string.Empty
 									));
 		}
 

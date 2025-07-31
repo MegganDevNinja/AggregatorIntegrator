@@ -68,10 +68,23 @@ namespace PoS.Handlers
 					menuItems = order.Items.Any(x => !x.IsComboMeal)
 					? GetAlaCarteItems(order)
 					: null,
-					tenders = GetTenderDetails(order, message.Aggregator),
 					comboMeals = order.Items.Any(x => x.IsComboMeal)
 					? GetComboMeals(order)
-					: null
+					: null,
+					extensions = new List<TransactionServices.Orders.Extensions>
+					{
+						new TransactionServices.Orders.Extensions
+						{
+							displayName = order.SpecialInstructions,
+							options = new List<string>
+							{
+								"printOnDisplay",
+								"printOnReceipt",
+								"includeInApiResponse"
+							}
+						}
+					},
+					tenders = GetTenderDetails(order, message.Aggregator),
 				};
 			}
 			catch (Exception ex)
