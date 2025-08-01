@@ -15,7 +15,9 @@ using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
+using Utilities.Factories;
 using Utilities.Services;
+using Utilities.Strategies;
 
 IConfiguration configuration;
 
@@ -95,6 +97,14 @@ void ConfigureServices(IServiceCollection services)
 	services.AddScoped<ITSAuthenticationService, TSAuthenticationService>();
 	services.AddScoped<ITSMenuBuilder, TSMenuBuilder>();
 	services.AddScoped<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
+	services.AddScoped<IUberVariantBuilder, UberVariantBuilder>();
+	services.AddScoped<IVariantCreationStrategy, AlaCarteVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, MediumVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, LargeVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, StandaloneVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, GroupedMealsStrategy>();
+	services.AddScoped<IVariantCreationStrategy, OutlierItemsStrategy>();
+	services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
 	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();

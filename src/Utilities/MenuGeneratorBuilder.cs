@@ -151,38 +151,50 @@ namespace Utilities
 
 		public IMenuGeneratorBuilder ConfigureShakes(bool noShakes)
 		{
+			var shakesSection = _tsMenu.Sections.FirstOrDefault(section => section.StrippedTitle == MenuSections.Desserts.Humanize())
+				?? new Section();
+
 			if(!noShakes)
 			{
-				if(!_tsMenu.Sections.Any(section => section.StrippedTitle == MenuSections.Shakes.Humanize()))
+				if(!shakesSection.ComboMeals.Any())
 				{
 					_tsMenu.Sections.Add(new Section
 					{
 						Title = MenuSections.Shakes.Humanize(),
-						SectionItems = _tsMenu?.Sections.Where(section => section.StrippedTitle == MenuSections.Desserts.Humanize())
-							?.SelectMany(x => x.SectionItems.Where(item => item.ItemName.Contains("Shake"))).ToList()
-							?? new List<SectionItems>()
+						ComboMeals = _tsMenu.ComboMeals1.Where(combo => combo.Name.Contains("Shake")).ToList()
 					});
-
-					_tsMenu?.Sections.RemoveAll(x => x.StrippedTitle == MenuSections.Desserts.Humanize());
+				}
+				else
+				{
+					shakesSection.Title = MenuSections.Shakes.Humanize();
+					RemoveShakesFromBeverages(shakesSection);
 				}
 			}
 			else
 			{
-				_tsMenu.Sections.RemoveAll(x => x.StrippedTitle == MenuSections.Desserts.Humanize() || x.StrippedTitle == MenuSections.Shakes.Humanize());
+				RemoveShakesFromBeverages(shakesSection);
+				_tsMenu.Sections.Remove(shakesSection);
 			}
 
 			return this;
 		}
 
+		private void RemoveShakesFromBeverages(Section shakesSection)
+		{
+			_tsMenu.Sections.FirstOrDefault(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
+								?.ComboMeals.RemoveAll(shake => shakesSection.ComboMeals.Any(combo => combo.Name.Contains(shake.Name)));
+		}
+
 		public IMenuGeneratorBuilder ConfigurePromos()
 		{
-			var promo = _menuGenerationSettings.SectionMappings
+			var promoSection = _menuGenerationSettings.SectionMappings
 							.FirstOrDefault(x => x.Title == MenuSections.UpcomingPromos.Humanize()) ?? new MenuGenerationSettings.Section();
 
-			if (promo.Items.Any() && promo.Items is not null)
+			if (promoSection.Items.Any() && promoSection.Items is not null)
 			{
-				var promoItemsMeals = _tsMenu.Sections.SelectMany(section => section.SectionItems.Where(sectionItem => promo.Items.Any(item =>
-											string.Equals(item, sectionItem.ItemName.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase))));
+				var promoItemsMeals = _tsMenu.Sections.SelectMany(section => section.ComboMeals.Where(comboMeal => !string.IsNullOrEmpty(comboMeal.Name)
+				&& promoSection.Items.Any(item =>
+											string.Equals(item, comboMeal.Name.Replace("Meal", "").Trim(), StringComparison.OrdinalIgnoreCase))));
 
 				var existingPromoSection = _tsMenu.Sections.Where(x => x.Title == Constants.UpcomingPromos);
 				if (!existingPromoSection.Any())
@@ -190,7 +202,7 @@ namespace Utilities
 					_tsMenu.Sections.Add(new Section
 					{
 						Title = Constants.UpcomingPromos,
-						SectionItems = promoItemsMeals.Distinct().ToList()
+						ComboMeals = promoItemsMeals.Distinct().ToList()
 					});
 				}
 			}
@@ -198,17 +210,165 @@ namespace Utilities
 			return this;
 		}
 
-		public IMenuGeneratorBuilder ConfigureEspressoBeverages()
+		public IMenuGeneratorBuilder ConfigureEspressoBeverages(string rvcRef)
 		{
+			var beveragesSection = _tsMenu.Sections.FirstOrDefault(section => section.StrippedTitle == MenuSections.Beverages.Humanize());
+			var espressoBeverages = beveragesSection is not null 
+				? beveragesSection.ComboMeals
+				.Where(meal => meal.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages, StringComparison.OrdinalIgnoreCase)))
+				.ToList() 
+				: new List<ComboMeals1>();
+
+			if (rvcRef == TSConstants.MrDRevenueCentre)
+			{
+				if (espressoBeverages.Any())
+				{
+					_tsMenu.Sections.Add(new Section
+					{
+						Title = MenuSections.EspressoBeverages.Humanize(),
+						ComboMeals = espressoBeverages.Where(item => !TSConstants.ExcludedEspressoBeverages.Any(item.Name.Contains)).ToList()
+					});
+				}
+			}
+			else
+			{
+				_tsMenu.Sections.FirstOrDefault(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
+					?.ComboMeals.RemoveAll(espresso => espressoBeverages.Contains(espresso));
+
+				_tsMenu.Sections
+					.SelectMany(s => s.ComboMeals ?? Enumerable.Empty<ComboMeals1>())
+					.SelectMany(m => m.ComboGroups ?? Enumerable.Empty<ComboGroups>())
+					.ToList()
+					.ForEach(group =>
+					{
+						if(group.ComboMealItems is not null && group.ComboMealItems.Any())
+						{
+							group.ComboMealItems.RemoveAll(item =>
+							item.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages, StringComparison.OrdinalIgnoreCase)));
+						}
+					});
+			}
+
+			return this;
+		}
+
+		private void ConfigureAggregatorEspressoBeverages()
+		{
+			_tsMenu.Sections.Where(section => section.StrippedTitle == MenuSections.EspressoBeverages.Humanize())
+								.Select(comboMeals => comboMeals.ComboMeals.Where(item => !TSConstants.ExcludedEspressoBeverages.Any(item.Name.Contains)));
+
+			_tsMenu.Sections
+				.SelectMany(section => section.ComboMeals)
+				.SelectMany(comboMeal => comboMeal.ComboGroups)
+				.Where(group => group.Name.Contains(TSConstants.Drinks))
+				.ToList()
+				.ForEach(group =>
+				{
+					group.ComboMealItems = group.ComboMealItems
+						.Where(item => !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains))
+						.ToList();
+				});
+		}
+
+		public IMenuGeneratorBuilder ConfigureGroupedMeals()
+		{
+			var groupedMeals = _tsMenu.Sections
+				.Where(section => section.StrippedTitle == MenuSections.SidesAndDips.Humanize())
+				.SelectMany(section => section.ComboMeals)
+				.ToLookup(meal => TSConstants.SideGroups
+					.FirstOrDefault(group => meal.Name.Contains(group, StringComparison.OrdinalIgnoreCase)));
+
+			// Remove the existing section for Sides and Dips without grouping
+			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.SidesAndDips.Humanize());
+
+			// Flatten the grouped meals into a list of ComboMeals with GroupName and GroupedComboMeals
+			var flattenedGroupedMeals = new List<ComboMeals1>();
+
+			foreach (var group in groupedMeals)
+			{
+				flattenedGroupedMeals.Add(new ComboMeals1
+				{
+					GroupName = group.Key ?? string.Empty,
+					GroupedComboMeals = group.ToList()
+				});
+			}
+
+			// Add the new Sides & Dips section with grouped meals
 			_tsMenu.Sections.Add(new Section
 			{
-				Title = Constants.EspressoBeverage,
-				SectionItems = _tsMenu.Sections.Where(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
-				.SelectMany(beverage => beverage.SectionItems.Where(item => item.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages))))
-				.ToList()
+				Title = MenuSections.SidesAndDips.Humanize(),
+				ComboMeals = flattenedGroupedMeals
 			});
 
 			return this;
+		}
+
+		public IMenuGeneratorBuilder ConfigureGroupedBeverages()
+		{
+			GroupColdBeverages();
+			GroupShakes();
+
+			return this;
+		}
+
+		private void GroupColdBeverages()
+		{
+			var groupedBeverages = _tsMenu.Sections
+							.Where(section => section.StrippedTitle == MenuSections.ColdBeverages.Humanize())
+							.SelectMany(section => section.ComboMeals)
+							.ToLookup(beverage => TSConstants.BeverageExclusions.Replace(beverage.Name, "").Trim());
+
+			// Remove the existing section for Beverages without grouping
+			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.ColdBeverages.Humanize());
+
+			// Flatten the grouped beverages into a list of ComboMeals with GroupName and GroupedComboMeals
+			var flattenedGroupedBev = new List<ComboMeals1>();
+
+			foreach (var group in groupedBeverages)
+			{
+				flattenedGroupedBev.Add(new ComboMeals1
+				{
+					GroupName = group.Key ?? string.Empty,
+					GroupedComboMeals = group.ToList()
+				});
+			}
+
+			// Add the new Beverages section with grouped beverages
+			_tsMenu.Sections.Add(new Section
+			{
+				Title = MenuSections.ColdBeverages.Humanize(),
+				ComboMeals = flattenedGroupedBev
+			});
+		}
+
+		private void GroupShakes()
+		{
+			var groupedShakes = _tsMenu.Sections
+							.Where(section => section.StrippedTitle == MenuSections.Shakes.Humanize())
+							.SelectMany(section => section.ComboMeals)
+							.ToLookup(beverage => TSConstants.BeverageExclusions.Replace(beverage.Name, "").Trim());
+
+			// Remove the existing section for Beverages without grouping
+			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.Shakes.Humanize());
+
+			// Flatten the grouped beverages into a list of ComboMeals with GroupName and GroupedComboMeals
+			var flattenedGroupedShakes = new List<ComboMeals1>();
+
+			foreach (var group in groupedShakes)
+			{
+				flattenedGroupedShakes.Add(new ComboMeals1
+				{
+					GroupName = group.Key ?? string.Empty,
+					GroupedComboMeals = group.ToList()
+				});
+			}
+
+			// Add the new Beverages section with grouped beverages
+			_tsMenu.Sections.Add(new Section
+			{
+				Title = MenuSections.Shakes.Humanize(),
+				ComboMeals = flattenedGroupedShakes
+			});
 		}
 
 		public ILookup<string, MealItem> BuildItems() => _formattedItems;

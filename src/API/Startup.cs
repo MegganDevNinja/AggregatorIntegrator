@@ -29,6 +29,7 @@ using Kiosk;
 using API.Service;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Linq;
+using Utilities.Services;
 
 namespace API
 {
@@ -93,6 +94,9 @@ namespace API
 			services.AddSingleton<ITSAuthenticationService, TSAuthenticationService>();
 			services.AddSingleton<TSSignInService>();
 			services.AddTransient<Settings>();
+			services.AddSingleton<ITSMenuBuilder, TSMenuBuilder>();
+			services.AddTransient<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
+
 
 			services.AddControllers();
             services.AddHealthChecks()

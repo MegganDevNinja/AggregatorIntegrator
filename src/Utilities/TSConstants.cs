@@ -10,8 +10,7 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Default",
-			"Coupons",
-			"Favourites"
+			"Coupons"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -63,7 +62,10 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
-			"Dunked Wings"
+			"Dunked Wings",
+			"Nacho Cheese Loaded Fries",
+			"Bacon Loaded Fries",
+			"Fries"
 		};
 
 		internal static List<string> OutlierGroups = new List<string>
@@ -80,8 +82,7 @@ namespace Utilities
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",
-			"Chilli Cheese Bites",
-			"Mozzarella Cheese Sticks 4pc Meal"
+			"Chilli Cheese Bites"
 		};
 
 		internal static List<string> ExcludedEspressoBeverages = new List<string>
@@ -91,6 +92,14 @@ namespace Utilities
 			"Macchiato",
 			"Cortado",
 			"Hot Chocolate"
+		};
+
+		internal static List<string> ExcludedTwoForDealGroups = new List<string>
+		{
+			"Would you like to add another sauce",
+			"Choose your favourite sauce",
+			"Have it your way",
+			"What would you like to remove"
 		};
 
 		internal static string Medium = "Medium";
@@ -124,7 +133,7 @@ namespace Utilities
 		public const string Halaal = "Halaal";
 		public const string Classic = "Classic";
 		public const string CheeseBurger = "Cheeseburger";
-		public const string KingBox = "King Box";
+		public const string KingSize = "King Size";
 		public const string TwoForDeals = "2";
 		public const string SixPiece = "6 Piece";
 		public const string Default = "Default";
@@ -142,6 +151,10 @@ namespace Utilities
 		public const string Multiplier = "Multiplier";
 		public const string SidesKingJr = "Sides King Jr";
 		public const string ColdBeverages = "Cold Beverages";
+		public const string StandaloneMeal = "Standalone";
+		public const string KingJrMeals = "King Jr.® Meals";
+		public const string GroupedMeals = "Grouped Meals";
+		public const string Outlier = "Outlier";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

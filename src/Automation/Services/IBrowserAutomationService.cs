@@ -16,7 +16,7 @@ namespace Automation.Services
 		Task<bool> TrySendResetPasswordEmail(IPage page);
 		Task<bool> TryFillPageFieldsAsync(IPage page, Func<IPage, Task<bool>> fillFieldsAsync);
 		Task<bool> TryFillPasswordFieldsAsync(string generatedPassword, IPage page);
-		Task ClickSavePassword(IPage page);
+		Task<bool> ClickSavePassword(IPage page);
 		Task Teardown();
 	}
 }

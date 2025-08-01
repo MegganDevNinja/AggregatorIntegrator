@@ -81,7 +81,7 @@ namespace UberEats.Extensions
 		{
 			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
 			
-			if (modifiers is not null && modifiers.Count() < 10 && meal.external_data.Contains(SkuSplit))
+			if (modifiers is not null && !meal.title.Contains("King Size") && meal.external_data.Contains(SkuSplit))
 			{
 				modifiers.Add(new Selected_Modifier_Groups
 				(

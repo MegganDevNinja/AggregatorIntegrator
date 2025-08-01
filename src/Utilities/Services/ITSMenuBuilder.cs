@@ -1,24 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using CSharpFunctionalExtensions;
+﻿using CSharpFunctionalExtensions;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 
 namespace Utilities.Services
 {
 	public interface ITSMenuBuilder
 	{
 		Task<Result<ITSMenuBuilder>> GetMenuFromTS(string locRef, string rvcRef);
-		ITSMenuBuilder PopulateMenuSections(string rvcRef);
+		ITSMenuBuilder PopulateMenuSections(string rvcRef, bool noShakes);
+		ITSMenuBuilder ConfigureBeverages();
 		ITSMenuBuilder MapMenuItemsToMenuSections();
 		ITSMenuBuilder PopulateBeverages();
-		ITSMenuBuilder PopulateDessert();
+		ITSMenuBuilder ConfigureDesserts(string rvcRef);
 		ITSMenuBuilder PopulateShakes();
-		ITSMenuBuilder PopulateComboMeals(Section section, bool isHalaal, bool noShakes);
-		ITSMenuBuilder PopulateOutlierProducts(bool isHalaal);
+		ITSMenuBuilder PopulateComboMeals(string rvcRef, bool isHalaal, bool noShakes);
+		ITSMenuBuilder PopulateAlacarteItems(string rvcRef, bool isHalaal, bool noShakes);
+		ITSMenuBuilder PopulateOutlierProducts(bool isHalaal, bool noShakes);
 		ITSMenuBuilder PopulateComboMealVariants(bool isHalaal, bool noShakes);
 		bool IsMenuResponseValid();
 		List<Section> BuildMenuSections();

@@ -9,8 +9,10 @@ namespace Utilities.Services
 		IMenuGeneratorBuilder FormatSectionItems(Section section);
 		ILookup<string, MealItem> BuildItems();
 		IMenuGeneratorBuilder ConfigureShakes(bool noShakes);
-		IMenuGeneratorBuilder ConfigureEspressoBeverages();
+		IMenuGeneratorBuilder ConfigureEspressoBeverages(string rvcRef);
 		IMenuGeneratorBuilder ConfigurePromos();
+		IMenuGeneratorBuilder ConfigureGroupedMeals();
+		IMenuGeneratorBuilder ConfigureGroupedBeverages();
 		TSMenu BuildMenu();
 
 	}

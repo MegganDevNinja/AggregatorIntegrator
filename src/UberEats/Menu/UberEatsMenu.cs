@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
@@ -41,10 +42,10 @@ namespace UberEats.Menu
 	{
 		public Dictionary<string,string> en_us { get; set; } = new();
 	}
-	[DebuggerDisplay("{FirstItem}")]
+	
 	public class Title
 	{
-		private string FirstItem => translations.FirstOrDefault().Value;
+		public string TitleValue => translations.FirstOrDefault().Value;
 
 		public Dictionary<string, string> translations { get; set; } = new();
 	}
@@ -132,6 +133,14 @@ namespace UberEats.Menu
 		public List<Modifier_Options> modifier_options { get; set; } = new();
 		public object display_type { get; set; }
 		public string id { get; set; }
+		public bool IsMandatoryModifierGroup =>
+					!string.IsNullOrEmpty(title.TitleValue) &&
+					!title.TitleValue.Contains("Choose your size", StringComparison.OrdinalIgnoreCase) &&
+					(
+						title.TitleValue.Contains("Have it your way", StringComparison.OrdinalIgnoreCase) ||
+						title.TitleValue.Contains("What would you like to remove", StringComparison.OrdinalIgnoreCase)
+					);
+
 	}
 
 	public class Quantity_Info1

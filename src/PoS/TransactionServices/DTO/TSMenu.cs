@@ -1,7 +1,9 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Common;
 using Newtonsoft.Json;
+using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
 {
@@ -9,6 +11,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public List<Section> Sections { get; set; } = new();
 		public List<ComboMeals> ComboMeals { get; set; } = new();
+		public List<ComboMeals1> ComboMeals1 { get; set; } = new();
 		public List<Meal> Meals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<Dessert> Desserts { get; set; } = new();
@@ -23,6 +26,36 @@ namespace PoS.TransactionServices.DTO
 
 	}
 
+	public class ComboMeals1
+	{
+		public int ComboMealId { get; set; } = default!;
+		public string Name { get; set; } = default!;
+		public string GroupName { get; set; } = default!;
+		public string Description { get; set; } = default!;
+		public string ImageUrl { get; set; } = default!;
+		public Prices ComboMealPriceSequence { get; set; } = new();
+		public List<CondimentGroupRule> CondimentGroups = new();
+		public List<string> Tags { get; set; } = new();
+		public List<ComboMeals> ComboMealItems { get; set; } = new();
+		public List<ComboGroups> ComboGroups { get; set; } = new();
+		public List<Prices> ComboPrices { get; set; } = new();
+		public List<ComboMeals1> GroupedComboMeals { get; set; } = new();
+		public bool IsStandaloneMeal => ComboGroups.Count >= 4 && !Tags.Any(tag => tag.Contains("Sides & Dips"))
+			|| Tags.Any(tag => tag.Contains("King Value"));
+		public bool IsOutlierItem => ComboGroups.Any(group => !group.ComboMealItems.Any());
+		public bool IsGroupedMeal => Tags.Any(tag => SideDipGroups.Any(tag.Contains));
+
+		public static List<string> SideDipGroups = new()
+		{
+			"Crispy Chicken Wings",
+			"Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites"
+		};
+	}
+
 	public class Section
 	{
 		public string Title { get; set; } = default!;
@@ -30,6 +63,8 @@ namespace PoS.TransactionServices.DTO
 		public int MenuItemId { get; set; }
 		public List<SectionItems> SectionItems { get; set; } = new();
 		public string StrippedTitle => Regex.Replace(Title, @"[\d-]+", "").Trim();
+		public List<ComboMeals1> ComboMeals { get; set; } = new();
+		public string GroupName { get; set; }
 	}
 
 	public class SectionItems
@@ -37,6 +72,7 @@ namespace PoS.TransactionServices.DTO
 		public string ItemName { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();
+		public ComboMeals1 ComboMeals { get; set; } = new();
 	}
 
 	public class ComboMeals : MealItem
@@ -55,20 +91,28 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> CouponMeals { get; set; } = new();
 		public List<ComboGroups> KingValueMeals { get; set; } = new();
 
+		public bool IsTwoForDeal => Name.Contains("2")
+			|| Name.Contains("Crispy Chicken Deal")
+			|| Name.Contains("Crispy Chicken Cheese Deal")
+			|| Name.Contains("BK® Crunch Deal")
+			|| Name.Contains("BK® Crunch Cheese Deal");
+
 		public List<ComboGroups> UnconventionalMeals { get; set; } = new();
 	}
 
 	public class ComboGroups : MealItem
 	{
 		public string Name { get; set; } = default!;
+		public string MenuItemId { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
 		public int Count { get; set; }
 		public string Description { get; set; } = default!;
 		public bool IsDefault { get; set; }
 		public string ImageUrl { get; set; } = default!;
 		public bool IsMainGroup { get; set; }
-		public IEnumerable<ComboMealItems> ComboMealItems { get; set; }
+		public List<ComboMealItems> ComboMealItems { get; set; } = new();
 		public bool UnconventionalCouponGroup => Name == "Sml Hot Chocolate";
+		public Prices Prices { get; set; } = new();
 
 		public List<Variants> MealVariants { get; set; } = new();
 		public bool IsMainItem => Name.ToLower().Contains("burger")
@@ -88,6 +132,12 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("extra long chilli cheeseburger");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
+
+		public bool IsTwoForDeal => Name.Contains("2")
+			|| Name.Contains("Crispy Chicken Deal")
+			|| Name.Contains("Crispy Chicken Cheese Deal")
+			|| Name.Contains("BK® Crunch Deal")
+			|| Name.Contains("BK® Crunch Cheese Deal");
 	}
 
 	public class Variants
@@ -111,12 +161,19 @@ namespace PoS.TransactionServices.DTO
 		public bool IsLargeDefault => Tags?.Any(x => x == "Default 03") ?? false;
 		public IEnumerable<Prices> ComboPrices { get; set; }
 		public IEnumerable<Prices> AlaCarteItemPrices { get; set; }
+		public List<Prices> Prices { get; set; } = new();
 		public CondimentsGroups CondimentsGroups { get; set; } = new();
 		public bool IsDefaultKingSizeComboItems => MenuItemName.ToLower().Contains("whopper")
 			|| MenuItemName.ToLower().Contains("nuggets")
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king®"
 			|| MenuItemName.ToLower() == "pepsi max 2 litre";
+
+		public bool IsTwoForDeal => MenuItemName.Contains("2")
+			|| MenuItemName.Contains("Crispy Chicken Deal")
+			|| MenuItemName.Contains("Crispy Chicken Cheese Deal")
+			|| MenuItemName.Contains("BK® Crunch Deal")
+			|| MenuItemName.Contains("BK® Crunch Cheese Deal");
 		public bool IsMainItem { get; set; }
 
 	}
@@ -196,7 +253,7 @@ namespace PoS.TransactionServices.DTO
 		public Drinks Drinks { get; set; } 
 	}
 
-	public class Dessert
+	public class Dessert : MealItem
 	{
 		public string Id { get; set; }
 		public string GroupName { get; set; } = default!;

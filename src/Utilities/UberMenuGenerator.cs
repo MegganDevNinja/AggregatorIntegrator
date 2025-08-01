@@ -630,7 +630,7 @@ namespace Utilities
 
 	public class Variant
 	{
-		public Item Item { get; set; }
+		public Item Item { get; set; } = new();
 		public List<Modifier_Groups> ModifierGroups { get; set; } = new();
 		public List<Item> ModifierItems { get; set; } = new();
 	}

@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection.Metadata.Ecma335;
 using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
@@ -9,6 +11,7 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
 using Utilities.Services;
+using static Azure.Core.HttpHeader;
 using static Utilities.Enums;
 
 namespace Utilities
@@ -33,30 +36,26 @@ namespace Utilities
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-		public async Task<Result<ITSMenuBuilder>> GetMenuFromTS(string locRef, string rvcRef)
-		{
-			_menuResponse = new MenuResponse();
-			_rvcRef = rvcRef;
+        public async Task<Result<ITSMenuBuilder>> GetMenuFromTS(string locRef, string rvcRef)
+        {
+			_tsMenu = new TSMenu();
+            _menuResponse = new MenuResponse();
+            _rvcRef = rvcRef;
 
-			var menuSummaries = await GetMenuSummaries(locRef);
+            var menuSummaries = await GetMenuSummaries(locRef);
 
-			if(menuSummaries.IsFailure)
-			{
-				_logger.LogError($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
-				return this;
-			}
+            if (menuSummaries.IsFailure)
+            {
+                _logger.LogError($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
+                return this;
+            }
 
-			var menu = await GetMenu(menuSummaries.Value);
+            var menu = await GetMenu(menuSummaries.Value);
 
-			_menuResponse = menu.Value;
-			_mealDefinition = _menuResponse.menuItems
-				.SelectMany(m => m.definitions)
-				.Where(d => d.consumerName?.FirstOrDefault().Value is not null)
-				.GroupBy(d => d.consumerName.First().Value, _ignoreCase)
-				.ToDictionary(g => g.Key, g => g.First(), _ignoreCase);
+			_menuResponse = menu.Value ?? new MenuResponse();
 
 			return this;
-		}
+        }
 
 		private async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string locRef)
 		{
@@ -98,45 +97,80 @@ namespace Utilities
 						   p => p is not null && p.priceSequence == 3 || p?.priceSequence == 4;
 		}
 
-		public ITSMenuBuilder PopulateMenuSections(string rvcRef)
+		public ITSMenuBuilder PopulateMenuSections(string rvcRef, bool noShakes)
 		{
-			_tsMenu = new TSMenu();
+			//_tsMenu = new TSMenu();
 			_logger.LogInformation("Populating TS menu sections. . .");
 
-			var menuItems = rvcRef != TSConstants.KioskRevenueCentre
-					? _menuResponse?.menuItems?.Where(item => !IsDessertItem(item)).ToList()
-					: _menuResponse?.menuItems?.ToList() ?? new List<MenuItem>();
+			var comboMeals = RemoveDesserts(rvcRef);
+			comboMeals = RemoveShakes(noShakes);
 
-			menuItems?
-				.Select(x => new
+			var menuSections = comboMeals?
+						.GroupBy(x => noShakes 
+						? x.Tags.FirstOrDefault(tag => !tag.Contains("Shakes") && tag.StartsWith("01"))
+						: x.Tags.FirstOrDefault(tag => tag.StartsWith("01")))
+						.OrderBy(tag => tag?.Key?.Split(TSConstants.TagSplit)[1]);
+
+			foreach (var section in menuSections?.Where(sectionKey => sectionKey.Key is not null))
+			{
+				if (!noShakes && section.Key.Contains(MenuSections.Desserts.Humanize()))
 				{
-					tag = x.definitions.FirstOrDefault()?.tags?.OrderBy(x => x).FirstOrDefault(),
-					x.definitions.FirstOrDefault()?.tags,
-					name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value,
-					x.menuItemId,
-					x.definitions?.FirstOrDefault()?.prices
-				})
-				.Where(tag => tag.tag != null && tag?.prices?.Any() == true && tag.prices.Any(GetMenuPricingSequence(_rvcRef)) && !tag.tag.Contains(TSConstants.Default))
-				.GroupBy(x => x.tag)
-				.OrderBy(g => g?.Key?.Split(TSConstants.TagSplit)[1])
-				.ToList()
-				.ForEach(section =>
-				{
-					_tsMenu.Sections.Add(new Section
+					_tsMenu?.Sections.Add(new Section
 					{
-						Title = section.Key ?? string.Empty,
-						SectionItems = section.Select(item => new SectionItems
-						{
-							MenuItemId = item.menuItemId,
-							ItemName = item.name ?? string.Empty,
-							Tags = item?.tags?.OrderBy(x => x).ToList() ?? new List<string>()
-						}).ToList()
+						Title = MenuSections.Shakes.Humanize(),
+						ComboMeals = section?.ToList() ?? new List<ComboMeals1>()
 					});
-				});
+				}
+				else
+				{
+					_tsMenu?.Sections.Add(new Section
+					{
+						Title = section?.Key ?? string.Empty,
+						ComboMeals = section?.Where(name => !name.Name.Contains("Shake")).ToList() ?? new List<ComboMeals1>()
+					});
+				}
+			}
 
 			_logger.LogInformation("Populating of menu sections complete. . .");
 
 			return this;
+		}
+
+		private List<ComboMeals1> RemoveDesserts(string rvcRef)
+		{
+			return rvcRef != TSConstants.KioskRevenueCentre
+								? _tsMenu.ComboMeals1.Where(meal => !IsDessertItem(meal?.Tags)).ToList()
+								: _tsMenu.ComboMeals1 ?? new List<ComboMeals1>();
+		}
+
+		private List<ComboMeals1> RemoveShakes(bool noShakes)
+		{
+			return noShakes
+								? _tsMenu.ComboMeals1.Where(meal => !IsShakeItem(meal?.Tags)).ToList()
+								: _tsMenu.ComboMeals1 ?? new List<ComboMeals1>();
+		}
+
+		public ITSMenuBuilder ConfigureBeverages()
+		{
+			AddBeverageTypeSection(MenuSections.ColdBeverages.Humanize(), "02-01");
+			AddBeverageTypeSection(MenuSections.Shakes.Humanize(), "02-02");
+			AddBeverageTypeSection(MenuSections.EspressoBeverages.Humanize(), "02-03");
+			//.GroupBy(exclusion => TSConstants.BeverageExclusions.Replace(exclusion.Name, "").Trim()).ToList());
+
+			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.Beverages.Humanize());
+			return this;
+		}
+
+		public void AddBeverageTypeSection(string sectionTitle, string tag)
+		{
+			var beverages = _tsMenu.Sections.Where(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
+				.SelectMany(beverage => beverage.ComboMeals?.Where(bev => bev.Tags.Any(t => t.StartsWith(tag)) == true) ?? new List<ComboMeals1>());
+
+			_tsMenu.Sections.Add(new Section
+			{
+				Title = sectionTitle,
+				ComboMeals = beverages.ToList()
+			});
 		}
 
 		public ITSMenuBuilder MapMenuItemsToMenuSections()
@@ -151,16 +185,16 @@ namespace Utilities
 						PopulateBeverages();
 						break;
 					case MenuSections.Desserts:
-						PopulateDessert();
+						//PopulateDessert();
 						PopulateShakes();
 						break;
 					default:
-						PopulateComboMeals(section, false, false);
+						//PopulateComboMeals(section, false, false);
 						break;
 				};
 
 			}
-			PopulateOutlierProducts(false);
+			//PopulateOutlierProducts(false);
 
 			_logger.LogInformation("Mapping menu items to sections complete. . .");
 
@@ -204,12 +238,14 @@ namespace Utilities
 		}
 
 
-		public ITSMenuBuilder PopulateDessert()
+		public ITSMenuBuilder ConfigureDesserts(string rvcRef)
 		{
-			_tsMenu.Desserts.AddRange(_menuResponse.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains(MenuSections.Desserts.Humanize())) ?? false)
-											.SelectMany(x => new List<Dessert>
-											{
+			if (rvcRef == TSConstants.KioskRevenueCentre)
+			{
+				_tsMenu.Desserts.AddRange(_menuResponse.menuItems
+												.Where(x => x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains(MenuSections.Desserts.Humanize())) ?? false)
+												.SelectMany(x => new List<Dessert>
+												{
 												new Dessert
 												{
 													MenuItemId = x.menuItemId,
@@ -265,143 +301,362 @@ namespace Utilities
 														.ToList() ?? new List<Prices>(),
 													Tags = x.definitions.FirstOrDefault()?.tags ?? new List<string>()
 												}
-											})
-											.ToList());
+												})
+												.ToList());
+			}
 			return this;
 		}
 
 		public ITSMenuBuilder PopulateShakes()
 		{
-			_tsMenu.Beverages.AddRange(_menuResponse.menuItems
-											.Where(x => (x.definitions?.FirstOrDefault()?.prices.Any() ?? false) 
-											&& (x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains(MenuSections.Shakes.Humanize())) ?? false))
-											.SelectMany(x => new List<Drinks>
-											{
-												new Drinks
-												{
-													MenuItemId = x.menuItemId,
-													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
-													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
-													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													Prices = x.definitions.FirstOrDefault()?.prices?.Where(GetMenuPricingSequence(_rvcRef))
-														.Select(price => new Prices
-														{
-															Price = price.price,
-															PricingTier = price.priceSequence
-														})
-														.ToList() ?? new List<Prices>(),
-													DrinkTags = x.definitions.FirstOrDefault()?.tags ?? new List<string>()
-												}
-											})
-											.ToList());
+			//_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.Shakes.Humanize());
+			//_tsMenu.Sections.Select(section => section.ComboMeals.SelectMany(combo => combo.ComboGroups.Where(group => group.Name.Contains(TSConstants.Drinks)).Select(drinks =>
+			//drinks.)
+			//_tsMenu.Beverages.AddRange(_menuResponse.menuItems
+			//								.Where(x => (x.definitions?.FirstOrDefault()?.prices.Any() ?? false) 
+			//								&& (x.definitions?.FirstOrDefault()?.tags?.Any(tag => tag.Contains(MenuSections.Shakes.Humanize())) ?? false))
+			//								.SelectMany(x => new List<Drinks>
+			//								{
+			//									new Drinks
+			//									{
+			//										MenuItemId = x.menuItemId,
+			//										Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+			//										Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+			//										ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+			//										Prices = x.definitions.FirstOrDefault()?.prices?.Where(GetMenuPricingSequence(_rvcRef))
+			//											.Select(price => new Prices
+			//											{
+			//												Price = price.price,
+			//												PricingTier = price.priceSequence
+			//											})
+			//											.ToList() ?? new List<Prices>(),
+			//										DrinkTags = x.definitions.FirstOrDefault()?.tags ?? new List<string>()
+			//									}
+			//								})
+			//								.ToList());
 
 			return this;
 		}
 
-		public ITSMenuBuilder PopulateComboMeals(Section section, bool isHalaal, bool noShakes)
+		public ITSMenuBuilder PopulateComboMeals(string rvcRef, bool isHalaal, bool noShakes)
 		{
-			var comboMeals = RemoveBaconMeals(isHalaal);
-			
-			comboMeals.Select(x => new { Name = x.name, MenuItemRef = x.menuItemRef, x.comboMealId, ComboGroups = x.comboGroups })
-					.Where(x => section.SectionItems.Any(si => si.MenuItemId == x.MenuItemRef.ToString()))
-					.ToList()
-					.ForEach(meal =>
-					{
-						_tsMenu.ComboMeals.Add(new ComboMeals
-						{
-							Name = _menuResponse.menuItems.Where(x => x.menuItemId == meal.MenuItemRef.ToString())
-							.Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
-							SectionTitle = section.Title,
-							ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => x.prices is not null && x.prices.Any(GetMenuPricingSequence(_rvcRef)))).Select(comboGroup => new ComboGroups
-							{
-								Name = comboGroup.name,
-								ComboMealId = meal.comboMealId.ToString(),
-								Count = comboGroup.count,
-								IsMainGroup = comboGroup.isMainGroup,
-								ComboMealItems = comboGroup.menuItems.Where(item => item.prices is not null && item.prices.Any() && item.prices.Any(GetMenuPricingSequence(_rvcRef)))
-								.Select(menuItem =>
+			_tsMenu = new TSMenu();
+			//var comboMeals = RemoveBaconMeals(isHalaal);
+
+			var validMeals = _menuResponse?.menuItems?
+								.Where(menuItem =>
 								{
-									var menuItems = GetItems(isHalaal, noShakes, menuItem.menuItemRef);
-									//menuItems = RemoveShakes(menuItems, noShakes);
-
-									return new ComboMealItems
+									var def = menuItem?.definitions?.FirstOrDefault();
+									return menuItem is not null
+										&& menuItem.definitions?.Any() == true
+										&& def?.prices?.Any() == true
+										&& def.prices.Any(GetMenuPricingSequence(rvcRef));
+								})
+								.Join(_menuResponse?.comboMeals ?? new List<ComboMeal>(),
+									menuItem => menuItem.menuItemId,
+									comboMeal => comboMeal.comboMealId.ToString(),
+									(menuItem, comboMeal) => new
 									{
-										MenuRefId = menuItem.menuItemRef.ToString(),
-										MenuItemName = menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
-										Description = menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
-										Count = menuItem.count,
-										ImageUrl = menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url
-										?? string.Empty,
-										Tags = menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.tags ?? new List<string>(),
-										ComboPrices = menuItem.prices.Where(GetMenuPricingSequence(_rvcRef)).Select(price =>
-											new Prices
-											{
-												Price = price.price,
-												PricingTier = price.priceSequence
-											}),
-										AlaCarteItemPrices = menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions[0].prices?.Where(GetMenuPricingSequence(_rvcRef)).Select(price =>
-											new Prices
-											{
-												Price = price.price,
-												PricingTier = price.priceSequence
-											}) ?? new List<Prices>(),
+										comboMeal.comboMealId,
+										comboMeal.comboGroups,
+										Definition = menuItem.definitions.FirstOrDefault()
+									})
+								.GroupBy(meal =>
+								{
+									var name = meal.Definition?.consumerName?.FirstOrDefault().Value ?? string.Empty;
+									return TSConstants.SideGroups.FirstOrDefault(sg => name.Contains(sg));
+								});
 
-										CondimentsGroups = new CondimentsGroups
+			foreach (var group in validMeals.Where(meal => meal.Key is null))
+			{
+				var meals = group.Select(meal =>
+				{
+					var comboGroups = meal.comboGroups?
+						.Select(group =>
+						{
+							var menuItems = GetItems(isHalaal, noShakes);
+							var comboMealItems = group?.menuItems?
+								.Join(menuItems ?? new List<MenuItem>(),
+									comboItem => comboItem.menuItemRef.ToString(),
+									menuItem => menuItem.menuItemId,
+									(comboItem, menuItem) =>
+									{
+										var def = menuItem?.definitions?.FirstOrDefault(d => d?.prices?.Any() == true && d.prices.Any(GetMenuPricingSequence(rvcRef)));
+										if (def == null) return null;
+
+										var hasTags = def.tags?.Any() == true;
+										var validCondimentGroupIds = new[] { 253, 254, 255, 256, 206 };
+										var condimentGroups = _menuResponse?.condimentGroups?.
+											Where(cg => !validCondimentGroupIds.Contains(cg.condimentGroupId));
+										var defCondimentRules = def.condimentGroupRules?.
+											Where(rule => !validCondimentGroupIds.Contains(rule.condimentGroupRef));
+
+										return new ComboMealItems
 										{
-											Condiments = menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.condimentGroupRules?
-											.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206).OrderByDescending(x => x.condimentGroupRef).Select(x =>
-											new Condiments
+											MenuRefId = menuItem?.menuItemId ?? string.Empty,
+											MenuItemName = def.consumerName?.FirstOrDefault().Value ?? string.Empty,
+											Description = def.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+											ImageUrl = def.images?.FirstOrDefault()?.url ?? string.Empty,
+											IsDefault = hasTags && def.tags.Any(tag => tag.Contains(TSConstants.Default)),
+											Tags = hasTags ? def.tags : new List<string>(),
+											CondimentsGroups = new CondimentsGroups
 											{
-												Name = _menuResponse.condimentGroups
-																	.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null)
-																	.Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
-												CondimentGroupRefId = x?.condimentGroupRef,
-												MaximumCount = x.maximumCount,
-												MinimumCount = x.minimumCount,
-												CondimentRefItems = _menuResponse.condimentGroups
-																	.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
-																	.SelectMany(cg => cg.condimentItemRefs
-																	.SelectMany(cir =>
-																	{
-																		
-																		var condimentItems = RemoveBaconCondiments(isHalaal);
-																		var ci = condimentItems.FirstOrDefault(condimentItem => condimentItem?.condimentId == cir
-																		&& condimentItem?.definitions.FirstOrDefault()?.prices is not null) ?? new CondimentItem();
+												Condiments = defCondimentRules?
+													.Select(rule => new Condiments
+													{
+														Name = condimentGroups?.FirstOrDefault(cg => cg.condimentGroupId == rule.condimentGroupRef)
+															?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+														CondimentGroupRefId = rule.condimentGroupRef,
+														MaximumCount = rule.maximumCount,
+														MinimumCount = rule.minimumCount,
+														CondimentRefItems = condimentGroups?
+															.FirstOrDefault(cg => cg.condimentGroupId == rule.condimentGroupRef)?
+															.condimentItemRefs.Where(itemId => _menuResponse?.condimentItems.Any(condiment => condiment.condimentId == itemId
+															&& condiment?.definitions?.FirstOrDefault()?.prices.Any(GetMenuPricingSequence(rvcRef)) == true) ?? false)
+															.Select(condimentId =>
+															{
+																var condiment = _menuResponse?.condimentItems?
+																	.FirstOrDefault(ci => ci.condimentId == condimentId);
+																var condimentDef = condiment?.definitions?.FirstOrDefault();
 
-																		if(ci?.definitions is null)
-																			return new List<CondimentRefItems>();
+																return new CondimentRefItems
+																{
+																	Name = condimentDef?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+																	CondimentId = condiment?.condimentId.ToString() ?? string.Empty,
+																	ImageUrl = condimentDef?.images?.FirstOrDefault()?.url ?? string.Empty,
+																	Prices = condimentDef?.prices?
+																		.Where(GetMenuPricingSequence(rvcRef))
+																		.Select(p => new Prices
+																		{
+																			Price = p.price,
+																			PricingTier = p.priceSequence
+																		}).ToList() ?? new List<Prices>()
+																};
+															}).ToList() ?? new List<CondimentRefItems>()
 
-																		return ci?.definitions
-																					.Take(1)
-																					.SelectMany(d => d.prices
-																									.Where(GetMenuPricingSequence(_rvcRef))
-																									.Select(_ => new CondimentRefItems
-																									{
-																										Name = ci?.definitions?.FirstOrDefault()?.consumerName.FirstOrDefault().Value ?? string.Empty,
-																										CondimentId = ci?.condimentId.ToString() ?? string.Empty,
-																										Prices = d.prices.Where(GetMenuPricingSequence(_rvcRef)).Select(price => new Prices
-																										{
-																											Price = price.price,
-																											PricingTier = price.priceSequence
-																										}),
-																										ImageUrl = ci?.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty
-																									})) ?? new List<CondimentRefItems>();
-																		
-																	}))
-											}).ToList() ?? new List<Condiments>()
-										},
-									};
-								}).ToList()
-							})
-						});
-					});
+													}).ToList() ?? new List<Condiments>()
+											},
+											ComboPrices = comboItem?.prices?
+												.Where(GetMenuPricingSequence(rvcRef))
+												.Select(p => new Prices
+												{
+													Price = p.price,
+													PricingTier = p.priceSequence
+												}).ToList() ?? new List<Prices>()
+										};
+									})
+								.Where(item => item != null)
+								.ToList() ?? new List<ComboMealItems>();
+
+							return new ComboGroups
+							{
+								Name = group?.name ?? string.Empty,
+								IsMainGroup = group?.isMainGroup ?? false,
+								ComboMealItems = comboMealItems
+							};
+						}).ToList() ?? new List<ComboGroups>();
+
+					return new ComboMeals1
+					{
+						ComboMealId = meal.comboMealId,
+						Name = meal.Definition?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+						Description = meal.Definition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+						ImageUrl = meal.Definition?.images?.FirstOrDefault()?.url ?? string.Empty,
+						ComboGroups = comboGroups,
+						Tags = meal.Definition?.tags ?? new List<string>()
+					};
+				}).ToList();
+
+				_tsMenu.ComboMeals1.AddRange(meals);
+			}
+
+
+
+			foreach (var group in validMeals.Where(meal => meal.Key is not null))
+			{
+				var groupedComboMeals = new List<ComboMeals1>();
+				var groupDefinition = group?.FirstOrDefault()?.Definition;
+				var comboGroups = group
+								.SelectMany(item =>
+								{
+									var itemDefinition = item?.Definition;
+
+									return item.comboGroups.Select(combo =>
+									{
+										var comboMealItems = combo?.menuItems?
+											.Join(_menuResponse?.menuItems ?? new List<MenuItem>(),
+												comboItem => comboItem.menuItemRef.ToString(),
+												menuItem => menuItem.menuItemId,
+												(comboItem, menuItem) =>
+												{
+													var def = menuItem?.definitions?.FirstOrDefault(d =>
+														d?.prices?.Any() == true &&
+														d.prices.Any(GetMenuPricingSequence(rvcRef)));
+
+													if (def == null) return null;
+
+													var hasTags = def.tags?.Any() == true;
+													var validCondimentGroupIds = new[] { 253, 254, 255, 256, 206 };
+
+													var condimentGroups = _menuResponse?.condimentGroups?
+														.Where(cg => !validCondimentGroupIds.Contains(cg.condimentGroupId));
+
+													var defCondimentRules = def.condimentGroupRules?
+														.Where(rule => !validCondimentGroupIds.Contains(rule.condimentGroupRef));
+
+													return new ComboMealItems
+													{
+														MenuRefId = menuItem.menuItemId,
+														MenuItemName = def.consumerName?.FirstOrDefault().Value ?? string.Empty,
+														Description = def.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+														ImageUrl = def.images?.FirstOrDefault()?.url ?? string.Empty,
+														IsDefault = hasTags && def.tags.Any(tag => tag.Contains(TSConstants.Default)),
+														Tags = hasTags ? def.tags : new List<string>(),
+														CondimentsGroups = new CondimentsGroups
+														{
+															Condiments = defCondimentRules?
+																.Select(rule => new Condiments
+																{
+																	Name = condimentGroups?.FirstOrDefault(cg => cg.condimentGroupId == rule.condimentGroupRef)?
+																		.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+																	CondimentGroupRefId = rule.condimentGroupRef,
+																	MaximumCount = rule.maximumCount,
+																	MinimumCount = rule.minimumCount,
+																	CondimentRefItems = condimentGroups?
+																		.FirstOrDefault(cg => cg.condimentGroupId == rule.condimentGroupRef)?
+																		.condimentItemRefs
+																		.Select(condimentId =>
+																		{
+																			var condiment = _menuResponse?.condimentItems
+																				.FirstOrDefault(ci => ci.condimentId == condimentId);
+																			var condimentDef = condiment?.definitions?.FirstOrDefault();
+
+																			return new CondimentRefItems
+																			{
+																				Name = condimentDef?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+																				CondimentId = condiment?.condimentId.ToString() ?? string.Empty,
+																				ImageUrl = condimentDef?.images?.FirstOrDefault()?.url ?? string.Empty,
+																				Prices = condimentDef?.prices?
+																					.Where(GetMenuPricingSequence(rvcRef))
+																					.Select(p => new Prices
+																					{
+																						Price = p.price,
+																						PricingTier = p.priceSequence
+																					}).ToList() ?? new List<Prices>()
+																			};
+																		}).ToList() ?? new List<CondimentRefItems>()
+																}).ToList() ?? new List<Condiments>()
+														},
+														ComboPrices = comboItem?.prices?
+															.Where(GetMenuPricingSequence(rvcRef))
+															.Select(p => new Prices
+															{
+																Price = p.price,
+																PricingTier = p.priceSequence
+															}).ToList() ?? new List<Prices>()
+													};
+												})
+											.Where(x => x != null)
+											.ToList() ?? new List<ComboMealItems>();
+
+										return new ComboGroups
+										{
+											Name = combo?.name ?? itemDefinition?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+											IsMainGroup = combo?.isMainGroup ?? false,
+											ComboMealItems = comboMealItems
+										};
+									});
+								}).ToList() ?? new List<ComboGroups>();
+
+								groupedComboMeals.Add(new ComboMeals1
+								{
+									ComboMealId = 0,
+									Name = group.Key ?? string.Empty,
+									Description = groupDefinition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+									ImageUrl = groupDefinition?.images?.FirstOrDefault()?.url ?? string.Empty,
+									ComboGroups = comboGroups,
+									Tags = groupDefinition?.tags ?? new List<string>()
+								});
+
+				_tsMenu.ComboMeals1.AddRange(groupedComboMeals);
+			}
 
 			return this;
 		}
 
-		public ITSMenuBuilder PopulateOutlierProducts(bool isHalaal)
+		public ITSMenuBuilder PopulateAlacarteItems(string rvcRef, bool isHalaal, bool noShakes)
 		{
-			var menuItems = RemoveBaconSideMeals(isHalaal);
+			var menuItems = GetItems(isHalaal, noShakes);
+
+			var groupedItems = menuItems?
+									.Where(menuItem =>
+									{
+										var definition = menuItem?.definitions?.FirstOrDefault();
+										return menuItem?.definitions?.Any() == true
+											&& definition?.prices?.Any() == true
+											&& definition.prices.Any(GetMenuPricingSequence(rvcRef))
+											&& definition.consumerName != null
+											&& (
+												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 ||
+												(menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true)
+											);
+									})
+									.GroupBy(menuItem =>
+									{
+										var definition = menuItem?.definitions?.FirstOrDefault();
+										var name = definition?.consumerName?.FirstOrDefault().Value ?? string.Empty;
+
+										return TSConstants.SideGroups.FirstOrDefault(group => name.Contains(group))
+											?? TSConstants.BeverageExclusions.Replace(name, "").Trim();
+									})
+									.ToList();
+
+
+			//Add alacarte items
+			_tsMenu.ComboMeals1.AddRange(groupedItems?
+				.Select(menuItem =>
+				{
+					var definition = menuItem?.FirstOrDefault()?.definitions?.FirstOrDefault();
+					return new ComboMeals1
+					{
+						ComboMealId = 0,
+						Name = menuItem?.Key ?? string.Empty,
+						Description = definition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+						ImageUrl = definition?.images?.FirstOrDefault()?.url ?? string.Empty,
+						ComboPrices = definition?.prices.Where(GetMenuPricingSequence(rvcRef))
+									.Select(price => new Prices
+									{
+										Price = price.price,
+										PricingTier = price.priceSequence
+									})
+								.ToList() ?? new List<Prices>(),
+						ComboGroups = menuItem?
+										.SelectMany(item => item.definitions?
+											.Select(def =>
+											{
+												var price = def?.prices.FirstOrDefault(GetMenuPricingSequence(rvcRef));
+												return new ComboGroups
+												{
+													Name = def?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													MenuItemId = item?.menuItemId ?? string.Empty,
+													Prices = new Prices
+													{
+														Price = price.price,
+														PricingTier = price.priceSequence
+													}
+												};
+										}) ?? new List<ComboGroups>()).ToList() 
+									?? new List<ComboGroups>(),
+						Tags = definition?.tags ?? new List<string>()
+					};
+				}) ?? new List<ComboMeals1>());
+
+			return this;
+		}
+
+		public ITSMenuBuilder PopulateOutlierProducts(bool isHalaal, bool noShakes)
+		{
+			var menuItems = GetItems(isHalaal, noShakes);
 
 			_tsMenu.OutlierProducts.AddRange(menuItems
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault()?.Contains(MenuSections.SidesAndDips.Humanize()) == true
@@ -494,7 +749,7 @@ namespace Utilities
 				var mealDefaultItems = MealDefaultItems1(title.DehumanizeTo<MenuSections>()).ToHashSet(_ignoreCase);
 				var comboGroupsList = item.ComboGroups.ToList();
 
-				if (unconventionalMeals.Any(title.Contains) || unconventionalMeals.Any(meal => meal == item.Name))
+				if (unconventionalMeals.Any(title.Contains) && !item.Name.Contains(TSConstants.VeganRoyale) || unconventionalMeals.Any(meal => meal == item.Name && !item.Name.Contains(TSConstants.VeganRoyale)))
 				{
 					SetDefault(item, description, image, mealDefaultItems);
 				}
@@ -578,14 +833,15 @@ namespace Utilities
 
 				Parallel.ForEach(meal.ComboMealItems, comboMealItem =>
 				{
-					comboMealItem.IsDefault = IsDefault(comboMealItem, lowestTag ?? string.Empty);
+					comboMealItem.IsDefault = IsDefault(comboMealItem, lowestTag ?? string.Empty, meal.IsTwoForDeal);
 				});
 			});
 
-			bool IsDefault(ComboMealItems comboMealItem, string lowestTag) =>
+			bool IsDefault(ComboMealItems comboMealItem, string lowestTag, bool isTwoForDeal) =>
 				mealDefaultItems.Any(defaultItem =>
 							defaultItem.Contains(comboMealItem.MenuItemName)) ||
-							comboMealItem.Tags.Any(tag => tag.Contains(lowestTag));
+							comboMealItem.Tags.Any(tag => tag.Contains(lowestTag)
+							|| isTwoForDeal);
 		}
 
 		private bool IsLowestDefaultItem(IEnumerable<ComboMealItems> comboMealItems, ComboMealItems comboMealItem)
@@ -850,7 +1106,7 @@ namespace Utilities
 		}
 
 
-		private List<MenuItem> GetItems(bool isHalaal, bool noShakes, int menuItemRef)
+		private List<MenuItem> GetItems(bool isHalaal, bool noShakes)
 		{
 			return _menuResponse.menuItems.Where(item =>
 			{
@@ -895,9 +1151,11 @@ namespace Utilities
 				: _menuResponse.condimentItems;
 		}
 
-		private bool IsDessertItem(MenuItem item) =>
-			item?.definitions?
-				.Any(def => def?.tags?.Count == 3 && def.tags.Any(tag => tag.Contains(MenuSections.Desserts.Humanize()) && !tag.Contains(MenuSections.Shakes.Humanize()))) ?? false;
+		private bool IsDessertItem(List<string> tags) =>
+			tags.Any(tag => tag.Contains(MenuSections.Desserts.Humanize()) && !tag.Contains(MenuSections.Shakes.Humanize())) == true;
+
+		private bool IsShakeItem(List<string> tags) =>
+			tags.Any(tag => tag.Contains(MenuSections.Desserts.Humanize()) && tag.Contains(MenuSections.Shakes.Humanize())) == true;
 
 
 		private List<string> GetVariantSides(string variant)

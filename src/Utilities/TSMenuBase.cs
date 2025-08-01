@@ -33,7 +33,7 @@ namespace Utilities
 		{
 			var tsMenu = await _tsMenuBuilder.GetMenuFromTS(locRef, rvcRef);
 
-			if (!tsMenu.Value.IsMenuResponseValid() || tsMenu.IsFailure)
+			if (tsMenu.IsFailure)
 			{
 				_logger.LogError(tsMenu.IsFailure 
 					? $"Error getting menu from TS: {tsMenu.Error}"
@@ -48,41 +48,25 @@ namespace Utilities
 		{
 			_logger.LogInformation("Building TS menu. . .");
 
-			var tsMenuBuilder = tsMenu.Value
-				.PopulateMenuSections(rvcRef);
+			var menu = tsMenu.Value
+				.PopulateComboMeals(rvcRef, _isHalaal, _noShakes)
+				.PopulateAlacarteItems(rvcRef, _isHalaal, _noShakes)
+				.PopulateMenuSections(rvcRef, _noShakes)
+				.Build();
 
-			var sections = tsMenuBuilder.BuildMenuSections();
-			foreach (var section in sections)
-			{
-				tsMenuBuilder.PopulateComboMeals(section, _isHalaal, _noShakes);
-			}
-
-			if (!_noShakes)
-				tsMenuBuilder.PopulateShakes();
-
-
-			if (rvcRef == TSConstants.KioskRevenueCentre)
-				tsMenuBuilder.PopulateDessert();
-
-			tsMenuBuilder
-				.PopulateBeverages()
-				.PopulateOutlierProducts(_isHalaal)
-				.PopulateComboMealVariants(_isHalaal, _noShakes);
-
-			var menu = tsMenuBuilder.Build();
 			_logger.LogInformation("Building of menu complete. . .");
 			return menu;
 		}
 
 		public bool IsHalaalMenu(string menuType)
 		{
-			_isHalaal = menuType.Contains("Halaal");
+			_isHalaal = menuType.Contains(TSConstants.Halaal);
 			return menuType.Contains("Halaal");
 		}
 
 		public bool IncludeShakes(string menuType)
 		{
-			_noShakes = menuType.Contains("Shakes");
+			_noShakes = menuType.Contains(Constants.ShakeBeverage);
 			return menuType.Contains("Shakes");
 		}
 
@@ -132,6 +116,17 @@ namespace Utilities
 							: promoMeal is not null
 							? promoMeal.ALaCarte.Description
 							: standardMeal?.Description ?? string.Empty;
+		}
+
+		public ComboMealItems GetLowestDefaultItem(List<ComboMealItems> comboMealItems)
+		{
+			var lowestTag = comboMealItems?
+						.SelectMany(item => item.Tags.Any() && item.Tags is not null ? item.Tags : Enumerable.Empty<string>())
+						.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
+						.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
+						.FirstOrDefault() ?? string.Empty;
+
+			return comboMealItems?.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
 		}
 
 		public double ComboMealMainItemPricing(List<ComboGroups> meal)
