@@ -211,6 +211,19 @@ namespace PoS.Handlers
 															total = condiment.Price * condiment.Quantity
 														}).ToList()
 									}).ToList(),
+									extensions = new List<TransactionServices.Orders.Extensions>
+									{
+										new TransactionServices.Orders.Extensions
+										{
+											displayName = x.SpecialInstructions,
+											options = new List<string>
+											{
+												"printOnDisplay",
+												"printOnReceipt",
+												"includeInApiResponse"
+											}
+										}
+									},
 								}).ToList();
 		}
 
@@ -232,7 +245,20 @@ namespace PoS.Handlers
 											quantity = y.Quantity,
 											unitPrice = y.Price,
 											total = y.Price * y.Quantity
-										}).ToList()
+										}).ToList(),
+									extensions = new List<TransactionServices.Orders.Extensions>
+									{
+										new TransactionServices.Orders.Extensions
+										{
+											displayName = x.SpecialInstructions,
+											options = new List<string>
+											{
+												"printOnDisplay",
+												"printOnReceipt",
+												"includeInApiResponse"
+											}
+										}
+									},
 								}).ToList();
 		}
 

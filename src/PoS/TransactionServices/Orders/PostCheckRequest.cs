@@ -45,6 +45,7 @@ namespace PoS.TransactionServices.Orders
 		public decimal unitPrice { get; set; }
 		public int definitionSequence { get; set; }
 		public List<Condiments> condiments { get; set; } = new();
+		public List<Extensions> extensions { get; set; } = new();
 	}
 
 	public class ComboMeals
@@ -53,6 +54,7 @@ namespace PoS.TransactionServices.Orders
 		public ComboItem comboItem { get; set; } = new();
 		public MainItem mainItem { get; set; } = new();
 		public List<SideItems> sideItems { get; set; } = new();
+		public List<Extensions> extensions { get; set; } = new();
 	}
 
 	public class ComboItem
