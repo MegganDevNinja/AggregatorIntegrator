@@ -261,4 +261,15 @@ output  ProdAccessPolicies array = [
       ]
     }
   }
+  {
+    objectId: prodFunctionAppObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'set'
+        'list'
+      ]
+    }
+  }
 ]
