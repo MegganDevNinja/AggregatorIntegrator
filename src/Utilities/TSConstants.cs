@@ -10,7 +10,8 @@ namespace Utilities
 			"Desserts",
 			"Hot Beverages",
 			"Default",
-			"Coupons"
+			"Coupons",
+			"Favourites"
 		};
 
 		internal static List<string> IncludedSections = new List<string>
@@ -62,9 +63,14 @@ namespace Utilities
 			"Onion Rings",
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
-			"Dunked Wings",
+			"Dunked Wings"
+		};
+
+		internal static List<string> OutlierGroups = new List<string>
+		{
 			"Nacho Cheese Loaded Fries",
-			"Bacon Loaded Fries"
+			"Bacon Loaded Fries",
+			"Fries"
 		};
 
 		internal static List<string> SideDipGroups = new()
@@ -104,7 +110,8 @@ namespace Utilities
 		public const string FriesSmall = "Fries Small";
 		public const string Drinks = "Drinks";
 		public const string KingDrink = "King 2L Drink";
-		internal static string Only = "Only";
+		public const string Only = "Only";
+		public const string Promo = "Promo";
 		internal static string LargeMealTitle = "Go Large";
 		internal static string LargeMealSubtitle = "Large Side & Drink";
 		internal static string MediumMealSubtitle = "Medium Side & Drink";
@@ -129,9 +136,12 @@ namespace Utilities
 		public const string LoadedFries = "Loaded Fries";
 		public const string VeganRoyale = "Vegan Royale";
 		public const string LevelOneTag = "01-";
+		public const string Meal = "Meal";
+		public const string HotBeverages = "Hot Beverages";
 		public const string Milkshake = "Milkshake";
-		public const string SidesKingJr = "Sides King Jr";
 		public const string Multiplier = "Multiplier";
+		public const string SidesKingJr = "Sides King Jr";
+		public const string ColdBeverages = "Cold Beverages";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

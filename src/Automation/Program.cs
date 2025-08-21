@@ -16,7 +16,9 @@ using PoS;
 using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
+using UberEats.Menu;
 using Utilities;
+using Utilities.Services;
 
 var host = new HostBuilder()
 .ConfigureFunctionsWebApplication()
@@ -58,6 +60,11 @@ var host = new HostBuilder()
 	services.AddSingleton<IPasswordResetService, PasswordResetService>();
 	services.AddSingleton<IBrowserAutomationService, BrowserAutomationService>();
 	services.AddSingleton<ISecretClientFactory, SecretClientFactory>();
+	services.AddTransient<BKPriceUpdate>();
+	services.AddSingleton<IPriceUpdateService, PriceUpdateService>();
+	services.AddScoped<ITSMenuBuilder, TSMenuBuilder>();
+	services.AddScoped<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
+
 
 
 	services.AddSingleton(serviceProvider =>

@@ -75,6 +75,8 @@ namespace UberEats.Menu
 	{
 		public int price { get; set; }
 		public PriceOverride[] overrides { get; set; }
+
+		public decimal FormattedPrice => decimal.Parse(price.ToString("F2"));
 	}
 
 	public class PriceOverride

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json;
 
 namespace PoS.TransactionServices.DTO
 {
@@ -38,15 +39,10 @@ namespace PoS.TransactionServices.DTO
 		public List<string> Tags { get; set; } = new();
 	}
 
-	public class ComboMeals
+	public class ComboMeals : MealItem
 	{
 		public string Name { get; set; } = default!;
-		public bool IsTwoForDeal => Name.Contains("2")
-			|| Name.Contains("Crispy Chicken Deal")
-			|| Name.Contains("Crispy Chicken Cheese Deal")
-			|| Name.Contains("BK® Crunch Deal")
-			|| Name.Contains("BK® Crunch Cheese Deal");
-
+		public string MealType { get; set; } = default!;
 		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
 		public Meal ALaCarte { get; set; } = new();
@@ -58,9 +54,11 @@ namespace PoS.TransactionServices.DTO
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<ComboGroups> CouponMeals { get; set; } = new();
 		public List<ComboGroups> KingValueMeals { get; set; } = new();
+
+		public List<ComboGroups> UnconventionalMeals { get; set; } = new();
 	}
 
-	public class ComboGroups
+	public class ComboGroups : MealItem
 	{
 		public string Name { get; set; } = default!;
 		public string ComboMealId { get; set; } = default!;
@@ -140,14 +138,19 @@ namespace PoS.TransactionServices.DTO
 		public double PriceInRandsAndCents => (double)Price * 100;
 	}
 
-	public class Meal
+	public class Meal : MealItem
 	{
 		public string GroupName { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string Id { get; set; } = default!;
 		public ALaCarte ALaCarte { get; set; }
+
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<Sides> Sides { get; set; }
+
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<Drinks> Drinks { get; set; }
+
 		public bool IsPromo { get; set; }
 		public bool IsPromoPricing { get; set; }
 		public bool IsLargeMealPromoPricing { get; set; }
@@ -177,7 +180,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Prices> Prices { get; set; }
 	}
 
-	public class Drinks
+	public class Drinks : MealItem
 	{
 		public string Id { get; set; }
 		public string GroupName { get; set; } = default!;
@@ -192,6 +195,13 @@ namespace PoS.TransactionServices.DTO
 		public List<string> DrinkTags { get; set; } = new();
 		public bool IsPromo { get; set; } = false;
 		public bool IsPromoPricing { get; set; } = false;
+	}
+
+	public abstract class MealItem
+	{
+		public string Name { get; set; }
+		public ComboMeals ComboMeals { get; set; }
+		public Drinks Drinks { get; set; } 
 	}
 
 	public class Dessert
