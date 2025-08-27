@@ -1066,7 +1066,7 @@ namespace Utilities
 				minimum_select = comboGroups.Count,
 				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = !isDrink && !isSide
-				? "Choose Item"
+				? "Choose Your Item"
 				: isDrink
 				? "Choose Your Drink"
 				: "Choose Your Side"
@@ -2245,7 +2245,7 @@ namespace Utilities
 					})
 					.OrderBy(x => x.DefaultTagNumber)
 					.Select(x => x.Item.ComboPrices?.FirstOrDefault()?.Price)
-					.FirstOrDefault() ?? 0;
+					.FirstOrDefault() ?? comboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price;
 		}
 
 
