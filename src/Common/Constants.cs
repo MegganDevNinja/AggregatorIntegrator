@@ -55,6 +55,8 @@
 		public const string SideItemCondimentsIdentifier = "/002";
 		public const string OptionsUniqunessIdentifier = "/*";
 		public const string MainItemIdentifier = "--M";
+		public const string UpcomingPromos = "Upcoming Promos";
+		public const string Default = "Default";
 
 		public const string TableEntitySeperator = "|";
 	}

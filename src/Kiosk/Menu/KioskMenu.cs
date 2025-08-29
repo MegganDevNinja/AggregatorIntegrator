@@ -142,7 +142,7 @@ namespace Kiosk.Menu
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
-		public List<Variant> variants { get; set; } = new();
+		public List<KioskVariant> variants { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
 		public List<Option> options { get; set; } = new();
@@ -166,13 +166,13 @@ namespace Kiosk.Menu
 		
 	}
 
-	public class Variant
+	public class KioskVariant
 	{
 		public string name { get; set; }
 		public string subtitle { get; set; } = default!;
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
-		public decimal? price { get; set; }
+		public decimal? price { get; set; } = new();
 		public decimal? ordering_price { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
@@ -198,6 +198,8 @@ namespace Kiosk.Menu
 
 	public class OptionReference
 	{
+		public OptionReference() { }
+
 		public OptionReference(Option option)
 		{
 			name = option.name;

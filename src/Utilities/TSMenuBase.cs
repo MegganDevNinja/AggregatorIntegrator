@@ -150,6 +150,58 @@ namespace Utilities
 			return price;
 		}
 
+		public double GetMainItemPrice(List<ComboGroups> comboGroups, ComboMeals1 comboMeal)
+		{
+			double price = 0;
+
+			foreach (var group in comboMeal?.ComboGroups ?? new List<ComboGroups>())
+			{
+				if (group.IsMainGroup)
+				{
+					price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems());
+
+					if (comboMeal?.PromoType == TSConstants.Only)
+						return price;
+				}
+				else
+				{
+					price = comboMeal switch
+					{
+						{ IsDipsAndSauces: true } => price + comboGroups?.LastOrDefault()?.Prices?.PriceInRandsAndCents ?? 0,
+						{ IsShake: true } => price + comboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Medium))?.Prices?.PriceInRandsAndCents ?? 0,
+						_ => group.IsTshirt ? price : GetDefaultPrice(price, group, comboMeal)
+					};
+				}
+
+				if (comboMeal.IsGroupedMeal || comboMeal.IsOutlierItem)
+					return price;
+			}
+			return price;
+		}
+
+		private double GetDefaultPrice(double price, ComboGroups group, ComboMeals1 comboMeal)
+		{
+			var comboMealItems = comboMeal.PromoType == TSConstants.LargeMeal
+				? group.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Medium)).ToList()
+				: group.ComboMealItems;
+
+			var defaultItem = GetLowestDefaultItem(comboMealItems ?? new List<ComboMealItems>());
+
+			price += GetPrice(defaultItem);
+
+			if (defaultItem.ComboPrices is null)
+			{
+				price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems(), group);
+			}
+			return price;
+		}
+
+		private double GetPrice(ComboMealItems item = default!, ComboGroups comboGroup = default!)
+		{
+			return item?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ??
+				comboGroup?.Prices?.PriceInRandsAndCents ?? 0;
+		}
+
 	}
 
 

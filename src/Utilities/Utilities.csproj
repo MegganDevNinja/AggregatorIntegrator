@@ -31,4 +31,8 @@
     <ProjectReference Include="..\PoS\PoS.csproj" />
     <ProjectReference Include="..\UberEats\UberEats.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="MrDStrategies\" />
+  </ItemGroup>
 </Project>

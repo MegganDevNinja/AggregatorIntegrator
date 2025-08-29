@@ -15,7 +15,7 @@ namespace Utilities.Services
 		ITSMenuBuilder PopulateComboMeals(string rvcRef, bool isHalaal, bool noShakes);
 		ITSMenuBuilder PopulateAlacarteItems(string rvcRef, bool isHalaal, bool noShakes);
 		ITSMenuBuilder PopulateOutlierProducts(bool isHalaal, bool noShakes);
-		ITSMenuBuilder PopulateComboMealVariants(bool isHalaal, bool noShakes);
+		//ITSMenuBuilder PopulateComboMealVariants(bool isHalaal, bool noShakes);
 		bool IsMenuResponseValid();
 		List<Section> BuildMenuSections();
 		TSMenu Build();

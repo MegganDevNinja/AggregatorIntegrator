@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Common;
@@ -16,7 +17,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<Dessert> Desserts { get; set; } = new();
 		public List<Meal> OutlierProducts { get; set; } = new();
-		public List<Section> OrderedSections => Sections.OrderBy(section => section.Title.Split("-")[1]).ToList();
+		public List<Section> OrderedSections => Sections.OrderBy(section => section?.Title?.Split("-")[1]).ToList();
 		public Dictionary<int, string> SectionOrderIndex =>
 			OrderedSections.ToDictionary(
 				sectionOrderNumber => MenuCategoryOrderNumber++,
@@ -42,9 +43,40 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboMeals1> GroupedComboMeals { get; set; } = new();
 		public bool IsStandaloneMeal => ComboGroups.Count >= 4 && !Tags.Any(tag => tag.Contains("Sides & Dips"))
 			|| Tags.Any(tag => tag.Contains("King Value"));
+		public bool IsPromoMeal { get; set; } = false;
+		public string PromoType { get; set; } = default!;
 		public bool IsOutlierItem => ComboGroups.Any(group => !group.ComboMealItems.Any());
 		public bool IsGroupedMeal => Tags.Any(tag => SideDipGroups.Any(tag.Contains));
-
+		public bool IsKingSizeCmb => Tags.Any(tag => tag.Contains("Family Meals"));
+		public bool IsDipsAndSauces => Tags.Any(tag => tag.Contains("Dips & Sauces"));
+		public bool IsShake => Tags.Any(tag => tag.Contains("Shakes"));
+		public bool IsStandardCombo => !IsStandaloneMeal && !IsOutlierItem && !IsGroupedMeal;
+		public bool IsTwoForDeal => TwoForDealCombos.Any(ComboMealId.Equals);
+		
+		public List<int> TwoForDealCombos = new()
+		{
+			1007133,
+			1007136,
+			1007129,
+			1007130,
+			1007134,
+			1007135,
+			1007153,
+			1007154,
+			1007156,
+			1007157,
+			1007150,
+			1007151,
+			1007152,
+			1007155,
+			1007158,
+			1007159,
+			1007160,
+			1007161,
+			1007162,
+			1007163,
+			1007164
+		};
 		public static List<string> SideDipGroups = new()
 		{
 			"Crispy Chicken Wings",
@@ -63,8 +95,10 @@ namespace PoS.TransactionServices.DTO
 		public int MenuItemId { get; set; }
 		public List<SectionItems> SectionItems { get; set; } = new();
 		public string StrippedTitle => Regex.Replace(Title, @"[\d-]+", "").Trim();
+		public bool IsPromo(bool isEnabled) => StrippedTitle == Constants.UpcomingPromos && isEnabled;
 		public List<ComboMeals1> ComboMeals { get; set; } = new();
 		public string GroupName { get; set; }
+		public int OrderIndex { get; set; }
 	}
 
 	public class SectionItems
@@ -113,6 +147,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboMealItems> ComboMealItems { get; set; } = new();
 		public bool UnconventionalCouponGroup => Name == "Sml Hot Chocolate";
 		public Prices Prices { get; set; } = new();
+		public CondimentsGroups CondimentGroups { get; set; } = new();
 
 		public List<Variants> MealVariants { get; set; } = new();
 		public bool IsMainItem => Name.ToLower().Contains("burger")
@@ -138,6 +173,8 @@ namespace PoS.TransactionServices.DTO
 			|| Name.Contains("Crispy Chicken Cheese Deal")
 			|| Name.Contains("BK® Crunch Deal")
 			|| Name.Contains("BK® Crunch Cheese Deal");
+
+		public bool IsTshirt => Name.Contains("T-Shirt");
 	}
 
 	public class Variants
@@ -167,6 +204,7 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower().Contains("nuggets")
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king®"
+			|| MenuItemName.ToLower().Contains("chicken")
 			|| MenuItemName.ToLower() == "pepsi max 2 litre";
 
 		public bool IsTwoForDeal => MenuItemName.Contains("2")
@@ -275,7 +313,7 @@ namespace PoS.TransactionServices.DTO
 	public class CondimentsGroups
 	{
 		public string Name { get; set; }
-		public IEnumerable<Condiments> Condiments { get; set; }
+        public IEnumerable<Condiments> Condiments { get; set; } = Enumerable.Empty<Condiments>();
 	}
 
 	public class Condiments
@@ -287,6 +325,8 @@ namespace PoS.TransactionServices.DTO
 		public int MaximumCount { get; set; }
 		public int MinimumCount { get; set; }
 		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
+		public bool IsPromoCondiment => Name.Contains("What would you like to remove");
+
 
 
 	}

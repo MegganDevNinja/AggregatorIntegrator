@@ -201,6 +201,7 @@ namespace Utilities
 				{
 					_tsMenu.Sections.Add(new Section
 					{
+						OrderIndex = 31,
 						Title = Constants.UpcomingPromos,
 						ComboMeals = promoItemsMeals.Distinct().ToList()
 					});
@@ -225,14 +226,18 @@ namespace Utilities
 				{
 					_tsMenu.Sections.Add(new Section
 					{
+						OrderIndex = 31,
 						Title = MenuSections.EspressoBeverages.Humanize(),
 						ComboMeals = espressoBeverages.Where(item => !TSConstants.ExcludedEspressoBeverages.Any(item.Name.Contains)).ToList()
 					});
 				}
+				beveragesSection
+					?.ComboMeals.RemoveAll(espresso => espressoBeverages.Contains(espresso));
+
 			}
 			else
 			{
-				_tsMenu.Sections.FirstOrDefault(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
+				beveragesSection
 					?.ComboMeals.RemoveAll(espresso => espressoBeverages.Contains(espresso));
 
 				_tsMenu.Sections

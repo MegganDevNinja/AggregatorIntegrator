@@ -155,6 +155,7 @@ namespace Utilities
 		public const string KingJrMeals = "King Jr.® Meals";
 		public const string GroupedMeals = "Grouped Meals";
 		public const string Outlier = "Outlier";
+		public const string DipsAndSauces = "Dips & Sauces";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

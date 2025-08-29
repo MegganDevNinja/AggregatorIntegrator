@@ -98,6 +98,8 @@ void ConfigureServices(IServiceCollection services)
 	services.AddScoped<ITSMenuBuilder, TSMenuBuilder>();
 	services.AddScoped<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
 	services.AddScoped<IUberVariantBuilder, UberVariantBuilder>();
+	services.AddScoped<IMrDVariantBuilder, MrDVariantBuilder>();
+	services.AddScoped<IKioskVariantBuilder, KioskVariantBuilder>();
 	services.AddScoped<IVariantCreationStrategy, AlaCarteVariantStrategy>();
 	services.AddScoped<IVariantCreationStrategy, MediumVariantStrategy>();
 	services.AddScoped<IVariantCreationStrategy, LargeVariantStrategy>();

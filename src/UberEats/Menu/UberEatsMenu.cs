@@ -133,13 +133,17 @@ namespace UberEats.Menu
 		public List<Modifier_Options> modifier_options { get; set; } = new();
 		public object display_type { get; set; }
 		public string id { get; set; }
+		public bool IsAddonModifier => title.TitleValue.Contains("Choose your size", StringComparison.OrdinalIgnoreCase);
 		public bool IsMandatoryModifierGroup =>
 					!string.IsNullOrEmpty(title.TitleValue) &&
-					!title.TitleValue.Contains("Choose your size", StringComparison.OrdinalIgnoreCase) &&
+					!IsAddonModifier &&
 					(
 						title.TitleValue.Contains("Have it your way", StringComparison.OrdinalIgnoreCase) ||
 						title.TitleValue.Contains("What would you like to remove", StringComparison.OrdinalIgnoreCase)
+						|| (id.Contains("King Jr 4pc Chicken Nugget") && title.TitleValue.Contains("dip"))
+
 					);
+		public bool IsSideModifierGroup { get; set; }
 
 	}
 
@@ -158,5 +162,12 @@ namespace UberEats.Menu
 	{
 		public string type { get; set; }
 		public string id { get; set; }
+	}
+
+	public class UberEatsVariant
+	{
+		public Item Item { get; set; } = new();
+		public List<Modifier_Groups> ModifierGroups { get; set; } = new();
+		public List<Item> ModifierItems { get; set; } = new();
 	}
 }

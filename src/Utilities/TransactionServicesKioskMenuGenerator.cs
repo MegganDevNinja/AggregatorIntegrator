@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Common;
@@ -13,7 +12,6 @@ using Persistence;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
 using Utilities.Services;
 using static Utilities.Enums;
@@ -40,13 +38,16 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _classic;
+		private readonly IVariantStrategyFactory _variantStrategyFactory;
+		private readonly IKioskVariantBuilder _kioskVariantBuilder;
 
 
 		private KioskMenu _kioskMenu = new KioskMenu();
 
 		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, TransactionService transactionService, 
 			IOptions<MenuGenerationSettings> menuGenerationSettings, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
-			ITSAuthenticationService tsAuthenticationService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder, Repository repository) 
+			ITSAuthenticationService tsAuthenticationService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder, Repository repository,
+			IVariantStrategyFactory variantStrategyFactory, IKioskVariantBuilder kioskVariantBuilder) 
 			: base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -59,6 +60,8 @@ namespace Utilities
 			_menuBuilder = menuBuilder;
 			_menuGeneratorBuilder = menuGeneratorBuilder;
 			_repository = repository;
+			_variantStrategyFactory = variantStrategyFactory;
+			_kioskVariantBuilder = kioskVariantBuilder;
 		}
 
 
@@ -86,7 +89,7 @@ namespace Utilities
 			var customBuiltMenu = BuildMenuAsync(tsMenu, TSConstants.KioskRevenueCentre);
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value.Build(), menuDetail.MenuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
+			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -102,90 +105,77 @@ namespace Utilities
 			.InjectPopulatedMenu(tsMenu)
 			.BuildMenu();
 
-			bool addonSectionCreated = false;
+			bool standardOptionsCreated = false;
+			bool standaloneOptionsCreated = false;
 			var variantIdDictionary = new Dictionary<string, int>();
 			var addons = new List<AddOnReference>();
+			var options = new List<OptionReference>();
 			var unconventionalAddons = new List<AddOnReference>();
 
-			foreach (var section in tsMenu.OrderedSections.Where(x => !string.IsNullOrEmpty(x.StrippedTitle) && !TSConstants.KioskExcludedSections.Any(y => x.Title.Contains(y))))
+			foreach (var section in tsMenu.Sections.OrderBy(section => section.OrderIndex))
 			{
+				standaloneOptionsCreated = false;
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
-				var addonSections = new List<Section>();
-				bool unconventionalAddonsCreated = false;
 
-				var sectionMeals = _menuGeneratorBuilder.GetSectionItems(section)
-				.FormatSectionItems(section)
-				.BuildItems();
-
-				foreach(var meal in sectionMeals.Where(section => section.Key is not null))
+				foreach (var meal in section.ComboMeals)
 				{
-					var comboMeals = meal.OfType<ComboMeals>().ToList();
-					var drinks = meal.OfType<Drinks>().ToList();
-					var desserts = meal.OfType<Dessert>().ToList();
+					var id = _uniqueNumberGenerator.Next();
 
-					UnconventionalMeal = comboMeals?.FirstOrDefault()?.UnconventionalMeals.Any() ?? false;
+					if(!standardOptionsCreated && meal.IsStandardCombo)
+						ConfigureStandardComboOptions(ref standardOptionsCreated, options, meal);
 
-					if (comboMeals.Any() || drinks.Any())
+					if(!standaloneOptionsCreated && meal.IsStandaloneMeal)
+						ConfigureStandaloneOptions(ref standaloneOptionsCreated, options, meal);
+
+					menuSection.items.Add(new Item
 					{
-						if (!addonSectionCreated)
-						{
-							addons = PopulateAddons(ref addonSectionCreated, addons, comboMeals?.FirstOrDefault());
-							var addonSection = GenerateAddonSection(ref addonSectionCreated, variantIdDictionary, comboMeals?.FirstOrDefault(), section.StrippedTitle);
-							addonSections.Add(addonSection);
-						}
+						name = meal.Name.EndsWith("Meal") ? RemoveMealSuffix(meal.Name).Trim() : meal.Name.Trim(),
+						id = id,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						image_url = meal.ImageUrl,
+						visible = true,
+						description = meal.Description,
+						variants = PopulateMealVariants(meal, addons, options),
+					});
 
-						if (!unconventionalAddonsCreated && UnconventionalMeal)
-						{
-							unconventionalAddons = PopulateAddons(unconventionalAddons, comboMeals.FirstOrDefault()?.UnconventionalMeals.ToList(), section.StrippedTitle);
-							var addonSection = GenerateAddonSection(comboMeals.FirstOrDefault()?.UnconventionalMeals.ToList(), section.StrippedTitle, ref unconventionalAddonsCreated, variantIdDictionary);
-							addonSections.Add(addonSection);
-						}
-					}
+					AddMenuSection(menuSection);
 				}
 
-				//switch (section.StrippedTitle.DehumanizeTo<KioskMenuSections>())
+				//var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
+				//var addonSections = new List<Section>();
+				//bool unconventionalAddonsCreated = false;
+
+				//var sectionMeals = _menuGeneratorBuilder.GetSectionItems(section)
+				//.FormatSectionItems(section)
+				//.BuildItems();
+
+				//foreach(var meal in sectionMeals.Where(section => section.Key is not null))
 				//{
-				//	case KioskMenuSections.Whoppers:
-				//	case KioskMenuSections.BeefBurgers:
-				//	case KioskMenuSections.ChickenBurgers:
-				//	case KioskMenuSections.SidesAndDips:
-				//	case KioskMenuSections.NewOnTheMenu:
-				//		ComboMealGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	case KioskMenuSections.FamilyMeals:
-				//		FamilyMealGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	case KioskMenuSections.Favourites:
-				//	case KioskMenuSections.KingValueMeals:
-						//FavouritesMealGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	case KioskMenuSections.KidsJuniorMeals:
-				//		KidsMealGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	case KioskMenuSections.Beverages:
-				//		BeveragesGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	case KioskMenuSections.Desserts:
-				//		DessertGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	case KioskMenuSections.Coupons:
-				//		CouponMealGeneration(tsMenu, section, menuSection);
-				//		break;
-				//	default: break;
-				//};
-			}
+				//	var comboMeals = meal.OfType<ComboMeals>().ToList();
+				//	var drinks = meal.OfType<Drinks>().ToList();
+				//	var desserts = meal.OfType<Dessert>().ToList();
 
-			foreach (var option in _kioskMenu.options)
-			{
-				if (!option.items.Any())
-				{
-					Console.WriteLine($"Option: {option} item is empty");
-				}
+				//	UnconventionalMeal = comboMeals?.FirstOrDefault()?.UnconventionalMeals.Any() ?? false;
+
+				//	if (comboMeals.Any() || drinks.Any())
+				//	{
+				//		if (!addonSectionCreated)
+				//		{
+				//			addons = PopulateAddons(ref addonSectionCreated, addons, comboMeals?.FirstOrDefault());
+				//			var addonSection = GenerateAddonSection(ref addonSectionCreated, variantIdDictionary, comboMeals?.FirstOrDefault(), section.StrippedTitle);
+				//			addonSections.Add(addonSection);
+				//		}
+
+				//		if (!unconventionalAddonsCreated && UnconventionalMeal)
+				//		{
+				//			unconventionalAddons = PopulateAddons(unconventionalAddons, comboMeals.FirstOrDefault()?.UnconventionalMeals.ToList(), section.StrippedTitle);
+				//			var addonSection = GenerateAddonSection(comboMeals.FirstOrDefault()?.UnconventionalMeals.ToList(), section.StrippedTitle, ref unconventionalAddonsCreated, variantIdDictionary);
+				//			addonSections.Add(addonSection);
+				//		}
+				//	}
+				//}
 			}
 		
-			//SetDisplay Order
-			_kioskMenu.sections.ForEach(x => x.orderindex = tsMenu.SectionOrderIndex.FirstOrDefault(section => section.Value.Contains(x.name)).Key);
-			_kioskMenu.sections = _kioskMenu.sections.OrderBy(x => x.orderindex).ToList();
 			_kioskMenu.condiments_checklist = new List<string>
 			{
 				"Coupons",
@@ -194,6 +184,85 @@ namespace Utilities
 			};
 
 			return _kioskMenu;
+		}
+
+		private List<Kiosk.Menu.KioskVariant> PopulateMealVariants(ComboMeals1 comboMeal, List<AddOnReference> addons, List<OptionReference> options)
+		{
+			var variants = new List<Kiosk.Menu.KioskVariant>();
+
+			switch (comboMeal)
+			{
+				case { IsStandaloneMeal: true }:
+					var standaloneStrategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
+					variants.Add(standaloneStrategy?.Create(comboMeal, addons, _kioskMenu, options) ?? new KioskVariant());
+					break;
+				case { IsOutlierItem: true }:
+				case { IsGroupedMeal: true }:
+					var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
+					var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
+					variants.AddRange(outlierStrategy?.Create(comboMeal, addons, _kioskMenu) ?? new List<KioskVariant>());
+					break;
+				default:
+					var exclude = new HashSet<string> { TSConstants.StandaloneMeal, TSConstants.Outlier, TSConstants.GroupedMeals };
+					variants.AddRange(_variantStrategyFactory
+						.GetStrategies<ISingleVariantCreationStrategy>()
+						.Where(s => !exclude.Contains(s.Name))
+						.Select(s => s.Create(comboMeal, addons, _kioskMenu, options)));
+					break;
+			}
+
+			return variants;
+		}
+
+		private void ConfigureStandardComboOptions(ref bool addonSectionCreated, List<OptionReference> options, ComboMeals1? meal)
+		{
+			var mainItem = meal?.ComboGroups?.FirstOrDefault();
+			var sides = meal?.ComboGroups.FirstOrDefault(grp => grp.Name.Contains(TSConstants.Sides))
+				?? new ComboGroups();
+			var drinks = meal?.ComboGroups?.FirstOrDefault(grp => grp.Name.Contains(TSConstants.Drinks))
+				?? new ComboGroups();
+
+			if (meal.IsStandardCombo)
+			{
+				/// Medium combo options
+				_kioskVariantBuilder
+					.ConfigureOptions(sides, _kioskMenu, TSConstants.Large, TSConstants.Medium, options)
+					.ConfigureOptions(drinks, _kioskMenu, TSConstants.Large, TSConstants.Medium, options);
+
+				/// Large combo options
+				_kioskVariantBuilder
+					.ConfigureOptions(sides, _kioskMenu, TSConstants.Medium, TSConstants.Large, options)
+					.ConfigureOptions(drinks, _kioskMenu, TSConstants.Medium, TSConstants.Large, options);
+				
+				addonSectionCreated = true;
+			}
+		}
+
+		private void ConfigureStandaloneOptions(ref bool standaloneOptionsCreated, List<OptionReference> options, ComboMeals1? meal)
+		{
+
+			if (meal.IsStandaloneMeal)
+			{
+				var comboGroups = meal?.ComboGroups.Where(group => !group.IsMainGroup && !group.IsMainItem).ToList() ?? new List<ComboGroups>();
+
+				var optionNames = comboGroups.Select(group =>
+				{
+					return group.Name switch
+					{
+						TSConstants.Sides => "Choose Your Side",
+						TSConstants.Drinks => "Choose Your Drink",
+						TSConstants.FriesSmall => "Choose Your Fries",
+						_ => $"Choose Your {group.Name}"
+					};
+				});
+
+				if (optionNames.Any(optionName => options.All(option => !option.name.Contains(optionName))))
+				{
+					_kioskVariantBuilder
+					.ConfigureStandaloneOptions(comboGroups, options, (m) => _kioskMenu.options.Add(m), meal.IsTwoForDeal);
+					standaloneOptionsCreated = true;
+				}
+			}
 		}
 
 		private List<AddOnReference> PopulateAddons(ref bool addonSectionCreated, List<AddOnReference> addons, ComboMeals comboMeals)
@@ -265,9 +334,9 @@ namespace Utilities
 							id = _uniqueNumberGenerator.Next(),
 							sku = _uniqueNumberGenerator.Next().ToString(),
 							visible = true,
-							variants = new List<Kiosk.Menu.Variant>
+							variants = new List<Kiosk.Menu.KioskVariant>
 									{
-												new Kiosk.Menu.Variant
+												new Kiosk.Menu.KioskVariant
 												{
 													name = side.Name,
 													id = variantID,
@@ -337,7 +406,7 @@ namespace Utilities
 
 						var defaultPrice = addon.ComboMealItems
 						.Where(x => !string.IsNullOrEmpty(x.MenuItemName))?.FirstOrDefault(item => item.IsDefault || addon.IsTwoForDeal).ComboPrices.FirstOrDefault().Price;
-						return new Kiosk.Menu.Variant
+						return new Kiosk.Menu.KioskVariant
 						{
 							name = x.MenuItemName,
 							id = variantID,
@@ -627,7 +696,7 @@ namespace Utilities
 									? $"{x.ALaCarte.Name}"
 									: $"{x.ALaCarte.Name} ({name.Replace("Meal", "").Trim()})";
 
-								return new Kiosk.Menu.Variant
+								return new Kiosk.Menu.KioskVariant
 								{
 									name = name,
 									subtitle = subtitle,
@@ -664,7 +733,7 @@ namespace Utilities
 					has_sub_menu = item.SelectMany(x => x).Count() > 1,
 					variants = variantCount > 1 ? item.SelectMany(meal => meal.Select(y =>
 					{
-						return new Kiosk.Menu.Variant
+						return new Kiosk.Menu.KioskVariant
 						{
 							name = y.Key.Replace("Meal", "").Trim(),
 							id = _uniqueNumberGenerator.Next(),
@@ -674,7 +743,7 @@ namespace Utilities
 							visible = true,
 							addons = CreateComboMealAddOn(y.ToList(), (m) => _kioskMenu.addons.Add(m), mapSkuToVariantId)
 						};
-					})).ToList() : new List<Kiosk.Menu.Variant>(),
+					})).ToList() : new List<Kiosk.Menu.KioskVariant>(),
 					mealOptions = variantCount < 2 ? GenerateMealOptions(item, item.Key, section.StrippedTitle) : new List<MealOptions>()
 				});
 			}
@@ -922,7 +991,7 @@ namespace Utilities
 						description = meal.FirstOrDefault()?.FirstOrDefault()?.Description,
 						visible = true,
 						image_url = meal.FirstOrDefault()?.FirstOrDefault()?.ImageUrl,
-						variants = meal.Select(x => new Kiosk.Menu.Variant
+						variants = meal.Select(x => new Kiosk.Menu.KioskVariant
 						{
 							name = meal.Key,
 							id = _uniqueNumberGenerator.Next(),
@@ -1026,7 +1095,7 @@ namespace Utilities
 									mapSkuToVariantId.Add(x.MenuItemId, variantId);
 								}
 
-								return new Kiosk.Menu.Variant
+								return new Kiosk.Menu.KioskVariant
 								{
 									name = x.Name,
 									id = variantId,
@@ -1050,7 +1119,7 @@ namespace Utilities
 							description = drink.Drinks.FirstOrDefault()?.Description,
 							variants = groupedDrinks.Select(y =>  
 							{
-								return new Kiosk.Menu.Variant
+								return new Kiosk.Menu.KioskVariant
 								{
 									name = $"{y.Key}",
 									id = _uniqueNumberGenerator.Next(),
@@ -1107,7 +1176,7 @@ namespace Utilities
 							variants = dessert.Desserts.GroupBy(y => TSConstants.KioskBeverageExclusions.Replace(y.Name, "").Trim())
 							.SelectMany(variants =>
 							{
-								var variantList = new List<Kiosk.Menu.Variant>();
+								var variantList = new List<Kiosk.Menu.KioskVariant>();
 								foreach (var variant in variants)
 								{
 									var variantId = _uniqueNumberGenerator.Next();
@@ -1117,7 +1186,7 @@ namespace Utilities
 										mapSkuToVariantId.Add(variant.MenuItemId, variantId);
 									}
 
-									var shakeVariant = new Kiosk.Menu.Variant
+									var shakeVariant = new Kiosk.Menu.KioskVariant
 									{
 										name = variant.Name,
 										id = variantId,
@@ -1147,7 +1216,7 @@ namespace Utilities
 						description = dessert.Desserts.FirstOrDefault()?.Description,
 						variants = !dessert.Key.Contains("Shakes")
 						? dessert.Desserts
-						.Select(x => new Kiosk.Menu.Variant
+						.Select(x => new Kiosk.Menu.KioskVariant
 						{
 							name = x.Name,
 							id = _uniqueNumberGenerator.Next(),
@@ -1160,7 +1229,7 @@ namespace Utilities
 							: new List<Kiosk.Menu.OptionReference>(),
 						}).ToList()
 						: dessert.Desserts.GroupBy(y => TSConstants.KioskBeverageExclusions.Replace(y.Name, "").Trim())
-						.Select(x => new Kiosk.Menu.Variant
+						.Select(x => new Kiosk.Menu.KioskVariant
 						{
 							name = x.Key,
 							id = _uniqueNumberGenerator.Next(),

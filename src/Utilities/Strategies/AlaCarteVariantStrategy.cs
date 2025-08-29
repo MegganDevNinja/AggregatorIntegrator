@@ -1,36 +1,69 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Humanizer;
+using Kiosk.Menu;
+using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using UberEats.Menu;
 using Utilities.Services;
+using static Utilities.Enums;
 
 namespace Utilities.Strategies
 {
 	public class AlaCarteVariantStrategy : ISingleVariantCreationStrategy
 	{
-		private readonly IUberVariantBuilder _variantBuilder;
+		private readonly IUberVariantBuilder _uberVariantBuilder;
+		private readonly IMrDVariantBuilder _mrdVariantBuilder;
+		private readonly IKioskVariantBuilder _kioskVariantBuilder;
 
 		public string Name => TSConstants.Only;
 
-		public AlaCarteVariantStrategy(IUberVariantBuilder builder)
+		public AlaCarteVariantStrategy(IUberVariantBuilder uberVariantBuilder, IMrDVariantBuilder mrdVariantBuilder, IKioskVariantBuilder kioskVariantBuilder)
 		{
-			_variantBuilder = builder;
+			_uberVariantBuilder = uberVariantBuilder;
+			_mrdVariantBuilder = mrdVariantBuilder;
+			_kioskVariantBuilder = kioskVariantBuilder;
 		}
 
-		public Variant Create(ComboMeals1 comboMeal, Price_Info priceInfo)
+		public UberEatsVariant Create(ComboMeals1 comboMeal, Price_Info priceInfo)
 		{
 			var group = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
 			var comboItems = group.ComboMealItems?.ToList() ?? new List<ComboMealItems>();
 			var name = group.Name ?? string.Empty;
+			var isSideAndDip = comboMeal?.Tags?.Any(tag => tag.Contains(MenuSections.SidesAndDips.Humanize())) ?? false;
 
-			return _variantBuilder
-				.BuildAlacarteItem(group, TSConstants.Only, comboMeal.ComboMealId)
-				.ConfigureCondiments(name, comboItems)
-				.AddModifierGroupsToVariant()
+			return _uberVariantBuilder
+				.BuildAlacarteItem(group, TSConstants.Only, comboMeal.ComboMealId.ToString())
+				.ConfigureCondiments(name, comboItems, comboMeal.IsPromoMeal)
+				.AddModifierGroupsToVariant(isSideAndDip)
 				.ConfigureVariantPrice(comboMeal.ComboGroups ?? new List<ComboGroups>(), priceInfo.price, TSConstants.Only)
+				.BuildVariant();
+		}
+
+		public MrDVariant Create(ComboMeals1 comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
+		{
+			var group = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
+			var comboItems = group.ComboMealItems?.ToList() ?? new List<ComboMealItems>();
+			var name = group.Name ?? string.Empty;
+			var isSideAndDip = comboMeal?.Tags?.Any(tag => tag.Contains(MenuSections.SidesAndDips.Humanize())) ?? false;
+
+			return _mrdVariantBuilder
+				.BuildAlacarteItem(group, comboMeal.ComboMealId.ToString(), TSConstants.Only)
+				.ConfigureOptions(group, mrDMenu)
+				.ConfigureVariantPrice(comboMeal ?? new ComboMeals1(), TSConstants.Only)
+				.BuildVariant();
+		}
+
+		public KioskVariant Create(ComboMeals1 comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? kioskMenu = default!,
+			List<Kiosk.Menu.OptionReference> options = default!)
+		{
+			var mainItem = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
+			var comboItems = mainItem.ComboMealItems?.ToList() ?? new List<ComboMealItems>();
+			var name = mainItem.Name ?? string.Empty;
+			var isSideAndDip = comboMeal?.Tags?.Any(tag => tag.Contains(MenuSections.SidesAndDips.Humanize())) ?? false;
+
+			return _kioskVariantBuilder
+				.BuildAlacarteItem(mainItem, comboMeal.ComboMealId.ToString(), TSConstants.Only)
+				.ConfigureOptions(mainItem, kioskMenu)
+				.ConfigureVariantPrice(TSConstants.Only, mainItem)
 				.BuildVariant();
 		}
 	}

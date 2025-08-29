@@ -134,14 +134,14 @@ namespace MrD.Menu
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
-		public List<Variant> variants { get; set; } = new();
+		public List<MrDVariant> variants { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
 		public List<Option> options { get; set; }
 		public bool collect_only { get; set; }
 	}
 
-	public class Variant
+	public class MrDVariant
 	{
 		public string name { get; set; }
 		[JsonProperty("default")]

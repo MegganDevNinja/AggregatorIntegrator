@@ -1,23 +1,18 @@
-﻿using System.Security.AccessControl;
-using Humanizer;
-using PnP.Framework.Modernization.Functions;
-using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
+﻿using PoS.TransactionServices.DTO;
 using UberEats.Menu;
 using Utilities.Services;
-using static Utilities.Enums;
 
 namespace Utilities
 {
-	internal class UberVariantBuilder : IUberVariantBuilder
+	public class UberVariantBuilder : IUberVariantBuilder
 	{
-		private Variant _variant = new();
+		private UberEats.Menu.UberEatsVariant _variant = new();
 		private int _menuItemId = 1;
 
 
-		public IUberVariantBuilder BuildAlacarteItem(ComboGroups comboGroup, string variantSize, int comboMealId)
+		public IUberVariantBuilder BuildAlacarteItem(ComboGroups comboGroup, string variantSize, string comboMealId)
 		{
-			_variant = new Variant();
+			_variant = new UberEats.Menu.UberEatsVariant();
 			var comboMealItem = comboGroup?.ComboMealItems?.FirstOrDefault();
 			_variant.Item = new Item
 			{
@@ -31,11 +26,13 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder ConfigureCondiments(string comboMealName, List<ComboMealItems> comboMealItems)
+		public IUberVariantBuilder ConfigureCondiments(string comboMealName, List<ComboMealItems> comboMealItems, bool isPromoMeal)
 		{
-			var condimentGroups = comboMealItems.Where(item => item.CondimentsGroups.Condiments is not null && item.CondimentsGroups.Condiments.Any())
-				.SelectMany(item => item.CondimentsGroups.Condiments.Where(condiment => condiment.CondimentRefItems is not null && condiment.CondimentRefItems.Any()))
-				.ToList();
+			var condimentGroups = comboMealItems
+					.Where(HasCondiments)
+					.SelectMany(item => GetCondimentGroups(item, isPromoMeal)
+						.Where(HasRefItems))
+					.ToList();
 
 			foreach (var condimentGroup in condimentGroups)
 			{
@@ -59,8 +56,19 @@ namespace Utilities
 			return this;
 		}
 
+		private static bool HasCondiments(ComboMealItems item) =>
+				item.CondimentsGroups?.Condiments?.Any() == true;
+
+		private static bool HasRefItems(Condiments condiment) =>
+			condiment.CondimentRefItems?.Any() == true;
+
+		private List<Condiments> GetCondimentGroups(ComboMealItems item, bool isPromoMeal) =>
+			isPromoMeal
+			? item.CondimentsGroups?.Condiments?.Where(condiment => condiment.IsPromoCondiment).ToList() ?? new()
+			: item.CondimentsGroups?.Condiments.ToList() ?? new();
+
 		public void CreateModifierGroup(string comboMealName, string groupName, int groupMin, int groupMax,
-			List<Item> variantModifierItems = default!)
+			List<Item> variantModifierItems = default!, bool isSideCondiment = false)
 		{
 			var modifierGroup = new Modifier_Groups()
 			{
@@ -74,23 +82,26 @@ namespace Utilities
 						max_permitted = groupMax
 					}
 				},
-				modifier_options = variantModifierItems is null ? new List<Modifier_Options>() : variantModifierItems.AsModifierOptions().ToList()
+				modifier_options = variantModifierItems is null ? new List<Modifier_Options>() : variantModifierItems.AsModifierOptions().ToList(),
+				IsSideModifierGroup = isSideCondiment
 			};
 
 			_variant.ModifierGroups.Add(modifierGroup);
 		}
 
-		public IUberVariantBuilder ConfigureSides(string mealName, List<string> sides, ComboGroups comboGroup)
+		public IUberVariantBuilder ConfigureSides(string mealName, List<string> sides, ComboGroups comboGroup, bool isPromoMeal = false,
+			string sideExclusion = default!)
 		{
-			var defaultPrice = comboGroup.ComboMealItems
-				.Where(item => sides.Any(side => side.Contains(item.MenuItemName)))
-				.FirstOrDefault(item => item.IsDefault)?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
+			var comboMealItems = comboGroup?.ComboMealItems.Where(item => !item.MenuItemName.Contains(sideExclusion)).ToList() ?? new List<ComboMealItems>();
+			
+			var defaultItem = GetLowestDefaultItem(comboMealItems) ?? new ComboMealItems();
+			var defaultPrice = defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
 
-			var variantModifierItems = comboGroup.ComboMealItems
-				.Where(item => sides.Any(side => side.Contains(item.MenuItemName)))
+			var variantModifierItems = comboMealItems
+				.Where(item => isPromoMeal ? defaultItem?.MenuItemName == item.MenuItemName : sides.Any(side => side.Contains(item.MenuItemName)))
 				.Select(side => new Item
 				{
-					id = $"{mealName}_{comboGroup.Name}_{side.MenuItemName}_{_menuItemId++}",
+					id = $"{mealName}_{comboGroup?.Name}_{side.MenuItemName}_{_menuItemId++}",
 					title = new Title().CreateTitle(side.MenuItemName),
 					external_data = $"{side.MenuRefId} : {side.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
@@ -111,6 +122,7 @@ namespace Utilities
 			var condimentGroups = comboMealItems.FirstOrDefault(item => item.CondimentsGroups.Condiments is not null && item.CondimentsGroups.Condiments.Any())
 				?.CondimentsGroups.Condiments.Where(condiment => condiment.CondimentRefItems is not null && condiment.CondimentRefItems.Any()).ToList()
 				?? new List<Condiments>();
+			var isSideCondiment = true;
 
 			foreach (var condimentGroup in condimentGroups)
 			{
@@ -128,7 +140,7 @@ namespace Utilities
 
 				_variant.ModifierItems?.AddRange(variantModifierItems);
 
-				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
+				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems, isSideCondiment);
 
 				var condimentModifierGroup = _variant.ModifierGroups.LastOrDefault(x => x.title.translations.FirstOrDefault().Value == condimentGroup?.Name);
 
@@ -147,13 +159,42 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder ConfigureDrinks(string mealName, string excludedvariantSize, ComboGroups comboGroup)
+		public IUberVariantBuilder ConfigureOutlierCondiments(ComboMeals1 outlierMeal, ComboGroups comboGroup)
 		{
-			var defaultPrice = comboGroup?.ComboMealItems.Where(item => !item.MenuItemName.Contains(excludedvariantSize))
-				.FirstOrDefault(item => item.IsDefault)?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
+			if (comboGroup?.CondimentGroups?.Condiments.Any() == true && comboGroup?.CondimentGroups?.Condiments is not null)
+			{
+				foreach(var condimentGroup in comboGroup?.CondimentGroups?.Condiments ?? new List<Condiments>())
+				{
+					var variantModifierItems = condimentGroup?.CondimentRefItems.Where(name => !string.IsNullOrEmpty(name.Name))
+						.Select(condimentItem => new Item
+						{
+							id = $"{outlierMeal.Name}_{condimentItem.Name}_{_menuItemId++}",
+							title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
+							external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice}",
+							price_info = new Price_Info
+							{
+								price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
+							}
+						}).ToList();
 
-			var variantModifierItems = comboGroup?.ComboMealItems
-				.Where(item => !item.MenuItemName.Contains(excludedvariantSize))
+					_variant.ModifierItems?.AddRange(variantModifierItems);
+
+					CreateModifierGroup(outlierMeal.Name, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
+				}
+			}
+
+			return this;
+		}
+
+		public IUberVariantBuilder ConfigureDrinks(string mealName, string drinkExclusion, ComboGroups comboGroup, bool isPromoMeal = false)
+		{
+			var comboMealItems = comboGroup?.ComboMealItems.Where(item => !item.MenuItemName.Contains(drinkExclusion)).ToList() ?? new List<ComboMealItems>();
+
+			var defaultItem = GetLowestDefaultItem(comboMealItems ?? new List<ComboMealItems>());
+			var defaultPrice = defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
+
+			var variantModifierItems = comboMealItems
+				.Where(item => isPromoMeal ? defaultItem?.MenuItemName == item.MenuItemName : !item.MenuItemName.Contains(drinkExclusion))
 				.Select(drink => new Item
 				{
 					id = $"{mealName}_{comboGroup.Name}_{drink.MenuItemName}_{_menuItemId++}",
@@ -163,7 +204,7 @@ namespace Utilities
 					{
 						price = drink.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents < defaultPrice
 						? 0
-						: (int)Math.Round((drink.ComboPrices.FirstOrDefault()?.PriceInRandsAndCents ?? 0) - defaultPrice)
+						: (int)Math.Round((drink?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0) - (double)defaultPrice)
 					}
 				}).ToList();
 
@@ -174,28 +215,26 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder AddModifierGroupsToVariant()
+		public IUberVariantBuilder AddModifierGroupsToVariant(bool isSideAndDip = false)
 		{
 			_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
 				.Where(group =>
-					group.IsMandatoryModifierGroup ||
-					(group.quantity_info.quantity.min_permitted == 1 &&
-						 (
-							group.title.TitleValue.Contains(TSConstants.Sides, StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains(TSConstants.Drinks, StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains("Toy", StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains("T-Shirt", StringComparison.OrdinalIgnoreCase)
-						 )
-					)
-				).Select(x => x.id));
+					group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted == 1).Select(x => x.id));
 
-			return this;
-		}
+			if (isSideAndDip)
+			{
+				foreach(var modifierGroup in _variant.ModifierGroups)
+				{
+					var id = modifierGroup.id?.Split("_")[1] ?? string.Empty;
 
-		public IUberVariantBuilder AddSidesModifierGroupsToVariant()
-		{
-			_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
-				.Select(x => x.id));
+					if (!_variant.Item?.modifier_group_ids?.ids?.Any(groupid => groupid.Contains(id)) == true && !modifierGroup.IsSideModifierGroup)
+					{
+						_variant.Item?.modifier_group_ids?.ids?.Add(modifierGroup.id);
+					}
+						
+				}
+				
+			}
 
 			return this;
 		}
@@ -263,20 +302,15 @@ namespace Utilities
 
 		public IUberVariantBuilder CreateStandaloneMainItem(ComboMeals1 comboMeal, List<ComboMealItems> comboMealItems)
 		{
-			_variant = new Variant();
+			_variant = new UberEatsVariant();
 
 			var mainItem = comboMealItems?.FirstOrDefault() ?? new ComboMealItems();
-			var isNotKingSizeCmb = comboMeal.Tags.Any(tag => tag.Contains(TSConstants.KingJrMeals) 
-			|| tag.Contains(MenuSections.KingValueMeals.Humanize())
-			|| tag.Contains(MenuSections.Favourites.Humanize()));
 
 			_variant.Item = new Item
 				{
 					id = $"{comboMeal.Name}_{_menuItemId++}",
 					title = new Title().CreateTitle(comboMeal.Name ?? "Empty"),
-					external_data = isNotKingSizeCmb 
-					? $"{comboMeal.ComboMealId} - {mainItem.MenuRefId} : {mainItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}"
-					: comboMeal.ComboMealId.ToString(),
+					external_data = $"{comboMeal.ComboMealId} - {mainItem.MenuRefId} : {mainItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
 					{
 						price = 0
@@ -285,21 +319,22 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder ConfigureComboGroups(List<ComboMealItems> comboMealItems, string groupName, string comboName)
+		public IUberVariantBuilder ConfigureComboGroups(List<ComboMealItems> comboMealItems, string groupName, bool isMainGroup, string comboName)
 		{
 			var defaultItem = GetLowestDefaultItem(comboMealItems ?? new List<ComboMealItems>());
-			var defaultPrice = defaultItem?.ComboPrices is null ? 0 : defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents;
+			var defaultPrice = defaultItem?.ComboPrices is null ? 0
+				: defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents;
 
 			var variantModifierItems = comboMealItems?.Where(item => !string.IsNullOrEmpty(item.MenuItemName)).Select(item => new Item
 				{
 					id = $"{comboName}_{groupName}_{item.MenuItemName}_{_menuItemId++}",
 					title = new Title().CreateTitle(item.MenuItemName ?? "Empty"),
-					external_data = defaultPrice == 0 
+					external_data = item.IsDefaultKingSizeComboItems && isMainGroup
 					? $"{item.MenuRefId}{Constants.MainItemIdentifier} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}"
 					: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
 					{
-						price = defaultPrice == 0
+						price = item.IsDefaultKingSizeComboItems
 						? 0
 						: (int)Math.Round((double)(item.ComboPrices.FirstOrDefault()?.PriceInRandsAndCents ?? 0) - (double)(defaultPrice ?? 0))
 					}
@@ -312,9 +347,9 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder ConfigureOutlierItems(ComboMeals1 comboMeal, ComboGroups comboGroup)
+		public IUberVariantBuilder ConfigureOutlierItems(ComboMeals1 comboMeal, ComboGroups comboGroup, int mainItemPrice)
 		{
-			_variant = new Variant();
+			_variant = new UberEatsVariant();
 			
 			var defaultPrice = comboMeal?.ComboGroups.FirstOrDefault(combo => combo.Name.Contains(TSConstants.Medium))?.Prices.PriceInRandsAndCents ??
 				comboMeal?.ComboGroups?.FirstOrDefault()?.Prices?.PriceInRandsAndCents;
@@ -325,49 +360,26 @@ namespace Utilities
 				external_data = $"{comboGroup.MenuItemId} : {comboGroup.Prices?.FormattedPrice}",
 				price_info = new Price_Info
 				{
-					price = (int)Math.Round((double)(comboGroup?.Prices?.PriceInRandsAndCents ?? 0) - (double)(defaultPrice))
+					price = (int)Math.Round((double)(comboGroup?.Prices?.PriceInRandsAndCents ?? 0) - (double)(mainItemPrice))
 				}
 			};
-
-				//var variantModifierItems = comboMeal?.ComboGroups?.Select(item => new Item
-				//{
-				//	id = $"{comboMeal.Name}_{item.Name}_{_menuItemId++}",
-				//	title = new Title().CreateTitle(item.Name),
-				//	external_data = $"{item.MenuItemId} : {item.Prices?.FormattedPrice}",
-				//	price_info = new Price_Info
-				//	{
-				//		price = 0
-				//	}
-				//}).ToList();
-
-				//_variant.ModifierItems.AddRange(variantModifierItems);
 
 			CreateModifierGroup(comboMeal?.Name, comboGroup?.Name, 1, 1);
 			
 			return this;
 		}
 
-		public IUberVariantBuilder AddStandaloneModifierGroups(bool isNotKingSizeCombo)
+		public IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCombo)
 		{
-			if(isNotKingSizeCombo)
+			if(!isKingSizeCombo)
 			{
 				_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
-				.Where(group =>
-					group.IsMandatoryModifierGroup ||
-					(group.quantity_info.quantity.min_permitted == 1 &&
-						 (
-							group.title.TitleValue.Contains(TSConstants.Sides, StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains(TSConstants.FriesSmall, StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains(TSConstants.Drinks, StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains("Toy", StringComparison.OrdinalIgnoreCase) ||
-							group.title.TitleValue.Contains("T-Shirt", StringComparison.OrdinalIgnoreCase)
-						 )
-					)
-				).Select(x => x.id));
+				.Where(group => group.IsMandatoryModifierGroup || (group.quantity_info.quantity.min_permitted == 1 && !group.IsAddonModifier))
+				.Select(x => x.id));
 			}
 			else
 			{
-				_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
+				_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups.Where(x => x.quantity_info.quantity.min_permitted == 1).Select(x => x.id));
 			}
 
 			return this;
@@ -384,12 +396,7 @@ namespace Utilities
 			return comboMealItems.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
 		}
 
-		public void OrderModifierGroups()
-		{
-			_variant.ModifierGroups = _variant.ModifierGroups.OrderBy(group => group.id.Split("_")[2]).ToList();
-		}
-
-		public Variant BuildVariant() => _variant;
+		public UberEatsVariant BuildVariant() => _variant;
 
 	}
 }

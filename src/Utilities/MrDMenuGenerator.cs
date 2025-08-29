@@ -147,9 +147,9 @@ namespace Utilities
 		private Func<string?, string> CreateImageUrl =>
 			fileName => fileName is not null ? $"{_menuGenerationSettings.BaseImageUrl}/{fileName}" : String.Empty;
 
-		MrD.Menu.Variant CreateVariant(Product product, Action<Option> AddOptionToMenu)
+		MrD.Menu.MrDVariant CreateVariant(Product product, Action<Option> AddOptionToMenu)
 		{
-			var variant = new MrD.Menu.Variant()
+			var variant = new MrD.Menu.MrDVariant()
 			{
 				id = _uniqueNumberGenerator.Next(),
 				name = product.Title,
@@ -395,9 +395,9 @@ namespace Utilities
 				name = product.Title,
 				description = product.MarketingDescription,
 				visible = true,
-				variants = new List<MrD.Menu.Variant>
+				variants = new List<MrD.Menu.MrDVariant>
 				{
-					new MrD.Menu.Variant
+					new MrD.Menu.MrDVariant
 					{
 						id = _uniqueNumberGenerator.Next(),
 						name= product.Title,

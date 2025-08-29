@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Diagnostics;
-using System.Reflection.Metadata.Ecma335;
+﻿using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
@@ -11,7 +9,6 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
 using Utilities.Services;
-using static Azure.Core.HttpHeader;
 using static Utilities.Enums;
 
 namespace Utilities
@@ -105,18 +102,17 @@ namespace Utilities
 			var comboMeals = RemoveDesserts(rvcRef);
 			comboMeals = RemoveShakes(noShakes);
 
-			var menuSections = comboMeals?
-						.GroupBy(x => noShakes 
-						? x.Tags.FirstOrDefault(tag => !tag.Contains("Shakes") && tag.StartsWith("01"))
-						: x.Tags.FirstOrDefault(tag => tag.StartsWith("01")))
+			var menuSections = (comboMeals ?? new List<ComboMeals1>())
+						.GroupBy(x => x.Tags.FirstOrDefault(tag => tag.StartsWith("01")))
 						.OrderBy(tag => tag?.Key?.Split(TSConstants.TagSplit)[1]);
 
-			foreach (var section in menuSections?.Where(sectionKey => sectionKey.Key is not null))
+			foreach (var section in menuSections?.Where(sectionKey => sectionKey.Key is not null) ?? Enumerable.Empty<IGrouping<string, ComboMeals1>>())
 			{
-				if (!noShakes && section.Key.Contains(MenuSections.Desserts.Humanize()))
+				if (!noShakes && section?.Key?.Contains(MenuSections.Desserts.Humanize()) == true)
 				{
 					_tsMenu?.Sections.Add(new Section
 					{
+						OrderIndex = 21,
 						Title = MenuSections.Shakes.Humanize(),
 						ComboMeals = section?.ToList() ?? new List<ComboMeals1>()
 					});
@@ -125,6 +121,7 @@ namespace Utilities
 				{
 					_tsMenu?.Sections.Add(new Section
 					{
+						OrderIndex = int.Parse(section?.Key?.Split("-")[1] ?? "0"),
 						Title = section?.Key ?? string.Empty,
 						ComboMeals = section?.Where(name => !name.Name.Contains("Shake")).ToList() ?? new List<ComboMeals1>()
 					});
@@ -145,9 +142,28 @@ namespace Utilities
 
 		private List<ComboMeals1> RemoveShakes(bool noShakes)
 		{
-			return noShakes
-								? _tsMenu.ComboMeals1.Where(meal => !IsShakeItem(meal?.Tags)).ToList()
-								: _tsMenu.ComboMeals1 ?? new List<ComboMeals1>();
+			if(!noShakes)
+				return _tsMenu.ComboMeals1 ?? new List<ComboMeals1>();
+
+			var filteredMeals = _tsMenu.ComboMeals1?
+				.Where(meal => !IsShakeItem(meal?.Tags ?? new()))
+				.Select(meal =>
+				{
+					meal.ComboGroups = meal.ComboGroups
+						.Select(group =>
+						{
+							group.ComboMealItems = group.ComboMealItems
+								?.Where(item => !item.Tags.Any(tag =>
+									tag.Contains("Shakes", StringComparison.OrdinalIgnoreCase)))
+								.ToList() ?? new();
+							return group;
+						})
+						.ToList();
+					return meal;
+				})
+				.ToList() ?? new List<ComboMeals1>();
+
+			return filteredMeals;
 		}
 
 		public ITSMenuBuilder ConfigureBeverages()
@@ -395,10 +411,10 @@ namespace Utilities
 										{
 											MenuRefId = menuItem?.menuItemId ?? string.Empty,
 											MenuItemName = def.consumerName?.FirstOrDefault().Value ?? string.Empty,
+											IsDefault = hasTags ? IsLowestDefaultItem(def?.tags) : false,
 											Description = def.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 											ImageUrl = def.images?.FirstOrDefault()?.url ?? string.Empty,
-											IsDefault = hasTags && def.tags.Any(tag => tag.Contains(TSConstants.Default)),
-											Tags = hasTags ? def.tags : new List<string>(),
+											Tags = def.tags ?? new List<string>(),
 											CondimentsGroups = new CondimentsGroups
 											{
 												Condiments = defCondimentRules?
@@ -451,6 +467,7 @@ namespace Utilities
 							return new ComboGroups
 							{
 								Name = group?.name ?? string.Empty,
+								ComboMealId = meal.comboMealId.ToString(),
 								IsMainGroup = group?.isMainGroup ?? false,
 								ComboMealItems = comboMealItems
 							};
@@ -510,7 +527,6 @@ namespace Utilities
 														MenuItemName = def.consumerName?.FirstOrDefault().Value ?? string.Empty,
 														Description = def.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 														ImageUrl = def.images?.FirstOrDefault()?.url ?? string.Empty,
-														IsDefault = hasTags && def.tags.Any(tag => tag.Contains(TSConstants.Default)),
 														Tags = hasTags ? def.tags : new List<string>(),
 														CondimentsGroups = new CondimentsGroups
 														{
@@ -562,6 +578,7 @@ namespace Utilities
 										return new ComboGroups
 										{
 											Name = combo?.name ?? itemDefinition?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+											ComboMealId = item?.comboMealId.ToString() ?? string.Empty,
 											IsMainGroup = combo?.isMainGroup ?? false,
 											ComboMealItems = comboMealItems
 										};
@@ -599,24 +616,28 @@ namespace Utilities
 											&& (
 												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 ||
 												(menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true)
+												|| (menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true)
 											);
 									})
 									.GroupBy(menuItem =>
 									{
 										var definition = menuItem?.definitions?.FirstOrDefault();
 										var name = definition?.consumerName?.FirstOrDefault().Value ?? string.Empty;
-
-										return TSConstants.SideGroups.FirstOrDefault(group => name.Contains(group))
+										 
+										return name.Contains("Dip") || name.Contains("Sachet") 
+										? TSConstants.DipsAndSauces
+										: TSConstants.SideGroups.FirstOrDefault(group => name.Contains(group)) 
 											?? TSConstants.BeverageExclusions.Replace(name, "").Trim();
-									})
-									.ToList();
+									}).ToList();
 
 
 			//Add alacarte items
 			_tsMenu.ComboMeals1.AddRange(groupedItems?
 				.Select(menuItem =>
 				{
-					var definition = menuItem?.FirstOrDefault()?.definitions?.FirstOrDefault();
+					var definition = menuItem?.Key == TSConstants.DipsAndSauces
+					? menuItem?.LastOrDefault()?.definitions?.FirstOrDefault()
+					: menuItem?.FirstOrDefault()?.definitions?.FirstOrDefault();
 					return new ComboMeals1
 					{
 						ComboMealId = 0,
@@ -635,6 +656,14 @@ namespace Utilities
 											.Select(def =>
 											{
 												var price = def?.prices.FirstOrDefault(GetMenuPricingSequence(rvcRef));
+												var validCondimentGroupIds = new[] { 253, 254, 255, 256, 206, 241 };
+
+												var condimentGroups = _menuResponse?.condimentGroups?
+													.Where(cg => !validCondimentGroupIds.Contains(cg.condimentGroupId));
+
+												var defCondimentRules = def?.condimentGroupRules?
+													.Where(rule => !validCondimentGroupIds.Contains(rule.condimentGroupRef));
+
 												return new ComboGroups
 												{
 													Name = def?.consumerName?.FirstOrDefault().Value ?? string.Empty,
@@ -643,6 +672,41 @@ namespace Utilities
 													{
 														Price = price.price,
 														PricingTier = price.priceSequence
+													},
+													CondimentGroups = new CondimentsGroups
+													{
+														Condiments = defCondimentRules?
+																.Select(rule => new Condiments
+																{
+																	Name = condimentGroups?.FirstOrDefault(cg => cg.condimentGroupId == rule.condimentGroupRef)?
+																		.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+																	CondimentGroupRefId = rule.condimentGroupRef,
+																	MaximumCount = rule.maximumCount,
+																	MinimumCount = rule.minimumCount,
+																	CondimentRefItems = condimentGroups?
+																		.FirstOrDefault(cg => cg.condimentGroupId == rule.condimentGroupRef)?
+																		.condimentItemRefs
+																		.Select(condimentId =>
+																		{
+																			var condiment = _menuResponse?.condimentItems
+																				.FirstOrDefault(ci => ci.condimentId == condimentId);
+																			var condimentDef = condiment?.definitions?.FirstOrDefault();
+
+																			return new CondimentRefItems
+																			{
+																				Name = condimentDef?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+																				CondimentId = condiment?.condimentId.ToString() ?? string.Empty,
+																				ImageUrl = condimentDef?.images?.FirstOrDefault()?.url ?? string.Empty,
+																				Prices = condimentDef?.prices?
+																					.Where(GetMenuPricingSequence(rvcRef))
+																					.Select(p => new Prices
+																					{
+																						Price = p.price,
+																						PricingTier = p.priceSequence
+																					}).ToList() ?? new List<Prices>()
+																			};
+																		}).ToList() ?? new List<CondimentRefItems>()
+																}).ToList() ?? new List<Condiments>()
 													}
 												};
 										}) ?? new List<ComboGroups>()).ToList() 
@@ -726,54 +790,61 @@ namespace Utilities
 			return this;
 		}
 
-		private List<string> _variantList = new List<string>
-					{
-						TSConstants.Only,
-						TSConstants.MediumMeal,
-						TSConstants.LargeMeal
-					};
-
-		public ITSMenuBuilder PopulateComboMealVariants(bool isHalaal, bool noShakes)
+		public bool IsLowestDefaultItem(List<string> tags)
 		{
-			_logger.LogInformation("Populating combo meal variants...");
-			
-			var sw = Stopwatch.StartNew();
-			var unconventionalMeals = _menuGenerationSettings.UnconventionalMeals.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-			Parallel.ForEach(_tsMenu.ComboMeals, item =>
+			if(tags.Any() && tags is not null)
 			{
-				var title = CleanTitle(item.SectionTitle);
-				var mealDefinition = _mealDefinition.TryGetValue(item.Name, out var def) ? def : new Definition();
-				var description = mealDefinition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
-				var image = mealDefinition?.images?.FirstOrDefault()?.url ?? string.Empty;
-				var mealDefaultItems = MealDefaultItems1(title.DehumanizeTo<MenuSections>()).ToHashSet(_ignoreCase);
-				var comboGroupsList = item.ComboGroups.ToList();
+				var lowestTag = tags.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
+						.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
+						.FirstOrDefault() ?? string.Empty;
 
-				if (unconventionalMeals.Any(title.Contains) && !item.Name.Contains(TSConstants.VeganRoyale) || unconventionalMeals.Any(meal => meal == item.Name && !item.Name.Contains(TSConstants.VeganRoyale)))
-				{
-					SetDefault(item, description, image, mealDefaultItems);
-				}
-				else
-				{
-					Parallel.ForEach(_variantList, variant =>
-					{
-						var meal = CreateComboMeals(variant, description, image, comboGroupsList, isHalaal, noShakes);
+				return tags?.Any(tag => tag.Contains(lowestTag)) ?? false;
+			}
 
-						_ = meal.Name switch
-						{
-							TSConstants.Only => item.ALaCarte = meal,
-							TSConstants.MediumMeal => item.MediumMeal = meal,
-							TSConstants.LargeMeal => item.LargeMeal = meal,
-							_ => throw new NotImplementedException("Variant does not exist.")
-						};
-					});
-				}
-			});
-		
-			Console.WriteLine($"Combo meals built in {sw.ElapsedMilliseconds}ms");
-			_logger.LogInformation("Populating combo meal variants complete.");
-			return this;
+			return false;
 		}
+
+		//public ITSMenuBuilder PopulateComboMealVariants(bool isHalaal, bool noShakes)
+		//{
+		//	_logger.LogInformation("Populating combo meal variants...");
+			
+		//	var sw = Stopwatch.StartNew();
+		//	var unconventionalMeals = _menuGenerationSettings.UnconventionalMeals.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+		//	Parallel.ForEach(_tsMenu.ComboMeals, item =>
+		//	{
+		//		var title = CleanTitle(item.SectionTitle);
+		//		var mealDefinition = _mealDefinition.TryGetValue(item.Name, out var def) ? def : new Definition();
+		//		var description = mealDefinition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty;
+		//		var image = mealDefinition?.images?.FirstOrDefault()?.url ?? string.Empty;
+		//		var mealDefaultItems = MealDefaultItems1(title.DehumanizeTo<MenuSections>()).ToHashSet(_ignoreCase);
+		//		var comboGroupsList = item.ComboGroups.ToList();
+
+		//		if (unconventionalMeals.Any(title.Contains) && !item.Name.Contains(TSConstants.VeganRoyale) || unconventionalMeals.Any(meal => meal == item.Name && !item.Name.Contains(TSConstants.VeganRoyale)))
+		//		{
+		//			SetDefault(item, description, image, mealDefaultItems);
+		//		}
+		//		else
+		//		{
+		//			Parallel.ForEach(_variantList, variant =>
+		//			{
+		//				var meal = CreateComboMeals(variant, description, image, comboGroupsList, isHalaal, noShakes);
+
+		//				_ = meal.Name switch
+		//				{
+		//					TSConstants.Only => item.ALaCarte = meal,
+		//					TSConstants.MediumMeal => item.MediumMeal = meal,
+		//					TSConstants.LargeMeal => item.LargeMeal = meal,
+		//					_ => throw new NotImplementedException("Variant does not exist.")
+		//				};
+		//			});
+		//		}
+		//	});
+		
+		//	Console.WriteLine($"Combo meals built in {sw.ElapsedMilliseconds}ms");
+		//	_logger.LogInformation("Populating combo meal variants complete.");
+		//	return this;
+		//}
 
 		public ITSMenuBuilder PopulateComboMealVariants1(bool isHalaal, bool noShakes)
 		{
@@ -829,12 +900,6 @@ namespace Utilities
 					.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
 					.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
 					.FirstOrDefault();
-
-
-				Parallel.ForEach(meal.ComboMealItems, comboMealItem =>
-				{
-					comboMealItem.IsDefault = IsDefault(comboMealItem, lowestTag ?? string.Empty, meal.IsTwoForDeal);
-				});
 			});
 
 			bool IsDefault(ComboMealItems comboMealItem, string lowestTag, bool isTwoForDeal) =>

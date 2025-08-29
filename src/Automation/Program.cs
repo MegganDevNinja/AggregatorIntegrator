@@ -18,6 +18,7 @@ using TransactionServices;
 using UberEats;
 using UberEats.Menu;
 using Utilities;
+using Utilities.Factories;
 using Utilities.Services;
 
 var host = new HostBuilder()
@@ -70,6 +71,9 @@ var host = new HostBuilder()
 	services.AddSingleton<IPriceUpdateService, PriceUpdateService>();
 	services.AddScoped<ITSMenuBuilder, TSMenuBuilder>();
 	services.AddScoped<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
+	services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
+	services.AddScoped<IMrDVariantBuilder, MrDVariantBuilder>();
+	services.AddScoped<IUberVariantBuilder, UberVariantBuilder>();
 
 
 
@@ -79,7 +83,6 @@ var host = new HostBuilder()
 				{
 					ExcludeAzureCliCredential = false,
 					ExcludeManagedIdentityCredential = false,
-
 					ExcludeEnvironmentCredential = true,
 					ExcludeVisualStudioCredential = true,
 					ExcludeAzurePowerShellCredential = true,
