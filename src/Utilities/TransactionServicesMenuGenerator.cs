@@ -813,11 +813,20 @@ namespace Utilities
 
 			if(section == MenuSections.SidesAndDips.Humanize() && !TSConstants.SideDipGroups.Any(meal.ALaCarte.Name.Contains))
 			{
-				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Select(x => x.id));
+				if(meal.ALaCarte.Name.Contains(TSConstants.MozzarellaSticks) || meal.ALaCarte.Name.Contains(TSConstants.Fries))
+				{
+					var groupCount = variantModifierGroups.Select(group => group.id.Contains("SACHET")).Count();
+					if (groupCount > 1)
+					{
+						item.modifier_group_ids.ids.AddRange(variantModifierGroups.Take(2).Where(group => group.id.Contains("SACHET")).Select(x => x.id));
+					}
+				}
+						
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => !group.title.translations.FirstOrDefault().Value.Contains("SACHET")).Select(x => x.id));
 			}
 			else
 			{
-				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => !group.title.translations.FirstOrDefault().Value.Contains("sauce")).Select(x => x.id));
+				item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(group => !group.title.translations.FirstOrDefault().Value.Contains("SACHET")).Select(x => x.id));
 			}
 
 			return new Variant()
@@ -1121,7 +1130,7 @@ namespace Utilities
 				if(isFamilyMeals)
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 				else
-					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("sauce")
+					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("SACHET")
 					&& !x.title.translations.FirstOrDefault().Value.Contains("size")).Select(x => x.id));
 			}
 			else
