@@ -111,7 +111,7 @@ namespace Utilities
 		internal static string DrinksMedium = "Drinks Medium";
 		internal static string DrinksLarge = "Drinks Large";
 		internal static string Fries = "Fries";
-		internal static string MozzarellaSticks = "Mozzarella Sticks";
+		internal static string MozzarellaSticks = "Mozzarella Cheese Sticks 4pc";
 		public const string MedFries = "Med Fries";
 		public const string MediumFries = "Medium Fries";
 		public const string SmallFries = "Small Fries";
