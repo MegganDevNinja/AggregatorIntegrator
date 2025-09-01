@@ -83,13 +83,21 @@ namespace UberEats.Order
         
 		public decimal amount { get; set; }
         public string currency_code { get; set; } = default!;
-		public string formatted_amount  => (amount / 100).ToString("F2");
-		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
-		   .Replace(',', '.');
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
+		public string formatted_amount { get; set; } = default!;
+		public string StrippedAmount => new string(formatted_amount
+								.Replace("ZAR", "")
+								.Replace("R", "")
+								.Replace('\u00A0', ' ')  // non-breaking space invisible character
+								.Trim()
+								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
+								.ToArray())
+								.Replace(" ", "")
+								.Replace(',', '.');
+
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 	}
 
-    public class Total_Price
+	public class Total_Price
     {
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
@@ -114,22 +122,38 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
-			.Replace(',', '.');
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
+		public string StrippedAmount => new string(formatted_amount
+								.Replace("ZAR", "")
+								.Replace("R", "")
+								.Replace('\u00A0', ' ')  // non-breaking space invisible character
+								.Trim()
+								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
+								.ToArray())
+								.Replace(" ", "")
+								.Replace(',', '.');
+
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 	}
 
-    public class Base_Total_Price
+	public class Base_Total_Price
     {
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
-			.Replace(',', '.');
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
+		public string StrippedAmount => new string(formatted_amount
+								.Replace("ZAR", "")
+								.Replace("R", "")
+								.Replace('\u00A0', ' ')  // non-breaking space invisible character
+								.Trim()
+								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
+								.ToArray())
+								.Replace(" ", "")
+								.Replace(',', '.');
+
+		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 	}
 
-    public class Selected_Modifier_Groups
+	public class Selected_Modifier_Groups
     {
 		public Selected_Modifier_Groups(Selected_Items[] selectedItems)
 		{
