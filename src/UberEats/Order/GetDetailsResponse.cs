@@ -92,7 +92,7 @@ namespace UberEats.Order
 								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
 								.ToArray())
 								.Replace(" ", "")
-								.Replace(',', '.');
+								.Replace(",", "");
 
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 	}
@@ -111,7 +111,7 @@ namespace UberEats.Order
 								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
 								.ToArray())
 								.Replace(" ", "")
-								.Replace(',', '.');
+								.Replace(",", "");
 
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
@@ -130,7 +130,7 @@ namespace UberEats.Order
 								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
 								.ToArray())
 								.Replace(" ", "")
-								.Replace(',', '.');
+								.Replace(",", "");
 
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 	}
@@ -148,7 +148,7 @@ namespace UberEats.Order
 								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
 								.ToArray())
 								.Replace(" ", "")
-								.Replace(',', '.');
+								.Replace(",", "");
 
 		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 	}
