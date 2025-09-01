@@ -156,8 +156,7 @@ namespace AggregatorIntegrator.Contracts
 
 		public record Item
 		{
-			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false, bool isComboMeal = false,
-				string specialInstructions = default!)
+			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false, bool isComboMeal = false)
 			{
 				Name = name;
 				IsMainItem = isMainItem;
@@ -168,7 +167,6 @@ namespace AggregatorIntegrator.Contracts
 				Modifiers = modifiers ?? new List<Item>();
 				IsCondiment = isCondiment;
 				IsComboMeal = isComboMeal;
-				SpecialInstructions = specialInstructions ?? string.Empty;
 			}
 
 			public string Sku { get; }

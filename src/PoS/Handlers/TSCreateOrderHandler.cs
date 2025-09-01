@@ -211,19 +211,19 @@ namespace PoS.Handlers
 															total = condiment.Price * condiment.Quantity
 														}).ToList()
 									}).ToList(),
-									extensions = new List<TransactionServices.Orders.Extensions>
-									{
-										new TransactionServices.Orders.Extensions
-										{
-											displayName = x.SpecialInstructions,
-											options = new List<string>
-											{
-												"printOnDisplay",
-												"printOnReceipt",
-												"includeInApiResponse"
-											}
-										}
-									},
+									//extensions = new List<TransactionServices.Orders.Extensions>
+									//{
+									//	new TransactionServices.Orders.Extensions
+									//	{
+									//		displayName = x.SpecialInstructions,
+									//		options = new List<string>
+									//		{
+									//			"printOnDisplay",
+									//			"printOnReceipt",
+									//			"includeInApiResponse"
+									//		}
+									//	}
+									//},
 								}).ToList();
 		}
 
