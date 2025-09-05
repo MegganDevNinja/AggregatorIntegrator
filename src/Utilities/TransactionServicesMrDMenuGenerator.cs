@@ -39,6 +39,7 @@ namespace Utilities
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _ignoreShakes = false;
 		private bool _halaal;
+		private bool _petBottle;
 
 		private MrDMenu _mrdMenu = new MrDMenu();
 
@@ -89,6 +90,7 @@ namespace Utilities
 
 			_ignoreShakes = detail.MenuType.Contains("NoShakes");
 			_halaal = detail.MenuType.ToLower().Contains("halaal");
+			_petBottle = detail.MenuType.Contains("PET");
 			_mrdMenu = new MrDMenu();
 
 			var menu = PopulateMrDMenu(cachedMenus[detail.StoreId], detail.MenuType);
@@ -1156,7 +1158,6 @@ namespace Utilities
 
 			if (drinks is not null && drinks.Any())
 			{
-
 				MrD.Menu.Option drinkOption = new MrD.Menu.Option()
 				{
 					id = _uniqueNumberGenerator.Next(),
@@ -1166,10 +1167,13 @@ namespace Utilities
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					label = $"Choose a {GetMealSize(mealName).ToLower()} drink"
 				};
-				var filteredDrinks = drinks.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains));
+				var filteredDrinks = mealName == TSConstants.LargeMeal && _petBottle == true
+					? drinks.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains))
+					: drinks.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.Name.Contains) && !x.Name.Contains("500ml"));
+
 				var defaultPrice = filteredDrinks.Any(x => x.IsDefault) ? filteredDrinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.Price : (decimal)0.00;
 
-				foreach (var drink in filteredDrinks.Where(x => _ignoreShakes ? !x.DrinkTags.Any(y => y.ToLower().Contains("shake")) : x.DrinkTags.Any()))
+				foreach (var drink in filteredDrinks.Where(x => _ignoreShakes ? !x.Name.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase) : x is not null))
 				{
 					drinkOption.items.Add(new Item()
 					{
@@ -1207,15 +1211,14 @@ namespace Utilities
 				label = mealName
 			};
 
-			var filteredComboMealItems = _ignoreShakes
-				? comboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains) 
-								&& !x.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase))
-				: comboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains));
+			var filteredComboMealItems = _petBottle == true
+				? comboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains))
+				: comboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains) && !x.MenuItemName.Contains("500ml"));
 
 			var lowestDefaultMeal = FindLowestDefaultItem(comboMealItems) ?? "Default";
 			var defaultPrice = comboMealItems.Any(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? comboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
 			
-			foreach (var item in filteredComboMealItems)
+			foreach (var item in filteredComboMealItems.Where(x => _ignoreShakes ? !x.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase) : x is not null))
 			{
 
 				category.items.Add(new Item()
@@ -1409,12 +1412,7 @@ namespace Utilities
 				sku = $"{_uniqueNumberGenerator.Next()}",
 				label = mealName
 			};
-
-			var filteredComboMealItems = _halaal
-				? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon) && !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains))
-				: _ignoreShakes
-				? comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase) && !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains))
-				: comboGroups.ComboMealItems.Where(item => !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains));
+			var filteredComboMealItems = GetFilteredComboItems(comboGroups);
 
 			var lowestDefaultMeal = FindLowestDefaultItem(filteredComboMealItems);
 			var defaultPrice = filteredComboMealItems.Any(x => lowestDefaultMeal is not null && x.Tags.Any(x => x.Contains(lowestDefaultMeal))) ? filteredComboMealItems.Where(x => x.Tags.Any(x => x.Contains(lowestDefaultMeal))).FirstOrDefault()?.ComboPrices.FirstOrDefault()?.Price : (decimal)0.00;
@@ -1428,13 +1426,57 @@ namespace Utilities
 					name = item?.MenuItemName,
 					sku = IsMainItem(ref mainItemCheckComplete, ref mainItemCount, comboGroups)
 					? $"{item?.MenuRefId}{Constants.MainItemIdentifier} : {item?.ComboPrices.FirstOrDefault()?.Price}"
-					: $"{item?.MenuRefId.ToString()} : {item?.ComboPrices.FirstOrDefault()?.Price}" ,
+					: $"{item?.MenuRefId.ToString()} : {item?.ComboPrices.FirstOrDefault()?.Price}",
 					price = (float)item.ComboPrices.FirstOrDefault().Price - (float)defaultPrice,
 				});
 			}
 			options.Add(category);
 
 			return options;
+		}
+
+		private IEnumerable<ComboMealItems> GetFilteredComboItems(ComboGroups comboGroups)
+		{
+			bool halaalNoShakes = _halaal && _ignoreShakes && !_petBottle;           // TS_Halaal_NoShakes
+			bool halaal = _halaal && !_ignoreShakes && !_petBottle;					//	TS_Halaal
+			bool classicNoShakes = !_halaal && _ignoreShakes && !_petBottle;         // TS_Classic_NoShakes
+			bool classic = !_halaal && !_ignoreShakes && !_petBottle;				// TS_Classic
+
+			bool halaalNoShakesPet = _halaal && _ignoreShakes && _petBottle;            // TS_Halaal_NoShakes_PET
+			bool halaalPet = _halaal && !_ignoreShakes && _petBottle;           // TS_Halaal_PET
+			bool classicNoShakesPet = !_halaal && _ignoreShakes && _petBottle;           // TS_Classic_NoShakes_PET
+			bool classicPet = !_halaal && !_ignoreShakes && _petBottle;          // TS_Classic_PET
+
+			var comboMealItems = true switch
+			{
+				_ when classic => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains("500ml") 
+									&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+				_ when classicNoShakes => comboGroups.ComboMealItems.Where(item =>
+											!item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+											&& !item.MenuItemName.Contains("500ml")
+											&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+
+				_ when halaal => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+											&& !item.MenuItemName.Contains("500ml")
+											&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+				_ when halaalNoShakes => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+											&& !item.MenuItemName.Contains("500ml")
+											&& !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+											&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+
+				_ when classicPet => comboGroups.ComboMealItems.Where(item => !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+				_ when classicNoShakesPet => comboGroups.ComboMealItems.Where(item => 
+												!item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+												&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+				_ when halaalPet => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+											&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+				_ when halaalNoShakesPet => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+												&& !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+												&& !TSConstants.ExcludedEspressoBeverages.Any(item.MenuItemName.Contains)),
+				_ => new List<ComboMealItems>()
+			};
+
+			return comboMealItems;
 		}
 
 		private List<AddOnReference> CreateStandardMealAddon(List<Sides> sideAddons, Action<Addon> addOptionToMenu, string variantName)
