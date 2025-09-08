@@ -166,7 +166,7 @@ namespace Utilities
 										.Select(tag => (
 											tag,
 											tags: definition.tags.ToList(),
-											name: definition.consumerName?.FirstOrDefault().Value ?? string.Empty,
+											name: definition.consumerName?.FirstOrDefault().Value ?? definition?.name?.FirstOrDefault().Value,
 											menuItemId: x.menuItemId,
 											prices: definition.prices ?? new List<Price>()
 										));
@@ -234,12 +234,12 @@ namespace Utilities
 				var sides = item.ComboGroups.Where(x => x.Name == TSConstants.Sides).ToList();
 				var drinks = item.ComboGroups.Where(x => x.Name == TSConstants.Drinks).ToList();
 				var mediumDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y =>
-					!y.MenuItemName.Contains(TSConstants.Large) && y.Tags?.Count > 1));
+					!y.MenuItemName.Contains(TSConstants.Large) && !y.MenuItemName.Contains("500ml") && y.Tags is not null));
 				var largeDrinks = drinks.SelectMany(x => x.ComboMealItems.Where(y =>
-					!y.MenuItemName.Contains(TSConstants.Medium) && y.Tags?.Count > 1));
+					!y.MenuItemName.Contains(TSConstants.Medium) && y.Tags is not null));
 				var mainItem = item.ComboGroups.FirstOrDefault()?.ComboMealItems.FirstOrDefault();
 				var mealName = menu.Result.Value.menuItems
-					.SelectMany(x => x.definitions.Where(def => def.consumerName?.FirstOrDefault().Value == item.Name))
+					.SelectMany(x => x.definitions.Where(def => (def.consumerName?.FirstOrDefault().Value ?? def?.name?.FirstOrDefault().Value) == item.Name))
 					.FirstOrDefault() ?? new Definition();
 				var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
 
@@ -443,7 +443,8 @@ namespace Utilities
 											new Drinks
 											{
 												MenuItemId = x.menuItemId,
-												Name = def.consumerName?.FirstOrDefault().Value ?? string.Empty,
+												Name = def.consumerName?.FirstOrDefault().Value ?? def?.name?.FirstOrDefault().Value
+												?? string.Empty,
 												Description = def.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 												ImageUrl = def.images?.FirstOrDefault()?.url ?? string.Empty,
 												DrinkType = section.Title,
@@ -473,10 +474,12 @@ namespace Utilities
 											{
 												new Meal
 												{
-													Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
+														?? x?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 													ALaCarte =  new ALaCarte {
 													MenuItemId = x.menuItemId,
-													Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
+														?? x.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions?.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
 													CondimentGroups = new CondimentsGroups
@@ -506,7 +509,8 @@ namespace Utilities
 																												.Where(pricingSequenceCheck)
 																												.Select(_ => new CondimentRefItems
 																												{
-																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value,
+																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value 
+																														?? ci?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 																													CondimentId = ci.condimentId.ToString(),
 																													Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
 																													{
@@ -541,7 +545,8 @@ namespace Utilities
 												new Dessert
 												{
 													MenuItemId = x.menuItemId,
-													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+													Name = x.definitions.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
+														?? x?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 													Description = x.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 													ImageUrl = x.definitions.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
 													CondimentsGroups = new CondimentsGroups
@@ -571,7 +576,8 @@ namespace Utilities
 																												.Where(pricingSequenceCheck)
 																												.Select(_ => new CondimentRefItems
 																												{
-																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value,
+																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value 
+																													?? ci?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 																													CondimentId = ci.condimentId.ToString(),
 																													Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
 																													{
@@ -608,7 +614,8 @@ namespace Utilities
 								tsMenu.ComboMeals.Add(new ComboMeals
 								{
 									Name = menu.menuItems.Where(x => x.menuItemId == meal.MenuItemRef.ToString())
-									.Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+									.Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
+										?? x?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
 									SectionTitle = section.Title,
 									ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => x.prices is not null && x.prices.Any(pricingSequenceCheck))).Select(comboGroup => new ComboGroups
 									{
@@ -619,7 +626,8 @@ namespace Utilities
 										ComboMealItems = comboGroup.menuItems.Where(item => item.prices is not null && item.prices.Any() && item.prices.Any(pricingSequenceCheck)).Select(menuItem => new ComboMealItems
 										{
 											MenuRefId = menuItem.menuItemRef.ToString(),
-											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty,
+											MenuItemName = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
+												?? menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 											Description = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 											Count = menuItem.count,
 											ImageUrl = menu.menuItems?.FirstOrDefault(x => x.menuItemId == menuItem.menuItemRef.ToString())?.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url
@@ -665,7 +673,8 @@ namespace Utilities
 																										.Where(pricingSequenceCheck)
 																										.Select(_ => new CondimentRefItems
 																										{
-																											Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value,
+																											Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value
+																												?? ci?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
 																											CondimentId = ci.condimentId.ToString(),
 																											Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
 																											{
