@@ -88,9 +88,9 @@ namespace Utilities
 				cachedMenus.TryAdd(detail.StoreId, tsMenu.Value);
 			}
 
-			_ignoreShakes = detail.MenuType.Contains("NoShakes");
+			_ignoreShakes = detail.MenuType.ToLower().Contains("noshakes");
 			_halaal = detail.MenuType.ToLower().Contains("halaal");
-			_petBottle = detail.MenuType.Contains("PET");
+			_petBottle = detail.MenuType.ToLower().Contains("pet");
 			_mrdMenu = new MrDMenu();
 
 			var menu = PopulateMrDMenu(cachedMenus[detail.StoreId], detail.MenuType);
