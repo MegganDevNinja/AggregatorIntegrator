@@ -8,15 +8,16 @@ namespace Utilities.Services
 		IKioskVariantBuilder ConfigureAddons(ComboGroups comboGroup, string variantSize, ref bool addonSectionCreated, List<AddOnReference> addons, KioskMenu kioskMenu = default!, bool isStandardMeal = false,
 			bool isMainGroup = false);
 		IKioskVariantBuilder PopulateAddons(List<AddOnReference> addons);
-		IKioskVariantBuilder ConfigureMainItem(ComboMeals1 comboMeal);
+		IKioskVariantBuilder ConfigureMainItem(TSComboMeals comboMeal);
 		IKioskVariantBuilder ConfigureOptions(ComboGroups comboGroup, KioskMenu kioskMenu = default!, string excludedVariantSize = default!, 
 			string variantSize = default!, List<OptionReference> options = default!);
-		IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, bool newVariant);
+		IKioskVariantBuilder ConfigureSideOptions(CondimentsGroups condimentGroups, Action<Option> addOptionToMenu, List<OptionReference> options);
+		IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, bool newVariant, Action<Option> addOptionToMenu);
 		IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, List<OptionReference> options, Action<Option> addOptionToMenu, bool isTwoForDeal = false);
-		IKioskVariantBuilder PopulateOptions(List<OptionReference> options, string variant, string groupName = default!);
-		IKioskVariantBuilder ConfigureVariantPrice(ComboMeals1 comboMeal, string variantSize);
+		IKioskVariantBuilder PopulateOptions(List<OptionReference> options, string variant = default!, string groupName = default!);
+		IKioskVariantBuilder ConfigureVariantPrice(TSComboMeals comboMeal, string variantSize);
 		IKioskVariantBuilder ConfigureVariantPrice(string variantSize, ComboGroups alacarteItem, List<ComboMealItems> sides = default!, List<ComboMealItems> drinks = default!);
-		IKioskVariantBuilder ConfigureOutlierItems(ComboGroups comboGroup);
+		IKioskVariantBuilder ConfigureOutlierItems(ComboGroups comboGroup, TSComboMeals comboMeal);
 		KioskVariant BuildVariant();
 	}
 }

@@ -1,4 +1,5 @@
 ﻿using Humanizer;
+using Kiosk.Menu;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using UberEats.Menu;
@@ -11,14 +12,16 @@ namespace Utilities.Strategies
 	{
 		private readonly IUberVariantBuilder _uberVariantBuilder;
 		private readonly IMrDVariantBuilder _mrDVariantBuilder;
-		public OutlierItemsStrategy(IUberVariantBuilder uberVariantBuilder, IMrDVariantBuilder mrDVariantBuilder)
+		private readonly IKioskVariantBuilder _kioskVariantBuilder;
+		public OutlierItemsStrategy(IUberVariantBuilder uberVariantBuilder, IMrDVariantBuilder mrDVariantBuilder, IKioskVariantBuilder kioskVariantBuilder)
 		{
 			_uberVariantBuilder = uberVariantBuilder;
 			_mrDVariantBuilder = mrDVariantBuilder;
+			_kioskVariantBuilder = kioskVariantBuilder;
 		}
 		public string Name => TSConstants.Outlier;
 
-		public List<UberEatsVariant> Create(ComboMeals1 comboMeal, Price_Info? priceInfo = default!)
+		public List<UberEatsVariant> Create(TSComboMeals comboMeal, Price_Info? priceInfo = default!)
 		{
 			var variants = new List<UberEatsVariant>();
 			var isSideAndDip = comboMeal?.Tags?.Any(tag => tag.Contains(MenuSections.SidesAndDips.Humanize())) ?? false;
@@ -35,7 +38,7 @@ namespace Utilities.Strategies
 			return variants;
 		}
 
-		public List<MrDVariant> Create(ComboMeals1 comboMeal, List<AddOnReference> addons = default!, MrDMenu mrDMenu = default!)
+		public List<MrDVariant> Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu mrDMenu = default!)
 		{
 			var variants = new List<MrDVariant>();
 			
@@ -50,10 +53,32 @@ namespace Utilities.Strategies
 			return variants;
 		}
 
-		public List<Kiosk.Menu.KioskVariant> Create(ComboMeals1 comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, Kiosk.Menu.KioskMenu menu = default!, 
+		public List<Kiosk.Menu.KioskVariant> Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, Kiosk.Menu.KioskMenu kioskMenu = default!, 
 			List<Kiosk.Menu.OptionReference> options = default!)
 		{
-			throw new NotImplementedException();
+			var variants = new List<KioskVariant>();
+			var variantInclusion = comboMeal.Name.Contains(TSConstants.Fries)
+				? "SACHET"
+				: string.Empty;
+
+			foreach (var group in comboMeal?.ComboGroups)
+			{
+				_kioskVariantBuilder
+				.ConfigureOutlierItems(group, comboMeal);
+
+				if (comboMeal.IsDessert)
+					_kioskVariantBuilder
+						.ConfigureSideOptions(group.CondimentGroups, (m) => kioskMenu.options.Add(m), options);
+
+				var variant = _kioskVariantBuilder
+					.PopulateOptions(options, variant: variantInclusion)
+					.BuildVariant();
+
+				variants.Add(variant);
+			}
+			
+			
+			return variants;
 		}
 	}
 }

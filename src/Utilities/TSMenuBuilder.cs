@@ -102,20 +102,24 @@ namespace Utilities
 			var comboMeals = RemoveDesserts(rvcRef);
 			comboMeals = RemoveShakes(noShakes);
 
-			var menuSections = (comboMeals ?? new List<ComboMeals1>())
+			var menuSections = (comboMeals ?? new List<TSComboMeals>())
 						.GroupBy(x => x.Tags.FirstOrDefault(tag => tag.StartsWith("01")))
 						.OrderBy(tag => tag?.Key?.Split(TSConstants.TagSplit)[1]);
 
-			foreach (var section in menuSections?.Where(sectionKey => sectionKey.Key is not null) ?? Enumerable.Empty<IGrouping<string, ComboMeals1>>())
+			foreach (var section in menuSections?.Where(sectionKey => sectionKey.Key is not null) ?? Enumerable.Empty<IGrouping<string, TSComboMeals>>())
 			{
+				
 				if (!noShakes && section?.Key?.Contains(MenuSections.Desserts.Humanize()) == true)
 				{
-					_tsMenu?.Sections.Add(new Section
+					if (rvcRef != TSConstants.KioskRevenueCentre)
 					{
-						OrderIndex = 21,
-						Title = MenuSections.Shakes.Humanize(),
-						ComboMeals = section?.ToList() ?? new List<ComboMeals1>()
-					});
+						_tsMenu?.Sections.Add(new Section
+						{
+							OrderIndex = 21,
+							Title = MenuSections.Shakes.Humanize(),
+							ComboMeals = section?.ToList() ?? new List<TSComboMeals>()
+						});
+					}
 				}
 				else
 				{
@@ -123,7 +127,7 @@ namespace Utilities
 					{
 						OrderIndex = int.Parse(section?.Key?.Split("-")[1] ?? "0"),
 						Title = section?.Key ?? string.Empty,
-						ComboMeals = section?.Where(name => !name.Name.Contains("Shake")).ToList() ?? new List<ComboMeals1>()
+						ComboMeals = section?.Where(name => noShakes ? !name.Name.Contains("Shake") : !string.IsNullOrEmpty(name.Name)).ToList() ?? new List<TSComboMeals>()
 					});
 				}
 			}
@@ -133,19 +137,19 @@ namespace Utilities
 			return this;
 		}
 
-		private List<ComboMeals1> RemoveDesserts(string rvcRef)
+		private List<TSComboMeals> RemoveDesserts(string rvcRef)
 		{
 			return rvcRef != TSConstants.KioskRevenueCentre
-								? _tsMenu.ComboMeals1.Where(meal => !IsDessertItem(meal?.Tags)).ToList()
-								: _tsMenu.ComboMeals1 ?? new List<ComboMeals1>();
+								? _tsMenu.TSComboMeals.Where(meal => !IsDessertItem(meal?.Tags)).ToList()
+								: _tsMenu.TSComboMeals ?? new List<TSComboMeals>();
 		}
 
-		private List<ComboMeals1> RemoveShakes(bool noShakes)
+		private List<TSComboMeals> RemoveShakes(bool noShakes)
 		{
 			if(!noShakes)
-				return _tsMenu.ComboMeals1 ?? new List<ComboMeals1>();
+				return _tsMenu.TSComboMeals ?? new List<TSComboMeals>();
 
-			var filteredMeals = _tsMenu.ComboMeals1?
+			var filteredMeals = _tsMenu.TSComboMeals?
 				.Where(meal => !IsShakeItem(meal?.Tags ?? new()))
 				.Select(meal =>
 				{
@@ -161,7 +165,7 @@ namespace Utilities
 						.ToList();
 					return meal;
 				})
-				.ToList() ?? new List<ComboMeals1>();
+				.ToList() ?? new List<TSComboMeals>();
 
 			return filteredMeals;
 		}
@@ -180,7 +184,7 @@ namespace Utilities
 		public void AddBeverageTypeSection(string sectionTitle, string tag)
 		{
 			var beverages = _tsMenu.Sections.Where(section => section.StrippedTitle == MenuSections.Beverages.Humanize())
-				.SelectMany(beverage => beverage.ComboMeals?.Where(bev => bev.Tags.Any(t => t.StartsWith(tag)) == true) ?? new List<ComboMeals1>());
+				.SelectMany(beverage => beverage.ComboMeals?.Where(bev => bev.Tags.Any(t => t.StartsWith(tag)) == true) ?? new List<TSComboMeals>());
 
 			_tsMenu.Sections.Add(new Section
 			{
@@ -473,7 +477,7 @@ namespace Utilities
 							};
 						}).ToList() ?? new List<ComboGroups>();
 
-					return new ComboMeals1
+					return new TSComboMeals
 					{
 						ComboMealId = meal.comboMealId,
 						Name = meal.Definition?.consumerName?.FirstOrDefault().Value ?? string.Empty,
@@ -484,14 +488,14 @@ namespace Utilities
 					};
 				}).ToList();
 
-				_tsMenu.ComboMeals1.AddRange(meals);
+				_tsMenu.TSComboMeals.AddRange(meals);
 			}
 
 
 
 			foreach (var group in validMeals.Where(meal => meal.Key is not null))
 			{
-				var groupedComboMeals = new List<ComboMeals1>();
+				var groupedComboMeals = new List<TSComboMeals>();
 				var groupDefinition = group?.FirstOrDefault()?.Definition;
 				var comboGroups = group
 								.SelectMany(item =>
@@ -585,7 +589,7 @@ namespace Utilities
 									});
 								}).ToList() ?? new List<ComboGroups>();
 
-								groupedComboMeals.Add(new ComboMeals1
+								groupedComboMeals.Add(new TSComboMeals
 								{
 									ComboMealId = 0,
 									Name = group.Key ?? string.Empty,
@@ -595,7 +599,7 @@ namespace Utilities
 									Tags = groupDefinition?.tags ?? new List<string>()
 								});
 
-				_tsMenu.ComboMeals1.AddRange(groupedComboMeals);
+				_tsMenu.TSComboMeals.AddRange(groupedComboMeals);
 			}
 
 			return this;
@@ -632,13 +636,13 @@ namespace Utilities
 
 
 			//Add alacarte items
-			_tsMenu.ComboMeals1.AddRange(groupedItems?
+			_tsMenu.TSComboMeals.AddRange(groupedItems?
 				.Select(menuItem =>
 				{
 					var definition = menuItem?.Key == TSConstants.DipsAndSauces
 					? menuItem?.LastOrDefault()?.definitions?.FirstOrDefault()
 					: menuItem?.FirstOrDefault()?.definitions?.FirstOrDefault();
-					return new ComboMeals1
+					return new TSComboMeals
 					{
 						ComboMealId = 0,
 						Name = menuItem?.Key ?? string.Empty,
@@ -713,7 +717,7 @@ namespace Utilities
 									?? new List<ComboGroups>(),
 						Tags = definition?.tags ?? new List<string>()
 					};
-				}) ?? new List<ComboMeals1>());
+				}) ?? new List<TSComboMeals>());
 
 			return this;
 		}

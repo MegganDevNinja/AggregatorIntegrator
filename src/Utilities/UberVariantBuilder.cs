@@ -159,7 +159,7 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder ConfigureOutlierCondiments(ComboMeals1 outlierMeal, ComboGroups comboGroup)
+		public IUberVariantBuilder ConfigureOutlierCondiments(TSComboMeals outlierMeal, ComboGroups comboGroup)
 		{
 			if (comboGroup?.CondimentGroups?.Condiments.Any() == true && comboGroup?.CondimentGroups?.Condiments is not null)
 			{
@@ -300,7 +300,7 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder CreateStandaloneMainItem(ComboMeals1 comboMeal, List<ComboMealItems> comboMealItems)
+		public IUberVariantBuilder CreateStandaloneMainItem(TSComboMeals comboMeal, List<ComboMealItems> comboMealItems)
 		{
 			_variant = new UberEatsVariant();
 
@@ -347,7 +347,7 @@ namespace Utilities
 			return this;
 		}
 
-		public IUberVariantBuilder ConfigureOutlierItems(ComboMeals1 comboMeal, ComboGroups comboGroup, int mainItemPrice)
+		public IUberVariantBuilder ConfigureOutlierItems(TSComboMeals comboMeal, ComboGroups comboGroup, int mainItemPrice)
 		{
 			_variant = new UberEatsVariant();
 			

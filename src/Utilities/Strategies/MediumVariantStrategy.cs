@@ -28,7 +28,7 @@ namespace Utilities.Strategies
 			_settings = settings.Value;
 		}
 
-		public UberEatsVariant Create(ComboMeals1 comboMeal, Price_Info priceInfo)
+		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo)
 		{
 			var alacarteItem = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
 			var sideGroup = comboMeal?.ComboGroups?
@@ -57,7 +57,7 @@ namespace Utilities.Strategies
 				.BuildVariant();
 		}
 
-		public MrDVariant Create(ComboMeals1 comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
+		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
 		{
 			var comboMealId = comboMeal?.ComboMealId.ToString() ?? string.Empty;
 			var mainItem = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
@@ -70,14 +70,14 @@ namespace Utilities.Strategies
 				//.ConfigureAddons(sides, TSConstants.Medium, addons, mrDMenu)
 				.PopulateAddons(addons.Where(addon => addon.name.Contains(TSConstants.Medium)).ToList())
 				.ConfigureOptions(drinks, mrDMenu, TSConstants.Large, TSConstants.Medium)
-				.ConfigureVariantPrice(comboMeal ?? new ComboMeals1(), TSConstants.MediumMeal)
+				.ConfigureVariantPrice(comboMeal ?? new TSComboMeals(), TSConstants.MediumMeal)
 				.BuildVariant();
 
 			return variant;
 				
 		}
 
-		public KioskVariant Create(ComboMeals1 comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? mrDMenu = default!,
+		public KioskVariant Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? kioskMenu = default!,
 			List<Kiosk.Menu.OptionReference> options = default!)
 		{
 			var comboMealId = comboMeal?.ComboMealId.ToString() ?? string.Empty;
@@ -91,7 +91,7 @@ namespace Utilities.Strategies
 
 			var variant = _kioskVariantBuilder
 				.BuildAlacarteItem(mainItem, comboMealId, TSConstants.MediumMeal)
-				.ConfigureOptions(mainItem, mrDMenu)
+				.ConfigureOptions(mainItem, kioskMenu)
 				.PopulateOptions(options, TSConstants.Medium)
 				.ConfigureVariantPrice(TSConstants.MediumMeal, mainItem, sideItems, drinks.ComboMealItems)
 				.BuildVariant();

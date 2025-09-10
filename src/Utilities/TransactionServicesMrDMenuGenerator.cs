@@ -157,7 +157,7 @@ namespace Utilities
 			return _mrdMenu;
 		}
 
-		private void ConfigureStandardComboAddons(ref bool addonSectionCreated, List<AddOnReference> addons, ComboMeals1? meal)
+		private void ConfigureStandardComboAddons(ref bool addonSectionCreated, List<AddOnReference> addons, TSComboMeals? meal)
 		{
 			if (meal.IsStandardCombo)
 			{
@@ -175,7 +175,7 @@ namespace Utilities
 			}
 		}
 
-        private List<MrD.Menu.MrDVariant> PopulateMealVariants(ComboMeals1 comboMeal, List<AddOnReference> addons)
+        private List<MrD.Menu.MrDVariant> PopulateMealVariants(TSComboMeals comboMeal, List<AddOnReference> addons)
         {
             var variants = new List<MrD.Menu.MrDVariant>();
 

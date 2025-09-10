@@ -150,7 +150,7 @@ namespace Utilities
 			return price;
 		}
 
-		public double GetMainItemPrice(List<ComboGroups> comboGroups, ComboMeals1 comboMeal)
+		public double GetMainItemPrice(List<ComboGroups> comboGroups, TSComboMeals comboMeal)
 		{
 			double price = 0;
 
@@ -179,7 +179,7 @@ namespace Utilities
 			return price;
 		}
 
-		private double GetDefaultPrice(double price, ComboGroups group, ComboMeals1 comboMeal)
+		private double GetDefaultPrice(double price, ComboGroups group, TSComboMeals comboMeal)
 		{
 			var comboMealItems = comboMeal.PromoType == TSConstants.LargeMeal
 				? group.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Medium)).ToList()

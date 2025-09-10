@@ -408,7 +408,7 @@ namespace Utilities
 			return options;
 		}
 
-		public IMrDVariantBuilder ConfigureVariantPrice(ComboMeals1 comboMeal, string variantSize)
+		public IMrDVariantBuilder ConfigureVariantPrice(TSComboMeals comboMeal, string variantSize)
 		{
 			if(comboMeal.IsKingSizeCmb)
 			{
@@ -484,7 +484,7 @@ namespace Utilities
 				|| group.Name.Contains(TSConstants.FriesSmall))?.ComboMealItems.ToList();
 		}
 
-		public IMrDVariantBuilder ConfigureMainItem(ComboMeals1 comboMeal)
+		public IMrDVariantBuilder ConfigureMainItem(TSComboMeals comboMeal)
 		{
 			_variant = new MrD.Menu.MrDVariant
 			{

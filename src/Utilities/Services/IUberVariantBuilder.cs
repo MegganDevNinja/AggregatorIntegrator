@@ -14,10 +14,10 @@ namespace Utilities.Services
 		IUberVariantBuilder AddModifierGroupsToVariant(bool isSideAndDip = false);
 		IUberVariantBuilder ConfigureVariantPrice(List<ComboGroups> comboGroups, int mainItemPrice, string variantSize);
 		IUberVariantBuilder ConfigureGroupedVariantPrice(ComboMealItems alacarteItem, int mainItemPrice, string variantSize, List<ComboMealItems> sides = default!, List<ComboMealItems> drinks = default!);
-		IUberVariantBuilder CreateStandaloneMainItem(ComboMeals1 comboMeals, List<ComboMealItems> comboMealItems);
+		IUberVariantBuilder CreateStandaloneMainItem(TSComboMeals comboMeals, List<ComboMealItems> comboMealItems);
 		IUberVariantBuilder ConfigureComboGroups(List<ComboMealItems> comboMealItems, string comboGroupName, bool isMainGroup, string comboMealName);
-		IUberVariantBuilder ConfigureOutlierItems(ComboMeals1 comboMeals, ComboGroups comboGroup, int mainItemPrice);
-		IUberVariantBuilder ConfigureOutlierCondiments(ComboMeals1 outlierMeal, ComboGroups comboGroup);
+		IUberVariantBuilder ConfigureOutlierItems(TSComboMeals comboMeals, ComboGroups comboGroup, int mainItemPrice);
+		IUberVariantBuilder ConfigureOutlierCondiments(TSComboMeals outlierMeal, ComboGroups comboGroup);
 		IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCmb);
 		UberEatsVariant BuildVariant();
 	}

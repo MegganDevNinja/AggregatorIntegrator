@@ -161,7 +161,7 @@ namespace Utilities
 					_tsMenu.Sections.Add(new Section
 					{
 						Title = MenuSections.Shakes.Humanize(),
-						ComboMeals = _tsMenu.ComboMeals1.Where(combo => combo.Name.Contains("Shake")).ToList()
+						ComboMeals = _tsMenu.TSComboMeals.Where(combo => combo.Name.Contains("Shake")).ToList()
 					});
 				}
 				else
@@ -218,7 +218,7 @@ namespace Utilities
 				? beveragesSection.ComboMeals
 				.Where(meal => meal.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages, StringComparison.OrdinalIgnoreCase)))
 				.ToList() 
-				: new List<ComboMeals1>();
+				: new List<TSComboMeals>();
 
 			if (rvcRef == TSConstants.MrDRevenueCentre)
 			{
@@ -241,7 +241,7 @@ namespace Utilities
 					?.ComboMeals.RemoveAll(espresso => espressoBeverages.Contains(espresso));
 
 				_tsMenu.Sections
-					.SelectMany(s => s.ComboMeals ?? Enumerable.Empty<ComboMeals1>())
+					.SelectMany(s => s.ComboMeals ?? Enumerable.Empty<TSComboMeals>())
 					.SelectMany(m => m.ComboGroups ?? Enumerable.Empty<ComboGroups>())
 					.ToList()
 					.ForEach(group =>
@@ -287,11 +287,11 @@ namespace Utilities
 			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.SidesAndDips.Humanize());
 
 			// Flatten the grouped meals into a list of ComboMeals with GroupName and GroupedComboMeals
-			var flattenedGroupedMeals = new List<ComboMeals1>();
+			var flattenedGroupedMeals = new List<TSComboMeals>();
 
 			foreach (var group in groupedMeals)
 			{
-				flattenedGroupedMeals.Add(new ComboMeals1
+				flattenedGroupedMeals.Add(new TSComboMeals
 				{
 					GroupName = group.Key ?? string.Empty,
 					GroupedComboMeals = group.ToList()
@@ -327,11 +327,11 @@ namespace Utilities
 			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.ColdBeverages.Humanize());
 
 			// Flatten the grouped beverages into a list of ComboMeals with GroupName and GroupedComboMeals
-			var flattenedGroupedBev = new List<ComboMeals1>();
+			var flattenedGroupedBev = new List<TSComboMeals>();
 
 			foreach (var group in groupedBeverages)
 			{
-				flattenedGroupedBev.Add(new ComboMeals1
+				flattenedGroupedBev.Add(new TSComboMeals
 				{
 					GroupName = group.Key ?? string.Empty,
 					GroupedComboMeals = group.ToList()
@@ -357,11 +357,11 @@ namespace Utilities
 			_tsMenu.Sections.RemoveAll(section => section.StrippedTitle == MenuSections.Shakes.Humanize());
 
 			// Flatten the grouped beverages into a list of ComboMeals with GroupName and GroupedComboMeals
-			var flattenedGroupedShakes = new List<ComboMeals1>();
+			var flattenedGroupedShakes = new List<TSComboMeals>();
 
 			foreach (var group in groupedShakes)
 			{
-				flattenedGroupedShakes.Add(new ComboMeals1
+				flattenedGroupedShakes.Add(new TSComboMeals
 				{
 					GroupName = group.Key ?? string.Empty,
 					GroupedComboMeals = group.ToList()

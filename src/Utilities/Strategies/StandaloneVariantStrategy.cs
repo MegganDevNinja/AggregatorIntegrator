@@ -1,4 +1,5 @@
-﻿using Kiosk.Menu;
+﻿using System.Linq;
+using Kiosk.Menu;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
@@ -23,7 +24,7 @@ namespace Utilities.Strategies
 
 		public string Name => TSConstants.StandaloneMeal;
 
-		public UberEatsVariant Create(ComboMeals1 comboMeal, Price_Info priceInfo)
+		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo)
 		{
 			var variant = new UberEatsVariant();
 
@@ -55,7 +56,7 @@ namespace Utilities.Strategies
 			return variant;
 		}
 
-		public MrDVariant Create(ComboMeals1 comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
+		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
 		{
 			var variant = new MrDVariant();
 			var addonList = new List<MrD.Menu.AddOnReference>();
@@ -84,7 +85,7 @@ namespace Utilities.Strategies
 				}
 				
 				variant = _mrdVariantBuilder
-					.ConfigureVariantPrice(comboMeal ?? new ComboMeals1(), TSConstants.StandaloneMeal)
+					.ConfigureVariantPrice(comboMeal ?? new TSComboMeals(), TSConstants.StandaloneMeal)
 					.BuildVariant();
 			}
 			else
@@ -107,14 +108,14 @@ namespace Utilities.Strategies
 					.ConfigureAddons(addon?.FirstOrDefault(), TSConstants.StandaloneMeal, ref addonSectionCreated, addonList, mrDMenu)
 					.ConfigureOptions(drinks, mrDMenu, variantSize: TSConstants.StandaloneMeal)
 					.ConfigureOptions(options?.FirstOrDefault(), mrDMenu, variantSize: TSConstants.StandaloneMeal)
-					.ConfigureVariantPrice(comboMeal ?? new ComboMeals1(), TSConstants.StandaloneMeal)
+					.ConfigureVariantPrice(comboMeal ?? new TSComboMeals(), TSConstants.StandaloneMeal)
 					.BuildVariant();
 			}
 
 			return variant;
 		}
 
-        public KioskVariant Create(ComboMeals1 comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? kioskMenu = default!,
+        public KioskVariant Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? kioskMenu = default!,
         List<Kiosk.Menu.OptionReference> options = default!)
 		{
 			var variant = new KioskVariant();
@@ -122,30 +123,38 @@ namespace Utilities.Strategies
 			var mainItems = comboMeal?.ComboGroups?.Where(g => g.IsMainGroup || g.IsMainItem).ToList() ?? new List<ComboGroups>();
 			var sidesAndDrinks = comboMeal?.ComboGroups.Where(group => group.Name == TSConstants.Sides || group.Name == TSConstants.Drinks)
 				.ToList() ?? new List<ComboGroups>();
-			var miscellaneousGroups = comboMeal?.ComboGroups.Except(mainItems).Except(sidesAndDrinks).ToList();
-			
-			
-			_kioskVariantBuilder
-				.ConfigureStandaloneOptions(mainItems, true);
+			var miscellaneousGroups = comboMeal?.ComboGroups.Except(mainItems).Except(sidesAndDrinks).ToList() ?? new List<ComboGroups>();
+			var groupsWithoutOptions = miscellaneousGroups?.Where(group => 
+				!options.Any(option => option.name.Contains(group.Name)) && !group.Name.Contains(TSConstants.SidesKingJr)).ToList() ?? new List<ComboGroups>();
 
-			if (miscellaneousGroups.Any())
+			if(mainItems.Count == 1)
 			{
 				_kioskVariantBuilder
-					.ConfigureStandaloneOptions(miscellaneousGroups, false);
+					.ConfigureMainItem(comboMeal)
+					.ConfigureOptions(mainItems?.FirstOrDefault(), kioskMenu);
+			}
+			else
+			{
+				_kioskVariantBuilder
+					.ConfigureStandaloneOptions(mainItems, true, (option) => kioskMenu.options.Add(option));
 			}
 
-			foreach (var group in comboMeal.ComboGroups.Where(group => !group.IsMainGroup && 
-			!miscellaneousGroups.Any(group.Equals) && !group.IsMainItem))
+			foreach (var group in comboMeal.ComboGroups.Where(group => !group.IsMainGroup &&
+			!groupsWithoutOptions.Any(group.Equals) && !group.IsMainItem))
 			{
 				_kioskVariantBuilder
 				.PopulateOptions(options, TSConstants.StandaloneMeal, group.Name);
 			}
 
+			if (groupsWithoutOptions.Any())
+			{
+				_kioskVariantBuilder
+					.ConfigureStandaloneOptions(groupsWithoutOptions, false, (option) => kioskMenu.options.Add(option));
+			}
+
 			variant = _kioskVariantBuilder
 				.ConfigureVariantPrice(comboMeal, TSConstants.StandaloneMeal)
 				.BuildVariant();
-				
-			
 
 			return variant;
 		}

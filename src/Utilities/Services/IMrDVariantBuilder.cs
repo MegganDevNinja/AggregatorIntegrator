@@ -14,9 +14,9 @@ namespace Utilities.Services
 		IMrDVariantBuilder ConfigureAddons(ComboGroups comboGroup, string variantSize, ref bool addonSectionCreated,  List<AddOnReference> addons , MrDMenu mrDMenu = default!, bool isStandardMeal = false, 
 			bool isMainGroup = false);
 		IMrDVariantBuilder PopulateAddons(List<AddOnReference> addons);
-		IMrDVariantBuilder ConfigureMainItem(ComboMeals1 comboMeal);
+		IMrDVariantBuilder ConfigureMainItem(TSComboMeals comboMeal);
 		IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, MrDMenu mrDMenu = default!, string excludedVariantSize = default!, string variantSize = default!);
-		IMrDVariantBuilder ConfigureVariantPrice(ComboMeals1 comboMeal, string variantSize);
+		IMrDVariantBuilder ConfigureVariantPrice(TSComboMeals comboMeal, string variantSize);
 		IMrDVariantBuilder ConfigureVariantPrice(string variantSize, ComboGroups alacarteItem, List<ComboMealItems> sides = default!, List<ComboMealItems> drinks = default!);
 		IMrDVariantBuilder ConfigureOutlierItems(ComboGroups comboGroup);
 		MrDVariant BuildVariant();

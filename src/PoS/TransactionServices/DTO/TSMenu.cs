@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using Common;
 using Newtonsoft.Json;
@@ -12,7 +13,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public List<Section> Sections { get; set; } = new();
 		public List<ComboMeals> ComboMeals { get; set; } = new();
-		public List<ComboMeals1> ComboMeals1 { get; set; } = new();
+		public List<TSComboMeals> TSComboMeals { get; set; } = new();
 		public List<Meal> Meals { get; set; } = new();
 		public List<Drinks> Beverages { get; set; } = new();
 		public List<Dessert> Desserts { get; set; } = new();
@@ -27,22 +28,22 @@ namespace PoS.TransactionServices.DTO
 
 	}
 
-	public class ComboMeals1
+	public class TSComboMeals
 	{
 		public int ComboMealId { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string GroupName { get; set; } = default!;
 		public string Description { get; set; } = default!;
 		public string ImageUrl { get; set; } = default!;
-		public Prices ComboMealPriceSequence { get; set; } = new();
 		public List<CondimentGroupRule> CondimentGroups = new();
 		public List<string> Tags { get; set; } = new();
 		public List<ComboMeals> ComboMealItems { get; set; } = new();
 		public List<ComboGroups> ComboGroups { get; set; } = new();
 		public List<Prices> ComboPrices { get; set; } = new();
-		public List<ComboMeals1> GroupedComboMeals { get; set; } = new();
+		public List<TSComboMeals> GroupedComboMeals { get; set; } = new();
 		public bool IsStandaloneMeal => ComboGroups.Count >= 4 && !Tags.Any(tag => tag.Contains("Sides & Dips"))
-			|| Tags.Any(tag => tag.Contains("King Value"));
+			|| Tags.Any(tag => tag.Contains("King Value")
+			|| Tags.Any(tag => tag.Contains("Coupons")));
 		public bool IsPromoMeal { get; set; } = false;
 		public string PromoType { get; set; } = default!;
 		public bool IsOutlierItem => ComboGroups.Any(group => !group.ComboMealItems.Any());
@@ -52,7 +53,9 @@ namespace PoS.TransactionServices.DTO
 		public bool IsShake => Tags.Any(tag => tag.Contains("Shakes"));
 		public bool IsStandardCombo => !IsStandaloneMeal && !IsOutlierItem && !IsGroupedMeal;
 		public bool IsTwoForDeal => TwoForDealCombos.Any(ComboMealId.Equals);
-		
+		public bool IsBeverage => Tags.Any(tag => tag.Contains("Beverages"));
+		public bool IsDessert => Tags.Any(tag => tag.Contains("Desserts"));
+
 		public List<int> TwoForDealCombos = new()
 		{
 			1007133,
@@ -96,7 +99,7 @@ namespace PoS.TransactionServices.DTO
 		public List<SectionItems> SectionItems { get; set; } = new();
 		public string StrippedTitle => Regex.Replace(Title, @"[\d-]+", "").Trim();
 		public bool IsPromo(bool isEnabled) => StrippedTitle == Constants.UpcomingPromos && isEnabled;
-		public List<ComboMeals1> ComboMeals { get; set; } = new();
+		public List<TSComboMeals> ComboMeals { get; set; } = new();
 		public string GroupName { get; set; }
 		public int OrderIndex { get; set; }
 	}
@@ -106,7 +109,7 @@ namespace PoS.TransactionServices.DTO
 		public string ItemName { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();
-		public ComboMeals1 ComboMeals { get; set; } = new();
+		public TSComboMeals ComboMeals { get; set; } = new();
 	}
 
 	public class ComboMeals : MealItem
@@ -205,7 +208,7 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king®"
 			|| MenuItemName.ToLower().Contains("chicken")
-			|| MenuItemName.ToLower() == "pepsi max 2 litre";
+			|| MenuItemName.ToLower().Contains("pepsi");
 
 		public bool IsTwoForDeal => MenuItemName.Contains("2")
 			|| MenuItemName.Contains("Crispy Chicken Deal")

@@ -117,7 +117,9 @@ namespace Utilities
 		public const string SmallFries = "Small Fries";
 		public const string Sides = "Sides";
 		public const string FriesSmall = "Fries Small";
+		public const string Toy = "Toy";
 		public const string Drinks = "Drinks";
+		public const string DrinksSmall = "Drinks Small";
 		public const string KingDrink = "King 2L Drink";
 		public const string Only = "Only";
 		public const string Promo = "Promo";
