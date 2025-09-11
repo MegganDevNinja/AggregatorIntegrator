@@ -8,6 +8,7 @@ using Microsoft.FeatureManagement;
 using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
+using PnP.Framework.Extensions;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
@@ -168,18 +169,24 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
+
+					var menuType = new List<string> { x.oheicsUberStore.MenuType };
 					
-					var menuType = x.oheicsUberStore.NoShakes
-					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
-					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
+					if (x.oheicsUberStore.PET)
+						menuType.Add("PET");
+					
+					if (x.oheicsUberStore.NoShakes)
+						menuType.Add("NoShakes");
+					
+					var menuName = string.Join("_", menuType);
 
 					try
 					{
-						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
+						if (menuMappings.TryGetValue(menuName, out var selectedMenu))
 						{
 							var test = JsonConvert.SerializeObject(selectedMenu);
 							selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
-							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuType);
+							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuName);
 						}
 					}
 					finally
@@ -203,7 +210,7 @@ namespace Utilities
 						{
 							menuResponseModels.Add(new MenuResponseModel
 							{
-								Message = $"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded"
+								Message = $"Uber Menu {menuType} for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded"
 							});
 							_logger.LogInformation(message);
 						})
@@ -217,7 +224,7 @@ namespace Utilities
 							_logger.LogError(uploadMenu.Error);
 						});
 
-				logAction($"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
+				logAction($"Uber Menu {menuType} for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
 
 			}
 			catch (Exception ex)
