@@ -80,8 +80,8 @@ namespace UberEats.Extensions
 		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item, bool isTsStore)
 		{
 			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
-
-			if (modifiers is not null && !meal.title.Contains("King Size") && meal.external_data.Contains(SkuSplit))
+			
+			if (modifiers is not null && !meal.title.Contains("King Size") && !meal.title.Contains("Mega King Box") && meal.external_data.Contains(SkuSplit))
 			{
 				modifiers.Add(new Selected_Modifier_Groups
 				(
