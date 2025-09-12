@@ -665,9 +665,20 @@ namespace Utilities
 
 		private double ComboMealMainItemPricing(IGrouping<string, List<ComboGroups>> meal, bool kidsJrMeals)
 		{
-			var defaultItems = meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault);
-			
-			var price = defaultItems.SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
+			double price = 0;
+			if(meal.Key == "Mega King Box")
+			{
+				var comboMealItems = meal?.SelectMany(group => group.SelectMany(comboItems => comboItems.ComboMealItems));
+				price = comboMealItems?
+							.Select(item => item.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
+							.Sum() ?? 0;
+			}
+			else
+			{
+				var defaultItems = meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault);
+
+				price = defaultItems.SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
+			}
 
 			return price;
 		}
@@ -1090,7 +1101,7 @@ namespace Utilities
 				}
 			}
 
-			if(isFamilyMeals)
+			if(isFamilyMeals || comboGroups.Key == "Mega King Box")
 			{
 				foreach (var group in comboGroups.SelectMany(x => x))
 				{
@@ -1119,7 +1130,7 @@ namespace Utilities
 				}
 			}
 
-			if(isKingBoxMeals || isKingValueMeals)
+			if((isKingBoxMeals && comboGroups.Key != "Mega King Box") || isKingValueMeals)
 			{
 				foreach (var burger in comboGroups.SelectMany(x => x).Where(x => x.IsKingBoxMainItem))
 				{
@@ -1165,7 +1176,7 @@ namespace Utilities
 
 			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals || isKingBoxMeals)
 			{
-				if(isFamilyMeals)
+				if(isFamilyMeals || comboGroups.Key == "Mega King Box")
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 				else
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("SACHET")
@@ -1270,18 +1281,21 @@ namespace Utilities
 
 			foreach (var item in items)
 			{
-				var price = item.ComboPrices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+				var price = variantGroup.IsMegaKingBox
+					? 0
+					: item.ComboPrices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 				var id = $"{variantGroup.Name} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.MenuItemName),
-					external_data = isFamilyMeal && IsMainItem(ref mainItemCheckComplete, ref mainItemCount, variantGroup) 
+					external_data = (isFamilyMeal && IsMainItem(ref mainItemCheckComplete, ref mainItemCount, variantGroup)) 
+						|| (variantGroup.IsMegaKingBox && variantGroup.IsMainGroup)
 					? $"{item.MenuRefId}{Constants.MainItemIdentifier} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}" 
 					: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
 					{
-						price = item.IsDefault || price - defaultPrice < 0 && item.MenuItemName != "No Toy"
+						price = item.IsDefault || (price - defaultPrice < 0 && item.MenuItemName != "No Toy") || variantGroup.IsMegaKingBox
 						? 0
 						: (int)Math.Round(price - defaultPrice)
 					}

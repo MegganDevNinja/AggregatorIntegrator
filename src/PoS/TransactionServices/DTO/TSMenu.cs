@@ -98,6 +98,8 @@ namespace PoS.TransactionServices.DTO
 		|| Name.Contains("Crispy Chicken Cheese Deal")
 		|| Name.Contains("BK® Crunch Deal")
 		|| Name.Contains("BK® Crunch Cheese Deal");
+
+		public bool IsMegaKingBox => ComboMealId == "1007165";
 	}
 
 	public class Variants
