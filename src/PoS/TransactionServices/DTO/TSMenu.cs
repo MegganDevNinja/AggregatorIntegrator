@@ -129,6 +129,9 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king®"
 			|| MenuItemName.ToLower() == "pepsi max 2 litre";
+
+		public bool IsMainMegaKingBoxItem => MenuRefId == "1004701";
+
 		public bool IsMainItem { get; set; }
 
 	}
