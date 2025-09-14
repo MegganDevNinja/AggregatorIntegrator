@@ -666,7 +666,7 @@ namespace Utilities
 		private double ComboMealMainItemPricing(IGrouping<string, List<ComboGroups>> meal, bool kidsJrMeals)
 		{
 			double price = 0;
-			if(meal.Key == "Mega King Box")
+			if(meal.Key == TSConstants.MegaKingBox)
 			{
 				var comboMealItems = meal?.SelectMany(group => group.SelectMany(comboItems => comboItems.ComboMealItems));
 				price = comboMealItems?
@@ -1101,7 +1101,7 @@ namespace Utilities
 				}
 			}
 
-			if(isFamilyMeals || comboGroups.Key == "Mega King Box")
+			if(isFamilyMeals || comboGroups.Key == TSConstants.MegaKingBox)
 			{
 				foreach (var group in comboGroups.SelectMany(x => x))
 				{
@@ -1130,7 +1130,7 @@ namespace Utilities
 				}
 			}
 
-			if((isKingBoxMeals && comboGroups.Key != "Mega King Box") || isKingValueMeals)
+			if((isKingBoxMeals && comboGroups.Key != TSConstants.MegaKingBox) || isKingValueMeals)
 			{
 				foreach (var burger in comboGroups.SelectMany(x => x).Where(x => x.IsKingBoxMainItem))
 				{
@@ -1176,7 +1176,7 @@ namespace Utilities
 
 			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals || isKingBoxMeals)
 			{
-				if(isFamilyMeals || comboGroups.Key == "Mega King Box")
+				if(isFamilyMeals || comboGroups.Key == TSConstants.MegaKingBox)
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 				else
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("SACHET")
