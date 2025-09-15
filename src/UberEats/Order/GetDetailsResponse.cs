@@ -95,17 +95,27 @@ namespace UberEats.Order
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
 
-		public string StrippedAmount => new string(formatted_amount
-								.Replace("ZAR", "")
-								.Replace("R", "")
-								.Replace('\u00A0', ' ')  // non-breaking space invisible character
-								.Trim()
-								.Where(c => char.IsDigit(c) || c == ',' || c == '.' || c == ' ')
-								.ToArray())
-								.Replace(" ", "")
-								.Replace(',', '.');
+		public decimal FormattedAmount
+		{
+			get
+			{
+				var cleaned = formatted_amount
+					.Replace("ZAR", "")
+					.Replace("R", "")
+					.Replace('\u00A0', ' ')   // non-breaking space
+					.Trim();
 
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+				cleaned = cleaned.Replace(",", "");
+
+				return decimal.TryParse(cleaned, 
+					NumberStyles.Number | NumberStyles.AllowDecimalPoint, 
+					CultureInfo.InvariantCulture, 
+					out var value)
+					? value
+					: 0m;
+			}
+		}
+
 
 	}
 
@@ -114,9 +124,26 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
-			.Replace(',', '.');
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
+		public decimal FormattedAmount
+		{
+			get
+			{
+				var cleaned = formatted_amount
+					.Replace("ZAR", "")
+					.Replace("R", "")
+					.Replace('\u00A0', ' ')   // non-breaking space
+					.Trim();
+
+				cleaned = cleaned.Replace(",", "");
+
+				return decimal.TryParse(cleaned,
+					NumberStyles.Number | NumberStyles.AllowDecimalPoint,
+					CultureInfo.InvariantCulture,
+					out var value)
+					? value
+					: 0m;
+			}
+		}
 	}
 
     public class Base_Total_Price
@@ -124,9 +151,26 @@ namespace UberEats.Order
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
-			.Replace(',', '.');
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
+		public decimal FormattedAmount
+		{
+			get
+			{
+				var cleaned = formatted_amount
+					.Replace("ZAR", "")
+					.Replace("R", "")
+					.Replace('\u00A0', ' ')   // non-breaking space
+					.Trim();
+
+				cleaned = cleaned.Replace(",", "");
+
+				return decimal.TryParse(cleaned,
+					NumberStyles.Number | NumberStyles.AllowDecimalPoint,
+					CultureInfo.InvariantCulture,
+					out var value)
+					? value
+					: 0m;
+			}
+		}
 	}
 
     public class Selected_Modifier_Groups
