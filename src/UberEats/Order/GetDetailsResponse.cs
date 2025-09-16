@@ -82,11 +82,7 @@ namespace UberEats.Order
 		}
 
 		public decimal amount { get; set; }
-		public string currency_code { get; set; } = default!;
-		public string formatted_amount => (amount / 100).ToString("F2");
-		public string StrippedAmount => new string(formatted_amount.Where(x => char.IsDigit(x) || x == '.' || x == ',').ToArray())
-		   .Replace(',', '.');
-		public decimal FormattedAmount => decimal.Parse(StrippedAmount);
+        public string currency_code { get; set; } = default!;
 	}
 
 	public class Total_Price
@@ -95,28 +91,8 @@ namespace UberEats.Order
 		public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
 
-		public decimal FormattedAmount
-		{
-			get
-			{
-				var cleaned = formatted_amount
-					.Replace("ZAR", "")
-					.Replace("R", "")
-					.Replace('\u00A0', ' ')   // non-breaking space
-					.Trim();
-
-				cleaned = cleaned.Replace(",", "");
-
-				return decimal.TryParse(cleaned, 
-					NumberStyles.Number | NumberStyles.AllowDecimalPoint, 
-					CultureInfo.InvariantCulture, 
-					out var value)
-					? value
-					: 0m;
-			}
-		}
-
-
+		public decimal PriceInRands => amount / 100m;
+		
 	}
 
 	public class Base_Unit_Price
@@ -124,26 +100,9 @@ namespace UberEats.Order
 		public int amount { get; set; }
 		public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public decimal FormattedAmount
-		{
-			get
-			{
-				var cleaned = formatted_amount
-					.Replace("ZAR", "")
-					.Replace("R", "")
-					.Replace('\u00A0', ' ')   // non-breaking space
-					.Trim();
 
-				cleaned = cleaned.Replace(",", "");
-
-				return decimal.TryParse(cleaned,
-					NumberStyles.Number | NumberStyles.AllowDecimalPoint,
-					CultureInfo.InvariantCulture,
-					out var value)
-					? value
-					: 0m;
-			}
-		}
+		public decimal PriceInRands => amount / 100m;
+		
 	}
 
 	public class Base_Total_Price
@@ -151,26 +110,6 @@ namespace UberEats.Order
 		public int amount { get; set; }
 		public string currency_code { get; set; } = default!;
 		public string formatted_amount { get; set; } = default!;
-		public decimal FormattedAmount
-		{
-			get
-			{
-				var cleaned = formatted_amount
-					.Replace("ZAR", "")
-					.Replace("R", "")
-					.Replace('\u00A0', ' ')   // non-breaking space
-					.Trim();
-
-				cleaned = cleaned.Replace(",", "");
-
-				return decimal.TryParse(cleaned,
-					NumberStyles.Number | NumberStyles.AllowDecimalPoint,
-					CultureInfo.InvariantCulture,
-					out var value)
-					? value
-					: 0m;
-			}
-		}
 	}
 
 	public class Selected_Modifier_Groups
