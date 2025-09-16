@@ -102,21 +102,17 @@ namespace UberEats.Order
 				var cleaned = formatted_amount
 					.Replace("ZAR", "")
 					.Replace("R", "")
-					.Replace('\u00A0', ' ')   // non-breaking space
+					.Replace('\u00A0', ' ') // non-breaking space
 					.Trim();
 
-				cleaned = cleaned.Replace(",", "");
-
-				return decimal.TryParse(cleaned, 
-					NumberStyles.Number | NumberStyles.AllowDecimalPoint, 
-					CultureInfo.InvariantCulture, 
-					out var value)
-					? value
-					: 0m;
+				return decimal.TryParse(
+					cleaned,
+					NumberStyles.Number,
+					new CultureInfo("af-ZA"),
+					out var value
+				) ? value : 0m;
 			}
 		}
-
-
 	}
 
 	public class Base_Unit_Price
@@ -131,22 +127,20 @@ namespace UberEats.Order
 				var cleaned = formatted_amount
 					.Replace("ZAR", "")
 					.Replace("R", "")
-					.Replace('\u00A0', ' ')   // non-breaking space
+					.Replace('\u00A0', ' ') // non-breaking space
 					.Trim();
 
-				cleaned = cleaned.Replace(",", "");
-
-				return decimal.TryParse(cleaned,
-					NumberStyles.Number | NumberStyles.AllowDecimalPoint,
-					CultureInfo.InvariantCulture,
-					out var value)
-					? value
-					: 0m;
+				return decimal.TryParse(
+					cleaned,
+					NumberStyles.Number,
+					new CultureInfo("af-ZA"),
+					out var value
+				) ? value : 0m;
 			}
 		}
 	}
 
-    public class Base_Total_Price
+	public class Base_Total_Price
     {
         public int amount { get; set; }
         public string currency_code { get; set; } = default!;
@@ -158,22 +152,20 @@ namespace UberEats.Order
 				var cleaned = formatted_amount
 					.Replace("ZAR", "")
 					.Replace("R", "")
-					.Replace('\u00A0', ' ')   // non-breaking space
+					.Replace('\u00A0', ' ') // non-breaking space
 					.Trim();
 
-				cleaned = cleaned.Replace(",", "");
-
-				return decimal.TryParse(cleaned,
-					NumberStyles.Number | NumberStyles.AllowDecimalPoint,
-					CultureInfo.InvariantCulture,
-					out var value)
-					? value
-					: 0m;
+				return decimal.TryParse(
+					cleaned,
+					NumberStyles.Number,
+					new CultureInfo("af-ZA"), // South African number formatting
+					out var value
+				) ? value : 0m;
 			}
 		}
 	}
 
-    public class Selected_Modifier_Groups
+	public class Selected_Modifier_Groups
     {
 		public Selected_Modifier_Groups(Selected_Items[] selectedItems)
 		{
