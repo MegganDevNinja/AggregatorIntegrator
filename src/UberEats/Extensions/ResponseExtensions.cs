@@ -23,7 +23,7 @@ namespace UberEats.Extensions
 			
 			foreach (var item in response.cart.items)
 			{
-				orderTotal += item.price.total_price.FormattedAmount;
+				orderTotal += item.price.total_price.PriceInRands;
 				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
 				//Add burger to meal
 				AddMainItemToMeal(meal, item, isTsStore);
@@ -64,8 +64,8 @@ namespace UberEats.Extensions
 										? meal.external_data.Split(SkuSplit)[0].Trim() 
 										: meal.external_data.Split(MonetarySplit)[0].Trim(),
 										meal.price.base_unit_price.formatted_amount.Contains("-")
-										? item.price.base_unit_price.FormattedAmount - Math.Abs(meal.price.base_unit_price.FormattedAmount)
-										: item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
+										? item.price.base_unit_price.PriceInRands - Math.Abs(meal.price.base_unit_price.PriceInRands)
+										: item.price.base_unit_price.PriceInRands + meal.price.base_unit_price.PriceInRands,
 										isTsStore ? 1 : item.quantity,
 										meal.selected_modifier_groups is not null
 										? meal.selected_modifier_groups.AsModifiers()
