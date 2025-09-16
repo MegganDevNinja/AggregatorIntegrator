@@ -105,12 +105,13 @@ namespace UberEats.Order
 					.Replace('\u00A0', ' ') // non-breaking space
 					.Trim();
 
-				return decimal.TryParse(
-					cleaned,
-					NumberStyles.Number,
-					new CultureInfo("af-ZA"),
-					out var value
-				) ? value : 0m;
+				cleaned = cleaned.Replace(" ", "");
+
+				decimal.TryParse(cleaned,
+					NumberStyles.Number | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands,
+					CultureInfo.InvariantCulture,
+					out var value);
+				return value;
 			}
 		}
 	}
@@ -130,12 +131,14 @@ namespace UberEats.Order
 					.Replace('\u00A0', ' ') // non-breaking space
 					.Trim();
 
-				return decimal.TryParse(
+				cleaned = cleaned.Replace(" ", "");
+
+				decimal.TryParse(
 					cleaned,
-					NumberStyles.Number,
-					new CultureInfo("af-ZA"),
-					out var value
-				) ? value : 0m;
+					NumberStyles.Number | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands,
+					CultureInfo.InvariantCulture,
+					out var value);
+				return value;
 			}
 		}
 	}
@@ -155,12 +158,13 @@ namespace UberEats.Order
 					.Replace('\u00A0', ' ') // non-breaking space
 					.Trim();
 
-				return decimal.TryParse(
-					cleaned,
-					NumberStyles.Number,
-					new CultureInfo("af-ZA"), // South African number formatting
-					out var value
-				) ? value : 0m;
+				cleaned = cleaned.Replace(" ", "");
+
+				decimal.TryParse(cleaned,
+					NumberStyles.Number | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands,
+					CultureInfo.InvariantCulture,
+					out var value);
+				return value;
 			}
 		}
 	}
