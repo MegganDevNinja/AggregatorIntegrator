@@ -35,6 +35,7 @@ namespace Utilities
 		private int menuItemId = 1;
 		private bool _noShakes;
 		private bool _halaal;
+		private bool _petBottle;
 
 		private List<string> sideGroups = new List<string>
 		{
@@ -76,6 +77,7 @@ namespace Utilities
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenus = new ConcurrentDictionary<string, TSMenu>();
+			var menuType = string.Empty;
 
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
@@ -105,6 +107,7 @@ namespace Utilities
 
 			_noShakes = detail.MenuType.Contains("NoShakes");
 			_halaal = detail.MenuType.Contains("Halaal");
+			_petBottle = detail.MenuType.Contains("PET");
 
 			generatedMenus.Add((await PopulateUberEatsMenu(cachedMenus[detail.StoreId], detail.MenuType), detail.MenuType));
 			return generatedMenus;
@@ -135,17 +138,23 @@ namespace Utilities
 				.Select(async x =>
 				{
 					await semaphore.WaitAsync();
-					
-					var menuType = x.oheicsUberStore.NoShakes
-					? $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}_NoShakes"
-					: $"{x.oheicsUberStore.MenuType}_{x.oheicsUberStore.PricingGroup}";
+
+					var menuType = new List<string> { x.oheicsUberStore.MenuType };
+
+					if (x.oheicsUberStore.PET)
+						menuType.Add("PET");
+
+					if (x.oheicsUberStore.NoShakes)
+						menuType.Add("NoShakes");
+
+					var menuName = string.Join("_", menuType);
 
 					try
 					{
-						if (menuMappings.TryGetValue(menuType, out var selectedMenu))
+						if (menuMappings.TryGetValue(menuName, out var selectedMenu))
 						{
 							selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
-							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuType);
+							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuName);
 						}
 					}
 					finally
@@ -155,6 +164,7 @@ namespace Utilities
 				}));
 			return menuResponseModelList;
 		}
+
 
 		public async Task<List<MenuResponseModel>> UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu, List<MenuResponseModel> menuResponseModels, string menuType)
 		{
@@ -169,7 +179,7 @@ namespace Utilities
 						{
 							menuResponseModels.Add(new MenuResponseModel
 							{
-								Message = $"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded"
+								Message = $"Uber Menu {menuType} for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded"
 							});
 							_logger.LogInformation(message);
 						})
@@ -183,7 +193,7 @@ namespace Utilities
 							_logger.LogError(uploadMenu.Error);
 						});
 
-				logAction($"Uber Menu for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
+				logAction($"Uber Menu {menuType} for {uberStore.name}: {uberStore.merchant_store_id} has been uploaded");
 
 			}
 			catch (Exception ex)
@@ -655,9 +665,20 @@ namespace Utilities
 
 		private double ComboMealMainItemPricing(IGrouping<string, List<ComboGroups>> meal, bool kidsJrMeals)
 		{
-			var defaultItems = meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault);
-			
-			var price = defaultItems.SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
+			double price = 0;
+			if(meal.Key == TSConstants.MegaKingBox)
+			{
+				var comboMealItems = meal?.SelectMany(group => group.SelectMany(comboItems => comboItems.ComboMealItems));
+				price = comboMealItems?
+							.Select(item => item.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
+							.Sum() ?? 0;
+			}
+			else
+			{
+				var defaultItems = meal?.FirstOrDefault()?.SelectMany(x => x.ComboMealItems).Where(x => x.IsDefault);
+
+				price = defaultItems.SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
+			}
 
 			return price;
 		}
@@ -717,18 +738,18 @@ namespace Utilities
 			var condimentGroups = meal.IsPromo
 					? meal.ALaCarte.CondimentGroups.Condiments.Where(condiment => condiment.CondimentGroupRefId != 251)
 					: meal.ALaCarte.CondimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
+
 			var sides = meal.IsPromo && meal.Sides is not null ?
 				meal.Sides.Where(side => side.IsDefault).ToList()
 				: _halaal && meal.Sides is not null
 				? meal.Sides.Where(side => !side.Name.Contains(TSConstants.Bacon)).ToList()
 				: meal.Sides;
+
 			var drinks = meal.Drinks is null
 				? null
 				: meal.IsPromo
 				? meal.Drinks.Where(drink => drink.IsDefault).ToList()
-				: _noShakes
-				? meal?.Drinks?.Where(drink => !drink.Name.ToLower().Contains(TSConstants.Shakes) && !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList()
-				: meal?.Drinks?.Where(drink => !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList();
+				: GetFilteredDrinks(meal.Drinks);
 
 			var item = new Item()
 			{
@@ -835,6 +856,34 @@ namespace Utilities
 				ModifierGroups = variantModifierGroups,
 				ModifierItems = variantModifierItems
 			};
+		}
+
+		private List<Drinks> GetFilteredDrinks(List<Drinks> drinks)
+		{               
+			bool noShakes = _noShakes && !_petBottle;         // TS_Classic_NoShakes
+			bool classic = !_noShakes && !_petBottle;               // TS_Classic
+
+			bool noShakesPet =_noShakes && _petBottle;           // TS_Classic_NoShakes_PET
+			bool classicPet = !_noShakes && _petBottle;          // TS_Classic_PET
+
+			var filteredDrinks = true switch
+			{
+				_ when classic => drinks?.Where(drink =>
+									!drink.Name.Contains("500ml")
+									&& !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList(),
+				_ when classicPet => drinks?.Where(drink =>
+									!drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList(),
+				_ when noShakes => drinks?.Where(drink =>
+									!drink.Name.Contains("500ml")
+									&& !drink.Name.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+									&& !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList(),
+				_ when noShakesPet => drinks?.Where(drink =>
+									!drink.Name.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+									&& !drink.DrinkTags.Any(tag => tag.Contains(Constants.HotBeverage))).ToList(),
+				_ => new List<Drinks>()
+			};
+
+			return filteredDrinks;
 		}
 
 		public double VariantPricing(Meal product, Item mainMeal = default!)
@@ -1052,7 +1101,7 @@ namespace Utilities
 				}
 			}
 
-			if(isFamilyMeals)
+			if(isFamilyMeals || comboGroups.Key == TSConstants.MegaKingBox)
 			{
 				foreach (var group in comboGroups.SelectMany(x => x))
 				{
@@ -1081,7 +1130,7 @@ namespace Utilities
 				}
 			}
 
-			if(isKingBoxMeals || isKingValueMeals)
+			if((isKingBoxMeals && comboGroups.Key != TSConstants.MegaKingBox) || isKingValueMeals)
 			{
 				foreach (var burger in comboGroups.SelectMany(x => x).Where(x => x.IsKingBoxMainItem))
 				{
@@ -1112,7 +1161,7 @@ namespace Utilities
 
 								var condimentGroup = variantModifierGroups.Where(x => x.title.translations.FirstOrDefault().Value == (string.IsNullOrEmpty(condiment.Name) ? "Choose Free Dips"
 								: condiment.Name));
-								if (condimentGroup.Any())
+								if (condimentGroup.Any() && burgers.Any(item => item.title.translations.FirstOrDefault().Value == comboMealItem.MenuItemName))
 								{
 									burgers.Where(x => x.title.translations.FirstOrDefault().Value == comboMealItem.MenuItemName).Select(x => x.modifier_group_ids.ids).FirstOrDefault()
 											.Add(condimentGroup
@@ -1127,7 +1176,7 @@ namespace Utilities
 
 			if (isFamilyMeals || isKidsJrMeals || isKingValueMeals || isKingBoxMeals)
 			{
-				if(isFamilyMeals)
+				if(isFamilyMeals || comboGroups.Key == TSConstants.MegaKingBox)
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => x.quantity_info.quantity.max_permitted == 1).Select(x => x.id));
 				else
 					item.modifier_group_ids.ids.AddRange(variantModifierGroups.Where(x => !x.title.translations.FirstOrDefault().Value.Contains("SACHET")
@@ -1226,29 +1275,27 @@ namespace Utilities
 		{
 			var variantModifierItems = new List<Item>();
 
-			var items = _noShakes
-				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase) 
-				&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage)))
-				: _halaal && variantGroup.Name.Contains(TSConstants.Sides)
-				? variantGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon))
-				: variantGroup.ComboMealItems.Where(item => !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage)));
+			var items = GetFilteredComboItems(variantGroup);
 
 			var defaultPrice = items.Where(x => x.IsDefault).SelectMany(x => x.ComboPrices.Select(x => x.PriceInRandsAndCents)).Sum();
 
 			foreach (var item in items)
 			{
-				var price = item.ComboPrices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
+				var price = variantGroup.IsMegaKingBox
+					? 0
+					: item.ComboPrices.Select(x => x.PriceInRandsAndCents).FirstOrDefault();
 				var id = $"{variantGroup.Name} - {menuItemId++}";
 				variantModifierItems.Add(new Item
 				{
 					id = id.Length < 255 ? id : id.Substring(0, 255),
 					title = new Title().CreateTitle(item.MenuItemName),
-					external_data = isFamilyMeal && IsMainItem(ref mainItemCheckComplete, ref mainItemCount, variantGroup) 
+					external_data = (isFamilyMeal && IsMainItem(ref mainItemCheckComplete, ref mainItemCount, variantGroup)) 
+						|| (variantGroup.IsMegaKingBox && variantGroup.IsMainGroup)
 					? $"{item.MenuRefId}{Constants.MainItemIdentifier} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}" 
 					: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 					price_info = new Price_Info
 					{
-						price = item.IsDefault || price - defaultPrice < 0 && item.MenuItemName != "No Toy"
+						price = item.IsDefault || (price - defaultPrice < 0 && item.MenuItemName != "No Toy") || variantGroup.IsMegaKingBox
 						? 0
 						: (int)Math.Round(price - defaultPrice)
 					}
@@ -1256,6 +1303,50 @@ namespace Utilities
 				
 			}
 			return variantModifierItems;
+		}
+
+		private IEnumerable<ComboMealItems> GetFilteredComboItems(ComboGroups comboGroups)
+		{
+			bool halaalNoShakes = _halaal && _noShakes && !_petBottle;           // TS_Halaal_NoShakes
+			bool halaal = _halaal && !_noShakes && !_petBottle;                 //	TS_Halaal
+			bool classicNoShakes = !_halaal && _noShakes && !_petBottle;         // TS_Classic_NoShakes
+			bool classic = !_halaal && !_noShakes && !_petBottle;               // TS_Classic
+
+			bool halaalNoShakesPet = _halaal && _noShakes && _petBottle;            // TS_Halaal_NoShakes_PET
+			bool halaalPet = _halaal && !_noShakes && _petBottle;           // TS_Halaal_PET
+			bool classicNoShakesPet = !_halaal && _noShakes && _petBottle;           // TS_Classic_NoShakes_PET
+			bool classicPet = !_halaal && !_noShakes && _petBottle;          // TS_Classic_PET
+
+			var comboMealItems = true switch
+			{
+				_ when classic => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains("500ml")
+									&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+				_ when classicNoShakes => comboGroups.ComboMealItems.Where(item =>
+											!item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+											&& !item.MenuItemName.Contains("500ml")
+											&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+
+				_ when halaal => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+											&& !item.MenuItemName.Contains("500ml")
+											&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+				_ when halaalNoShakes => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+											&& !item.MenuItemName.Contains("500ml")
+											&& !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+											&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+
+				_ when classicPet => comboGroups.ComboMealItems.Where(item => !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+				_ when classicNoShakesPet => comboGroups.ComboMealItems.Where(item =>
+												!item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+												&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+				_ when halaalPet => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+											&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+				_ when halaalNoShakesPet => comboGroups.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Bacon)
+												&& !item.MenuItemName.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase)
+												&& !item.Tags.Any(tag => tag.Contains(Constants.HotBeverage))),
+				_ => new List<ComboMealItems>()
+			};
+
+			return comboMealItems;
 		}
 
 		private bool IsMainItem(ref bool mainItemCheckComplete, ref int mainItemCount, ComboGroups variantGroup)

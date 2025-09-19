@@ -98,6 +98,8 @@ namespace PoS.TransactionServices.DTO
 		|| Name.Contains("Crispy Chicken Cheese Deal")
 		|| Name.Contains("BK® Crunch Deal")
 		|| Name.Contains("BK® Crunch Cheese Deal");
+
+		public bool IsMegaKingBox => ComboMealId == "1007165";
 	}
 
 	public class Variants
@@ -127,6 +129,9 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king®"
 			|| MenuItemName.ToLower() == "pepsi max 2 litre";
+
+		public bool IsMainMegaKingBoxItem => MenuRefId == "1004701";
+
 		public bool IsMainItem { get; set; }
 
 	}
