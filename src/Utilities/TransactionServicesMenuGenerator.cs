@@ -8,7 +8,6 @@ using Microsoft.FeatureManagement;
 using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
-using PnP.Framework.Extensions;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
@@ -42,6 +41,7 @@ namespace Utilities
 		private int menuItemId = 1;
 		private bool UnconventionalMeal = false;
 		private bool _noShakes;
+		private bool _petBottle;
 
 		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
 			IFeatureManager featureManager, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
@@ -72,11 +72,11 @@ namespace Utilities
 			
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
-			var cachedMenus = new ConcurrentDictionary<string, Result<ITSMenuBuilder>>();
+			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
 
 			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
-				var processMenu = await ProcessMenuDetailAsync(detail, cachedMenus, generatedMenus);
+				var processMenu = await ProcessMenuDetailAsync(detail, cachedMenuStoreIds, generatedMenus);
 
 				if(!processMenu.Any())
 				{
@@ -113,17 +113,17 @@ namespace Utilities
 
             // Build the TSMenu using the menu generator builder
             var tsMenu = _menuGeneratorBuilder
-                .InjectPopulatedMenu(BuildMenuAsync(tsMenuResult, TSConstants.UberEatsRevenueCentre))
+                .InjectPopulatedMenu(BuildMenuAsync(storeId, TSConstants.UberEatsRevenueCentre))
                 .BuildMenu();
 
             return tsMenu;
         }
 
 
-		public async Task<List<(UberEatsMenu, string)>> ProcessMenuDetailAsync(TSMenuDetail detail, ConcurrentDictionary<string, Result<ITSMenuBuilder>> cachedMenus, List<(UberEatsMenu, string)> generatedMenus)
+		public async Task<List<(UberEatsMenu, string)>> ProcessMenuDetailAsync(TSMenuDetail detail, ConcurrentDictionary<string, Result<bool>> cachedMenuStoreIds, List<(UberEatsMenu, string)> generatedMenus)
 		{
 			
-			if (!cachedMenus.ContainsKey(detail.StoreId))
+			if (!cachedMenuStoreIds.ContainsKey(detail.StoreId))
 			{
 				var tsMenuResult = await GetMenuAsync(detail.StoreId, TSConstants.UberEatsRevenueCentre);
 
@@ -133,12 +133,14 @@ namespace Utilities
 					return new List<(UberEatsMenu, string)>();
 				}
 
-				cachedMenus.TryAdd(detail.StoreId, tsMenuResult);
+				cachedMenuStoreIds.TryAdd(detail.StoreId, tsMenuResult.IsSuccess);
 			}
 
 			IsHalaalMenu(detail.MenuType);
 			_noShakes = IncludeShakes(detail.MenuType);
-			var customBuiltMenu = BuildMenuAsync(cachedMenus[detail.StoreId], TSConstants.UberEatsRevenueCentre);
+			_petBottle = IsPetBottleStore(detail.MenuType);
+
+			var customBuiltMenu = BuildMenuAsync(detail.StoreId, TSConstants.UberEatsRevenueCentre);
 
 			generatedMenus.Add((await PopulateUberEatsMenu(customBuiltMenu, detail.MenuType), detail.MenuType));
 			return generatedMenus;
@@ -436,14 +438,14 @@ namespace Utilities
 			if (comboMeal.IsStandaloneMeal)
 			{
 				var strategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
-				variants.Add(strategy?.Create(comboMeal, mainItemPriceInfo) ?? new UberEatsVariant());
+				variants.Add(strategy?.Create(comboMeal, mainItemPriceInfo, _petBottle) ?? new UberEatsVariant());
 
 			}
 			else if (comboMeal.IsOutlierItem || comboMeal.IsGroupedMeal)
 			{
 				var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
 				var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
-				variants.AddRange(outlierStrategy?.Create(comboMeal, mainItemPriceInfo) ?? new List<UberEatsVariant>());
+				variants.AddRange(outlierStrategy?.Create(comboMeal, mainItemPriceInfo, _petBottle) ?? new List<UberEatsVariant>());
 
 			}
 			else if(comboMeal.IsPromoMeal)
@@ -455,7 +457,7 @@ namespace Utilities
 			{
 				variants.AddRange(_variantStrategyFactory.GetStrategies<ISingleVariantCreationStrategy>()
 					.Where(strategy => strategy.Name != TSConstants.StandaloneMeal && strategy.Name != TSConstants.Outlier && strategy.Name != TSConstants.GroupedMeals)
-					.Select(strategy => strategy.Create(comboMeal, mainItemPriceInfo))
+					.Select(strategy => strategy.Create(comboMeal, mainItemPriceInfo, _petBottle))
 					.ToList());
 			}
 

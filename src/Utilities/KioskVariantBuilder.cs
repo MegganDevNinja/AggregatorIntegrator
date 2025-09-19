@@ -1,11 +1,8 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Common;
 using Kiosk.Menu;
 using Microsoft.Extensions.Options;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using Utilities.Services;
 
 namespace Utilities
@@ -296,17 +293,21 @@ namespace Utilities
 			return this;
 		}
 
-		public IKioskVariantBuilder ConfigureOptions(ComboGroups comboGroup, KioskMenu kioskMenu = default!, string excludedVariantSize = default!, 
+		public IKioskVariantBuilder ConfigureOptions(ComboGroups comboGroup, bool settingUpStandardOptions = false, KioskMenu kioskMenu = default!, string excludedVariantSize = default!, 
 			string variantSize = default!, List<OptionReference> options = default!)
 		{
 			var variantOptions = CreateVariantOptions(comboGroup, excludedVariantSize, variantSize, (m) => kioskMenu.options.Add(m));
 			
-			if(options is not null)
+			if(options is not null && !comboGroup.IsMainGroup)
 			{
-				options.AddRange(variantOptions);
+				if(options.Any(option => !variantOptions.Any(vo => vo.name == option.name)))
+					options.AddRange(variantOptions);
 			}
 
-			_variant.options.AddRange(variantOptions);
+			if(!settingUpStandardOptions)
+			{
+				_variant.options.AddRange(variantOptions);
+			}
 
 			return this;
 		}
@@ -325,10 +326,15 @@ namespace Utilities
 
 				foreach (var option in options.Where(op => op.name.Contains(name)))
 				{
-					_variant.options.Add(option);
+					if (CanAddOption(option))
+					{
+						_variant.options.Add(option);
 
-					if (option.name.Contains("Side") || option.name.Contains(TSConstants.Fries))
-						_variant.options.AddRange(options.Where(option => option.name.Contains("SACHET")));
+						if (option.name.Contains("Side") || option.name.Contains(TSConstants.Fries))
+							_variant.options.AddRange(options.Where(option => option.name.Contains("SACHET")));
+						if (option.name.Contains("T-Shirt"))
+							_variant.options.Add(options.FirstOrDefault(option => option.name.Contains("size")) ?? new OptionReference());
+					}
 				}
 
 			}
@@ -350,20 +356,29 @@ namespace Utilities
 			return this;
 		}
 
+		private bool CanAddOption(OptionReference option)
+		{
+			return option.name switch
+			{
+				var name when name.Contains(TSConstants.Toy, StringComparison.OrdinalIgnoreCase) =>
+					_variant.options.Count(vo => vo.name.Contains("Toy", StringComparison.OrdinalIgnoreCase)) < 1,
+				_ => true
+			};
+		}
+
 		private List<OptionReference> CreateVariantOptions(ComboGroups comboGroups, string excludedVariantSize, string variantSize, Action<Option> addOptionToMenu)
 		{
 			var optionList = new List<OptionReference>();
 			if (comboGroups is not null)
 			{
-				if (!comboGroups.IsMainGroup)
+				if ((!comboGroups.IsMainGroup) || (comboGroups.IsMainGroup && comboGroups.IsMegaKingBox))
 				{
-					var drinkOptions = ConfigureDrinkOptions(comboGroups, excludedVariantSize, variantSize) ?? new List<Option>();
-					drinkOptions.ForEach(option => addOptionToMenu(option));
-					optionList.AddRange(drinkOptions.Select(x => new OptionReference(x)));
+					var mealOptions = ConfigureMealOptions(comboGroups, excludedVariantSize, variantSize) ?? new List<Option>();
+					mealOptions.ForEach(option => addOptionToMenu(option));
+					optionList.AddRange(mealOptions.Select(x => new OptionReference(x)));
 				}
 				else
 				{
-
 					var condimentOptions = ConfigureCondimentOptions(comboGroups);
 					condimentOptions.ForEach(option => addOptionToMenu(option));
 					optionList.AddRange(condimentOptions.Select(x => new OptionReference(x)));
@@ -387,7 +402,7 @@ namespace Utilities
 			return this;
 		}
 
-		private List<Option> ConfigureDrinkOptions(ComboGroups comboGroups, string excludedVariantSize, string variantSize)
+		private List<Option> ConfigureMealOptions(ComboGroups comboGroups, string excludedVariantSize, string variantSize)
 		{
 			List<Option> options = new List<Option>();
 
@@ -408,7 +423,9 @@ namespace Utilities
 				label = optionName
 			};
 
-			var filteredComboMealItems = comboGroups.Name.Contains(TSConstants.Sides)
+			var filteredComboMealItems = comboGroups.IsMegaKingBox
+				? comboGroups.ComboMealItems
+				: comboGroups.Name.Contains(TSConstants.Sides)
 				? GetMealSides(comboGroups, variantSize)
 				: GetMealDrinks(comboGroups, variantSize, excludedVariantSize);
 
@@ -421,10 +438,12 @@ namespace Utilities
 				{
 					id = _uniqueNumberGenerator.NextSet(),
 					name = item?.MenuItemName ?? string.Empty,
-					sku = comboGroups.Name.Contains(TSConstants.Sides)
+					sku = comboGroups.IsMegaKingBox && comboGroups.IsMainGroup
+					? $"{item.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
+					: comboGroups.Name.Contains(TSConstants.Sides)
 					? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}"
 					: $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags)}",
-					price = (item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice < 0
+					price = ((item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice < 0) || comboGroups.IsMegaKingBox
 					? 0m
 					: (item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice,
 					ordering_price = item?.ComboPrices?.FirstOrDefault()?.Price
@@ -436,24 +455,24 @@ namespace Utilities
 			return options;
 		}
 
-		public IKioskVariantBuilder ConfigureSideOptions(CondimentsGroups condiments, Action<Option> addOptionToMenu, List<OptionReference> options)
+		public IKioskVariantBuilder ConfigureDessertOptions(CondimentsGroups condiments, Action<Option> addOptionToMenu, List<OptionReference> options)
 		{
-			var sideCondimentOptions = new List<Option>();
+			var dessertCondimentOptions = new List<Option>();
 			
 			foreach(var condiment in condiments.Condiments)
 			{
-				var sideCondimentOption = PopulateCondimentOptions(condiment);
-				sideCondimentOptions.Add(sideCondimentOption);
-				options.Add(sideCondimentOption);
-				_variant.options.Add(sideCondimentOption);
+				var dessertCondimentOption = PopulateCondimentOptions(condiment);
+				dessertCondimentOptions.Add(dessertCondimentOption);
+				options.Add(dessertCondimentOption);
+				_variant.options.Add(dessertCondimentOption);
 			}
 
-			sideCondimentOptions.ForEach(option => addOptionToMenu(option));
+			dessertCondimentOptions.ForEach(option => addOptionToMenu(option));
 			return this;
 		}
 
 		
-		public IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, bool newVariant, Action<Option> addOptionToMenu)
+		public IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, bool newVariant, Action<Option> addOptionToMenu, bool isCouponMeal = false)
 		{
 			_variant = newVariant ? new KioskVariant() : _variant;
 			_variant.sku = !string.IsNullOrEmpty(_variant.sku)
@@ -491,19 +510,16 @@ namespace Utilities
 
 					condimentOptions.AddRange(condiments);
 
+					var sku = ConfigureSku(isCouponMeal, mainItemCount, group, optionId, item);
+					var price = ConfigurePrice(isCouponMeal, group, item);
+
 					option.items.Add(new Item()
 					{
 						id = _uniqueNumberGenerator.NextSet(),
 						name = item?.MenuItemName ?? string.Empty,
 						image_url = item?.ImageUrl ?? string.Empty,
-						sku = (mainItemCount < 2 && group.IsMainGroup && (group.ComboMealItems.Count() > 1)) || (group.IsTwoForDeal && mainItemCount == 1)
-						? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}"
-						: group.IsMainGroup && mainItemCount < 2
-						? $"{group.ComboMealId} - {item.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}"
-						: $"{item.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}",
-						price = group.IsMainGroup || group.IsMainItem || item.IsDefaultKingSizeComboItems
-						? 0
-						: item?.ComboPrices?.FirstOrDefault()?.Price,
+						sku = sku,
+						price = price,
 						ordering_price = item?.ComboPrices?.FirstOrDefault()?.Price,
 					});
 
@@ -521,15 +537,46 @@ namespace Utilities
 			return this;
 		}
 
+		private string ConfigureSku(bool isCouponMeal, int mainItemCount, ComboGroups group, int optionId, ComboMealItems? item)
+		{
+			var sku = (group, mainItemCount, isCouponMeal) switch
+			{
+				_ when mainItemCount < 2 && group.IsMainGroup && group.ComboMealItems.Count > 1
+					=> $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}",
+
+				_ when group.IsTwoForDeal && mainItemCount == 1
+					=> $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.MainItemIdentifier}",
+
+				_ when group.IsMainGroup && mainItemCount < 2
+					=> $"{group.ComboMealId} - {item.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}",
+
+				_ when isCouponMeal && group.Name.Contains(TSConstants.Drinks)
+					=> $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item.Tags)}",
+
+				_ => $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}"
+			};
+
+			return sku;
+		}
+
+		private decimal ConfigurePrice(bool isCouponMeal, ComboGroups comboGroup, ComboMealItems comboMealItem)
+		{
+			var defaultItem = GetLowestDefaultItem(comboGroup.ComboMealItems);
+			var itemPrice = comboMealItem.ComboPrices?.FirstOrDefault()?.Price;
+
+			var price = (isCouponMeal, comboGroup, comboMealItem) switch 
+			{ 
+				_ when isCouponMeal => itemPrice - defaultItem?.ComboPrices?.FirstOrDefault()?.Price ?? 0m, 
+				_ when comboGroup.IsMainGroup || comboGroup.IsMainItem || comboMealItem.IsDefaultKingSizeComboItems || isCouponMeal => 0m,
+				_ => itemPrice ?? 0m 
+			};
+
+			return price;
+		}
+
 		public IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, List<OptionReference> options, Action<Kiosk.Menu.Option> addOptionToMenu,
 			bool isTwoForDeal = false)
 		{
-			var test = isTwoForDeal
-				? comboGroups.Take(2)
-				: options.Any(option => !comboGroups.Any(group => group.Name.Contains(option.name)))
-				? comboGroups.Where(group => !options.Any(option => option.name.Contains(group.Name))).ToList()
-				: comboGroups;
-
 			var filteredComboGroups = isTwoForDeal
 				? comboGroups.Take(2)
 				: comboGroups.Any(group => group.Name.Contains(TSConstants.DrinksSmall))
@@ -537,10 +584,11 @@ namespace Utilities
 				: comboGroups.Any(group => group.Name.Contains(TSConstants.FriesSmall))
 				? comboGroups.Where(group => group.Name.Contains(TSConstants.FriesSmall)).Take(1)
 				: comboGroups;
-
+			
 			var standaloneOptions = new List<Option>();
-			foreach(var group in filteredComboGroups)
+			foreach (var group in filteredComboGroups)
 			{
+				var condimentOptions = new List<Option>();
 				var optionName = group.Name.Contains(TSConstants.Sides) && !group.Name.Contains(TSConstants.SidesKingJr)
 					? $"Choose Your Side"
 					: group.Name.Contains(TSConstants.Drinks) && !group.Name.Contains(TSConstants.Small)
@@ -564,7 +612,7 @@ namespace Utilities
 
 				foreach (var item in group?.ComboMealItems)
 				{
-					var sku = group.Name.Contains(TSConstants.Sides) || group.Name.Contains(TSConstants.FriesSmall) || group.Name.Contains(TSConstants.Toy)
+					var sku = !group.Name.Contains(TSConstants.Drinks)
 						? $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}"
 						: $"{item?.MenuRefId}{Constants.OptionsUniqueIdentifier}{optionId}{Constants.BeverageCategorySeperator}{BeverageTypeIdentifier(item?.Tags)}";
 					
@@ -576,12 +624,21 @@ namespace Utilities
 						sku = sku,
 						price = item?.ComboPrices?.FirstOrDefault()?.Price - defaultPrice,
 						ordering_price = item?.ComboPrices?.FirstOrDefault()?.Price,
-						//options = 
 					});
+
+					if(!condimentOptions.Any() && !group.Name.Contains(TSConstants.Drinks) && !options.Any(option => option.name.Contains("SACHET")))
+					{
+						condimentOptions = item.CondimentsGroups.Condiments.Any()
+						? item.CondimentsGroups.Condiments.Select(condiment => PopulateCondimentOptions(condiment)).ToList()
+						: new List<Option>();
+					}
 				}
 
+			
 				standaloneOptions.Add(option);
 				options.Add(option);
+				condimentOptions.ForEach(co => options.Add(co));
+				standaloneOptions.AddRange(condimentOptions);
 			}
 
 			standaloneOptions.ForEach(option => addOptionToMenu(option));
@@ -715,9 +772,10 @@ namespace Utilities
 			{
 				name = comboMeal.Name,
 				id = _uniqueNumberGenerator.NextSet(),
-				sku = $"{comboMeal.ComboMealId} - " +
-				$"{comboMeal?.ComboGroups?.FirstOrDefault(group => group.IsMainGroup)?.ComboMealItems?.FirstOrDefault()?.MenuRefId} - {Constants.OptionsUniqueIdentifier}" +
-				$"{_uniqueNumberGenerator.NextSet()}"
+				sku = comboMeal.IsCoupon
+				? comboMeal.ComboMealId.ToString()
+				: $"{comboMeal.ComboMealId} - " +
+				$"{comboMeal?.ComboGroups?.FirstOrDefault(group => group.IsMainGroup)?.ComboMealItems?.FirstOrDefault()?.MenuRefId}"
 			};
 			return this;
 		}
@@ -734,7 +792,7 @@ namespace Utilities
 				name = comboGroup?.Name,
 				image_url = comboMeal?.ImageUrl ?? string.Empty,
 				sku = sku,
-				price = (comboGroup?.Prices?.Price ?? 0),
+				price = comboGroup?.Prices?.Price ?? 0,
 				ordering_price = comboGroup?.Prices?.Price ?? 0
 				
 			};

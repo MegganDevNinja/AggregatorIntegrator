@@ -52,7 +52,13 @@ namespace UberEats.Menu
 
 	public class Quantity_Info
 	{
+		public QuantityConstraint quantity { get; set; }
 		public QuantityConstraintOverride[] overrides { get; set; }
+	}
+	public class QuantityConstraint
+	{
+		public int min_permitted { get; set; }
+		public int max_permitted { get; set; }
 	}
 
 	public class QuantityConstraintOverride
@@ -138,7 +144,7 @@ namespace UberEats.Menu
 					!string.IsNullOrEmpty(title.TitleValue) &&
 					!IsAddonModifier &&
 					(
-						title.TitleValue.Contains("Have it your way", StringComparison.OrdinalIgnoreCase) ||
+						title.TitleValue.Contains("Modify your burger", StringComparison.OrdinalIgnoreCase) ||
 						title.TitleValue.Contains("What would you like to remove", StringComparison.OrdinalIgnoreCase)
 						|| (id.Contains("King Jr 4pc Chicken Nugget") && title.TitleValue.Contains("dip"))
 

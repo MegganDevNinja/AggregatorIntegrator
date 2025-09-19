@@ -119,6 +119,7 @@ namespace Kiosk.Menu
 	{
 		public string name { get; set; }
 		public string image_url { get; set; }
+		public List<MenuSubCategory> sub_categories { get; set; } = new();
 		public List<Item> items { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
@@ -126,6 +127,13 @@ namespace Kiosk.Menu
 		public int id { get; set; }
 		public string sku { get; set; }
 		public List<Option> options { get; set; }
+	}
+
+	public class MenuSubCategory
+	{
+		public string sub_category_name { get; set; }
+		public string image_url { get; set; }
+		public List<Item> items { get; set; } = new();
 	}
 
 	public class Item

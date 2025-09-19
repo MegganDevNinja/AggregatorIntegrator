@@ -15,7 +15,8 @@ namespace Utilities.Services
 			bool isMainGroup = false);
 		IMrDVariantBuilder PopulateAddons(List<AddOnReference> addons);
 		IMrDVariantBuilder ConfigureMainItem(TSComboMeals comboMeal);
-		IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, MrDMenu mrDMenu = default!, string excludedVariantSize = default!, string variantSize = default!);
+		IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, MrDMenu mrDMenu = default!, string excludedVariantSize = default!, string variantSize = default!,
+			bool petBottleStore = false);
 		IMrDVariantBuilder ConfigureVariantPrice(TSComboMeals comboMeal, string variantSize);
 		IMrDVariantBuilder ConfigureVariantPrice(string variantSize, ComboGroups alacarteItem, List<ComboMealItems> sides = default!, List<ComboMealItems> drinks = default!);
 		IMrDVariantBuilder ConfigureOutlierItems(ComboGroups comboGroup);

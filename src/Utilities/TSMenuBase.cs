@@ -18,6 +18,7 @@ namespace Utilities
 		public string MenuName = $"Burger King Menu {DateTime.Now.ToShortDateString()} - {DateTime.Now.ToShortTimeString()}";
 		private bool _noShakes;
 		private bool _isHalaal;
+		private bool _petBottle;
 		public bool UnconventionalMeal;
 
 		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder) 
@@ -29,7 +30,7 @@ namespace Utilities
 		}
 
 
-		public async Task<Result<ITSMenuBuilder>> GetMenuAsync(string locRef, string rvcRef)
+		public async Task<Result<MenuResponse>> GetMenuAsync(string locRef, string rvcRef)
 		{
 			var tsMenu = await _tsMenuBuilder.GetMenuFromTS(locRef, rvcRef);
 
@@ -38,18 +39,18 @@ namespace Utilities
 				_logger.LogError(tsMenu.IsFailure 
 					? $"Error getting menu from TS: {tsMenu.Error}"
 					: $"Menu for store {locRef} is not valid and returned empty.");
-				return null;
+				return Result.Failure<MenuResponse>(tsMenu.Error);
 			}
 
 			return tsMenu;
 		}
 
-		public TSMenu BuildMenuAsync(Result<ITSMenuBuilder> tsMenu, string rvcRef)
+		public TSMenu BuildMenuAsync(string locRef, string rvcRef)
 		{
 			_logger.LogInformation("Building TS menu. . .");
 
-			var menu = tsMenu.Value
-				.PopulateComboMeals(rvcRef, _isHalaal, _noShakes)
+			var menu = _tsMenuBuilder
+				.PopulateComboMeals(locRef, rvcRef, _isHalaal, _noShakes)
 				.PopulateAlacarteItems(rvcRef, _isHalaal, _noShakes)
 				.PopulateMenuSections(rvcRef, _noShakes)
 				.Build();
@@ -68,6 +69,12 @@ namespace Utilities
 		{
 			_noShakes = menuType.Contains(Constants.ShakeBeverage);
 			return menuType.Contains("Shakes");
+		}
+
+		public bool IsPetBottleStore(string menuType)
+		{
+			_petBottle = menuType.Contains("PET");
+			return menuType.Contains("PET");
 		}
 
 		public string RemoveMealSuffix(string mealName) => mealName.Replace("Meal", "");

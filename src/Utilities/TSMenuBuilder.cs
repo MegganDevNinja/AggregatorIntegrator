@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Common;
 using CSharpFunctionalExtensions;
@@ -24,6 +25,7 @@ namespace Utilities
 		private static readonly Regex _cleanTitle = new(@"[\d-]+", RegexOptions.Compiled);
 		private static readonly StringComparer _ignoreCase = StringComparer.OrdinalIgnoreCase;
 		private Dictionary<string, Definition> _mealDefinition = new();
+		private ConcurrentDictionary<string, Result<MenuResponse>> _cachedMenuResponse = new();
 
 
 		public TSMenuBuilder(TransactionService transactionService, ILogger<TSMenuBuilder> logger, IOptions<MenuGenerationSettings> menuGenerationSettings)
@@ -33,10 +35,10 @@ namespace Utilities
 			_menuGenerationSettings = menuGenerationSettings.Value;
 		}
 
-        public async Task<Result<ITSMenuBuilder>> GetMenuFromTS(string locRef, string rvcRef)
+        public async Task<Result<MenuResponse>> GetMenuFromTS(string locRef, string rvcRef)
         {
 			_tsMenu = new TSMenu();
-            _menuResponse = new MenuResponse();
+			_menuResponse = new MenuResponse();
             _rvcRef = rvcRef;
 
             var menuSummaries = await GetMenuSummaries(locRef);
@@ -44,14 +46,15 @@ namespace Utilities
             if (menuSummaries.IsFailure)
             {
                 _logger.LogError($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
-                return this;
+                return Result.Failure<MenuResponse>($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
             }
 
             var menu = await GetMenu(menuSummaries.Value);
 
-			_menuResponse = menu.Value ?? new MenuResponse();
+			var menuResponse = menu.Value ?? new MenuResponse();
+			_cachedMenuResponse.TryAdd(locRef, menuResponse);
 
-			return this;
+			return Result.Success(menuResponse);
         }
 
 		private async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string locRef)
@@ -118,6 +121,15 @@ namespace Utilities
 							OrderIndex = 21,
 							Title = MenuSections.Shakes.Humanize(),
 							ComboMeals = section?.ToList() ?? new List<TSComboMeals>()
+						});
+					}
+					else
+					{
+						_tsMenu?.Sections.Add(new Section
+						{
+							OrderIndex = int.Parse(section?.Key?.Split("-")[1] ?? "0"),
+							Title = section?.Key ?? string.Empty,
+							ComboMeals = section?.Where(name => noShakes ? !name.Name.Contains("Shake") : !string.IsNullOrEmpty(name.Name)).ToList() ?? new List<TSComboMeals>()
 						});
 					}
 				}
@@ -358,10 +370,10 @@ namespace Utilities
 			return this;
 		}
 
-		public ITSMenuBuilder PopulateComboMeals(string rvcRef, bool isHalaal, bool noShakes)
+		public ITSMenuBuilder PopulateComboMeals(string locRef, string rvcRef, bool isHalaal, bool noShakes)
 		{
 			_tsMenu = new TSMenu();
-			//var comboMeals = RemoveBaconMeals(isHalaal);
+			_menuResponse = _cachedMenuResponse[locRef].Value;
 
 			var validMeals = _menuResponse?.menuItems?
 								.Where(menuItem =>
@@ -1180,9 +1192,6 @@ namespace Utilities
 			return _menuResponse.menuItems.Where(item =>
 			{
 				var name = item.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value ?? string.Empty;
-
-				if (string.IsNullOrEmpty(name))
-					return true;
 
 				var containsBacon = isHalaal && name.Contains(TSConstants.Bacon, StringComparison.OrdinalIgnoreCase);
 				var containsShake = noShakes && name.Contains(TSConstants.Shakes, StringComparison.OrdinalIgnoreCase);

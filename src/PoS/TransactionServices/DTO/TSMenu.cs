@@ -55,6 +55,9 @@ namespace PoS.TransactionServices.DTO
 		public bool IsTwoForDeal => TwoForDealCombos.Any(ComboMealId.Equals);
 		public bool IsBeverage => Tags.Any(tag => tag.Contains("Beverages"));
 		public bool IsDessert => Tags.Any(tag => tag.Contains("Desserts"));
+		public bool IsMegaKingBox => ComboMealId == 1007165;
+		public bool IsCoupon => Tags.Any(tag => tag.Contains("Coupons"));
+
 
 		public List<int> TwoForDealCombos = new()
 		{
@@ -178,6 +181,7 @@ namespace PoS.TransactionServices.DTO
 			|| Name.Contains("BK® Crunch Cheese Deal");
 
 		public bool IsTshirt => Name.Contains("T-Shirt");
+		public bool IsMegaKingBox => ComboMealId == "1007165";
 	}
 
 	public class Variants

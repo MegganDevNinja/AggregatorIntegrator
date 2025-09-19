@@ -23,7 +23,7 @@ namespace Utilities.Strategies
 			_kioskVariantBuilder = kioskVariantBuilder;
 		}
 
-		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo)
+		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo, bool petBottleStore = false)
 		{
 			var group = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
 			var comboItems = group.ComboMealItems?.ToList() ?? new List<ComboMealItems>();
@@ -38,7 +38,7 @@ namespace Utilities.Strategies
 				.BuildVariant();
 		}
 
-		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
+		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!, bool petBottleStore = false)
 		{
 			var group = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
 			var comboItems = group.ComboMealItems?.ToList() ?? new List<ComboMealItems>();
@@ -62,7 +62,7 @@ namespace Utilities.Strategies
 
 			return _kioskVariantBuilder
 				.BuildAlacarteItem(mainItem, comboMeal.ComboMealId.ToString(), TSConstants.Only)
-				.ConfigureOptions(mainItem, kioskMenu)
+				.ConfigureOptions(mainItem, kioskMenu: kioskMenu, options: options)
 				.ConfigureVariantPrice(TSConstants.Only, mainItem)
 				.BuildVariant();
 		}

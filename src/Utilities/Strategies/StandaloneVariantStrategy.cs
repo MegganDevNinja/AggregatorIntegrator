@@ -24,7 +24,7 @@ namespace Utilities.Strategies
 
 		public string Name => TSConstants.StandaloneMeal;
 
-		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo)
+		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo, bool petBottleStore = false)
 		{
 			var variant = new UberEatsVariant();
 
@@ -32,7 +32,7 @@ namespace Utilities.Strategies
 				.CreateStandaloneMainItem(comboMeal, comboMeal.ComboGroups.FirstOrDefault(group => group.IsMainItem)?.ComboMealItems.ToList() ?? new List<ComboMealItems>())
 				.ConfigureCondiments(comboMeal.Name, comboMeal.ComboGroups.FirstOrDefault(group => group.IsMainItem)?.ComboMealItems.ToList() ?? new List<ComboMealItems>());
 
-			var comboGroups = !comboMeal.IsKingSizeCmb
+			var comboGroups = !comboMeal.IsKingSizeCmb && !comboMeal.IsMegaKingBox
 				? comboMeal?.ComboGroups.Where(group => !group.IsMainGroup).ToList() ?? new List<ComboGroups>()
 				: comboMeal?.ComboGroups ?? new List<ComboGroups>();
 
@@ -44,7 +44,7 @@ namespace Utilities.Strategies
 				isMainGroup = group.IsMainGroup && mainItemCount == 1;
 
 				_uberVariantBuilder
-					.ConfigureComboGroups(group.ComboMealItems.ToList(), group.Name, isMainGroup, comboMeal.Name)
+					.ConfigureComboGroups(group.ComboMealItems.ToList(), group.Name, isMainGroup, comboMeal.Name, petBottleStore)
 					.ConfigureSideCondiments(comboMeal.Name, group.ComboMealItems.ToList(), group.Name);	
 			}
 
@@ -56,32 +56,33 @@ namespace Utilities.Strategies
 			return variant;
 		}
 
-		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!)
+		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!, bool petBottleStore = false)
 		{
 			var variant = new MrDVariant();
 			var addonList = new List<MrD.Menu.AddOnReference>();
 			bool addonSectionCreated = false;
-			if (comboMeal.IsKingSizeCmb)
+			if (comboMeal.IsKingSizeCmb || comboMeal.IsMegaKingBox)
 			{
+				var addonItems = comboMeal.ComboGroups.Where(group => group.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any())).ToList();
+				var options = comboMeal.ComboGroups.Except(addonItems).ToList();
 				_mrdVariantBuilder
 					.ConfigureMainItem(comboMeal);
 
 				int mainItemCount = 0;
-				foreach (var group in comboMeal?.ComboGroups)
-				{
-					if(!group.Name.Contains(TSConstants.KingDrink))
-					{
-						mainItemCount++;
-						var isMainGroup = group.IsMainGroup && mainItemCount == 1;
 
-						_mrdVariantBuilder
-						.ConfigureAddons(group, TSConstants.StandaloneMeal, ref addonSectionCreated, addonList, mrDMenu, isMainGroup: isMainGroup);
-					}
-					else
-					{
-						_mrdVariantBuilder
-							.ConfigureOptions(group, mrDMenu, variantSize: TSConstants.StandaloneMeal);
-					}
+				foreach(var addonItem in addonItems)
+				{
+					mainItemCount++;
+					var isMainGroup = addonItem.IsMainGroup && mainItemCount == 1;
+					
+					_mrdVariantBuilder
+						.ConfigureAddons(addonItem, TSConstants.StandaloneMeal, ref addonSectionCreated, addonList, mrDMenu, isMainGroup: isMainGroup);
+				}
+
+				foreach(var option in options)
+				{
+					_mrdVariantBuilder
+							.ConfigureOptions(option, mrDMenu, TSConstants.StandaloneMeal, variantSize: TSConstants.StandaloneMeal, petBottleStore: petBottleStore);
 				}
 				
 				variant = _mrdVariantBuilder
@@ -106,7 +107,7 @@ namespace Utilities.Strategies
 					.ConfigureOptions(mainItem, mrDMenu)
 					.ConfigureAddons(sides, TSConstants.StandaloneMeal, ref addonSectionCreated,addonList, mrDMenu)
 					.ConfigureAddons(addon?.FirstOrDefault(), TSConstants.StandaloneMeal, ref addonSectionCreated, addonList, mrDMenu)
-					.ConfigureOptions(drinks, mrDMenu, variantSize: TSConstants.StandaloneMeal)
+					.ConfigureOptions(drinks, mrDMenu, TSConstants.StandaloneMeal, variantSize: TSConstants.StandaloneMeal, petBottleStore: petBottleStore)
 					.ConfigureOptions(options?.FirstOrDefault(), mrDMenu, variantSize: TSConstants.StandaloneMeal)
 					.ConfigureVariantPrice(comboMeal ?? new TSComboMeals(), TSConstants.StandaloneMeal)
 					.BuildVariant();
@@ -120,18 +121,29 @@ namespace Utilities.Strategies
 		{
 			var variant = new KioskVariant();
 			var comboMealId = comboMeal?.ComboMealId.ToString() ?? string.Empty;
-			var mainItems = comboMeal?.ComboGroups?.Where(g => g.IsMainGroup || g.IsMainItem).ToList() ?? new List<ComboGroups>();
+			var mainItems = comboMeal?.ComboGroups?.Where(g => g.IsMainGroup || (g.IsMainItem && !comboMeal.IsMegaKingBox)).ToList() ?? new List<ComboGroups>();
 			var sidesAndDrinks = comboMeal?.ComboGroups.Where(group => group.Name == TSConstants.Sides || group.Name == TSConstants.Drinks)
 				.ToList() ?? new List<ComboGroups>();
 			var miscellaneousGroups = comboMeal?.ComboGroups.Except(mainItems).Except(sidesAndDrinks).ToList() ?? new List<ComboGroups>();
 			var groupsWithoutOptions = miscellaneousGroups?.Where(group => 
 				!options.Any(option => option.name.Contains(group.Name)) && !group.Name.Contains(TSConstants.SidesKingJr)).ToList() ?? new List<ComboGroups>();
 
+			if(comboMeal.IsCoupon)
+			{
+				variant = _kioskVariantBuilder
+					.ConfigureMainItem(comboMeal)
+					.ConfigureStandaloneOptions(comboMeal.ComboGroups, false, (option) => kioskMenu.options.Add(option), comboMeal.IsCoupon)
+					.ConfigureVariantPrice(comboMeal, TSConstants.StandaloneMeal)
+					.BuildVariant();
+
+				return variant;
+			}
+
 			if(mainItems.Count == 1)
 			{
 				_kioskVariantBuilder
 					.ConfigureMainItem(comboMeal)
-					.ConfigureOptions(mainItems?.FirstOrDefault(), kioskMenu);
+					.ConfigureOptions(mainItems?.FirstOrDefault(), kioskMenu: kioskMenu);
 			}
 			else
 			{

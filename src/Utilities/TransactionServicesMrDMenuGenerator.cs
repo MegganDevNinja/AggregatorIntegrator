@@ -13,6 +13,7 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
+using PoS.TransactionServices.Menus;
 using TransactionServices;
 using Utilities.Factories;
 using Utilities.Models;
@@ -38,7 +39,7 @@ namespace Utilities
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private bool _noShakes;
-		private bool _halaal;
+		private bool _petBottle;
 
 		private MrDMenu _mrdMenu = new MrDMenu();
 
@@ -59,31 +60,43 @@ namespace Utilities
 		public async Task MenuGenerator()
 		{
 			var menuResponseList = new List<MenuResponseModel>();
-			var cachedMenus = new ConcurrentDictionary<string, Result<ITSMenuBuilder>>();
+			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
 			var tasks = new List<Task>();
 
 			foreach(var detail in _menuGenerationSettings.MrD.TSMenuDetail)
 			{
-				await ProcessMenuDetail(cachedMenus, detail, menuResponseList);
+				await ProcessMenuDetail(cachedMenuStoreIds, detail, menuResponseList);
 			}
 
 			_logger.LogInformation(JsonConvert.SerializeObject(menuResponseList));
 			
 		}
 
-		public async Task ProcessMenuDetail(ConcurrentDictionary<string, Result<ITSMenuBuilder>> cachedMenus, TSMenuDetail detail, List<MenuResponseModel> menuResponseList)
+		public async Task ProcessMenuDetail(ConcurrentDictionary<string, Result<bool>> cachedMenuStoreIds, TSMenuDetail detail, List<MenuResponseModel> menuResponseList)
 		{
-			if (!cachedMenus.ContainsKey(detail.StoreId))
+			if (!cachedMenuStoreIds.ContainsKey(detail.StoreId))
 			{
 				var tsMenu = await GetMenuAsync(detail.StoreId, TSConstants.MrDRevenueCentre);
 
-				cachedMenus.TryAdd(detail.StoreId, tsMenu);
+				if (tsMenu.IsFailure)
+				{
+					_logger.LogError($"Error getting menu from TS for store {detail.StoreId}: {tsMenu.Error}");
+					menuResponseList.Add(new MenuResponseModel
+					{
+						MenuType = detail.MenuType,
+						Error = tsMenu.Error
+					});
+					return;
+				}
+
+				cachedMenuStoreIds.TryAdd(detail.StoreId, tsMenu.IsSuccess);
 			}
 
 			_mrdMenu = new MrDMenu();
 			IsHalaalMenu(detail.MenuType);
 			_noShakes = IncludeShakes(detail.MenuType);
-			var customBuiltMenu = BuildMenuAsync(cachedMenus[detail.StoreId], TSConstants.UberEatsRevenueCentre);
+			_petBottle = IsPetBottleStore(detail.MenuType);
+			var customBuiltMenu = BuildMenuAsync(detail.StoreId, TSConstants.MrDRevenueCentre);
 
 			var menu = PopulateMrDMenu(customBuiltMenu, detail.MenuType);
 			await UploadMenu(menu, menuResponseList);
@@ -183,20 +196,20 @@ namespace Utilities
             {
                 case { IsStandaloneMeal: true }:
                     var standaloneStrategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
-                    variants.Add(standaloneStrategy?.Create(comboMeal, addons, _mrdMenu) ?? new MrD.Menu.MrDVariant());
+                    variants.Add(standaloneStrategy?.Create(comboMeal, addons, _mrdMenu, _petBottle) ?? new MrD.Menu.MrDVariant());
                     break;
                 case { IsOutlierItem: true }:
                 case { IsGroupedMeal: true }:
                     var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
                     var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
-                    variants.AddRange(outlierStrategy?.Create(comboMeal, addons, _mrdMenu) ?? new List<MrD.Menu.MrDVariant>());
+                    variants.AddRange(outlierStrategy?.Create(comboMeal, addons, _mrdMenu, _petBottle) ?? new List<MrD.Menu.MrDVariant>());
                     break;
                 default:
 					var exclude = new HashSet<string> { TSConstants.StandaloneMeal, TSConstants.Outlier, TSConstants.GroupedMeals };
 					variants.AddRange(_variantStrategyFactory
 						.GetStrategies<ISingleVariantCreationStrategy>()
 						.Where(s => !exclude.Contains(s.Name))
-						.Select(s => s.Create(comboMeal, addons, _mrdMenu)));
+						.Select(s => s.Create(comboMeal, addons, _mrdMenu, _petBottle)));
 					break;
             }
 

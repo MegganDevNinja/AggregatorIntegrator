@@ -1,6 +1,7 @@
 ﻿using Common;
 using CSharpFunctionalExtensions;
 using Kiosk.Menu;
+using Microsoft.Extensions.Azure;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -78,10 +79,10 @@ namespace Utilities
 
 			_kioskMenu = new KioskMenu();
 			IsHalaalMenu(menuDetail?.MenuType);
-			var customBuiltMenu = BuildMenuAsync(tsMenu, TSConstants.KioskRevenueCentre);
+			var customBuiltMenu = BuildMenuAsync(storeId, TSConstants.KioskRevenueCentre);
 
-			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value.Build(), menuDetail.MenuType));
-			System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
+			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(customBuiltMenu, menuDetail.MenuType));
+			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -108,27 +109,61 @@ namespace Utilities
 			{
 				standaloneOptionsCreated = false;
 				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
+				var groupedMeals = section.ComboMeals
+						.GroupBy(meal => meal.Tags.FirstOrDefault(tag => tag.StartsWith("02-")) ?? "");
 
-				foreach (var meal in section.ComboMeals)
+				foreach (var group in groupedMeals)
 				{
-					var id = _uniqueNumberGenerator.Next();
-
-					if(!standardOptionsCreated && meal.IsStandardCombo)
-						ConfigureStandardComboOptions(ref standardOptionsCreated, options, meal);
-
-					if(!standaloneOptionsCreated && meal.IsStandaloneMeal)
-						ConfigureStandaloneOptions(ref standaloneOptionsCreated, options, meal);
-
-					menuSection.items.Add(new Item
+					if (!string.IsNullOrEmpty(group?.Key) && section.StrippedTitle != "Favourites")
 					{
-						name = meal.Name.Trim(),
-						id = id,
-						sku = _uniqueNumberGenerator.Next().ToString(),
-						image_url = meal.ImageUrl,
-						visible = true,
-						description = meal.Description,
-						variants = PopulateMealVariants(meal, addons, options),
-					});
+						menuSection.sub_categories.Add(new MenuSubCategory
+						{
+							sub_category_name = group.Key.Split("-")[2] ?? string.Empty,
+							image_url = group.LastOrDefault()?.ImageUrl ?? string.Empty,
+						});
+					}
+
+					foreach (var meal in group.OrderBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1]))
+					{
+						var id = _uniqueNumberGenerator.Next();
+
+						if (!standardOptionsCreated && meal.IsStandardCombo)
+							ConfigureStandardComboOptions(ref standardOptionsCreated, options, meal);
+
+						if (!standaloneOptionsCreated && meal.IsStandaloneMeal && !meal.IsMegaKingBox)
+							ConfigureStandaloneOptions(ref standaloneOptionsCreated, options, meal);
+						
+						if(!string.IsNullOrEmpty(group?.Key) && section.StrippedTitle != "Favourites")
+						{
+							var subCategoryName = group.Key.Split("-")[2];
+							var subCategory = menuSection.sub_categories
+								.FirstOrDefault(sc => sc.sub_category_name == subCategoryName);
+							
+							subCategory?.items.Add(new Item
+							{
+								name = meal.Name.Trim(),
+								id = id,
+								sku = _uniqueNumberGenerator.Next().ToString(),
+								image_url = meal.ImageUrl,
+								visible = true,
+								description = meal.Description,
+								variants = PopulateMealVariants(meal, addons, options),
+							});
+						}
+						else
+						{
+							menuSection.items.Add(new Item
+							{
+								name = meal.Name.Trim(),
+								id = id,
+								sku = _uniqueNumberGenerator.Next().ToString(),
+								image_url = meal.ImageUrl,
+								visible = true,
+								description = meal.Description,
+								variants = PopulateMealVariants(meal, addons, options),
+							});
+						}
+					}
 				}
 
 				AddMenuSection(menuSection);
@@ -180,22 +215,19 @@ namespace Utilities
 			var sideCondiments = sides?.ComboMealItems?.FirstOrDefault()?.CondimentsGroups ?? new CondimentsGroups();
 			var drinks = meal?.ComboGroups?.FirstOrDefault(grp => grp.Name.Contains(TSConstants.Drinks))
 				?? new ComboGroups();
+			bool settingUpStandardOptions = true;
 
 			if (meal.IsStandardCombo)
 			{
 				/// Medium combo options
 				_kioskVariantBuilder
-					.ConfigureOptions(sides, _kioskMenu, TSConstants.Large, TSConstants.Medium, options)
-					.ConfigureOptions(drinks, _kioskMenu, TSConstants.Large, TSConstants.Medium, options);
+					.ConfigureOptions(sides, settingUpStandardOptions, _kioskMenu, TSConstants.Large, TSConstants.Medium, options)
+					.ConfigureOptions(drinks, settingUpStandardOptions, _kioskMenu, TSConstants.Large, TSConstants.Medium, options);
 
 				/// Large combo options
 				_kioskVariantBuilder
-					.ConfigureOptions(sides, _kioskMenu, TSConstants.Medium, TSConstants.Large, options)
-					.ConfigureOptions(drinks, _kioskMenu, TSConstants.Medium, TSConstants.Large, options);
-
-				/// Sides options
-				_kioskVariantBuilder
-					.ConfigureSideOptions(sideCondiments, (m) => _kioskMenu.options.Add(m), options);
+					.ConfigureOptions(sides, settingUpStandardOptions, _kioskMenu, TSConstants.Medium, TSConstants.Large, options)
+					.ConfigureOptions(drinks, settingUpStandardOptions, _kioskMenu, TSConstants.Medium, TSConstants.Large, options);
 				
 				addonSectionCreated = true;
 			}
@@ -230,8 +262,8 @@ namespace Utilities
 
 		private void AddMenuSection(Section menuSection)
 		{
-			menuSection.image_url = menuSection.items.FirstOrDefault().image_url;
-			if (menuSection.items.Any())
+			menuSection.image_url = menuSection?.items?.FirstOrDefault()?.image_url ?? menuSection?.sub_categories?.FirstOrDefault()?.image_url;
+			if (menuSection.items.Any() || menuSection.sub_categories.Any())
 			{
 				_kioskMenu.sections.Add(menuSection);
 				_kioskMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());

@@ -21,7 +21,7 @@ namespace Utilities.Strategies
 		}
 		public string Name => TSConstants.Outlier;
 
-		public List<UberEatsVariant> Create(TSComboMeals comboMeal, Price_Info? priceInfo = default!)
+		public List<UberEatsVariant> Create(TSComboMeals comboMeal, Price_Info? priceInfo = default!, bool petBottleStore = false)
 		{
 			var variants = new List<UberEatsVariant>();
 			var isSideAndDip = comboMeal?.Tags?.Any(tag => tag.Contains(MenuSections.SidesAndDips.Humanize())) ?? false;
@@ -38,7 +38,7 @@ namespace Utilities.Strategies
 			return variants;
 		}
 
-		public List<MrDVariant> Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu mrDMenu = default!)
+		public List<MrDVariant> Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu mrDMenu = default!, bool petBottleStore = false)
 		{
 			var variants = new List<MrDVariant>();
 			
@@ -68,7 +68,7 @@ namespace Utilities.Strategies
 
 				if (comboMeal.IsDessert)
 					_kioskVariantBuilder
-						.ConfigureSideOptions(group.CondimentGroups, (m) => kioskMenu.options.Add(m), options);
+						.ConfigureDessertOptions(group.CondimentGroups, (m) => kioskMenu.options.Add(m), options);
 
 				var variant = _kioskVariantBuilder
 					.PopulateOptions(options, variant: variantInclusion)
