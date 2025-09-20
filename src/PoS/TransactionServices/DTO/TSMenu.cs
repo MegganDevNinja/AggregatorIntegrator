@@ -267,6 +267,7 @@ namespace PoS.TransactionServices.DTO
 		public string ImageUrl { get; set; } = default!;
 		public CondimentsGroups CondimentGroups { get; set; }
 		public List<Prices> Prices { get; set; }
+		public List<string> Tags { get; set; } = default!;
 	}
 
 	public class Sides
