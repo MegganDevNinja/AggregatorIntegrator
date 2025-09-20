@@ -90,6 +90,7 @@ namespace Utilities
 					case KioskMenuSections.ChickenBurgers:
 					case KioskMenuSections.SidesAndDips:
 					case KioskMenuSections.NewOnTheMenu:
+					case KioskMenuSections.Breakfast:
 						ComboMealGeneration(tsMenu, section, menuSection);
 						break;
 					case KioskMenuSections.FamilyMeals:
@@ -196,29 +197,49 @@ namespace Utilities
 									  .ToLookup(cm => cm.Name, cm => cm.Meal));
 			}
 
-			if(section.Title.Contains("Sides & Dips"))
+			if(section.StrippedTitle == KioskMenuSections.SidesAndDips.Humanize() || section.StrippedTitle == KioskMenuSections.Breakfast.Humanize())
 			{
-				tsMenu.OutlierProducts.Reverse();
-				var fries = tsMenu.OutlierProducts
-				.GroupBy(product =>
+				if(section.StrippedTitle == KioskMenuSections.Breakfast.Humanize())
 				{
-					var cleanedName = TSConstants.DessertExclusions.Replace(product.Name, "").Trim();
-					return product.Name.Contains("Dip") || product.Name.Contains("Sachet")
-						? TSConstants.DipsAndSauces
-						: cleanedName;
-				})
-					.ToList()
-				.Select(y => new
+					groupedComboMeals = tsMenu.OutlierProducts
+							.Where(product => product.ALaCarte.Tags.Any(tag => tag.Contains(KioskMenuSections.Breakfast.Humanize())))
+							.GroupBy(product => product.Name)
+							.ToLookup(
+								group => group.Key,
+								group => group.Select(product => new
+								{
+									Name = product.Name,
+									Product = product
+								}).ToLookup(
+									innerGroup => innerGroup.Name,
+									innerGroup => innerGroup.Product
+								)
+							);
+				}
+				else
 				{
-					Key = y.Key,
-					Items = y.Select(x => x)
-					.ToLookup(p => TSConstants.DessertExclusions.Replace(p.Name, ""), p => p)
-				})
-				.ToLookup(x => x.Key, x => x.Items);
+					tsMenu.OutlierProducts.Reverse();
+					var fries = tsMenu.OutlierProducts.Where(product => product.ALaCarte.Tags.Any(tag => tag.Contains(KioskMenuSections.SidesAndDips.Humanize())))
+					.GroupBy(product =>
+					{
+						var cleanedName = TSConstants.DessertExclusions.Replace(product.Name, "").Trim();
+						return product.Name.Contains("Dip") || product.Name.Contains("Sachet")
+							? TSConstants.DipsAndSauces
+							: cleanedName;
+					})
+						.ToList()
+					.Select(y => new
+					{
+						Key = y.Key,
+						Items = y.Select(x => x)
+						.ToLookup(p => TSConstants.DessertExclusions.Replace(p.Name, ""), p => p)
+					})
+					.ToLookup(x => x.Key, x => x.Items);
 
-				groupedComboMeals = groupedComboMeals.Concat(fries)
-					.SelectMany(group => group, (outerGroup, innerGroup) => new { outerGroup.Key, InnerGroup = innerGroup })
-					.ToLookup(x => x.Key, x => x.InnerGroup);
+					groupedComboMeals = groupedComboMeals.Concat(fries)
+						.SelectMany(group => group, (outerGroup, innerGroup) => new { outerGroup.Key, InnerGroup = innerGroup })
+						.ToLookup(x => x.Key, x => x.InnerGroup);
+				}
 			}
 			
 
@@ -362,6 +383,7 @@ namespace Utilities
 					continue;
 
 				var isKingValueAlacarte = sectionTitle == KioskMenuSections.KingValueMeals.Humanize();
+				var isBreakfastAlacarte = sectionTitle == KioskMenuSections.Breakfast.Humanize();
 
 				var sku = string.IsNullOrEmpty(item.Id)
 					? item.ALaCarte.MenuItemId
@@ -374,19 +396,19 @@ namespace Utilities
 									? item.ALaCarte.Name : $"{item.ALaCarte.Name}"
 									: item.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
-									: isKingValueAlacarte
+									: isKingValueAlacarte || isBreakfastAlacarte
 									? alacarteItemName.Replace("Meal", "")
 									: TSConstants.LargeMealTitle;
 
 				var subtitle = item.Name.Contains(TSConstants.Medium) && !item.Name.Contains(TSConstants.Fries)
 					? TSConstants.MediumMealSubtitle
-					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only) || isKingValueAlacarte
+					: item.Name.Contains(TSConstants.Fries) || item.Name.Contains(TSConstants.Only) || isKingValueAlacarte || isBreakfastAlacarte
 					? string.Empty
 					: TSConstants.LargeMealSubtitle;
 
 				var printName = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Fries)
 									? $"{item.ALaCarte.Name}"
-									: isKingValueAlacarte
+									: isKingValueAlacarte || isBreakfastAlacarte
 									? alacarteItemName.Replace("Meal", "")
 									: $"{item.ALaCarte.Name}({name.Replace("Meal", "").Trim()})";
 

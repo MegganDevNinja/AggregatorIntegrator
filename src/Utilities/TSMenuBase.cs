@@ -469,6 +469,7 @@ namespace Utilities
 											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault()?.Contains(MenuSections.SidesAndDips.Humanize()) == true
 											&& x.definitions.Any(x => x.tags.Any(y => y.Contains(TSConstants.Default) 
 											|| y.Contains(TSConstants.LoadedFries) || y.Contains("Dips & Sauces")) == true)
+											|| x.familyGroupRef == 1012
 											&& x.definitions.FirstOrDefault().prices.Any(pricingSequenceCheck))
 											.SelectMany(x => new List<Meal>
 											{
@@ -476,61 +477,63 @@ namespace Utilities
 												{
 													Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
 														?? x?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
-													ALaCarte =  new ALaCarte {
-													MenuItemId = x.menuItemId,
-													Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
-														?? x.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
-													Description = x.definitions?.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
-													ImageUrl = x.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
-													CondimentGroups = new CondimentsGroups
+													ALaCarte =  new ALaCarte 
 													{
-														Condiments = x?.definitions?.FirstOrDefault()?.condimentGroupRules?
-														.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206).OrderByDescending(x => x.condimentGroupRef).Select(x =>
-														new Condiments
+														MenuItemId = x.menuItemId,
+														Name = x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
+															?? x.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
+														Description = x.definitions?.FirstOrDefault()?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+														ImageUrl = x.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+														CondimentGroups = new CondimentsGroups
 														{
-															Name = menu.condimentGroups
-																				.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+															Condiments = x?.definitions?.FirstOrDefault()?.condimentGroupRules?
+															.Where(x => x.condimentGroupRef != 253 && x.condimentGroupRef != 256 && x.condimentGroupRef != 206).OrderByDescending(x => x.condimentGroupRef).Select(x =>
+															new Condiments
+															{
+																Name = menu.condimentGroups
+																					.Where(cg => cg.condimentGroupId == x.condimentGroupRef && cg.consumerDescription is not null).Select(x => x.consumerDescription.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
 
 
-															CondimentGroupRefId = x?.condimentGroupRef,
-															MaximumCount = x.maximumCount,
-															MinimumCount = x.minimumCount,
-															CondimentRefItems = menu.condimentGroups
-																				.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
-																				.SelectMany(cg => cg.condimentItemRefs
-																				.SelectMany(cir =>
-																				{
-																					var ci = menu.condimentItems.FirstOrDefault(ci => ci.condimentId == cir
-																					&& ci.definitions.FirstOrDefault()?.prices is not null) ?? new CondimentItem();
+																CondimentGroupRefId = x?.condimentGroupRef,
+																MaximumCount = x.maximumCount,
+																MinimumCount = x.minimumCount,
+																CondimentRefItems = menu.condimentGroups
+																					.Where(cg => cg.condimentGroupId == x.condimentGroupRef)
+																					.SelectMany(cg => cg.condimentItemRefs
+																					.SelectMany(cir =>
+																					{
+																						var ci = menu.condimentItems.FirstOrDefault(ci => ci.condimentId == cir
+																						&& ci.definitions.FirstOrDefault()?.prices is not null) ?? new CondimentItem();
 
-																					return ci.definitions
-																								.Take(1)
-																								.SelectMany(d => d.prices
-																												.Where(pricingSequenceCheck)
-																												.Select(_ => new CondimentRefItems
-																												{
-																													Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value 
-																														?? ci?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
-																													CondimentId = ci.condimentId.ToString(),
-																													Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
+																						return ci.definitions
+																									.Take(1)
+																									.SelectMany(d => d.prices
+																													.Where(pricingSequenceCheck)
+																													.Select(_ => new CondimentRefItems
 																													{
-																														Price = price.price,
-																														PricingTier = price.priceSequence
-																													}),
-																													ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty
-																												}));
+																														Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value 
+																															?? ci?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
+																														CondimentId = ci.condimentId.ToString(),
+																														Prices = d.prices.Where(pricingSequenceCheck).Select(price => new Prices
+																														{
+																															Price = price.price,
+																															PricingTier = price.priceSequence
+																														}),
+																														ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty
+																													}));
 
-																				}))
-														}).ToList() ?? new List<Condiments>()
-													},
-													Prices = x.definitions?.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
-														.Select(price => new Prices
-														{
-															Price = price.price,
-															PricingTier = price.priceSequence
-														})
-														.ToList() ?? new List<Prices>()
-													}
+																					}))
+															}).ToList() ?? new List<Condiments>()
+														},
+														Prices = x.definitions?.FirstOrDefault()?.prices?.Where(pricingSequenceCheck)
+															.Select(price => new Prices
+															{
+																Price = price.price,
+																PricingTier = price.priceSequence
+															})
+															.ToList() ?? new List<Prices>(),
+														Tags = x.definitions?.FirstOrDefault()?.tags ?? new List<string>()
+														}
 												}
 											})
 											.ToList());
