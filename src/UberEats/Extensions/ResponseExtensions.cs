@@ -59,23 +59,63 @@ namespace UberEats.Extensions
 
 		private static void SetupOrderItems(List<AggregatorIntegrator.Contracts.Order.Item> items, Selected_Items? meal, Order.Item item, bool isTsStore = false)
 		{
+			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
+
+			if (meal.selected_modifier_groups is not null)
+			{
+				modifiers.AddRange(meal.selected_modifier_groups.AsModifiers(item.special_instructions));
+			}
+
+
+			if (!string.IsNullOrEmpty(item.special_instructions))
+			{
+				meal.selected_modifier_groups.AsModifiers(item.special_instructions);
+				modifiers.Add(new AggregatorIntegrator.Contracts.Order.Item(
+					"9253001",
+					0,
+					1,
+					new List<AggregatorIntegrator.Contracts.Order.Item>(),
+					item.special_instructions,
+					false,
+					true,
+					false
+				));
+			}
+
+			//items.Add(new AggregatorIntegrator.Contracts.Order.Item
+			//         (
+			//             meal.external_data.Contains(SkuSplit)
+			//                 ? meal.external_data.Split(SkuSplit)[0].Trim()
+			//                 : meal.external_data.Split(MonetarySplit)[0].Trim(),
+			//             meal.price.base_unit_price.formatted_amount.Contains("-")
+			//                 ? item.price.base_unit_price.FormattedAmount - meal.price.base_unit_price.FormattedAmount
+			//                 : item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
+			//             isTsStore ? 1 : item.quantity,
+			//             modifiers,
+			//             meal.title,
+			//             !string.IsNullOrEmpty(item.special_instructions),
+			//             false,
+			//             meal.external_data.Contains(SkuSplit),
+			//	item.special_instructions
+			//));
+
 			items.Add(new AggregatorIntegrator.Contracts.Order.Item
-									(
-										meal.external_data.Contains(SkuSplit)
-										? meal.external_data.Split(SkuSplit)[0].Trim()
-										: meal.external_data.Split(MonetarySplit)[0].Trim(),
-										meal.price.base_unit_price.formatted_amount.Contains("-")
-										? item.price.base_unit_price.PriceInRands - Math.Abs(meal.price.base_unit_price.PriceInRands)
-										: item.price.base_unit_price.PriceInRands + meal.price.base_unit_price.PriceInRands,
-										isTsStore ? 1 : item.quantity,
-										meal.selected_modifier_groups is not null
-										? meal.selected_modifier_groups.AsModifiers(item.special_instructions)
-										: new List<AggregatorIntegrator.Contracts.Order.Item>(),
-										meal.title,
-										!string.IsNullOrEmpty(item.special_instructions),
-										false,
-										meal.external_data.Contains(SkuSplit) ? true : false
-									));
+						(
+							meal.external_data.Contains(SkuSplit)
+							? meal.external_data.Split(SkuSplit)[0].Trim()
+							: meal.external_data.Split(MonetarySplit)[0].Trim(),
+							meal.price.base_unit_price.formatted_amount.Contains("-")
+							? item.price.base_unit_price.FormattedAmount - meal.price.base_unit_price.FormattedAmount
+							: item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
+							isTsStore ? 1 : item.quantity,
+							meal.selected_modifier_groups is not null
+							? meal.selected_modifier_groups.AsModifiers(item.special_instructions)
+							: new List<AggregatorIntegrator.Contracts.Order.Item>(),
+							meal.title,
+							false,
+							false,
+							meal.external_data.Contains(SkuSplit) ? true : false
+						));
 		}
 
 		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item, bool isTsStore)
@@ -109,12 +149,43 @@ namespace UberEats.Extensions
 
 		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items, string specialIntstructions)
 		{
+			//var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
+
+			//foreach (var item in items.Select(x => x.selected_items))
+			//{
+
+			//	modifiers.AddRange(item.Select(x =>CreateOrderItem(specialIntstructions, x)));
+			//}
+
+			//return modifiers;
+
+			private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items)
+
+		private static IEnumerable<AggregatorIntegrator.Contracts.Order.Item> AsModifiers(this Selected_Modifier_Groups[] items)
+		{
 			var modifiers = new List<AggregatorIntegrator.Contracts.Order.Item>();
 
 			foreach (var item in items.Select(x => x.selected_items))
 			{
 
-				modifiers.AddRange(item.Select(x =>CreateOrderItem(specialIntstructions, x)));
+				modifiers.AddRange(item.Select(x =>
+						 new AggregatorIntegrator.Contracts.Order.Item(
+						  x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim()
+						  : x.external_data.Contains(MonetarySplit)
+						  ? x.external_data.Split(MonetarySplit)[0].Trim().Replace(Constants.MainItemIdentifier, "")
+						  : x.external_data.Replace(Constants.MainItemIdentifier, "").Trim(),
+						  x.external_data.Contains(MonetarySplit)
+						  ? decimal.Parse(x.external_data.Replace(",", ".").Split(MonetarySplit)[1].Trim())
+						  : x.price.unit_price.amount,
+						  x.quantity,
+						  x.selected_modifier_groups is not null
+						  ? x.selected_modifier_groups.AsModifiers()
+						  : new List<AggregatorIntegrator.Contracts.Order.Item>(),
+						  x.title,
+						  x.IsMealMainItem || x.external_data.Contains(Constants.MainItemIdentifier),
+						  x.external_data.Contains("condiment"),
+						  x.external_data.Contains(Constants.MainItemIdentifier)
+						  )));
 			}
 
 			return modifiers;
@@ -122,40 +193,24 @@ namespace UberEats.Extensions
 
 		private static AggregatorIntegrator.Contracts.Order.Item CreateOrderItem(string specialIntstructions, Selected_Items x)
 		{
-			if (string.IsNullOrEmpty(specialIntstructions))
-			{
-				return new AggregatorIntegrator.Contracts.Order.Item(
-																		x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim()
-																		: x.external_data.Contains(MonetarySplit)
-																		? x.external_data.Split(MonetarySplit)[0].Trim().Replace(Constants.MainItemIdentifier, "")
-																		: x.external_data.Replace(Constants.MainItemIdentifier, "").Trim(),
-																		x.external_data.Contains(MonetarySplit)
-																		? decimal.Parse(x.external_data.Replace(",", ".").Split(MonetarySplit)[1].Trim())
-																		: x.price.unit_price.amount,
-																		x.quantity,
-																		x.selected_modifier_groups is not null
-																		? x.selected_modifier_groups.AsModifiers(specialIntstructions)
-																		: new List<AggregatorIntegrator.Contracts.Order.Item>(),
-																		x.title,
-																		x.IsMealMainItem || x.external_data.Contains(Constants.MainItemIdentifier),
-																		x.external_data.Contains("condiment") || !string.IsNullOrEmpty(specialIntstructions),
-																		x.external_data.Contains(Constants.MainItemIdentifier)
-																		);
-			}
-			else
-			{
-				return new AggregatorIntegrator.Contracts.Order.Item("9253001",
-																			0,
-																		x.quantity,
-																		x.selected_modifier_groups is not null
-																		? x.selected_modifier_groups.AsModifiers(specialIntstructions)
-																		: new List<AggregatorIntegrator.Contracts.Order.Item>(),
-																		x.title,
-																		x.IsMealMainItem || x.external_data.Contains(Constants.MainItemIdentifier),
-																		x.external_data.Contains("condiment") || !string.IsNullOrEmpty(specialIntstructions),
-																		x.external_data.Contains(Constants.MainItemIdentifier)
-																		);
-			}
+			return new AggregatorIntegrator.Contracts.Order.Item(
+																	x.external_data.Contains(SkuSplit) ? x.external_data.Split(SkuSplit)[0].Trim()
+																	: x.external_data.Contains(MonetarySplit)
+																	? x.external_data.Split(MonetarySplit)[0].Trim().Replace(Constants.MainItemIdentifier, "")
+																	: x.external_data.Replace(Constants.MainItemIdentifier, "").Trim(),
+																	x.external_data.Contains(MonetarySplit)
+																	? decimal.Parse(x.external_data.Replace(",", ".").Split(MonetarySplit)[1].Trim())
+																	: x.price.unit_price.amount,
+																	x.quantity,
+																	x.selected_modifier_groups is not null
+																	? x.selected_modifier_groups.AsModifiers(specialIntstructions)
+																	: new List<AggregatorIntegrator.Contracts.Order.Item>(),
+																	x.title,
+																	x.IsMealMainItem || x.external_data.Contains(Constants.MainItemIdentifier),
+																	x.external_data.Contains("condiment") || !string.IsNullOrEmpty(specialIntstructions),
+																	x.external_data.Contains(Constants.MainItemIdentifier)
+																	);
 		}
 	}
 }
+

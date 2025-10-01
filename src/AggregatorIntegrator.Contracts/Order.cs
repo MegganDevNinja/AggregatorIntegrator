@@ -152,11 +152,11 @@ namespace AggregatorIntegrator.Contracts
 		public bool IsKioskOrder { get; set; } = false;
 
 
-		public static Item MainItem(string sku, decimal orderingPrice) => new(sku, orderingPrice, 1, new List<Item>(), string.Empty, true, false, false);
+		public static Item MainItem(string sku, decimal orderingPrice) => new(sku, orderingPrice, 1, new List<Item>(), string.Empty, true, false, false,string.Empty);
 
 		public record Item
 		{
-			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false, bool isComboMeal = false)
+			public Item(string sku, decimal price, int quantity, IEnumerable<Item> modifiers, string name = default!, bool isMainItem = false, bool isCondiment = false, bool isComboMeal = false, string specialInstructions = default!)
 			{
 				Name = name;
 				IsMainItem = isMainItem;
@@ -167,6 +167,7 @@ namespace AggregatorIntegrator.Contracts
 				Modifiers = modifiers ?? new List<Item>();
 				IsCondiment = isCondiment;
 				IsComboMeal = isComboMeal;
+				SpecialInstructions = specialInstructions;
 			}
 
 			public string Sku { get; }
