@@ -24,6 +24,7 @@ namespace API.Models
 		public bool IsKingSizeCombo => Sku == "1007074"
 			|| Sku == "1007072";
 
+		public bool IsMegaKingBox => Sku == "1007165";
 		public bool IsTwoForDeal =>
 			Sku == "1007129"
 			|| Sku == "1007130"
