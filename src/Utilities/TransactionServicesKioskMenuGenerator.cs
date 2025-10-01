@@ -203,7 +203,9 @@ namespace Utilities
 				{
 					groupedComboMeals = tsMenu.OutlierProducts
 							.Where(product => product.ALaCarte.Tags.Any(tag => tag.Contains(KioskMenuSections.Breakfast.Humanize())))
-							.GroupBy(product => product.Name)
+							.OrderBy(product => product.ALaCarte.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1])
+							.GroupBy(product => product.ALaCarte.Tags.FirstOrDefault(tag => tag.StartsWith("02-")) ?? "")
+							.OrderBy(key => key.Key.Split("-")[1])
 							.ToLookup(
 								group => group.Key,
 								group => group.Select(product => new
