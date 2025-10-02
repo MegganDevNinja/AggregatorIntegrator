@@ -279,18 +279,18 @@ namespace Utilities
 
 								var name = section.Title.Contains("Sides & Dips") && x.Name.Contains(TSConstants.Only)
 									? $"{meal.Key.Replace("Meal", "").Trim()} {TSConstants.Only}"
-									: x.Name.Contains(TSConstants.Only)
+									: x.Name.Contains(TSConstants.Only) || x.ALaCarte.IsBreakfast
 									? $"{meal.Key.Replace("Meal", "").Trim()}"
 									: x.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
 									: TSConstants.LargeMealTitle;
-								var subtitle = x.Name.Contains(TSConstants.Only)
+								var subtitle = x.Name.Contains(TSConstants.Only) || x.ALaCarte.IsBreakfast
 									? string.Empty
 									: x.Name.Contains(TSConstants.Medium)
 									? TSConstants.MediumMealSubtitle
 									: TSConstants.LargeMealSubtitle;
 
-								var printName = x.Name.Contains(TSConstants.Only)
+								var printName = x.Name.Contains(TSConstants.Only) || x.ALaCarte.IsBreakfast
 									? $"{x.ALaCarte.Name}"
 									: $"{x.ALaCarte.Name} ({name.Replace("Meal", "").Trim()})";
 
@@ -318,7 +318,9 @@ namespace Utilities
 										.Split('-')[1] ?? "0";
 				menuSection.items.Add(new Item
 				{
-					name = item.Key.Replace("Meal", "").Trim(),
+					name = meals?.FirstOrDefault()?.FirstOrDefault()?.ALaCarte.IsBreakfast == true
+					? item.Key.Split("-")[2]
+					: item.Key.Replace("Meal", "").Trim(),
 					id = _uniqueNumberGenerator.Next(),
 					sku = _uniqueNumberGenerator.Next().ToString(),
 					image_url = item
@@ -326,7 +328,7 @@ namespace Utilities
 							.Select(y => y?.LastOrDefault(z => z?.ALaCarte?.ImageUrl is not null))
 							.FirstOrDefault()?.ALaCarte?.ImageUrl,
 					visible = true,
-					description = section.StrippedTitle != KioskMenuSections.KingValueMeals.Humanize() 
+					description = section.StrippedTitle != KioskMenuSections.KingValueMeals.Humanize()
 					? item
 							.SelectMany(x => x)
 							.Select(y => y.FirstOrDefault(z => z.ALaCarte.ImageUrl is not null))
@@ -1600,7 +1602,7 @@ namespace Utilities
 
 			var orderedCondimentGroups = condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 251)
 				? condimentGroups.Condiments
-				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 203 || x.CondimentGroupRefId == 201 || x.CondimentGroupRefId == 149)
+				: condimentGroups.Condiments.Any(x => x.CondimentGroupRefId == 203 || x.CondimentGroupRefId == 201 || x.CondimentGroupRefId == 149 || x.Name.Contains("Breakfast", StringComparison.OrdinalIgnoreCase))
 				? condimentGroups.Condiments.OrderBy(x => x.CondimentGroupRefId)
 				: condimentGroups.Condiments.OrderByDescending(x => x.CondimentGroupRefId);
 

@@ -169,6 +169,7 @@ namespace PoS.TransactionServices.DTO
 		public CondimentsGroups CondimentGroups { get; set; }
 		public List<Prices> Prices { get; set; }
 		public List<string> Tags { get; set; } = default!;
+		public bool IsBreakfast => Tags is not null && Tags.Any(tag => tag.Contains("Breakfast"));
 	}
 
 	public class Sides
