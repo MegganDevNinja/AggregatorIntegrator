@@ -1,4 +1,6 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
@@ -26,50 +28,82 @@ public class UpdateStoreOpeningHours
 	{
 		_logger.LogInformation("Processing update for all store opening hours.");
 
-		var newOpeningTime = "08:00"; // will be set in config later
+		var newOpeningTime = "08:00";
 		if (string.IsNullOrWhiteSpace(newOpeningTime))
 			return new BadRequestObjectResult("Default opening time not found in config.");
 
-		var result = await _repository.Get<StoreHours>();
-
-		if (result.IsFailure)
+		var allStoresHours = await _repository.Get<StoreHours>();
+		if (allStoresHours.IsFailure)
 		{
-			_logger.LogError($"Failed to retrieve store hours: {result.Error}");
+			_logger.LogError($"Failed to retrieve store hours: {allStoresHours.Error}");
 			return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 		}
 
-		var allStoresHours = result.Value;
-
-		foreach (var storeHours in allStoresHours)
+		foreach (var storeHours in allStoresHours.Value)
 		{
+			if (storeHours?.StoreHoursData == null || storeHours.StoreHoursData.Count == 0)
+				continue;
+
 			var updated = false;
 
-			foreach (var storeHoursData in storeHours.StoreHoursData)
+			foreach (var key in storeHours.StoreHoursData.Keys.ToArray())
 			{
-				var key = storeHoursData.Key;
-				var value = storeHoursData.Value;
+				var value = storeHours.StoreHoursData[key];
 
-				var times = value.Split('-');
-				if (times.Length == 2)
+				if (string.IsNullOrWhiteSpace(value))
 				{
-					var startTime = times[0].Trim();
-					var closingTime = times[1].Trim();
+					continue;
+				}
 
-					var newValue = $"{newOpeningTime}-{closingTime}";
-					if (storeHours.StoreHoursData[key] != newValue)
-					{
-						storeHours.StoreHoursData[key] = newValue;
-						updated = true;
-					}
+				var parts = value.Split('-', 2, StringSplitOptions.TrimEntries);
+				if (parts.Length != 2)
+					continue;
+				
+				var openingTime = parts[0];
+				var closingTime = parts[1];
+
+				if (openingTime.StartsWith("00"))
+					continue;
+
+				var newValue = $"{newOpeningTime}-{closingTime}";
+
+				if (!string.Equals(value, newValue, StringComparison.Ordinal))
+				{
+					storeHours.StoreHoursData[key] = newValue;
+					SetDay(storeHours, key, newValue);
+					updated = true;
 				}
 			}
 
 			if (updated)
-			{
 				await _repository.Update(storeHours);
-			}
 		}
 
 		return new OkObjectResult("Store opening hours updated successfully.");
 	}
+
+	private static void SetDay(StoreHours e, string day, string value)
+	{
+		switch (day)
+		{
+			case "Monday": e.Monday = value; break;
+			case "Tuesday": e.Tuesday = value; break;
+			case "Wednesday": e.Wednesday = value; break;
+			case "Thursday": e.Thursday = value; break;
+			case "Friday": e.Friday = value; break;
+			case "Saturday": e.Saturday = value; break;
+			case "Sunday": e.Sunday = value; break;
+			default:
+				var d = day.Trim().ToLowerInvariant();
+				if (d == "monday") e.Monday = value;
+				else if (d == "tuesday") e.Tuesday = value;
+				else if (d == "wednesday") e.Wednesday = value;
+				else if (d == "thursday") e.Thursday = value;
+				else if (d == "friday") e.Friday = value;
+				else if (d == "saturday") e.Saturday = value;
+				else if (d == "sunday") e.Sunday = value;
+				break;
+		}
+	}
+
 }

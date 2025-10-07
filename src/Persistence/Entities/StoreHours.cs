@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using Azure;
 using Azure.Data.Tables;
 
@@ -21,6 +22,8 @@ namespace Persistence.Entities
 		public string Sunday { get; set; }
 		public DateTimeOffset? Timestamp { get; set; }
 		public ETag ETag { get; set; }
+
+		[IgnoreDataMember]
 		public Dictionary<string, string> StoreHoursData 
 		{
 			get
