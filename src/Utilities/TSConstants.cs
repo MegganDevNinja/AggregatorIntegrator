@@ -2,7 +2,7 @@
 
 namespace Utilities
 {
-	internal static class TSConstants
+	public static class TSConstants
 	{
 		internal static List<string> ExcludedSections = new List<string>
 		{

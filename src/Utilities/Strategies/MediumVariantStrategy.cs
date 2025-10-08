@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using UberEats.Menu;
+using Utilities.Helpers;
 using Utilities.Services;
 using static Utilities.Enums;
 
@@ -19,6 +20,11 @@ namespace Utilities.Strategies
 
 		public string Name => TSConstants.MediumMeal;
 
+		private ComboGroups _alacarteItem = new();
+		private List<ComboMealItems> _mediumSides = new();
+		private List<ComboMealItems> _mediumDrinks = new();
+		private ComboGroups _drinks = new();
+
 		public MediumVariantStrategy(IUberVariantBuilder uberVariantbuilder, IMrDVariantBuilder mrDVariantBuilder,
 			IKioskVariantBuilder kioskVariantBuilder, IOptions<MenuGenerationSettings> settings)
 		{
@@ -28,47 +34,35 @@ namespace Utilities.Strategies
 			_settings = settings.Value;
 		}
 
+		private void InitializeMealContext(TSComboMeals comboMeal, bool petBottleStore)
+		{
+			(_alacarteItem, _mediumSides, _mediumDrinks, _drinks) = ComboMealHelper.GetStandardMealsContext(comboMeal, _settings, petBottleStore, TSConstants.Medium);
+		}
+
 		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo, bool petBottleStore = false)
 		{
-			var alacarteItem = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
-			var sideGroup = comboMeal?.ComboGroups?
-				.FirstOrDefault(g => g.Name.Contains(TSConstants.Sides, StringComparison.OrdinalIgnoreCase)) ?? new ComboGroups();
-
-			var drinkGroup = comboMeal?.ComboGroups?
-				.FirstOrDefault(g => g.Name.Contains(TSConstants.Drinks, StringComparison.OrdinalIgnoreCase)) ?? new ComboGroups();
-
-			var sideItems = sideGroup.ComboMealItems?
-				.Where(item => _settings.MediumSides.Any(side => side.Contains(item.MenuItemName)))
-				.ToList() ?? new List<ComboMealItems>();
-
-			var comboMealItems = alacarteItem?.ComboMealItems?.ToList() ?? new List<ComboMealItems>();
-			var name = alacarteItem?.Name ?? string.Empty;
-
-			var isSideAndDip = comboMeal?.Tags?.Any(tag => tag.Contains(MenuSections.SidesAndDips.Humanize())) ?? false;
+			InitializeMealContext(comboMeal, petBottleStore);
 
 			return _uberVariantBuilder
-				.BuildAlacarteItem(alacarteItem, TSConstants.MediumMeal, comboMeal.ComboMealId.ToString())
-				.ConfigureCondiments(name, comboMealItems, comboMeal.IsPromoMeal)
-				.ConfigureSides(name, _settings.MediumSides, sideGroup, comboMeal.IsPromoMeal, TSConstants.Large)
-				.ConfigureSideCondiments(name, sideItems, TSConstants.Sides)
-				.ConfigureDrinks(name, TSConstants.Large, drinkGroup, comboMeal.IsPromoMeal, petBottleStore: petBottleStore)
-				.AddModifierGroupsToVariant(isSideAndDip)
+				.BuildAlacarteItem(_alacarteItem, TSConstants.MediumMeal, comboMeal.ComboMealId.ToString())
+				.ConfigureCondiments(_alacarteItem.Name, _alacarteItem.ComboMealItems, comboMeal.IsPromoMeal)
+				.ConfigureSides(_alacarteItem.Name, _mediumSides, comboMeal.IsPromoMeal)
+				.ConfigureSideCondiments(_alacarteItem.Name, _mediumSides, TSConstants.Sides)
+				.ConfigureDrinks(_alacarteItem.Name, _mediumDrinks, TSConstants.Medium, comboMeal.IsPromoMeal, petBottleStore)
+				.AddModifierGroupsToVariant(isSideAndDip: false)
 				.ConfigureVariantPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), priceInfo.price, TSConstants.Medium)
 				.BuildVariant();
 		}
 
 		public MrDVariant Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu? mrDMenu = default!, bool petBottleStore = false)
 		{
-			var comboMealId = comboMeal?.ComboMealId.ToString() ?? string.Empty;
-			var mainItem = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
-			var sides = comboMeal?.ComboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Sides)) ?? new ComboGroups();
-			var drinks = comboMeal?.ComboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Drinks)) ?? new ComboGroups();
+			InitializeMealContext(comboMeal, petBottleStore);
 
 			var variant = _mrDVariantBuilder
-				.BuildAlacarteItem(mainItem, comboMealId, TSConstants.MediumMeal)
-				.ConfigureOptions(mainItem, mrDMenu)
+				.BuildAlacarteItem(_alacarteItem, (comboMeal?.ComboMealId.ToString() ?? string.Empty), TSConstants.MediumMeal)
+				.ConfigureOptions(_alacarteItem, _alacarteItem.ComboMealItems, mrDMenu: mrDMenu)
 				.PopulateAddons(addons.Where(addon => addon.name.Contains(TSConstants.Medium)).ToList())
-				.ConfigureOptions(drinks, mrDMenu, TSConstants.Large, TSConstants.Medium, petBottleStore)
+				.ConfigureOptions(_drinks, _mediumDrinks, mrDMenu)
 				.ConfigureVariantPrice(comboMeal ?? new TSComboMeals(), TSConstants.MediumMeal)
 				.BuildVariant();
 
@@ -79,20 +73,13 @@ namespace Utilities.Strategies
 		public KioskVariant Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? kioskMenu = default!,
 			List<Kiosk.Menu.OptionReference> options = default!)
 		{
-			var comboMealId = comboMeal?.ComboMealId.ToString() ?? string.Empty;
-			var mainItem = comboMeal?.ComboGroups?.FirstOrDefault() ?? new ComboGroups();
-			var sides = comboMeal?.ComboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Sides)) ?? new ComboGroups();
-			var drinks = comboMeal?.ComboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Drinks)) ?? new ComboGroups();
-
-			var sideItems = sides.ComboMealItems?
-				.Where(item => _settings.MediumSides.Any(side => side.Contains(item.MenuItemName)))
-				.ToList() ?? new List<ComboMealItems>();
+			InitializeMealContext(comboMeal, petBottleStore: false);
 
 			var variant = _kioskVariantBuilder
-				.BuildAlacarteItem(mainItem, comboMealId, TSConstants.MediumMeal)
-				.ConfigureOptions(mainItem, kioskMenu: kioskMenu)
+				.BuildAlacarteItem(_alacarteItem, comboMeal.ComboMealId.ToString(), TSConstants.MediumMeal)
+				.ConfigureOptions(_alacarteItem, kioskMenu: kioskMenu)
 				.PopulateOptions(options, TSConstants.Medium)
-				.ConfigureVariantPrice(TSConstants.MediumMeal, mainItem, sideItems, drinks.ComboMealItems)
+				.ConfigureVariantPrice(TSConstants.MediumMeal, _alacarteItem, _mediumSides, _mediumDrinks)
 				.BuildVariant();
 
 			return variant;

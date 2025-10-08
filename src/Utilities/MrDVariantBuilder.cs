@@ -6,6 +6,7 @@ using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Orders;
 using Utilities.Services;
+using Utilities.Helpers;
 
 
 namespace Utilities
@@ -104,15 +105,14 @@ namespace Utilities
 			return this;
 		}
 
-		public IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, MrDMenu mrDMenu, string excludedVariantSize, 
-			string variantSize, bool petBottleStore = false)
+		public IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, List<ComboMealItems> comboMealItems, MrDMenu mrDMenu, string variantSize)
 		{
-			_variant.options.AddRange(CreateVariantOptions(comboGroup, excludedVariantSize, variantSize, petBottleStore, (m) => mrDMenu.options.Add(m)));
+			_variant.options.AddRange(CreateVariantOptions(comboGroup, comboMealItems, variantSize, (m) => mrDMenu.options.Add(m)));
 
 			return this;
 		}
 
-		private List<MrD.Menu.OptionReference> CreateVariantOptions(ComboGroups comboGroups, string excludedVariantSize, string variantSize, bool petBottleStore,
+		private List<MrD.Menu.OptionReference> CreateVariantOptions(ComboGroups comboGroups, List<ComboMealItems> comboMealItems, string variantSize,
 			Action<MrD.Menu.Option> addOptionToMenu)
 		{
 			var optionList = new List<MrD.Menu.OptionReference>();
@@ -121,9 +121,9 @@ namespace Utilities
 				if ((comboGroups.ComboMealItems.Any(item => !item.CondimentsGroups.Condiments.Any()) && !comboGroups.IsMainGroup)
 					|| (comboGroups.IsMegaKingBox && comboGroups.IsMainGroup))
 				{
-					var drinkOptions = ConfigureDrinkOptions(comboGroups, excludedVariantSize, variantSize, petBottleStore) ?? new List<MrD.Menu.Option>();
-					drinkOptions.ForEach(option => addOptionToMenu(option));
-					optionList.AddRange(drinkOptions.Select(x => new MrD.Menu.OptionReference(x)));
+					var options = ConfigureOptions(comboGroups, comboMealItems, variantSize) ?? new List<MrD.Menu.Option>();
+					options.ForEach(option => addOptionToMenu(option));
+					optionList.AddRange(options.Select(x => new MrD.Menu.OptionReference(x)));
 				}
 				else
 				{
@@ -135,14 +135,14 @@ namespace Utilities
 			return optionList;
 		}
 
-		private List<Option> ConfigureDrinkOptions(ComboGroups comboGroups, string excludedVariantSize, string variantSize, bool petBottleStore)
+		private List<Option> ConfigureOptions(ComboGroups comboGroups, List<ComboMealItems> comboMealItems, string variantSize)
 		{
 			List<MrD.Menu.Option> options = new List<MrD.Menu.Option>();
 			var optionName = variantSize == TSConstants.StandaloneMeal 
 				? comboGroups?.Name 
 				: $"Standard Drinks {variantSize}";
 
-			MrD.Menu.Option drinkOption = new MrD.Menu.Option()
+			MrD.Menu.Option option = new MrD.Menu.Option()
 			{
 				id = _uniqueNumberGenerator.NextSet(),
 				name = optionName,
@@ -152,32 +152,25 @@ namespace Utilities
 				label = $"Choose Your {comboGroups?.Name}"
 			};
 
-			var filteredDrinks = variantSize == TSConstants.StandaloneMeal && !petBottleStore
-				? comboGroups?.ComboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains)
-				&& !x.MenuItemName.Contains("500ml")).ToList()
-				: !petBottleStore || excludedVariantSize == TSConstants.Large
-				? comboGroups?.ComboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains)
-					&& !x.MenuItemName.Contains("500ml") && !x.MenuItemName.Contains(excludedVariantSize ?? string.Empty)).ToList()
-				: comboGroups?.ComboMealItems.Where(x => !TSConstants.ExcludedEspressoBeverages.Any(x.MenuItemName.Contains)
-					&& !x.MenuItemName.Contains(excludedVariantSize)).ToList();
-
-			var defaultItem = GetLowestDefaultItem(filteredDrinks);
+			var defaultItem = GetLowestDefaultItem(comboMealItems);
 			var defaultPrice = (float)(defaultItem?.ComboPrices?.FirstOrDefault()?.Price ?? 0);
 
-			foreach (var drink in filteredDrinks)
+			foreach (var item in comboMealItems)
 			{
-				drinkOption.items.Add(new MrD.Menu.Item()
+				option.items.Add(new MrD.Menu.Item()
 				{
 					id = _uniqueNumberGenerator.NextSet(),
-					name = drink?.MenuItemName,
-					sku = $"{drink?.MenuRefId} : {drink?.ComboPrices.FirstOrDefault()?.Price}",
-                    price = (float)(((drink?.ComboPrices?.FirstOrDefault()?.Price ?? 0m)) - (decimal)defaultPrice) < 0 || comboGroups.IsMegaKingBox
+					name = item?.MenuItemName,
+					sku = comboGroups.IsMainGroup && comboGroups.IsMegaKingBox
+					? $"{item?.MenuRefId}{Constants.MainItemIdentifier} : {item?.ComboPrices.FirstOrDefault()?.Price}"
+					: $"{item?.MenuRefId} : {item?.ComboPrices.FirstOrDefault()?.Price ?? 0}",
+                    price = (float)(((item?.ComboPrices?.FirstOrDefault()?.Price ?? 0m)) - (decimal)defaultPrice) < 0 || comboGroups.IsMegaKingBox
 					? 0.00F
-					: (float)(drink?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice
+					: (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice
 				});
 			}
 
-			options.Add(drinkOption);
+			options.Add(option);
 
 			return options;
 		}
@@ -296,15 +289,6 @@ namespace Utilities
 			addons.Add(addonGroup);
 
 			return addons;
-		}
-
-		private List<string> GetFilteredItems(string variantSize)
-		{
-			return variantSize == TSConstants.Medium
-				? _settings.MediumSides
-				: variantSize == TSConstants.Large
-				? _settings.LargeSides
-				: new List<string>();
 		}
 
 		private MrD.Menu.Section GenerateAddonSection(List<ComboMealItems> comboMealItems, string variantKey, Dictionary<string, int> variantIdDictionary, MrDMenu mrDMenu,
@@ -467,8 +451,8 @@ namespace Utilities
 		{
 			var mainItemPrice = (float)(alacarteItem?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price ?? 0);
 
-			var defaultSide = variantSize != TSConstants.Only ? GetLowestDefaultItem(sides ?? new List<ComboMealItems>()) : new ComboMealItems();
-			var defaultDrink = variantSize != TSConstants.Only ? GetLowestDefaultItem(drinks ?? new List<ComboMealItems>()) : new ComboMealItems();
+			var defaultSide = variantSize != TSConstants.Only ? ComboMealHelper.GetLowestDefaultItem(sides ?? new List<ComboMealItems>()) : new ComboMealItems();
+			var defaultDrink = variantSize != TSConstants.Only ? ComboMealHelper.GetLowestDefaultItem(drinks ?? new List<ComboMealItems>()) : new ComboMealItems();
 
 			_variant.price = variantSize switch
 			{
@@ -529,13 +513,7 @@ namespace Utilities
 
 		public ComboMealItems GetLowestDefaultItem(List<ComboMealItems> comboMealItems)
 		{
-			var lowestTag = comboMealItems
-						.SelectMany(item => item.Tags.Any() ? item.Tags : Enumerable.Empty<string>())
-						.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
-						.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
-						.FirstOrDefault() ?? string.Empty;
-
-			return comboMealItems.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
+			return ComboMealHelper.GetLowestDefaultItem(comboMealItems);
 		}
 
 		public MrD.Menu.MrDVariant BuildVariant() => _variant;

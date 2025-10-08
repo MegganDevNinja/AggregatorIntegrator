@@ -4,6 +4,7 @@ using Kiosk.Menu;
 using Microsoft.Extensions.Options;
 using PoS.TransactionServices.DTO;
 using Utilities.Services;
+using Utilities.Helpers;
 
 namespace Utilities
 {
@@ -529,11 +530,10 @@ namespace Utilities
 				_variant.options.Add(option);
 				_variant.options.AddRange(condimentOptions.Select(co => new OptionReference(co)));
 				mainItemOptions.Add(option);
-				//condimentOptions.AddRange(condimentOptions);
 			}
 
 			mainItemOptions.ForEach(mo => addOptionToMenu(mo));
-			//condimentOptions.ForEach(co => addOptionToMenu(co));
+
 			return this;
 		}
 
@@ -645,9 +645,6 @@ namespace Utilities
 			return this;
 		}
 
-
-
-
 		private List<Option> ConfigureCondimentOptions(ComboGroups comboGroups)
 		{
 			List<Option> options = new List<Option>();
@@ -752,8 +749,8 @@ namespace Utilities
 		{
 			var mainItemPrice = (alacarteItem?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price ?? 0);
 
-			var defaultSide = variantSize != TSConstants.Only ? GetLowestDefaultItem(sides ?? new List<ComboMealItems>()) : new ComboMealItems();
-			var defaultDrink = variantSize != TSConstants.Only ? GetLowestDefaultItem(drinks ?? new List<ComboMealItems>()) : new ComboMealItems();
+			var defaultSide = variantSize != TSConstants.Only ? ComboMealHelper.GetLowestDefaultItem(sides ?? new List<ComboMealItems>()) : new ComboMealItems();
+			var defaultDrink = variantSize != TSConstants.Only ? ComboMealHelper.GetLowestDefaultItem(drinks ?? new List<ComboMealItems>()) : new ComboMealItems();
 
 			_variant.price = variantSize switch
 			{
@@ -818,13 +815,7 @@ namespace Utilities
 
 		public ComboMealItems GetLowestDefaultItem(List<ComboMealItems> comboMealItems)
 		{
-			var lowestTag = comboMealItems
-						.SelectMany(item => item.Tags.Any() ? item.Tags : Enumerable.Empty<string>())
-						.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
-						.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
-						.FirstOrDefault() ?? string.Empty;
-
-			return comboMealItems.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
+			return ComboMealHelper.GetLowestDefaultItem(comboMealItems);
 		}
 
 		private string BeverageTypeIdentifier(List<string> drinkTags)

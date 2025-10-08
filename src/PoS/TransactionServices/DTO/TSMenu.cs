@@ -57,6 +57,7 @@ namespace PoS.TransactionServices.DTO
 		public bool IsDessert => Tags.Any(tag => tag.Contains("Desserts"));
 		public bool IsMegaKingBox => ComboMealId == 1007165;
 		public bool IsCoupon => Tags.Any(tag => tag.Contains("Coupons"));
+		public bool IsLimitedItem => Tags.Any(tag => tag.Contains("Breakfast") || tag.Contains("Limited"));
 
 
 		public List<int> TwoForDealCombos = new()
@@ -228,6 +229,7 @@ namespace PoS.TransactionServices.DTO
 		public int PricingTier { get; set; }
 		public decimal Price { get; set; }
 		public decimal FormattedPrice => decimal.Parse(Price.ToString("F2"));
+		public decimal PriceInRands => Price / 100m;
 
 		public double PriceInRandsAndCents => (double)Price * 100;
 	}
@@ -332,7 +334,7 @@ namespace PoS.TransactionServices.DTO
 		public int MaximumCount { get; set; }
 		public int MinimumCount { get; set; }
 		public IEnumerable<CondimentRefItems> CondimentRefItems { get; set; }
-		public bool IsPromoCondiment => Name.Contains("What would you like to remove");
+		public bool IsPromoCondiment => Name.Contains("What would you like to remove", StringComparison.OrdinalIgnoreCase);
 
 
 

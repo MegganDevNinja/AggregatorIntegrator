@@ -46,7 +46,7 @@ namespace Utilities.Strategies
 			{
 				variants.Add(_mrDVariantBuilder
 				.ConfigureOutlierItems(group)
-				.ConfigureOptions(group, mrDMenu)
+				.ConfigureOptions(group, mrDMenu: mrDMenu)
 				.BuildVariant());
 			}
 

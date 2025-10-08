@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Newtonsoft.Json;
 
 namespace UberEats.Menu
 {
@@ -28,10 +29,35 @@ namespace UberEats.Menu
 		public string? external_data { get; set; } = default!;
 		public Modifier_Group_Ids modifier_group_ids { get; set; } = new();
 		public Price_Info price_info { get; set; }
+
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public Visibility_Info? visibility_info { get; set; }
+
 		public Tax_Info tax_info { get; set; }
 		public string? image_url { get; set; } = default!;
 	}
 
+	public class Visibility_Info
+	{
+		public List<Visibility_Hours> hours { get; set; }
+	}
+
+	public class Visibility_Hours
+	{
+		public List<Hours_Of_Week> hours_of_week { get; set; }
+	}
+
+	public class Hours_Of_Week
+	{
+		public string day_of_week { get; set; }
+		public List<Time_Period> time_periods { get; set; }
+	}
+
+	public class Time_Period
+	{
+		public string start_time { get; set; } = default!;
+		public string end_time { get; set; } = default!;
+	}
 
 	public class Description
 	{
@@ -136,6 +162,7 @@ namespace UberEats.Menu
 		public Quantity_Info1 quantity_info { get; set; }
 		public Title title { get; set; }
 		public string external_data { get; set; }
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<Modifier_Options> modifier_options { get; set; } = new();
 		public object display_type { get; set; }
 		public string id { get; set; }
@@ -144,7 +171,7 @@ namespace UberEats.Menu
 					!string.IsNullOrEmpty(title.TitleValue) &&
 					!IsAddonModifier &&
 					(
-						title.TitleValue.Contains("Modify your burger", StringComparison.OrdinalIgnoreCase) ||
+						title.TitleValue.Contains("Modify your", StringComparison.OrdinalIgnoreCase) ||
 						title.TitleValue.Contains("What would you like to remove", StringComparison.OrdinalIgnoreCase)
 						|| (id.Contains("King Jr 4pc Chicken Nugget") && title.TitleValue.Contains("dip"))
 

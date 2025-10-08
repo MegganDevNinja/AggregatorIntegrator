@@ -208,7 +208,6 @@ namespace Utilities
 			return item?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ??
 				comboGroup?.Prices?.PriceInRandsAndCents ?? 0;
 		}
-
 	}
 
 

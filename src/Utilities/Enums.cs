@@ -59,7 +59,11 @@ namespace Utilities
 			[Description("King Value Meals")]
 			KingValueMeals,
 			[Description("New on the Menu")]
-			NewOnTheMenu
+			NewOnTheMenu,
+			[Description("Breakfast")]
+			Breakfast,
+			[Description("Limited")]
+			Limited
 
 		}
 

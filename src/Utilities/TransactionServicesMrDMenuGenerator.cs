@@ -18,6 +18,7 @@ using TransactionServices;
 using Utilities.Factories;
 using Utilities.Models;
 using Utilities.Services;
+using static Azure.Core.HttpHeader;
 using static Utilities.Enums;
 using Addon = MrD.Menu.Addon;
 using AddonItem = MrD.Menu.AddonItem;
@@ -130,7 +131,7 @@ namespace Utilities
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType)
 		{
 
-			_mrdMenu.name = $"{MenuName} - {menuType}";
+			_mrdMenu.name = $"{MenuName} - {menuType}"; 
 			_mrdMenu.menu_type = menuType;
 
 			var featuredItems = new Dictionary<int, string>();
@@ -144,9 +145,27 @@ namespace Utilities
 
 			foreach (var section in tsMenu.Sections.OrderBy(section => section.OrderIndex))
 			{
-				var menuSection = new Section() { name = section.StrippedTitle, sku = _uniqueNumberGenerator.Next().ToString() };
+				var sectionId = _uniqueNumberGenerator.Next();
+				var timeCategoryId = _uniqueNumberGenerator.Next();
 
-				foreach(var meal in section.ComboMeals)
+				var timeCategoryIds = section.StrippedTitle == MenuSections.Breakfast.Humanize() || section.StrippedTitle == MenuSections.Limited.Humanize()
+					? new List<int> { timeCategoryId }
+					: new List<int>();
+
+				var menuSection = new Section()
+				{
+					name = section.StrippedTitle,
+					sku = sectionId.ToString(),
+					visible = true,
+					availability = new Availability
+					{
+						time_category_ids = timeCategoryIds,
+						status = "visible",
+						description = "Available during breakfast hours"
+					}
+				};
+
+				foreach (var meal in section.ComboMeals)
 				{
 					var id = _uniqueNumberGenerator.Next();
 					FeaturedItemCheck(RemoveMealSuffix(meal.Name), id, featuredItems);
@@ -154,7 +173,7 @@ namespace Utilities
 
 					menuSection.items.Add(new Item
 					{
-						name = meal.Name.EndsWith("Meal") ? RemoveMealSuffix(meal.Name) : meal.Name,
+						name = meal.Name.EndsWith("Meal") && !meal.IsStandaloneMeal ? RemoveMealSuffix(meal.Name) : meal.Name,
 						id = id,
 						sku = _uniqueNumberGenerator.Next().ToString(),
 						image_url = meal.ImageUrl,
@@ -164,10 +183,37 @@ namespace Utilities
 					});
 				}
 
+				SetTimeCategoryiesForLimitedItems(section, timeCategoryId);
+
 				AddMenuSection(menuSection);
 			}
 
 			return _mrdMenu;
+		}
+
+		private void SetTimeCategoryiesForLimitedItems(PoS.TransactionServices.DTO.Section section, int timeCategoryId)
+		{
+			if (section.StrippedTitle == MenuSections.Breakfast.Humanize())
+			{
+				var timeCategory = new Time_Categories
+				{
+					id = timeCategoryId,
+					description = "Items available during breakfast hours",
+					name = "Limited Menu",
+					applicable_times = new List<Applicable_Times>
+								{
+									new Applicable_Times
+									{
+										//start = new Start { hour = _menuGenerationSettings.MrD.StartHour, minute = _menuGenerationSettings.MrD.StartMinute },
+										//end = new End { hour = _menuGenerationSettings.MrD.EndHour, minute = _menuGenerationSettings.MrD.EndMinute },
+										start = new Start { hour = _menuGenerationSettings.MrD.StartHour, minute = _menuGenerationSettings.MrD.StartMinute },
+										end = new End { hour = 16, minute = 0 },
+										recurrance_rule = _menuGenerationSettings.MrD.RecurrenceRule
+									}
+								}
+				};
+				_mrdMenu.time_categories.Add(timeCategory);
+			}
 		}
 
 		private void ConfigureStandardComboAddons(ref bool addonSectionCreated, List<AddOnReference> addons, TSComboMeals? meal)

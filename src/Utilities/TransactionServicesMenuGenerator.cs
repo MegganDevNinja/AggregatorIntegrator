@@ -354,6 +354,34 @@ namespace Utilities
 				price_info = new Price_Info
 				{
 					price = (int)Math.Truncate(GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal))
+				},
+				visibility_info = comboMeal.IsLimitedItem ? GetVisibilityInfo() : null
+			};
+		}
+
+		private Visibility_Info? GetVisibilityInfo()
+		{
+			return new Visibility_Info
+			{
+				hours = new List<Visibility_Hours>
+				{
+					new Visibility_Hours
+					{
+						hours_of_week = _menuGenerationSettings.UberEats.DaysOfWeek.Select(day => new Hours_Of_Week
+						{
+							day_of_week = day,
+							time_periods = new List<Time_Period>
+							{
+								new Time_Period
+								{
+									//start_time = _menuGenerationSettings.UberEats.BrekkieStartTime,
+									//end_time = _menuGenerationSettings.UberEats.BrekkieEndTime
+									start_time = "07:00",
+									end_time = "16:00"
+								}
+							}
+						}).ToList()
+					}
 				}
 			};
 		}
@@ -435,30 +463,29 @@ namespace Utilities
 		{
 			var variants = new List<UberEatsVariant>();
 
-			if (comboMeal.IsStandaloneMeal)
+			switch (comboMeal)
 			{
-				var strategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
-				variants.Add(strategy?.Create(comboMeal, mainItemPriceInfo, _petBottle) ?? new UberEatsVariant());
-
-			}
-			else if (comboMeal.IsOutlierItem || comboMeal.IsGroupedMeal)
-			{
-				var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
-				var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
-				variants.AddRange(outlierStrategy?.Create(comboMeal, mainItemPriceInfo, _petBottle) ?? new List<UberEatsVariant>());
-
-			}
-			else if(comboMeal.IsPromoMeal)
-			{
-				var strategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(comboMeal.PromoType);
-				variants.Add(strategy?.Create(comboMeal, mainItemPriceInfo) ?? new UberEatsVariant());
-			}
-			else
-			{
-				variants.AddRange(_variantStrategyFactory.GetStrategies<ISingleVariantCreationStrategy>()
-					.Where(strategy => strategy.Name != TSConstants.StandaloneMeal && strategy.Name != TSConstants.Outlier && strategy.Name != TSConstants.GroupedMeals)
-					.Select(strategy => strategy.Create(comboMeal, mainItemPriceInfo, _petBottle))
-					.ToList());
+				case { IsStandaloneMeal: true }:
+					var standaloneStrategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
+					variants.Add(standaloneStrategy?.Create(comboMeal, mainItemPriceInfo, _petBottle) ?? new UberEatsVariant());
+					break;
+				case { IsOutlierItem: true }:
+				case { IsGroupedMeal: true }:
+					var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
+					var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
+					variants.AddRange(outlierStrategy?.Create(comboMeal, mainItemPriceInfo, _petBottle) ?? new List<UberEatsVariant>());
+					break;
+				case { IsPromoMeal: true }:
+					var strategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(comboMeal.PromoType);
+					variants.Add(strategy?.Create(comboMeal, mainItemPriceInfo) ?? new UberEatsVariant());
+					break;
+				default:
+					var exclude = new HashSet<string> { TSConstants.StandaloneMeal, TSConstants.Outlier, TSConstants.GroupedMeals };
+					variants.AddRange(_variantStrategyFactory
+						.GetStrategies<ISingleVariantCreationStrategy>()
+						.Where(s => !exclude.Contains(s.Name))
+						.Select(s => s.Create(comboMeal, mainItemPriceInfo, _petBottle)).ToList());
+					break;
 			}
 
 			return variants;

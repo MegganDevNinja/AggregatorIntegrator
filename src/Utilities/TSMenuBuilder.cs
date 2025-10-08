@@ -630,7 +630,7 @@ namespace Utilities
 											&& definition.prices.Any(GetMenuPricingSequence(rvcRef))
 											&& definition.consumerName != null
 											&& (
-												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 ||
+												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 or 1012 ||
 												(menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true)
 												|| (menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true)
 											);

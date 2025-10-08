@@ -1,5 +1,6 @@
 ﻿using Common;
 using CSharpFunctionalExtensions;
+using Humanizer;
 using Kiosk.Menu;
 using Microsoft.Extensions.Azure;
 using Microsoft.Extensions.Logging;
@@ -11,6 +12,7 @@ using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using Utilities.Services;
+using static Utilities.Enums;
 using AddOnReference = Kiosk.Menu.AddOnReference;
 using Item = Kiosk.Menu.Item;
 using Section = Kiosk.Menu.Section;
@@ -114,7 +116,7 @@ namespace Utilities
 
 				foreach (var group in groupedMeals)
 				{
-					if (!string.IsNullOrEmpty(group?.Key) && section.StrippedTitle != "Favourites")
+					if (!string.IsNullOrEmpty(group?.Key) && section.StrippedTitle != KioskMenuSections.Favourites.Humanize())
 					{
 						menuSection.sub_categories.Add(new MenuSubCategory
 						{
