@@ -29,7 +29,7 @@ public class UpdateStoreOpeningHours
 	{
 		_logger.LogInformation("Processing update for all store opening hours.");
 
-		var newOpeningTime = "09:00";
+		var newOpeningTime = "07:00";
 		if (string.IsNullOrWhiteSpace(newOpeningTime))
 			return new BadRequestObjectResult("Default opening time not found in config.");
 
