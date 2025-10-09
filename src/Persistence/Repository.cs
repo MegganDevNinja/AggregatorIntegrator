@@ -136,20 +136,9 @@ namespace Persistence
 			var response = await _storeHoursTableClient.GetEntityAsync<TableEntity>(nameof(StoreHours), storeId).ConfigureAwait(false);
 			var entity = response.Value;
 
-			var jsonObj = JObject.Parse(entity.ToString());
+			entity[propertyName] = value;
 
-			var currentValue = jsonObj[propertyName]?.ToString();
-			if (currentValue == value?.ToString())
-			{
-				_logger.LogTrace($"No change detected for Order {storeId} field '{propertyName}', skipping update.");
-				return;
-			}
-
-			jsonObj[propertyName] = JToken.FromObject(value);
-
-			entity[SerializedDataColumnName] = jsonObj.ToString(Formatting.None);
-
-			_logger.LogTrace($"Updating field '{propertyName}' to '{value}' for Order {storeId}");
+			_logger.LogTrace($"Updating field '{propertyName}' to '{value}' for store {storeId}");
 
 			await _storeHoursTableClient.UpdateEntityAsync(entity, entity.ETag, TableUpdateMode.Merge).ConfigureAwait(false);
 		}

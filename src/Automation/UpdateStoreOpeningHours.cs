@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Azure.Storage.Blobs.Models;
 using Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -17,11 +18,11 @@ public class UpdateStoreOpeningHours
 {
 	private readonly ILogger<UpdateStoreOpeningHours> _logger;
 	private readonly Repository _repository;
-	private readonly Settings _settings;
+	private readonly MenuGenerationSettings _settings;
 
 	public UpdateStoreOpeningHours(
 		ILogger<UpdateStoreOpeningHours> logger,
-		Repository repository, IOptions<Settings> settings)
+		Repository repository, IOptions<MenuGenerationSettings> settings)
 	{
 		_logger = logger;
 		_repository = repository;
@@ -33,7 +34,7 @@ public class UpdateStoreOpeningHours
 	{
 		_logger.LogInformation("Processing update for all store opening hours.");
 
-		var newOpeningTime = "07:00";
+		var newOpeningTime = _settings.StoreOpeningHours;
 		if (string.IsNullOrWhiteSpace(newOpeningTime))
 			return new BadRequestObjectResult("Default opening time not found in config.");
 
@@ -67,28 +68,15 @@ public class UpdateStoreOpeningHours
 				var closing = tradingHours[1];
 
 				var newValue = $"{newOpeningTime}-{closing}";
+
 				if (string.Equals(value, newValue, StringComparison.Ordinal))
 					continue;
 
-				//store.StoreHoursData[day] = newValue;
 
-				//var prop = typeof(StoreHours).GetProperty(day,
-				//	System.Reflection.BindingFlags.Public |
-				//	System.Reflection.BindingFlags.Instance |
-				//	System.Reflection.BindingFlags.IgnoreCase);
-
-				//prop?.SetValue(store, newValue);
-				//updated = true;
-				if (store.BkId == null) 
-				continue;
-
-				await _repository.UpdateStoreOpeningHoursAsync(store.BkId, day, newValue); 
-				
+				await _repository.UpdateStoreOpeningHoursAsync(store.RowKey, day, newValue);
 			}
 		}
 
-
-		return new OkObjectResult("Store opening hours updated successfully.");
+		return new OkObjectResult($"Store opening hours updated successfully");
 	}
-
 }
