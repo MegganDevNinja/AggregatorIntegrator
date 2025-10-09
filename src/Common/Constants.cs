@@ -17,6 +17,7 @@
 		public const string OrdersTableName = "orders";
 		public const string NServiceBusOrdersTable = "norders";
 		public const string StoresTableName = "oheicsstores";
+		public const string StoreHoursTableName = "storehours";
 	    
         public const string MetricsQueueName = "aggint-monitoring";
         public const string ErrorQueueName = "aggint-error";

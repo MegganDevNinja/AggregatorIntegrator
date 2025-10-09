@@ -27,5 +27,7 @@ namespace Common
 		public UploadSettings MrD { get; set; }
 		public UberUploadSettings UberEats { get; set; }
 
+		public string StoreOpeningHours { get; set; }
+
 	}
 }
