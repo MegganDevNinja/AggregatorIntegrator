@@ -19,6 +19,7 @@ namespace Persistence
 	{
 		private readonly TableClient _tableClient;
 		private readonly TableClient _storesTableClient;
+		private readonly TableClient _storeHoursTableClient;
 		private readonly TableServiceClient _tableServiceClient;
 		private const string SerializedDataColumnName = "data";
 		private readonly ILogger<Repository> _logger;
@@ -29,6 +30,7 @@ namespace Persistence
 		{
 			_tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
 			_storesTableClient = new TableClient(options.Value.StorageConnectionString, Constants.StoresTableName);
+			_storeHoursTableClient = new TableClient(options.Value.StorageConnectionString, Constants.StoreHoursTableName);
 			_tableServiceClient = tableServiceClient ?? throw new ArgumentNullException(nameof(tableServiceClient));
 			_logger = logger;
 
@@ -129,6 +131,28 @@ namespace Persistence
 			await _tableClient.UpdateEntityAsync(entity, entity.ETag, TableUpdateMode.Merge).ConfigureAwait(false);
 		}
 
+		public async Task UpdateStoreOpeningHoursAsync(string storeId, string propertyName, object value)
+		{
+			var response = await _storeHoursTableClient.GetEntityAsync<TableEntity>(nameof(StoreHours), storeId).ConfigureAwait(false);
+			var entity = response.Value;
+
+			var jsonObj = JObject.Parse(entity.ToString());
+
+			var currentValue = jsonObj[propertyName]?.ToString();
+			if (currentValue == value?.ToString())
+			{
+				_logger.LogTrace($"No change detected for Order {storeId} field '{propertyName}', skipping update.");
+				return;
+			}
+
+			jsonObj[propertyName] = JToken.FromObject(value);
+
+			entity[SerializedDataColumnName] = jsonObj.ToString(Formatting.None);
+
+			_logger.LogTrace($"Updating field '{propertyName}' to '{value}' for Order {storeId}");
+
+			await _storeHoursTableClient.UpdateEntityAsync(entity, entity.ETag, TableUpdateMode.Merge).ConfigureAwait(false);
+		}
 
 		/// <exception cref = "RequestFailedException" > Exception thrown if the entity doesn't exist.</exception>
 		public virtual async Task<Order> Get(string id)

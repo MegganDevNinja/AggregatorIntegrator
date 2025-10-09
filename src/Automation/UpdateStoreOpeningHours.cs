@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Persistence;
 using Persistence.Entities;
 
@@ -15,13 +17,15 @@ public class UpdateStoreOpeningHours
 {
 	private readonly ILogger<UpdateStoreOpeningHours> _logger;
 	private readonly Repository _repository;
+	private readonly Settings _settings;
 
 	public UpdateStoreOpeningHours(
 		ILogger<UpdateStoreOpeningHours> logger,
-		Repository repository)
+		Repository repository, IOptions<Settings> settings)
 	{
 		_logger = logger;
 		_repository = repository;
+		_settings = settings.Value;
 	}
 
 	[Function("UpdateStoreOpeningHours")]
@@ -55,30 +59,32 @@ public class UpdateStoreOpeningHours
 				if (string.IsNullOrWhiteSpace(value))
 					continue;
 
-				var parts = value.Split('-', 2, StringSplitOptions.TrimEntries);
-				if (parts.Length != 2)
+				var tradingHours = value.Split('-', 2, StringSplitOptions.TrimEntries);
+				if (tradingHours.Length != 2)
 					continue;
 
-				var opening = parts[0];
-				var closing = parts[1];
+				var opening = tradingHours[0];
+				var closing = tradingHours[1];
 
 				var newValue = $"{newOpeningTime}-{closing}";
 				if (string.Equals(value, newValue, StringComparison.Ordinal))
 					continue;
 
-				store.StoreHoursData[day] = newValue;
+				//store.StoreHoursData[day] = newValue;
 
-				var prop = typeof(StoreHours).GetProperty(day,
-					System.Reflection.BindingFlags.Public |
-					System.Reflection.BindingFlags.Instance |
-					System.Reflection.BindingFlags.IgnoreCase);
+				//var prop = typeof(StoreHours).GetProperty(day,
+				//	System.Reflection.BindingFlags.Public |
+				//	System.Reflection.BindingFlags.Instance |
+				//	System.Reflection.BindingFlags.IgnoreCase);
 
-				prop?.SetValue(store, newValue);
-				updated = true;
+				//prop?.SetValue(store, newValue);
+				//updated = true;
+				if (store.BkId == null) 
+				continue;
+
+				await _repository.UpdateStoreOpeningHoursAsync(store.BkId, day, newValue); 
+				
 			}
-
-			if (updated)
-				await _repository.Update(store);
 		}
 
 
