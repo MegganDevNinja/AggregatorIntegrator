@@ -2,7 +2,7 @@
 using UberEats.Menu;
 
 
-namespace Utilities.Services
+namespace Utilities.Interfaces
 {
 	public interface IUberVariantBuilder
 	{

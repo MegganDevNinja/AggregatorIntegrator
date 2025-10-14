@@ -15,6 +15,7 @@ namespace Persistence.Entities
 		public bool PET { get; set; }
 		public string CoffeeType { get; set; } = default!;
 		public bool IsTs2Process { get; set; }
+		public bool IsFullMenu { get; set; }
 		public DateTimeOffset? Timestamp { get; set; }
 		public string BKId { get; set; }
 		public ETag ETag { get; set; }

@@ -1,13 +1,13 @@
 ﻿using PoS.TransactionServices.DTO;
 using UberEats.Menu;
 using Utilities.Helpers;
-using Utilities.Services;
+using Utilities.Interfaces;
 
 namespace Utilities
 {
 	public class UberVariantBuilder : IUberVariantBuilder
 	{
-		private UberEats.Menu.UberEatsVariant _variant = new();
+		private UberEatsVariant _variant = new();
 		private int _menuItemId = 1;
 		
 
@@ -18,7 +18,7 @@ namespace Utilities
 			_variant.Item = new Item
 			{
 				id = $"{comboGroup?.Name}_{variantSize}_{_menuItemId++}",
-				title = new Title().CreateTitle($"{comboMealItem?.MenuItemName} {variantSize}" ?? "Empty"),
+				title = new Title().CreateTitle($"{comboMealItem?.MenuItemName} {variantSize}"),
 				external_data = variantSize == TSConstants.Only ?
 				$"{comboMealItem?.MenuRefId ?? comboGroup?.MenuItemId} : {comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice ?? comboGroup?.Prices?.FormattedPrice}"
 				: $"{comboMealId} - {comboMealItem?.MenuRefId} : {comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
@@ -370,7 +370,7 @@ namespace Utilities
 				}
 			};
 
-			if(!comboMeal.IsLimitedItem)
+			if(!comboMeal.IsBreakfast)
 			{
 				CreateModifierGroup(comboMeal?.Name, comboGroup?.Name, 1, 1);
 			}

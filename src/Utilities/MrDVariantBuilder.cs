@@ -1,12 +1,9 @@
-﻿using System.Collections.Generic;
-using Common;
-using Microsoft.AspNetCore.Routing;
+﻿using Common;
 using Microsoft.Extensions.Options;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Orders;
-using Utilities.Services;
 using Utilities.Helpers;
+using Utilities.Interfaces;
 
 
 namespace Utilities

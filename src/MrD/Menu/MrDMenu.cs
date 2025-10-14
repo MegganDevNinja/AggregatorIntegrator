@@ -141,6 +141,7 @@ namespace MrD.Menu
 		public string description { get; set; }
 		public List<Option> options { get; set; }
 		public bool collect_only { get; set; }
+		public string section_name { get; set; }
 	}
 
 	public class MrDVariant

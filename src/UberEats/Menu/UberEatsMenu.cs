@@ -56,7 +56,7 @@ namespace UberEats.Menu
 	public class Time_Period
 	{
 		public string start_time { get; set; } = default!;
-		public string end_time { get; set; } = default!;
+		public string? end_time { get; set; } = default!;
 	}
 
 	public class Description

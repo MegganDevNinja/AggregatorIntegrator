@@ -57,7 +57,9 @@ namespace PoS.TransactionServices.DTO
 		public bool IsDessert => Tags.Any(tag => tag.Contains("Desserts"));
 		public bool IsMegaKingBox => ComboMealId == 1007165;
 		public bool IsCoupon => Tags.Any(tag => tag.Contains("Coupons"));
-		public bool IsLimitedItem => Tags.Any(tag => tag.Contains("Breakfast") || tag.Contains("Limited"));
+		public bool IsBreakfast => Tags.Any(tag => tag.Contains("Breakfast"));
+		public bool IsLimitedMenuItem => Tags.Any(tag => tag.Contains("Limited"));
+		public int FamilyGroupRef { get; set; }
 
 
 		public List<int> TwoForDealCombos = new()
@@ -102,7 +104,8 @@ namespace PoS.TransactionServices.DTO
 		public int MenuItemId { get; set; }
 		public List<SectionItems> SectionItems { get; set; } = new();
 		public string StrippedTitle => Regex.Replace(Title, @"[\d-]+", "").Trim();
-		public bool IsPromo(bool isEnabled) => StrippedTitle == Constants.UpcomingPromos && isEnabled;
+		public bool IsBreakfast => StrippedTitle == "Breakfast";
+		public bool IsLimitedMenu => StrippedTitle == "Limited";
 		public List<TSComboMeals> ComboMeals { get; set; } = new();
 		public string GroupName { get; set; }
 		public int OrderIndex { get; set; }
@@ -213,7 +216,7 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "cheeseburger"
 			|| MenuItemName.ToLower() == "big king®"
 			|| MenuItemName.ToLower().Contains("chicken")
-			|| MenuItemName.ToLower().Contains("pepsi");
+			|| MenuItemName.ToLower().Contains("Pepsi Max 2 Litre");
 
 		public bool IsTwoForDeal => MenuItemName.Contains("2")
 			|| MenuItemName.Contains("Crispy Chicken Deal")

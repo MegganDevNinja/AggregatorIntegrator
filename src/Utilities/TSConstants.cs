@@ -159,6 +159,8 @@ namespace Utilities
 		public const string Outlier = "Outlier";
 		public const string DipsAndSauces = "Dips & Sauces";
 		public const string MegaKingBox = "Mega King Box";
+		public const string FullMenuType = "Full";
+		public const string Limited = "Limited";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 

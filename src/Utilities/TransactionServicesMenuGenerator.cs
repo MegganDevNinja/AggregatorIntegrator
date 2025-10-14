@@ -15,7 +15,7 @@ using TransactionServices;
 using UberEats;
 using UberEats.Menu;
 using Utilities.Models;
-using Utilities.Services;
+using Utilities.Interfaces;
 using static Utilities.Enums;
 using UberEatsStore = UberEats.Order;
 
@@ -74,7 +74,7 @@ namespace Utilities
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
 
-			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
+			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail.Where(detail => detail.MenuType.Contains(TSConstants.FullMenuType)))
 			{
 				var processMenu = await ProcessMenuDetailAsync(detail, cachedMenuStoreIds, generatedMenus);
 
@@ -170,31 +170,37 @@ namespace Utilities
 						(uberStore, oheicsUberStore) => new { uberStore, oheicsUberStore })
 				.Select(async x =>
 				{
-					await semaphore.WaitAsync();
-
-					var menuType = new List<string> { x.oheicsUberStore.MenuType };
-					
-					if (x.oheicsUberStore.PET)
-						menuType.Add("PET");
-					
-					if (x.oheicsUberStore.NoShakes)
-						menuType.Add("NoShakes");
-					
-					var menuName = string.Join("_", menuType);
-
-					try
+					if (x.oheicsUberStore.BKId == "00021092" || x.oheicsUberStore.BKId == "00022110" || x.oheicsUberStore.BKId == "00021111")
 					{
-						if (menuMappings.TryGetValue(menuName, out var selectedMenu))
+						await semaphore.WaitAsync();
+
+						var menuType = new List<string> { x.oheicsUberStore.MenuType };
+
+						if (x.oheicsUberStore.PET)
+							menuType.Add("PET");
+
+						if (x.oheicsUberStore.NoShakes)
+							menuType.Add("NoShakes");
+
+						if (x.oheicsUberStore.IsFullMenu)
+							menuType.Add("Full");
+
+						var menuName = string.Join("_", menuType);
+
+						try
 						{
-							var test = JsonConvert.SerializeObject(selectedMenu);
-							selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
-							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuName);
+							if (menuMappings.TryGetValue(menuName, out var selectedMenu))
+							{
+								selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
+								await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuName);
+							}
+						}
+						finally
+						{
+							semaphore.Release();
 						}
 					}
-					finally
-					{
-						semaphore.Release();
-					}
+					
 				}));
 			return menuResponseModelList;
 		}
@@ -285,16 +291,19 @@ namespace Utilities
 				.ConfigurePromos()
 				.BuildMenu();
 
-			foreach (var section in tsMenu.Sections.OrderBy(section => section.OrderIndex))
+			var menuSections = GetMenuSections(menuType, tsMenu);
+
+			foreach (var section in menuSections)
 			{
 				var title = section.StrippedTitle;
 				var entities = new List<UberEats.Menu.Entity>();
 
 				foreach (var meal in section.ComboMeals)
 				{
+					var name = meal.Name;
 					ConfigurePromoMeal(section, meal);
 
-					var mainItem = CreateMainItem(meal);
+					var mainItem = CreateMainItem(meal, menuType);
 					var variants = CreateVariants(meal, mainItem.price_info);
 					var modifierGroup = ModifierGroup(variants.Select(x => x.Item));
 
@@ -342,7 +351,7 @@ namespace Utilities
 					: TSConstants.MediumMeal;
 		}
 
-		private Item CreateMainItem(TSComboMeals comboMeal)
+		private Item CreateMainItem(TSComboMeals comboMeal, string menuType)
 		{
 			return new Item
 			{
@@ -355,11 +364,13 @@ namespace Utilities
 				{
 					price = (int)Math.Truncate(GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal))
 				},
-				visibility_info = comboMeal.IsLimitedItem ? GetVisibilityInfo() : null
-			};
+				visibility_info = menuType.Contains(TSConstants.FullMenuType)
+					? null
+					: GetVisibilityInfo(comboMeal)
+			};	
 		}
 
-		private Visibility_Info? GetVisibilityInfo()
+		private Visibility_Info? GetVisibilityInfo(TSComboMeals comboMeal)
 		{
 			return new Visibility_Info
 			{
@@ -374,10 +385,12 @@ namespace Utilities
 							{
 								new Time_Period
 								{
-									//start_time = _menuGenerationSettings.UberEats.BrekkieStartTime,
-									//end_time = _menuGenerationSettings.UberEats.BrekkieEndTime
-									start_time = "07:00",
-									end_time = "16:00"
+									start_time = comboMeal.IsBreakfast || comboMeal.IsLimitedMenuItem 
+										? _menuGenerationSettings.UberEats.LtdMenuStartTime 
+										: _menuGenerationSettings.UberEats.FullMenuStartTime,
+									end_time = comboMeal.IsBreakfast 
+										? _menuGenerationSettings.UberEats.LtdMenuEndTime 
+										: _menuGenerationSettings.UberEats.FullMenuEndTime
 								}
 							}
 						}).ToList()

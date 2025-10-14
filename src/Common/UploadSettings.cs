@@ -9,10 +9,14 @@ namespace Common
 		public List<TSMenuDetail> TSMenuDetail { get; set; } = new List<TSMenuDetail>();
 		public List<string> FeaturedItems { get; set; } = new();
 		public string RecurrenceRule { get; set; }
-		public int StartHour { get; set; }
-		public int StartMinute { get; set; }
-		public int EndHour { get; set; }
-		public int EndMinute { get; set; }
+		public int LtdMenuStartHour { get; set; }
+		public int LtdMenuStartMinute { get; set; }
+		public int LtdMenuEndHour { get; set; }
+		public int LtdMenuEndMinute { get; set; }
+		public int FullMenuStartHour { get; set; }
+		public int FullMenuStartMinute { get; set; }
+		public int FullMenuEndHour { get; set; }
+		public int FullMenuEndMinute { get; set; }
 		public Dictionary<string, string> PropertyBag { get; set; } = new Dictionary<string, string>();
 	}
 }

@@ -1,13 +1,10 @@
-﻿using System.Linq;
+﻿using AggregatorIntegrator.Contracts;
 using Kiosk.Menu;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
-using PoS.TransactionServices.Orders;
 using UberEats.Menu;
-using Utilities.Services;
 using Utilities.Helpers;
-using AggregatorIntegrator.Contracts;
+using Utilities.Interfaces;
 
 namespace Utilities.Strategies
 {

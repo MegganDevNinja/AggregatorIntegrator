@@ -2,7 +2,6 @@
 using CSharpFunctionalExtensions;
 using Humanizer;
 using Kiosk.Menu;
-using Microsoft.Extensions.Azure;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -11,7 +10,7 @@ using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
-using Utilities.Services;
+using Utilities.Interfaces;
 using static Utilities.Enums;
 using AddOnReference = Kiosk.Menu.AddOnReference;
 using Item = Kiosk.Menu.Item;

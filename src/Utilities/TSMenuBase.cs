@@ -1,10 +1,9 @@
 ﻿using CSharpFunctionalExtensions;
-using Humanizer;
 using Microsoft.Extensions.Logging;
 using PoS;
 using PoS.TransactionServices.DTO;
 using PoS.TransactionServices.Menus;
-using Utilities.Services;
+using Utilities.Interfaces;
 using static Utilities.Enums;
 
 namespace Utilities
@@ -67,63 +66,18 @@ namespace Utilities
 
 		public bool IncludeShakes(string menuType)
 		{
-			_noShakes = menuType.Contains(Constants.ShakeBeverage);
-			return menuType.Contains("Shakes");
+			_noShakes = menuType.Contains(Constants.ShakeBeverage, StringComparison.OrdinalIgnoreCase);
+			return menuType.Contains("Shakes", StringComparison.OrdinalIgnoreCase);
 		}
 
 		public bool IsPetBottleStore(string menuType)
 		{
-			_petBottle = menuType.Contains("PET");
-			return menuType.Contains("PET");
+			_petBottle = menuType.Contains("PET", StringComparison.OrdinalIgnoreCase);
+			return menuType.Contains("PET", StringComparison.OrdinalIgnoreCase);
 		}
 
-		public string RemoveMealSuffix(string mealName) => mealName.Replace("Meal", "");
-
-		public double GetMainItemPrice(ComboMeals? meal, Drinks? drink, ALaCarte? standardMeal, Meal promoMeal, bool promosActive)
-		{
-			return UnconventionalMeal
-							? ComboMealMainItemPricing(meal.UnconventionalMeals)
-							: drink is not null
-							? drink.Prices.FirstOrDefault().PriceInRandsAndCents
-							: meal.MediumMeal is not null && MainItemPricing(meal.MediumMeal) == 0 && !promosActive
-							? standardMeal.Prices.FirstOrDefault().PriceInRandsAndCents
-							: promosActive
-							? MainItemPricing(promoMeal)
-							: MainItemPricing(meal.MediumMeal ?? meal.ALaCarte);
-		}
-
-		public string GetMainItemSku(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
-		{
-			return UnconventionalMeal
-							? unconventionalMeal.ComboMealId
-							: drink is not null
-							? drink.MenuItemId
-							: promoMeal is not null
-							? $"{promoMeal.ALaCarte?.MenuItemId} - {TSConstants.Promo}"
-							: standardMeal?.MenuItemId ?? string.Empty;
-		}
-
-		public string GetMainItemImage(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
-		{
-			return UnconventionalMeal
-							? unconventionalMeal.ImageUrl
-							: drink is not null
-							? drink.ImageUrl
-							: promoMeal is not null
-							? promoMeal.ALaCarte.ImageUrl
-							: standardMeal?.ImageUrl ?? string.Empty;
-		}
-
-		public string GetMainItemDescription(Drinks? drink, ComboGroups unconventionalMeal, ALaCarte? standardMeal, Meal promoMeal)
-		{
-			return UnconventionalMeal
-							? unconventionalMeal.Description
-							: drink is not null
-							? drink.Description
-							: promoMeal is not null
-							? promoMeal.ALaCarte.Description
-							: standardMeal?.Description ?? string.Empty;
-		}
+		public string RemoveMealSuffix(string mealName) => mealName.Replace("Meal", "").Trim();
+		
 
 		public ComboMealItems GetLowestDefaultItem(List<ComboMealItems> comboMealItems)
 		{
@@ -136,78 +90,13 @@ namespace Utilities
 			return comboMealItems?.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
 		}
 
-		public double ComboMealMainItemPricing(List<ComboGroups> meal)
+		public List<Section> GetMenuSections(string menuType, TSMenu tsMenu)
 		{
-			var defaultItems = meal?.Where(x => x.ComboMealItems.Any(item => item.IsDefault))
-				.SelectMany(x => x.ComboMealItems.Where(item => item.IsDefault && !string.IsNullOrEmpty(item.MenuItemName)));
-
-			var price = defaultItems?.Sum(item => item.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents);
-
-			return price ?? 0;
+			return menuType.Contains(TSConstants.FullMenuType, StringComparison.OrdinalIgnoreCase)
+				? tsMenu.Sections.Where(section => !section.IsBreakfast).ToList()
+				: tsMenu.Sections;
 		}
-
-		public double MainItemPricing(Meal? meal)
-		{
-
-			var mainItem = meal?.ALaCarte is not null ? meal?.ALaCarte.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
-			var defaultSide = meal.Sides is not null && meal.Sides.Any() ? meal?.Sides.FirstOrDefault(side => side.IsDefault)?.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
-			var defaultDrink = meal.Drinks is not null && meal.Drinks.Any() ? meal?.Drinks.FirstOrDefault(drink => drink.IsDefault)?.Prices.FirstOrDefault()?.PriceInRandsAndCents : 0;
-			double price = (double)mainItem + (double)defaultSide + (double)defaultDrink;
-
-			return price;
-		}
-
-		public double GetMainItemPrice(List<ComboGroups> comboGroups, TSComboMeals comboMeal)
-		{
-			double price = 0;
-
-			foreach (var group in comboMeal?.ComboGroups ?? new List<ComboGroups>())
-			{
-				if (group.IsMainGroup)
-				{
-					price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems());
-
-					if (comboMeal?.PromoType == TSConstants.Only)
-						return price;
-				}
-				else
-				{
-					price = comboMeal switch
-					{
-						{ IsDipsAndSauces: true } => price + comboGroups?.LastOrDefault()?.Prices?.PriceInRandsAndCents ?? 0,
-						{ IsShake: true } => price + comboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Medium))?.Prices?.PriceInRandsAndCents ?? 0,
-						_ => group.IsTshirt ? price : GetDefaultPrice(price, group, comboMeal)
-					};
-				}
-
-				if (comboMeal.IsGroupedMeal || comboMeal.IsOutlierItem)
-					return price;
-			}
-			return price;
-		}
-
-		private double GetDefaultPrice(double price, ComboGroups group, TSComboMeals comboMeal)
-		{
-			var comboMealItems = comboMeal.PromoType == TSConstants.LargeMeal
-				? group.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Medium)).ToList()
-				: group.ComboMealItems;
-
-			var defaultItem = GetLowestDefaultItem(comboMealItems ?? new List<ComboMealItems>());
-
-			price += GetPrice(defaultItem);
-
-			if (defaultItem.ComboPrices is null)
-			{
-				price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems(), group);
-			}
-			return price;
-		}
-
-		private double GetPrice(ComboMealItems item = default!, ComboGroups comboGroup = default!)
-		{
-			return item?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ??
-				comboGroup?.Prices?.PriceInRandsAndCents ?? 0;
-		}
+		
 	}
 
 

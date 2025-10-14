@@ -3,7 +3,7 @@ using Common;
 using Kiosk.Menu;
 using Microsoft.Extensions.Options;
 using PoS.TransactionServices.DTO;
-using Utilities.Services;
+using Utilities.Interfaces;
 using Utilities.Helpers;
 
 namespace Utilities

@@ -1,12 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using MrD.Menu;
+﻿using MrD.Menu;
 using PoS.TransactionServices.DTO;
 
-namespace Utilities.Services
+namespace Utilities.Interfaces
 {
 	public interface IMrDVariantBuilder
 	{

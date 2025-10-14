@@ -4,7 +4,7 @@ using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using UberEats.Menu;
 using Utilities.Helpers;
-using Utilities.Services;
+using Utilities.Interfaces;
 using static Utilities.Enums;
 
 namespace Utilities.Strategies

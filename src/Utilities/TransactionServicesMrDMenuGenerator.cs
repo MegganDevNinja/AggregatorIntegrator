@@ -1,7 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using System.Net.WebSockets;
-using System.Text.RegularExpressions;
-using AngleSharp.Common;
 using Common;
 using CSharpFunctionalExtensions;
 using Humanizer;
@@ -13,19 +10,13 @@ using Newtonsoft.Json;
 using PoS;
 using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
-using PoS.TransactionServices.Menus;
 using TransactionServices;
-using Utilities.Factories;
+using Utilities.Interfaces;
 using Utilities.Models;
-using Utilities.Services;
-using static Azure.Core.HttpHeader;
 using static Utilities.Enums;
-using Addon = MrD.Menu.Addon;
-using AddonItem = MrD.Menu.AddonItem;
 using AddOnReference = MrD.Menu.AddOnReference;
 using Availability = MrD.Menu.Availability;
 using Item = MrD.Menu.Item;
-using Option = MrD.Menu.Option;
 using Section = MrD.Menu.Section;
 
 namespace Utilities
@@ -143,31 +134,29 @@ namespace Utilities
 				.ConfigureEspressoBeverages(TSConstants.MrDRevenueCentre)
 				.BuildMenu();
 
-			foreach (var section in tsMenu.Sections.OrderBy(section => section.OrderIndex))
+
+			var menuSections = GetMenuSections(menuType, tsMenu);
+
+			foreach (var section in menuSections)
 			{
 				var sectionId = _uniqueNumberGenerator.Next();
+				var timeCategoryIds = new List<int>();
 				var timeCategoryId = _uniqueNumberGenerator.Next();
 
-				var timeCategoryIds = section.StrippedTitle == MenuSections.Breakfast.Humanize() || section.StrippedTitle == MenuSections.Limited.Humanize()
-					? new List<int> { timeCategoryId }
-					: new List<int>();
+				timeCategoryIds.Add(timeCategoryId);
 
 				var menuSection = new Section()
 				{
 					name = section.StrippedTitle,
 					sku = sectionId.ToString(),
 					visible = true,
-					availability = new Availability
-					{
-						time_category_ids = timeCategoryIds,
-						status = "visible",
-						description = "Available during breakfast hours"
-					}
+					availability = GetMenuSectionAvailibility(section, menuType, timeCategoryIds)
 				};
 
 				foreach (var meal in section.ComboMeals)
 				{
 					var id = _uniqueNumberGenerator.Next();
+
 					FeaturedItemCheck(RemoveMealSuffix(meal.Name), id, featuredItems);
 					ConfigureStandardComboAddons(ref addonSectionCreated, addons, meal);
 
@@ -179,11 +168,13 @@ namespace Utilities
 						image_url = meal.ImageUrl,
 						visible = true,
 						description = meal.Description,
-						variants = PopulateMealVariants(meal, addons)
+						variants = PopulateMealVariants(meal, addons),
+						section_name = section.IsLimitedMenu ? meal.Tags.FirstOrDefault(tag => tag.StartsWith("01"))?.Split("-")[2].Trim() : string.Empty
 					});
 				}
 
-				SetTimeCategoryiesForLimitedItems(section, timeCategoryId);
+				if (!menuType.Contains(TSConstants.FullMenuType, StringComparison.OrdinalIgnoreCase))
+					SetTimeCategoryiesForMenuSections(section, timeCategoryId);
 
 				AddMenuSection(menuSection);
 			}
@@ -191,9 +182,32 @@ namespace Utilities
 			return _mrdMenu;
 		}
 
-		private void SetTimeCategoryiesForLimitedItems(PoS.TransactionServices.DTO.Section section, int timeCategoryId)
+		private Availability GetMenuSectionAvailibility(PoS.TransactionServices.DTO.Section section, string menuType, List<int> timeCategoryIds)
 		{
-			if (section.StrippedTitle == MenuSections.Breakfast.Humanize())
+			switch(section, menuType)
+			{
+				case ({ IsBreakfast: true } or { IsLimitedMenu: true }, _):
+					return new Availability
+					{
+						time_category_ids = timeCategoryIds,
+						status = "visible",
+						description = "Available during breakfast hours"
+					};
+				case (_, var mt) when mt.Contains(TSConstants.FullMenuType, StringComparison.OrdinalIgnoreCase):
+					return new Availability();
+				default:
+					return new Availability
+					{
+						time_category_ids = timeCategoryIds,
+						status = "visible",
+						description = "Available after breakfast hours"
+					};
+			}
+		}
+
+		private void SetTimeCategoryiesForMenuSections(PoS.TransactionServices.DTO.Section menuSection, int timeCategoryId)
+		{
+			if(menuSection.IsBreakfast || menuSection.IsLimitedMenu)
 			{
 				var timeCategory = new Time_Categories
 				{
@@ -201,16 +215,33 @@ namespace Utilities
 					description = "Items available during breakfast hours",
 					name = "Limited Menu",
 					applicable_times = new List<Applicable_Times>
-								{
-									new Applicable_Times
-									{
-										//start = new Start { hour = _menuGenerationSettings.MrD.StartHour, minute = _menuGenerationSettings.MrD.StartMinute },
-										//end = new End { hour = _menuGenerationSettings.MrD.EndHour, minute = _menuGenerationSettings.MrD.EndMinute },
-										start = new Start { hour = _menuGenerationSettings.MrD.StartHour, minute = _menuGenerationSettings.MrD.StartMinute },
-										end = new End { hour = 16, minute = 0 },
-										recurrance_rule = _menuGenerationSettings.MrD.RecurrenceRule
-									}
-								}
+						{
+							new Applicable_Times
+							{
+								start = new Start { hour = _menuGenerationSettings.MrD.LtdMenuStartHour, minute =  _menuGenerationSettings.MrD.LtdMenuStartMinute},
+								end = new End { hour = _menuGenerationSettings.MrD.LtdMenuEndHour, minute = _menuGenerationSettings.MrD.LtdMenuEndMinute },
+								recurrance_rule = _menuGenerationSettings.MrD.RecurrenceRule
+							}
+						}
+				};
+				_mrdMenu.time_categories.Add(timeCategory);
+			}
+			else
+			{
+				var timeCategory = new Time_Categories
+				{
+					id = timeCategoryId,
+					description = "Items available after breakfast hours",
+					name = "Full Menu",
+					applicable_times = new List<Applicable_Times>
+						{
+							new Applicable_Times
+							{
+								start = new Start { hour = _menuGenerationSettings.MrD.FullMenuStartHour, minute = _menuGenerationSettings.MrD.FullMenuStartMinute },
+								end = new End { hour = _menuGenerationSettings.MrD.FullMenuEndHour, minute = _menuGenerationSettings.MrD.FullMenuEndMinute },
+								recurrance_rule = _menuGenerationSettings.MrD.RecurrenceRule
+							}
+						}
 				};
 				_mrdMenu.time_categories.Add(timeCategory);
 			}
@@ -290,10 +321,30 @@ namespace Utilities
 
 		private void AddMenuSection(Section menuSection)
 		{
-			if (menuSection.items.Any())
+			if (menuSection.name == MenuSections.Limited.Humanize())
 			{
-				_mrdMenu.sections.Add(menuSection);
-				_mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				var newLimitedMenuSections = menuSection.items.GroupBy(item => item.section_name);
+
+				foreach (var limitedMenuSection in newLimitedMenuSections)
+				{
+					_mrdMenu.sections.Add(new Section
+					{
+						id = _uniqueNumberGenerator.Next(),
+						name = limitedMenuSection.Key,
+						sku = _uniqueNumberGenerator.Next().ToString(),
+						visible = true,
+						availability = menuSection.availability,
+						items = limitedMenuSection.ToList()
+					});
+				}
+			}
+			else
+			{
+				if (menuSection.items.Any())
+				{
+					_mrdMenu.sections.Add(menuSection);
+					_mrdMenu.sections.ForEach(x => x.id = _uniqueNumberGenerator.Next());
+				}
 			}
 		}
 	}

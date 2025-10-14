@@ -11,7 +11,7 @@ using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Utilities;
-using Utilities.Services;
+using Utilities.Interfaces;
 
 namespace Automation
 {

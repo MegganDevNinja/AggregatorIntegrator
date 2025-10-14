@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using UberEats.Menu;
-using Utilities.Services;
+using Utilities.Interfaces;
 using Utilities.Helpers;
 using static Utilities.Enums;
 
@@ -50,14 +50,13 @@ namespace Utilities.Strategies
 
 			foreach (var alacarteItem in _alacarteItems)
 			{
-				var defaultItem = ComboMealHelper.GetLowestDefaultItem(alacarteItem.ComboMealItems);
-				var defaultPrice = ComboMealHelper.GetDefaultPrice(defaultItem);
+				var mainItem = alacarteItem?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems();
 
 				variants.Add(_uberVariantBuilder
 						.BuildAlacarteItem(alacarteItem, TSConstants.Only, alacarteItem.ComboMealId)
 						.ConfigureCondiments(alacarteItem.Name, alacarteItem.ComboMealItems)
 						.AddModifierGroupsToVariant(false)
-						.ConfigureGroupedVariantPrice(defaultItem, priceInfo?.price ?? 0, TSConstants.Only)
+						.ConfigureGroupedVariantPrice(mainItem, priceInfo?.price ?? 0, TSConstants.Only)
 						.BuildVariant());
 
 				variants.Add(_uberVariantBuilder
@@ -67,7 +66,7 @@ namespace Utilities.Strategies
 						.ConfigureSideCondiments(alacarteItem.Name, _mediumSides, TSConstants.Sides)
 						.ConfigureDrinks(alacarteItem.Name, _mediumDrinks, TSConstants.Medium)
 						.AddModifierGroupsToVariant(_isSideAndDip)
-						.ConfigureGroupedVariantPrice(alacarteItem.ComboMealItems.FirstOrDefault() ?? new ComboMealItems(), priceInfo?.price ?? 0, TSConstants.Medium,
+						.ConfigureGroupedVariantPrice(mainItem, priceInfo?.price ?? 0, TSConstants.Medium,
 						_mediumSides, _mediumDrinks)
 						.BuildVariant());
 
@@ -78,7 +77,7 @@ namespace Utilities.Strategies
 						.ConfigureSideCondiments(alacarteItem.Name, _largeSides, TSConstants.Sides)
 						.ConfigureDrinks(alacarteItem.Name, _largeDrinks, TSConstants.Large, petBottleStore: petBottleStore)
 						.AddModifierGroupsToVariant(_isSideAndDip)
-						.ConfigureGroupedVariantPrice(alacarteItem.ComboMealItems.FirstOrDefault() ?? new ComboMealItems(), priceInfo?.price ?? 0, TSConstants.Large,
+						.ConfigureGroupedVariantPrice(mainItem, priceInfo?.price ?? 0, TSConstants.Large,
 						_largeSides, _largeDrinks)
 						.BuildVariant());
 			}

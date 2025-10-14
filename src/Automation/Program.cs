@@ -19,7 +19,7 @@ using UberEats;
 using UberEats.Menu;
 using Utilities;
 using Utilities.Factories;
-using Utilities.Services;
+using Utilities.Interfaces;
 
 var host = new HostBuilder()
 .ConfigureFunctionsWebApplication()
@@ -44,9 +44,6 @@ var host = new HostBuilder()
 	services.AddFeatureManagement(context.Configuration);
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
-	services.AddTransient<LookupDataGenerator>();
-	services.AddTransient<MrDMenuGenerator>();
-	services.AddTransient<UberMenuGenerator>();
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
@@ -57,9 +54,6 @@ var host = new HostBuilder()
 	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
-	services.AddTransient<BlobStorageClient>();
-	services.AddTransient<MenuExporter>();
-	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<TransactionService>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();

@@ -1,6 +1,6 @@
 ﻿using Kiosk.Menu;
 using PoS.TransactionServices.DTO;
-namespace Utilities.Services
+namespace Utilities.Interfaces
 {
 	public interface IKioskVariantBuilder
 	{
