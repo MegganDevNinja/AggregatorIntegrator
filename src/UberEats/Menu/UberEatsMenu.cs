@@ -35,6 +35,8 @@ namespace UberEats.Menu
 
 		public Tax_Info tax_info { get; set; }
 		public string? image_url { get; set; } = default!;
+		public bool is_breakfast { get; set; }
+		public bool is_limited { get; set; }
 	}
 
 	public class Visibility_Info
@@ -155,6 +157,8 @@ namespace UberEats.Menu
 	{
 		public string type { get; set; }
 		public string id { get; set; }
+		public bool is_breakfast { get; set; }
+		public bool is_limited { get; set; }
 	}
 
 	public class Modifier_Groups

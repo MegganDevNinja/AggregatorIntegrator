@@ -5,17 +5,14 @@ using Humanizer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
-using Newtonsoft.Json;
 using Persistence;
 using Persistence.Entities;
 using PoS;
-using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
-using TransactionServices;
 using UberEats;
 using UberEats.Menu;
-using Utilities.Models;
 using Utilities.Interfaces;
+using Utilities.Models;
 using static Utilities.Enums;
 using UberEatsStore = UberEats.Order;
 
@@ -25,42 +22,26 @@ namespace Utilities
 	{
 		private readonly UberService _uberService;
 		private readonly MenuGenerationSettings _menuGenerationSettings;
-		private readonly TransactionService _service;
-		private readonly ITokenService _tokenService;
-		private readonly IBlobClientService _blobService;
-		private readonly ITSAuthenticationService _tsAuthenticationService;
-		private readonly ITSMenuBuilder _menuBuilder;
 		private readonly IMenuGeneratorBuilder _menuGeneratorBuilder;
-		private readonly IUberVariantBuilder _uberVariantBuilder;
 		private readonly IVariantStrategyFactory _variantStrategyFactory;
-		private readonly TSSignInService _signInService;
 		private readonly Repository _repository;
 		private readonly IFeatureManager _featureManager;
 		private readonly ILogger _logger;
 		private readonly UniqueId _uniqueNumberGenerator = new();
 		private int menuItemId = 1;
-		private bool UnconventionalMeal = false;
 		private bool _noShakes;
 		private bool _petBottle;
 
-		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository,
-			IFeatureManager featureManager, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
-			ITSAuthenticationService tsAuthenticationService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder,
-			IUberVariantBuilder uberVariantBuilder, IVariantStrategyFactory variantStrategyFactory) : base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
+		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, 
+			IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository, IFeatureManager featureManager, IMenuGeneratorBuilder menuGeneratorBuilder,
+			IVariantStrategyFactory variantStrategyFactory, ITSMenuBuilder menuBuilder) : base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
 			_uberService = uberService;
 			_menuGenerationSettings = menuGenerationSettings.Value;
-			_service = transactionService;
 			_logger = logger;
 			_repository = repository;
 			_featureManager = featureManager;
-			_tokenService = tokenService;
-			_blobService = blobClientService;
-			_signInService = signInService;
-			_tsAuthenticationService = tsAuthenticationService;
-			_menuBuilder = menuBuilder;
 			_menuGeneratorBuilder = menuGeneratorBuilder;
-			_uberVariantBuilder = uberVariantBuilder;
 			_variantStrategyFactory = variantStrategyFactory;
 		}
 
@@ -74,7 +55,7 @@ namespace Utilities
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
 
-			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail.Where(detail => detail.MenuType.Contains(TSConstants.FullMenuType)))
+			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail.Where(x => x.MenuType.Contains(TSConstants.TwentyFourHourMenu)))
 			{
 				var processMenu = await ProcessMenuDetailAsync(detail, cachedMenuStoreIds, generatedMenus);
 
@@ -141,8 +122,9 @@ namespace Utilities
 			_petBottle = IsPetBottleStore(detail.MenuType);
 
 			var customBuiltMenu = BuildMenuAsync(detail.StoreId, TSConstants.UberEatsRevenueCentre);
-
-			generatedMenus.Add((await PopulateUberEatsMenu(customBuiltMenu, detail.MenuType), detail.MenuType));
+			var uberMenu = await PopulateUberEatsMenu(customBuiltMenu, detail.MenuType, detail.StoreId);
+			
+			generatedMenus.Add((uberMenu, detail.MenuType));
 			return generatedMenus;
 		}
 
@@ -170,39 +152,53 @@ namespace Utilities
 						(uberStore, oheicsUberStore) => new { uberStore, oheicsUberStore })
 				.Select(async x =>
 				{
-					if (x.oheicsUberStore.BKId == "00021092" || x.oheicsUberStore.BKId == "00022110" || x.oheicsUberStore.BKId == "00021111")
+					await semaphore.WaitAsync();
+
+					var menuType = new List<string> { x.oheicsUberStore.MenuType };
+
+					menuType = GetStoreMenuType(x.oheicsUberStore);
+
+					var menuName = string.Join("_", menuType);
+
+					try
 					{
-						await semaphore.WaitAsync();
-
-						var menuType = new List<string> { x.oheicsUberStore.MenuType };
-
-						if (x.oheicsUberStore.PET)
-							menuType.Add("PET");
-
-						if (x.oheicsUberStore.NoShakes)
-							menuType.Add("NoShakes");
-
-						if (x.oheicsUberStore.IsFullMenu)
-							menuType.Add("Full");
-
-						var menuName = string.Join("_", menuType);
-
-						try
+						if (menuMappings.TryGetValue(menuName, out var selectedMenu))
 						{
-							if (menuMappings.TryGetValue(menuName, out var selectedMenu))
+							//Set store availability for non-24 hour stores from db
+							if (!x.oheicsUberStore.IsTwentyFourHour)
 							{
 								selectedMenu.menus.ForEach(y => y.service_availability = GetStoreAvailibility(x.uberStore.merchant_store_id, allStoresHours));
-								await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuName);
 							}
-						}
-						finally
-						{
-							semaphore.Release();
+							await UploadUberMenu(x.uberStore, selectedMenu, menuResponseModelList, menuName);
 						}
 					}
+					finally
+					{
+						semaphore.Release();
+					}
+					
 					
 				}));
 			return menuResponseModelList;
+		}
+
+		private List<string> GetStoreMenuType(OheicsStore tsStore)
+		{
+			var menuTypeList = new List<string> { tsStore.MenuType };
+
+			if (tsStore.PET)
+				menuTypeList.Add(TSConstants.PET);
+
+			if (tsStore.NoShakes)
+				menuTypeList.Add(TSConstants.NoShakes);
+
+			if (tsStore.IsFullMenu)
+				menuTypeList.Add(TSConstants.FullMenuType);
+
+			if (tsStore.IsTwentyFourHour)
+				menuTypeList.Add(TSConstants.TwentyFourHourMenu);
+
+			return menuTypeList;
 		}
 
 		public async Task<List<MenuResponseModel>> UploadUberMenu(UberEatsStore.Store uberStore, UberEatsMenu menu, List<MenuResponseModel> menuResponseModels, string menuType)
@@ -265,7 +261,7 @@ namespace Utilities
 			return serviceAvailability;
 		}
 
-		private async Task<UberEatsMenu> PopulateUberEatsMenu(TSMenu tsMenu, string menuType)
+		private async Task<UberEatsMenu> PopulateUberEatsMenu(TSMenu tsMenu, string menuType, string storeId)
 		{
 			menuItemId = 1;
 			var uberMenu = new UberEatsMenu()
@@ -276,14 +272,18 @@ namespace Utilities
 				}
 			};
 
-			var menu = new Menu
-			{
-				title = new Title { translations = new Dictionary<string, string> { { "en_us", $"{MenuName} - {menuType}" } } },
-				id = "burgerKingMenu"
-			};
-
-			uberMenu.menus.Add(menu);
+			var menu = new Menu();
+			var limitedMenu = new Menu();
+			var fullDayMenu = new Menu();
+			var afterHoursMenu = new Menu();
 			var categories = new List<Category>();
+			var limitedMenuCategories = new List<Category>();
+
+			// Configure 24h stores
+			if (menuType.Contains(TSConstants.TwentyFourHourMenu, StringComparison.OrdinalIgnoreCase))
+				Configure24HoursStoreMenu(menuType, uberMenu, ref limitedMenu, ref fullDayMenu, ref afterHoursMenu);
+			else
+				menu = ConfigureStandardStoreMenu(menuType, uberMenu);
 
 			tsMenu = _menuGeneratorBuilder
 				.InjectPopulatedMenu(tsMenu)
@@ -317,17 +317,126 @@ namespace Utilities
 					entities.Add(mainItem.AsEntity());
 				}
 
-				categories.Add(new UberEats.Menu.Category
+				ConfigureStoreMenuCategories(categories, limitedMenuCategories, section, entities);
+			}
+
+			//Assign categories to specific menus
+			AssignStoreMenuCategories(menuType, menu, limitedMenu, fullDayMenu, afterHoursMenu, categories, limitedMenuCategories);
+
+			uberMenu.categories.AddRange(categories);
+			uberMenu.categories.AddRange(limitedMenuCategories);
+			return uberMenu;
+		}
+
+		private static void AssignStoreMenuCategories(string menuType, Menu menu, Menu limitedMenu, Menu fullDayMenu, Menu afterHoursMenu, List<Category> categories, List<Category> limitedMenuCategories)
+		{
+			if (menuType.Contains(TSConstants.TwentyFourHourMenu, StringComparison.OrdinalIgnoreCase))
+			{
+				fullDayMenu.category_ids.AddRange(categories.Select(x => x.id));
+				afterHoursMenu.category_ids.AddRange(categories.Select(x => x.id));
+				limitedMenu.category_ids.AddRange(limitedMenuCategories.Select(lm => lm.id));
+			}
+			else
+			{
+				menu.category_ids.AddRange(categories.Select(x => x.id));
+			}
+		}
+
+		private void ConfigureStoreMenuCategories(List<Category> categories, List<Category> limitedMenuCategories, Section section, List<UberEats.Menu.Entity> entities)
+		{
+			if (section.ComboMeals.Any(meal => meal.IsBreakfast || meal.IsLimitedMenuItem))
+			{
+				limitedMenuCategories.Add(new Category
 				{
 					id = _uniqueNumberGenerator.Next().ToString(),
 					title = new Title().CreateTitle(section.StrippedTitle),
-					entities = entities
+					entities = entities.Where(ent => ent.is_breakfast || ent.is_limited).ToList()
 				});
 			}
-			menu.category_ids.AddRange(categories.Select(x => x.id));
-			uberMenu.categories.AddRange(categories);
 
-			return uberMenu;
+			categories.Add(new UberEats.Menu.Category
+			{
+				id = _uniqueNumberGenerator.Next().ToString(),
+				title = new Title().CreateTitle(section.StrippedTitle),
+				entities = entities.Where(ent => !ent.is_breakfast).ToList()
+			});
+		}
+
+		private Menu ConfigureStandardStoreMenu(string menuType, UberEatsMenu uberMenu)
+		{
+			var menu = new Menu
+			{
+				title = new Title { translations = new Dictionary<string, string> { { "en_us", $"{MenuName} - {menuType}" } } },
+				id = "burgerKingMenu"
+			};
+			uberMenu.menus.Add(menu);
+			return menu;
+		}
+
+		private void Configure24HoursStoreMenu(string menuType, UberEatsMenu uberMenu, ref Menu limitedMenu, ref Menu fullDayMenu, ref Menu afterHoursMenu)
+		{
+			if (!menuType.Contains(TSConstants.TwentyFourHourMenu, StringComparison.OrdinalIgnoreCase))
+				return;
+
+			var days = _menuGenerationSettings.UberEats.DaysOfWeek;
+
+			limitedMenu = new Menu
+			{
+				title = new Title { translations = new Dictionary<string, string> { { "en_us", $"{MenuName} - Limited Menu" } } },
+				id = "twentyFourHourLimitedMenu",
+				service_availability = days.Select(day => new Service_Availability
+				{
+					day_of_week = day,
+					time_periods = new List<Time_Periods>
+					{
+						new Time_Periods
+						{
+							start_time = "06:00",
+							end_time = "11:00"
+						}
+					}
+				}).ToList()
+			};
+
+			fullDayMenu = new Menu
+			{
+				title = new Title { translations = new Dictionary<string, string> { { "en_us", $"{MenuName} - Full Day Menu" } } },
+				id = "fullDayMenu",
+				service_availability = days.Select(day => new Service_Availability
+				{
+					day_of_week = day,
+					time_periods = new List<Time_Periods>
+					{
+						new Time_Periods
+						{
+							start_time = "11:00",
+							end_time = "23:59"
+						}
+					}
+				}).ToList()
+			};
+
+			afterHoursMenu = new Menu
+			{
+				title = new Title { translations = new Dictionary<string, string> { { "en_us", $"{MenuName} - After Hours Menu" } } },
+				id = "afterHoursMenu",
+				service_availability = days.Select(day => new Service_Availability
+				{
+					day_of_week = day,
+					time_periods = new List<Time_Periods>
+					{
+						new Time_Periods
+						{
+							start_time = "00:00",
+							end_time = "06:00"
+						}
+					}
+				}).ToList()
+			};
+
+			uberMenu.menus.Add(limitedMenu);
+			uberMenu.menus.Add(fullDayMenu);
+			uberMenu.menus.Add(afterHoursMenu);
 		}
 
 		private async void ConfigurePromoMeal(Section? section, TSComboMeals meal)
@@ -364,7 +473,9 @@ namespace Utilities
 				{
 					price = (int)Math.Truncate(GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal))
 				},
-				visibility_info = menuType.Contains(TSConstants.FullMenuType)
+				is_breakfast = comboMeal.IsBreakfast,
+				is_limited = comboMeal.IsLimitedMenuItem,
+				visibility_info = menuType.Contains(TSConstants.FullMenuType) || menuType.Contains(TSConstants.TwentyFourHourMenu, StringComparison.OrdinalIgnoreCase)
 					? null
 					: GetVisibilityInfo(comboMeal)
 			};	
@@ -403,8 +514,6 @@ namespace Utilities
 		{
 			return !comboMeal.IsPromoMeal ? comboMeal?.ComboMealId.ToString() ?? string.Empty : $"{comboMeal?.ComboMealId} - {TSConstants.Promo}";
 		}
-
-		
 
 		private Title CreateMealTitle(TSComboMeals comboMeal)
 		{
@@ -504,9 +613,6 @@ namespace Utilities
 			return variants;
 		}
 
-
-		
-		
 		private Modifier_Groups ModifierGroup(IEnumerable<Item> variants) => new Modifier_Groups()
 		{
 			id = _uniqueNumberGenerator.Next().ToString(),
@@ -521,6 +627,5 @@ namespace Utilities
 			},
 			modifier_options = variants.AsModifierOptions().ToList(),
 		};
-
 	}
 }

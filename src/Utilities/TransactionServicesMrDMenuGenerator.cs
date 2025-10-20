@@ -36,8 +36,7 @@ namespace Utilities
 		private MrDMenu _mrdMenu = new MrDMenu();
 
 
-		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, TransactionService transactionService, MrDRSSPService mrdService, IOptions<MenuGenerationSettings> menuGenerationSettings, 
-			ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService, ITSAuthenticationService tsAuthenticationService,
+		public TransactionServicesMrDMenuGenerator(ILogger<TransactionServicesMrDMenuGenerator> logger, TransactionService transactionService, MrDRSSPService mrdService, IOptions<MenuGenerationSettings> menuGenerationSettings,
 			ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder, IVariantStrategyFactory variantStrategyFactory,
 			IMrDVariantBuilder mrDVariantBuilder) : base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
@@ -133,7 +132,6 @@ namespace Utilities
 				.InjectPopulatedMenu(tsMenu)
 				.ConfigureEspressoBeverages(TSConstants.MrDRevenueCentre)
 				.BuildMenu();
-
 
 			var menuSections = GetMenuSections(menuType, tsMenu);
 

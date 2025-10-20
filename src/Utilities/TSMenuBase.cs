@@ -18,7 +18,6 @@ namespace Utilities
 		private bool _noShakes;
 		private bool _isHalaal;
 		private bool _petBottle;
-		public bool UnconventionalMeal;
 
 		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder) 
 		{
@@ -67,17 +66,16 @@ namespace Utilities
 		public bool IncludeShakes(string menuType)
 		{
 			_noShakes = menuType.Contains(Constants.ShakeBeverage, StringComparison.OrdinalIgnoreCase);
-			return menuType.Contains("Shakes", StringComparison.OrdinalIgnoreCase);
+			return menuType.Contains(Constants.ShakeBeverage, StringComparison.OrdinalIgnoreCase);
 		}
 
 		public bool IsPetBottleStore(string menuType)
 		{
-			_petBottle = menuType.Contains("PET", StringComparison.OrdinalIgnoreCase);
-			return menuType.Contains("PET", StringComparison.OrdinalIgnoreCase);
+			_petBottle = menuType.Contains(TSConstants.PET, StringComparison.OrdinalIgnoreCase);
+			return menuType.Contains(TSConstants.PET, StringComparison.OrdinalIgnoreCase);
 		}
 
 		public string RemoveMealSuffix(string mealName) => mealName.Replace("Meal", "").Trim();
-		
 
 		public ComboMealItems GetLowestDefaultItem(List<ComboMealItems> comboMealItems)
 		{

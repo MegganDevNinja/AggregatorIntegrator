@@ -26,7 +26,9 @@ namespace UberEats.Menu
 			return new Entity()
 			{
 				id = item.id,
-				type = ItemType
+				type = ItemType,
+				is_limited = item.is_limited,
+				is_breakfast = item.is_breakfast
 			};
 		}
 

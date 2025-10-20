@@ -6,6 +6,6 @@ namespace Common
 	{
 		public string StoreId { get; set; }
 		public string MenuType { get; set; }
-		public string RvcRef { get; set; }
+		public string StoreName { get; set; }
 	}
 }

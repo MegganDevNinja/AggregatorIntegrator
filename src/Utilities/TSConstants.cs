@@ -160,7 +160,10 @@ namespace Utilities
 		public const string DipsAndSauces = "Dips & Sauces";
 		public const string MegaKingBox = "Mega King Box";
 		public const string FullMenuType = "Full";
+		public const string TwentyFourHourMenu = "24Hour";
 		public const string Limited = "Limited";
+		public const string NoShakes = "NoShakes";
+		public const string PET = "PET";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 
