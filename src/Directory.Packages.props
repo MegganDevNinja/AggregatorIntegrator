@@ -89,6 +89,8 @@
     <PackageVersion Include="PnP.Framework" Version="1.11.0" />
     <PackageVersion Include="System.Linq.Async" Version="6.0.1" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.49.0" />
+    <!-- Transitive Dependencies (explicitly pinned for CPM) -->
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="7.0.0" />
     <!-- Code Analysis -->
     <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="9.0.0" />
   </ItemGroup>
