@@ -40,7 +40,7 @@ namespace WorkflowHost
 					endpointConfiguration.LimitMessageProcessingConcurrencyTo(5);
 
 					var transport = endpointConfiguration.UseTransport<AzureStorageQueueTransport>(new QueueServiceClient(connectionString), new BlobServiceClient(connectionString), new TableServiceClient(connectionString));
-					
+
 					//Needs to be 2 minutes to give oheics time to finish processing
 					transport.MessageInvisibleTime(TimeSpan.FromMinutes(2));
 					transport.DelayedDelivery().UseTableName($"{Constants.Endpoints.OrderProcessor.ToLower()}delay");

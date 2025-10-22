@@ -4,23 +4,23 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
-using Utilities;
 using Utilities.Interfaces;
+using Utilities.MenuGenerators.MrD;
 
 namespace Automation
 {
-    public class TSGenerateMrDMenus
-    {
-        private readonly ILogger<TSGenerateMrDMenus> _logger;
+	public class TSGenerateMrDMenus
+	{
+		private readonly ILogger<TSGenerateMrDMenus> _logger;
 		private readonly TransactionServicesMrDMenuGenerator _mrDMenuGenerator;
 
 		public TSGenerateMrDMenus(ILogger<TSGenerateMrDMenus> logger, TransactionServicesMrDMenuGenerator mrDMenuGenerator, IVariantStrategyFactory variantStrategyFactory)
-        {
-            _logger = logger;
+		{
+			_logger = logger;
 			_mrDMenuGenerator = mrDMenuGenerator;
-        }
+		}
 
-        [Function("TSGenerateMrDMenus")]
+		[Function("TSGenerateMrDMenus")]
 		public async Task Run(
 			[HttpTrigger(AuthorizationLevel.Function, "get", Route = null)] HttpRequest req,
 			ILogger log)

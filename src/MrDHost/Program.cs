@@ -56,9 +56,9 @@ namespace MrDHost
 					endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
 					endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
 					endpointConfiguration.AuditSagaStateChanges(Constants.AuditQueueName);
-					
+
 					var metrics = endpointConfiguration.EnableMetrics();
-					
+
 					metrics.SendMetricDataToServiceControl(
 						serviceControlMetricsAddress: Constants.MetricsQueueName,
 						interval: TimeSpan.FromSeconds(10));
@@ -70,7 +70,7 @@ namespace MrDHost
 					var instrumentationKey = context.Configuration.GetSection("ApplicationInsights:ConnectionString").Value ??
 											 Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING");
 
-					builder.AddApplicationInsights(instrumentationKey);				
+					builder.AddApplicationInsights(instrumentationKey);
 				})
 				.ConfigureWebHostDefaults(webBuilder =>
 				{

@@ -59,14 +59,14 @@ namespace API.Service
 				var rowKey = KioskSystemUniqueId.KioskUniqueId(retryRequest.OrderId, retryRequest.SessionId);
 				var originalOrder = await _repository.Get(rowKey);
 
-				if(originalOrder is null)
+				if (originalOrder is null)
 				{
 					_logger.LogTrace($"Original Order: {retryRequest.OrderId} SessionId: {retryRequest.SessionId} for Store {retryRequest.StoreId} does not exist");
 					return Result.Failure($"Original Order: {retryRequest.OrderId} SessionId: {retryRequest.SessionId} does not exist.");
 				}
 
 				var originalOrderState = await ValidateOrder(rowKey, originalOrder);
-				if(originalOrderState.Value.SystemStatus != SystemStatus.Failed.ToString())
+				if (originalOrderState.Value.SystemStatus != SystemStatus.Failed.ToString())
 				{
 					_logger.LogTrace($"Original Order: {retryRequest.OrderId} SessionId: {retryRequest.SessionId} is currently in {originalOrderState.Value.SystemStatus} and cannot be retried at this point.");
 					return Result.Failure($"Original Order is currently {originalOrderState.Value.SystemStatus} and cannot be retried at this point.");

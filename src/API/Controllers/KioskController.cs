@@ -16,6 +16,7 @@ using NServiceBus;
 using Persistence;
 using UberEats.Order;
 using Utilities;
+using Utilities.MenuGenerators.Kiosk;
 using OrderValidationAndRetryService = API.Service.OrderValidationAndRetryService;
 
 namespace API.Controllers
@@ -52,7 +53,8 @@ namespace API.Controllers
 		   Log(request)
 			   .AsOrder()
 			   .Check(async x => await _repository.Add(x))
-			   .Tap(async result => {
+			   .Tap(async result =>
+			   {
 
 				   var sendOptions = new SendOptions();
 				   sendOptions.SetHeader("ApiControllerName", "KioskController");
@@ -66,20 +68,20 @@ namespace API.Controllers
 					   OrderPaymentOption = request.OrderPaymentOption,
 					   IsTsStore = true,
 					   TableNumber = result?.TableNumber
-				   },sendOptions);
-				   })
+				   }, sendOptions);
+			   })
 			   .TapError(error => _logger.LogError(error))
 			   .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok($"Order {request.OrderId} successfully received") : BadRequest(result.Error));
 
 		[HttpGet("{storeId}/Status/{orderId}")]
-		public async Task<IActionResult> Status(string orderId,string storeId,string sessionId)
+		public async Task<IActionResult> Status(string orderId, string storeId, string sessionId)
 		{
-			var rowKey = KioskSystemUniqueId.KioskUniqueId(orderId,sessionId);
-			
+			var rowKey = KioskSystemUniqueId.KioskUniqueId(orderId, sessionId);
+
 			var repoOrder = await _repository.Get(rowKey);
 			if (repoOrder is null)
 				return BadRequest($"Error retrieving order for OrderId: {orderId}, SessionId:{sessionId} for Store:{storeId}");
-			var orderStatus =  await _orderValidationAndRetryService.ValidateOrder(orderId, repoOrder);
+			var orderStatus = await _orderValidationAndRetryService.ValidateOrder(orderId, repoOrder);
 
 			return Ok(orderStatus.Value);
 
@@ -99,5 +101,5 @@ namespace API.Controllers
 
 	}
 
-	
+
 }

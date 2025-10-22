@@ -23,8 +23,6 @@ namespace Persistence
 		private const string SerializedDataColumnName = "data";
 		private readonly ILogger<Repository> _logger;
 
-		protected Repository() { }
-
 		public Repository(IOptions<Settings> options, TableServiceClient tableServiceClient, ILogger<Repository> logger)
 		{
 			_tableClient = new TableClient(options.Value.StorageConnectionString, Constants.OrdersTableName);
@@ -91,7 +89,7 @@ namespace Persistence
 
 					_logger.LogError($"ETag conflict for Order: {order.Id}, retrying ({retryCount}/{MaxRetries})...");
 				}
-				catch(Exception ex) 
+				catch (Exception ex)
 				{
 					_logger.LogError($"Critical Exception: {ex.Message} for Order Id: {order.Id}");
 					throw; // Give up after max retries

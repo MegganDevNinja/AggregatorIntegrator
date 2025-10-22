@@ -30,7 +30,7 @@ namespace API.Models
 		public int OrderType { get; set; } = default!;
 
 		[JsonPropertyName("tenders")]
-		public Tender[] Tenders { get; set; } = default!; 
+		public Tender[] Tenders { get; set; } = default!;
 
 		[JsonPropertyName("type")]
 		public string Type { get; set; } = default!;

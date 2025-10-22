@@ -51,10 +51,10 @@ namespace PoS.OHEICS.Store
 		//public int SpecialInstructionsMaxLength { get; set; }
 		//public Storeaddress StoreAddress { get; set; }
 		//public object[] StoreAttributeList { get; set; }
-		  public int StoreId { get; set; }
+		public int StoreId { get; set; }
 		//public object[] StoreKeyValuePairList { get; set; }
 		//public string StoreMessage { get; set; }
-		  public string StoreName { get; set; }
+		public string StoreName { get; set; }
 		//public bool SupportsDeliveryToSearchAddress { get; set; }
 		//public string TelephoneNumber { get; set; }
 		//public object TimeZoneInfo { get; set; }

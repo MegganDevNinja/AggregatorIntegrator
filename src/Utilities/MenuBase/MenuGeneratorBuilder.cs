@@ -6,7 +6,7 @@ using PoS.TransactionServices.DTO;
 using Utilities.Interfaces;
 using static Utilities.Enums;
 
-namespace Utilities
+namespace Utilities.MenuBase
 {
 	public class MenuGeneratorBuilder : IMenuGeneratorBuilder
 	{
@@ -16,7 +16,7 @@ namespace Utilities
 		private readonly MenuGenerationSettings _menuGenerationSettings;
 		private TSMenu _tsMenu = new();
 
-		public MenuGeneratorBuilder(IFeatureManager featureManager, IOptions<MenuGenerationSettings> menuGenerationSettings) 
+		public MenuGeneratorBuilder(IFeatureManager featureManager, IOptions<MenuGenerationSettings> menuGenerationSettings)
 		{
 			_featureManager = featureManager;
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -59,10 +59,10 @@ namespace Utilities
 		public IMenuGeneratorBuilder ConfigureEspressoBeverages(string rvcRef)
 		{
 			var beveragesSection = _tsMenu.Sections.FirstOrDefault(section => section.StrippedTitle == MenuSections.Beverages.Humanize());
-			var espressoBeverages = beveragesSection is not null 
+			var espressoBeverages = beveragesSection is not null
 				? beveragesSection.ComboMeals
 				.Where(meal => meal.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages, StringComparison.OrdinalIgnoreCase)))
-				.ToList() 
+				.ToList()
 				: new List<TSComboMeals>();
 
 			if (rvcRef == TSConstants.MrDRevenueCentre)
@@ -91,7 +91,7 @@ namespace Utilities
 					.ToList()
 					.ForEach(group =>
 					{
-						if(group.ComboMealItems is not null && group.ComboMealItems.Any())
+						if (group.ComboMealItems is not null && group.ComboMealItems.Any())
 						{
 							group.ComboMealItems.RemoveAll(item =>
 							item.Tags.Any(tag => tag.Contains(TSConstants.HotBeverages, StringComparison.OrdinalIgnoreCase)));

@@ -28,7 +28,7 @@ namespace TracingHost
 				options.EnableAdaptiveSampling = false;
 				options.EnableRequestTrackingTelemetryModule = true;
 			});
-		
+
 			services.AddHealthChecks()
 				.AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
 			services.AddControllers();

@@ -1,7 +1,7 @@
 ﻿
 namespace Utilities
 {
-	
+
 	public class UniqueId
 	{
 		private int _lastNumber = 100000;

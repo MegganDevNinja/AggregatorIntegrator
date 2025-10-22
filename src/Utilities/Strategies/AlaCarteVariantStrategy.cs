@@ -1,11 +1,9 @@
-﻿using Humanizer;
-using Kiosk.Menu;
+﻿using Kiosk.Menu;
 using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using UberEats.Menu;
 using Utilities.Helpers;
 using Utilities.Interfaces;
-using static Utilities.Enums;
 
 namespace Utilities.Strategies
 {

@@ -39,7 +39,7 @@ namespace Utilities.Strategies
 
 		private void InitializeMealContext(TSComboMeals comboMeal, bool petBottleStore)
 		{
-			(_alacarteItems, _mediumSides, _mediumDrinks, _largeSides, _largeDrinks, _isSideAndDip, _drinks) = 
+			(_alacarteItems, _mediumSides, _mediumDrinks, _largeSides, _largeDrinks, _isSideAndDip, _drinks) =
 				ComboMealHelper.GetGroupedMealsContext(comboMeal, _settings, petBottleStore);
 		}
 
@@ -90,7 +90,7 @@ namespace Utilities.Strategies
 			InitializeMealContext(comboMeal, petBottleStore);
 			var variants = new List<MrDVariant>();
 
-			foreach(var alacarteItem in _alacarteItems)
+			foreach (var alacarteItem in _alacarteItems)
 			{
 				variants.Add(_mrDVariantBuilder
 				.BuildAlacarteItem(alacarteItem, alacarteItem.ComboMealId, TSConstants.Only)

@@ -20,7 +20,7 @@ namespace API.Controllers
 	{
 		private readonly Repository _repository;
 
-		public UberEatsController(ILogger<UberEatsController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient) : 
+		public UberEatsController(ILogger<UberEatsController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient) :
 			base(logger, messageSession, telemetryClient)
 		{
 			_repository = repository;
@@ -32,11 +32,11 @@ namespace API.Controllers
 			Log(request)
 				.AsOrder()
 				.Check(async x => await _repository.Add(x))
-				.Tap(async result => 
+				.Tap(async result =>
 				{
 					var sendOptions = new SendOptions();
 					sendOptions.SetHeader("TimeReceived", DateTimeOffset.UtcNow.ToString("o"));
-					
+
 					await _messageSession.Send(new PlaceOrder()
 					{
 						OrderId = result.Id,

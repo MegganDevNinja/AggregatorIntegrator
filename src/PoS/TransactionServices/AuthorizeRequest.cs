@@ -15,6 +15,6 @@ namespace PoS.TransactionServices
 		public string scope { get; set; } = default!;
 		public string code_challenge { get; set; } = default!;
 		public string code_challenge_method { get; set; } = default!;
-		
+
 	}
 }

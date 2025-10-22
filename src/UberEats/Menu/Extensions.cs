@@ -45,7 +45,7 @@ namespace UberEats.Menu
 		{
 			var options = new List<Modifier_Options>();
 
-			foreach (var item in items) 
+			foreach (var item in items)
 			{
 				options.Add(item.AsModifierOption());
 			}

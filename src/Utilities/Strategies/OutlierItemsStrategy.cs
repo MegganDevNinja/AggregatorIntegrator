@@ -41,8 +41,8 @@ namespace Utilities.Strategies
 		public List<MrDVariant> Create(TSComboMeals comboMeal, List<MrD.Menu.AddOnReference> addons = default!, MrDMenu mrDMenu = default!, bool petBottleStore = false)
 		{
 			var variants = new List<MrDVariant>();
-			
-			foreach(var group in comboMeal?.ComboGroups)
+
+			foreach (var group in comboMeal?.ComboGroups)
 			{
 				variants.Add(_mrDVariantBuilder
 				.ConfigureOutlierItems(group)
@@ -53,7 +53,7 @@ namespace Utilities.Strategies
 			return variants;
 		}
 
-		public List<Kiosk.Menu.KioskVariant> Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, Kiosk.Menu.KioskMenu kioskMenu = default!, 
+		public List<Kiosk.Menu.KioskVariant> Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, Kiosk.Menu.KioskMenu kioskMenu = default!,
 			List<Kiosk.Menu.OptionReference> options = default!)
 		{
 			var variants = new List<KioskVariant>();
@@ -76,8 +76,8 @@ namespace Utilities.Strategies
 
 				variants.Add(variant);
 			}
-			
-			
+
+
 			return variants;
 		}
 	}

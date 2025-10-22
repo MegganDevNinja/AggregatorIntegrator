@@ -49,17 +49,17 @@ namespace PoS.Handlers
 
 				orderData = await SetupOrder(message, orderData, context, retryCount).ConfigureAwait(false);
 
-				if(retryCount < 2 && orderData.IsEmpty())
+				if (retryCount < 2 && orderData.IsEmpty())
 					throw new ForceRetryException();
-				
-				if(retryCount == 2 && orderData.IsEmpty())
+
+				if (retryCount == 2 && orderData.IsEmpty())
 					return;
 			}
 			else
 			{
 				orderData = PopulateOrderData(message.SessionId, message.BasketTotal, message.OrderId, message.DisplayId, message.PaymentOptionsId, message.Aggregator);
 			}
-			
+
 			await _service.PlaceOrder(orderData.SessionId, orderData.BasketTotal, OrderExtensions.GetOrderId(orderData.OrderId, orderData.DisplayId), orderData.PaymentOptionsId, orderData.Aggregator)
 				.Match(
 				async (submittedOrder) =>
@@ -90,7 +90,7 @@ namespace PoS.Handlers
 					}
 
 				}).ConfigureAwait(false);
-			
+
 		}
 
 		private async Task<OrderData> SetupOrder(PlaceOrder message, OrderData orderData, IMessageHandlerContext context, int retryCount)
@@ -100,7 +100,8 @@ namespace PoS.Handlers
 
 			await _service.CreateOrder(order, message.StoreId)
 				.Match(
-				submittedOrder => {
+				submittedOrder =>
+				{
 					orderData = PopulateOrderData(submittedOrder.sessionId, submittedOrder.basketTotal, message.OrderId, message.DisplayId, message.PaymentOptionsId, message.Aggregator);
 				},
 				async error =>
@@ -115,7 +116,7 @@ namespace PoS.Handlers
 							Error = error
 						});
 					}
-					
+
 				}).ConfigureAwait(false);
 			return orderData;
 		}

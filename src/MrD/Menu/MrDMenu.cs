@@ -180,7 +180,7 @@ namespace MrD.Menu
 		public string name { get; set; }
 		public int id { get; set; }
 
-		public static implicit operator OptionReference(Option option) => new (option);
+		public static implicit operator OptionReference(Option option) => new(option);
 
 	}
 }

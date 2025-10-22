@@ -171,7 +171,7 @@ namespace Kiosk.Menu
 		public decimal? ordering_price { get; set; }
 		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; }
-		
+
 	}
 
 	public class KioskVariant

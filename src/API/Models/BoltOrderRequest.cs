@@ -4,8 +4,8 @@ using Common;
 
 namespace API.Models
 {
-    public class BoltOrderRequest : BaseOrderRequest
-    {
+	public class BoltOrderRequest : BaseOrderRequest
+	{
 		public override string Aggregator => nameof(OrderAggregator.Bolt);
 		public string provider_id { get; set; } = default!;
 		public int order_id

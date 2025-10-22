@@ -28,7 +28,7 @@ namespace API
 
 			var hiddenSchemas = swaggerDoc.Components.Schemas
 				.Where(schema => !FindAllowedSchema(schema.Key))
-			    .ToList();
+				.ToList();
 
 			if (_env == "Production")
 			{

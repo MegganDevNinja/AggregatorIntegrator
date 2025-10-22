@@ -1,13 +1,13 @@
 ﻿namespace Common
 {
-    public static class Constants
-    {
-	    public static class Endpoints
-	    {
-		    public const string OrderProcessor = "OrderProcessor";
+	public static class Constants
+	{
+		public static class Endpoints
+		{
+			public const string OrderProcessor = "OrderProcessor";
 			public const string MrDProcessor = "MrDProcessor";
 			public const string UberEatsProcessor = "UberEatsProcessor";
-		    public const string SenderEndpointName = "API";
+			public const string SenderEndpointName = "API";
 			public const string Tracing = "TracingProcessor";
 			public const string KioskProcessor = "KioskProcessor";
 			public const string KioskOrderProcessor = "KioskOrderProcessor";
@@ -17,18 +17,18 @@
 		public const string OrdersTableName = "orders";
 		public const string NServiceBusOrdersTable = "norders";
 		public const string StoresTableName = "oheicsstores";
-	    
-        public const string MetricsQueueName = "aggint-monitoring";
-        public const string ErrorQueueName = "aggint-error";
-        public const string AuditQueueName = "aggint-audit";
+
+		public const string MetricsQueueName = "aggint-monitoring";
+		public const string ErrorQueueName = "aggint-error";
+		public const string AuditQueueName = "aggint-audit";
 		public const string MrDClient = "MrD";
-        public const string MrDRSSPClient = "MrDRSSP";
+		public const string MrDRSSPClient = "MrDRSSP";
 		public const string MrDRSSPMenuClient = "MrDRSSPMenu";
 		public const string UberEatsLogin = "UberEatsLogin";
-        public const string UberEatsClient = "UberEats";
-        public const string OHEICSClient = "OHEICS";
-        public const string ApiKey = "ApiKey";
-        public const string BoltClient = "Bolt";
+		public const string UberEatsClient = "UberEats";
+		public const string OHEICSClient = "OHEICS";
+		public const string ApiKey = "ApiKey";
+		public const string BoltClient = "Bolt";
 		public const string KioskClient = "Kiosk";
 		public const string TransactionServiceClient = "TransactionService";
 		public const string TransationServiceAuthClient = "TransactionServiceAuth";

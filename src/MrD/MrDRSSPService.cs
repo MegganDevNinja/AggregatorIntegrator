@@ -20,7 +20,7 @@ namespace MrD
 		private readonly HttpClient _httpGetMenuClient;
 		private readonly ILogger<MrDRSSPService> _logger;
 
-		public MrDRSSPService(ILogger<MrDRSSPService> logger ,IOptions<MenuGenerationSettings> menuSettings, IHttpClientFactory clientFactory)
+		public MrDRSSPService(ILogger<MrDRSSPService> logger, IOptions<MenuGenerationSettings> menuSettings, IHttpClientFactory clientFactory)
 		{
 			_settings = menuSettings.Value;
 			_httpClient = clientFactory.CreateClient(Constants.MrDRSSPClient);
@@ -30,7 +30,8 @@ namespace MrD
 
 		public async Task<Result<int>> UploadMenu(MrDMenu menu) =>
 			await GetToken()
-				.Finally(async _ => { 
+				.Finally(async _ =>
+				{
 					var menuResponse = await Upload(menu);
 					return menuResponse.Map(x => x.menu_id);
 				});
@@ -84,7 +85,7 @@ namespace MrD
 		{
 			request.Headers.Add("X-API-Key", _settings.MrD.Api.XApiKey);
 			request.Headers.Authorization = new AuthenticationHeaderValue("Basic", _settings.MrD.Api.AuthenticationHeader);
-			
+
 			var httpResponse = await _httpGetMenuClient.SendAsync(request).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);

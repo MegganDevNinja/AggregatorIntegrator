@@ -104,7 +104,7 @@ namespace Automation.Services
 
 			bool emailOrUsernameFilled = false;
 			var emailOrUsernameField = page.GetByLabel("Email or User Name");
-		
+
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
@@ -185,7 +185,7 @@ namespace Automation.Services
 				_logger.LogInformation("Password successfully saved on Oracle platform.");
 				return true;
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
 				_logger.LogError($"Could not save password on Oracle platform: {ex.Message}");
 				return false;

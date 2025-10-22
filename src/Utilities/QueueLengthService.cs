@@ -10,7 +10,7 @@ namespace Utilities
 		private readonly Repository _repository;
 		public QueueLengthService(Repository repository)
 		{
-			_repository= repository;
+			_repository = repository;
 		}
 		public async Task<int> GetQueueLength(string connectionString, string queueName)
 		{
@@ -28,6 +28,6 @@ namespace Utilities
 			return result.Value.FirstOrDefault()?.AutoScaleAtQueueLength ?? 0;
 		}
 
-		 
+
 	}
 }

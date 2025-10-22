@@ -15,7 +15,7 @@ namespace Automation.Services
 
 		public SecretClient CreateSecretClient(string keyVaultUri)
 		{
-			if(string.IsNullOrEmpty(keyVaultUri))
+			if (string.IsNullOrEmpty(keyVaultUri))
 			{
 				_logger.LogError("Key Vault Uri is null or empty, please check app configuration settings");
 				return null;

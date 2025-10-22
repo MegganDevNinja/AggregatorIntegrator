@@ -8,7 +8,7 @@ using Azure.Data.Tables;
 
 namespace Persistence.Entities
 {
-	public class MasterStores: ITableEntity
+	public class MasterStores : ITableEntity
 	{
 		public string PartitionKey { get; set; }
 		public string RowKey { get; set; }

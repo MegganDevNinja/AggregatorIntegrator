@@ -12,6 +12,7 @@ using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using Utilities.Interfaces;
+using Utilities.MenuBase;
 using Utilities.Models;
 using static Utilities.Enums;
 using AddOnReference = MrD.Menu.AddOnReference;
@@ -19,7 +20,7 @@ using Availability = MrD.Menu.Availability;
 using Item = MrD.Menu.Item;
 using Section = MrD.Menu.Section;
 
-namespace Utilities
+namespace Utilities.MenuGenerators.MrD
 {
 	public class TransactionServicesMrDMenuGenerator : TSMenuBase
 	{
@@ -54,13 +55,13 @@ namespace Utilities
 			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
 			var tasks = new List<Task>();
 
-			foreach(var detail in _menuGenerationSettings.MrD.TSMenuDetail)
+			foreach (var detail in _menuGenerationSettings.MrD.TSMenuDetail)
 			{
 				await ProcessMenuDetail(cachedMenuStoreIds, detail, menuResponseList);
 			}
 
 			_logger.LogInformation(JsonConvert.SerializeObject(menuResponseList));
-			
+
 		}
 
 		public async Task ProcessMenuDetail(ConcurrentDictionary<string, Result<bool>> cachedMenuStoreIds, TSMenuDetail detail, List<MenuResponseModel> menuResponseList)
@@ -121,11 +122,11 @@ namespace Utilities
 		private MrDMenu PopulateMrDMenu(TSMenu tsMenu, string menuType)
 		{
 
-			_mrdMenu.name = $"{MenuName} - {menuType}"; 
+			_mrdMenu.name = $"{MenuName} - {menuType}";
 			_mrdMenu.menu_type = menuType;
 
 			var featuredItems = new Dictionary<int, string>();
-			bool addonSectionCreated = false;
+			var addonSectionCreated = false;
 			var addons = new List<AddOnReference>();
 
 			tsMenu = _menuGeneratorBuilder
@@ -182,7 +183,7 @@ namespace Utilities
 
 		private Availability GetMenuSectionAvailibility(PoS.TransactionServices.DTO.Section section, string menuType, List<int> timeCategoryIds)
 		{
-			switch(section, menuType)
+			switch (section, menuType)
 			{
 				case ({ IsBreakfast: true } or { IsLimitedMenu: true }, _):
 					return new Availability
@@ -205,7 +206,7 @@ namespace Utilities
 
 		private void SetTimeCategoryiesForMenuSections(PoS.TransactionServices.DTO.Section menuSection, int timeCategoryId)
 		{
-			if(menuSection.IsBreakfast || menuSection.IsLimitedMenu)
+			if (menuSection.IsBreakfast || menuSection.IsLimitedMenu)
 			{
 				var timeCategory = new Time_Categories
 				{
@@ -263,41 +264,41 @@ namespace Utilities
 			}
 		}
 
-        private List<MrD.Menu.MrDVariant> PopulateMealVariants(TSComboMeals comboMeal, List<AddOnReference> addons)
-        {
-            var variants = new List<MrD.Menu.MrDVariant>();
+		private List<MrDVariant> PopulateMealVariants(TSComboMeals comboMeal, List<AddOnReference> addons)
+		{
+			var variants = new List<MrDVariant>();
 
-            switch (comboMeal)
-            {
-                case { IsStandaloneMeal: true }:
-                    var standaloneStrategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
-                    variants.Add(standaloneStrategy?.Create(comboMeal, addons, _mrdMenu, _petBottle) ?? new MrD.Menu.MrDVariant());
-                    break;
-                case { IsOutlierItem: true }:
-                case { IsGroupedMeal: true }:
-                    var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
-                    var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
-                    variants.AddRange(outlierStrategy?.Create(comboMeal, addons, _mrdMenu, _petBottle) ?? new List<MrD.Menu.MrDVariant>());
-                    break;
-                default:
+			switch (comboMeal)
+			{
+				case { IsStandaloneMeal: true }:
+					var standaloneStrategy = _variantStrategyFactory.GetStrategy<ISingleVariantCreationStrategy>(TSConstants.StandaloneMeal);
+					variants.Add(standaloneStrategy?.Create(comboMeal, addons, _mrdMenu, _petBottle) ?? new MrDVariant());
+					break;
+				case { IsOutlierItem: true }:
+				case { IsGroupedMeal: true }:
+					var strategyName = comboMeal.IsOutlierItem ? TSConstants.Outlier : TSConstants.GroupedMeals;
+					var outlierStrategy = _variantStrategyFactory.GetStrategy<IVariantListCreationStrategy>(strategyName);
+					variants.AddRange(outlierStrategy?.Create(comboMeal, addons, _mrdMenu, _petBottle) ?? new List<MrDVariant>());
+					break;
+				default:
 					var exclude = new HashSet<string> { TSConstants.StandaloneMeal, TSConstants.Outlier, TSConstants.GroupedMeals };
 					variants.AddRange(_variantStrategyFactory
 						.GetStrategies<ISingleVariantCreationStrategy>()
 						.Where(s => !exclude.Contains(s.Name))
 						.Select(s => s.Create(comboMeal, addons, _mrdMenu, _petBottle)));
 					break;
-            }
+			}
 
-            return variants;
-        }
+			return variants;
+		}
 
 		private void FeaturedItemCheck(string itemName, int id, Dictionary<int, string> featuredItems)
 		{
-		
+
 			if (_menuGenerationSettings.MrD.FeaturedItems.Any(item => item == itemName.Replace("Meal", "").Trim()))
 			{
 				featuredItems.Add(id, itemName.Replace("Meal", "").Trim());
-				
+
 				_mrdMenu.featured_items = new Featured_Items[]
 				{
 					new Featured_Items

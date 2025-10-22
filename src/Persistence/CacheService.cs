@@ -1,12 +1,7 @@
 ﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using AggregatorIntegrator.Contracts;
 using Common;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Options;
 using static Common.ICacheService;
 
 namespace Persistence
@@ -32,7 +27,7 @@ namespace Persistence
 					ExpiryDate = expiryDate
 				};
 			}
-			catch 
+			catch
 			{
 				return null;
 			}
@@ -40,7 +35,7 @@ namespace Persistence
 
 		public string? GetRefreshToken()
 		{
-			if(_memoryCache.TryGetValue("refresh_token", out string refreshToken))
+			if (_memoryCache.TryGetValue("refresh_token", out string refreshToken))
 			{
 				return refreshToken;
 			}
@@ -50,14 +45,14 @@ namespace Persistence
 
 		public string? Get(OrderAggregator aggregator)
 		{
-			if(_memoryCache.TryGetValue(aggregator, out string token))
+			if (_memoryCache.TryGetValue(aggregator, out string token))
 			{
 				return token;
 			}
 			return null;
 		}
 
-		public void Set(OrderAggregator aggregator,string token)
+		public void Set(OrderAggregator aggregator, string token)
 		{
 			var cacheEntryOptions = new MemoryCacheEntryOptions
 			{
@@ -77,8 +72,8 @@ namespace Persistence
 
 		public TimeSpan? GetTokenExpiryTime()
 		{
-			 _memoryCache.TryGetValue("AbsoluteExpirationRelativeToNow", out TimeSpan? AbsoluteExpirationRelativeToNow);
-			
+			_memoryCache.TryGetValue("AbsoluteExpirationRelativeToNow", out TimeSpan? AbsoluteExpirationRelativeToNow);
+
 			return AbsoluteExpirationRelativeToNow;
 		}
 	}

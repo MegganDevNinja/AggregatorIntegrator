@@ -4,13 +4,14 @@ using MrD.Menu;
 using PoS.TransactionServices.DTO;
 using Utilities.Helpers;
 using Utilities.Interfaces;
+using Section = MrD.Menu.Section;
 
 
-namespace Utilities
+namespace Utilities.MenuGenerators.MrD
 {
 	public class MrDVariantBuilder : IMrDVariantBuilder
 	{
-		private MrD.Menu.MrDVariant _variant = new();
+		private MrDVariant _variant = new();
 		private List<AddOnReference> _addons = new();
 		private UniqueId _uniqueNumberGenerator = new();
 		private readonly MenuGenerationSettings _settings;
@@ -24,7 +25,7 @@ namespace Utilities
 		{
 			var variantName = !string.IsNullOrEmpty(variantSize) ? $"{comboGroup?.Name} {variantSize}" : comboGroup.Name;
 			var comboMealItem = comboGroup?.ComboMealItems?.FirstOrDefault();
-			_variant = new MrD.Menu.MrDVariant
+			_variant = new MrDVariant
 			{
 				name = variantName,
 				id = _uniqueNumberGenerator.NextSet(),
@@ -41,7 +42,7 @@ namespace Utilities
 		{
 			if (comboGroup is not null)
 			{
-				var addonSections = new List<MrD.Menu.Section>();
+				var addonSections = new List<Section>();
 				var variantIdDictionary = new Dictionary<string, int>();
 				var sectionAddons = new List<AddOnReference>();
 
@@ -63,7 +64,7 @@ namespace Utilities
 
 						addons.AddRange(sectionAddons);
 					}
-					else if(!isStandardMeal)
+					else if (!isStandardMeal)
 					{
 						sectionAddons = CreateAddons(comboGroup, mrDMenu, isMainGroup, ref addonSectionCreated, addonSections, variantIdDictionary, comboGroup.ComboMealItems);
 						addons.AddRange(sectionAddons);
@@ -76,7 +77,7 @@ namespace Utilities
 			return this;
 		}
 
-		private List<AddOnReference> CreateAddons(ComboGroups comboGroup, MrDMenu mrDMenu, bool isMainGroup, ref bool addonSectionCreated, List<MrD.Menu.Section> addonSections, Dictionary<string, int> variantIdDictionary, 
+		private List<AddOnReference> CreateAddons(ComboGroups comboGroup, MrDMenu mrDMenu, bool isMainGroup, ref bool addonSectionCreated, List<Section> addonSections, Dictionary<string, int> variantIdDictionary,
 			List<ComboMealItems> comboMealItems, string sideGroupKey = "")
 		{
 			var addons = new List<AddOnReference>();
@@ -109,24 +110,24 @@ namespace Utilities
 			return this;
 		}
 
-		private List<MrD.Menu.OptionReference> CreateVariantOptions(ComboGroups comboGroups, List<ComboMealItems> comboMealItems, string variantSize,
-			Action<MrD.Menu.Option> addOptionToMenu)
+		private List<OptionReference> CreateVariantOptions(ComboGroups comboGroups, List<ComboMealItems> comboMealItems, string variantSize,
+			Action<Option> addOptionToMenu)
 		{
-			var optionList = new List<MrD.Menu.OptionReference>();
+			var optionList = new List<OptionReference>();
 			if (comboGroups is not null)
 			{
-				if ((comboGroups.ComboMealItems.Any(item => !item.CondimentsGroups.Condiments.Any()) && !comboGroups.IsMainGroup)
-					|| (comboGroups.IsMegaKingBox && comboGroups.IsMainGroup))
+				if (comboGroups.ComboMealItems.Any(item => !item.CondimentsGroups.Condiments.Any()) && !comboGroups.IsMainGroup
+					|| comboGroups.IsMegaKingBox && comboGroups.IsMainGroup)
 				{
-					var options = ConfigureOptions(comboGroups, comboMealItems, variantSize) ?? new List<MrD.Menu.Option>();
+					var options = ConfigureOptions(comboGroups, comboMealItems, variantSize) ?? new List<Option>();
 					options.ForEach(option => addOptionToMenu(option));
-					optionList.AddRange(options.Select(x => new MrD.Menu.OptionReference(x)));
+					optionList.AddRange(options.Select(x => new OptionReference(x)));
 				}
 				else
 				{
 					var condimentOptions = ConfigureCondimentOptions(comboGroups);
 					condimentOptions.ForEach(option => addOptionToMenu(option));
-					optionList.AddRange(condimentOptions.Select(x => new MrD.Menu.OptionReference(x)));
+					optionList.AddRange(condimentOptions.Select(x => new OptionReference(x)));
 				}
 			}
 			return optionList;
@@ -134,12 +135,12 @@ namespace Utilities
 
 		private List<Option> ConfigureOptions(ComboGroups comboGroups, List<ComboMealItems> comboMealItems, string variantSize)
 		{
-			List<MrD.Menu.Option> options = new List<MrD.Menu.Option>();
-			var optionName = variantSize == TSConstants.StandaloneMeal 
-				? comboGroups?.Name 
+			var options = new List<Option>();
+			var optionName = variantSize == TSConstants.StandaloneMeal
+				? comboGroups?.Name
 				: $"Standard Drinks {variantSize}";
 
-			MrD.Menu.Option option = new MrD.Menu.Option()
+			var option = new Option()
 			{
 				id = _uniqueNumberGenerator.NextSet(),
 				name = optionName,
@@ -154,14 +155,14 @@ namespace Utilities
 
 			foreach (var item in comboMealItems)
 			{
-				option.items.Add(new MrD.Menu.Item()
+				option.items.Add(new Item()
 				{
 					id = _uniqueNumberGenerator.NextSet(),
 					name = item?.MenuItemName,
 					sku = comboGroups.IsMainGroup && comboGroups.IsMegaKingBox
 					? $"{item?.MenuRefId}{Constants.MainItemIdentifier} : {item?.ComboPrices.FirstOrDefault()?.Price}"
 					: $"{item?.MenuRefId} : {item?.ComboPrices.FirstOrDefault()?.Price ?? 0}",
-                    price = (float)(((item?.ComboPrices?.FirstOrDefault()?.Price ?? 0m)) - (decimal)defaultPrice) < 0 || comboGroups.IsMegaKingBox
+					price = (float)((item?.ComboPrices?.FirstOrDefault()?.Price ?? 0m) - (decimal)defaultPrice) < 0 || comboGroups.IsMegaKingBox
 					? 0.00F
 					: (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice
 				});
@@ -172,13 +173,13 @@ namespace Utilities
 			return options;
 		}
 
-		private List<MrD.Menu.Option> ConfigureCondimentOptions(ComboGroups comboGroups)
+		private List<Option> ConfigureCondimentOptions(ComboGroups comboGroups)
 		{
-			List<MrD.Menu.Option> options = new List<MrD.Menu.Option>();
+			var options = new List<Option>();
 
 			if (!comboGroups.ComboMealItems.Any())
 			{
-				foreach (var condiment in comboGroups?.CondimentGroups?.Condiments ?? new List<PoS.TransactionServices.DTO.Condiments>())
+				foreach (var condiment in comboGroups?.CondimentGroups?.Condiments ?? new List<Condiments>())
 				{
 					PopulateCondimentOptions(options, condiment);
 				}
@@ -199,9 +200,9 @@ namespace Utilities
 			return options;
 		}
 
-		private void PopulateCondimentOptions(List<Option> options, PoS.TransactionServices.DTO.Condiments condiment)
+		private void PopulateCondimentOptions(List<Option> options, Condiments condiment)
 		{
-			MrD.Menu.Option condimentOption = new MrD.Menu.Option()
+			var condimentOption = new Option()
 			{
 				id = _uniqueNumberGenerator.NextSet(),
 				name = condiment.Name,
@@ -215,7 +216,7 @@ namespace Utilities
 			{
 				if (condimentItem.Prices is not null)
 				{
-					condimentOption.items.Add(new MrD.Menu.Item()
+					condimentOption.items.Add(new Item()
 					{
 						id = _uniqueNumberGenerator.NextSet(),
 						name = condimentItem?.Name,
@@ -234,14 +235,14 @@ namespace Utilities
 
 			var itemAddOns = StandardMealSideAddOns(comboMealItems, variantName, groupName, isMegaKingBox, isMainGroup) ?? new List<Addon>();
 			itemAddOns.ForEach(option => addOptionToMenu(option));
-			addOnList.AddRange(itemAddOns.Select(x => new MrD.Menu.AddOnReference(x)));
+			addOnList.AddRange(itemAddOns.Select(x => new AddOnReference(x)));
 
 			return addOnList;
 		}
 
-		private List<MrD.Menu.Addon> StandardMealSideAddOns(List<ComboMealItems> comboMealItems, string variantName, string groupName, bool isMegaKingBox, bool isMainGroup = false)
+		private List<Addon> StandardMealSideAddOns(List<ComboMealItems> comboMealItems, string variantName, string groupName, bool isMegaKingBox, bool isMainGroup = false)
 		{
-			List<MrD.Menu.Addon> addons = new List<Addon>();
+			List<Addon> addons = new List<Addon>();
 
 			var mediumSides = comboMealItems?.Where(item => _settings.MediumSides.Any(side => item.MenuItemName == side)) ?? new List<ComboMealItems>();
 			var largeSides = comboMealItems?.Except(mediumSides);
@@ -252,7 +253,7 @@ namespace Utilities
 			? comboMealItems.FirstOrDefault()?.MenuItemName
 			: groupName;
 
-			MrD.Menu.Addon addonGroup = new Addon()
+			Addon addonGroup = new Addon()
 			{
 				id = _uniqueNumberGenerator.NextSet(),
 				name = name,
@@ -277,7 +278,7 @@ namespace Utilities
 					send_down_options = true,
 					price = item.IsDefaultKingSizeComboItems || isMegaKingBox
 					? 0
-					: defaultItem?.ComboPrices is null 
+					: defaultItem?.ComboPrices is null
 					? (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0)
 					: (float)(item.ComboPrices?.FirstOrDefault()?.Price - defaultItem?.ComboPrices?.FirstOrDefault()?.Price ?? 0)
 				});
@@ -288,10 +289,10 @@ namespace Utilities
 			return addons;
 		}
 
-		private MrD.Menu.Section GenerateAddonSection(List<ComboMealItems> comboMealItems, string variantKey, Dictionary<string, int> variantIdDictionary, MrDMenu mrDMenu,
+		private Section GenerateAddonSection(List<ComboMealItems> comboMealItems, string variantKey, Dictionary<string, int> variantIdDictionary, MrDMenu mrDMenu,
 			string groupName, bool isMegaKingBox, ref bool addonSectionCreated)
 		{
-			var addonSection = new MrD.Menu.Section
+			var addonSection = new Section
 			{
 				id = _uniqueNumberGenerator.NextSet(),
 				sku = "No Sku",
@@ -318,9 +319,9 @@ namespace Utilities
 					id = _uniqueNumberGenerator.NextSet(),
 					sku = _uniqueNumberGenerator.NextSet().ToString(),
 					visible = true,
-					variants = new List<MrD.Menu.MrDVariant>
+					variants = new List<MrDVariant>
 					{
-						new MrD.Menu.MrDVariant
+						new MrDVariant
 						{
 							name = item.MenuItemName,
 							id = variantID,
@@ -337,37 +338,37 @@ namespace Utilities
 
 			mrDMenu.addons.LastOrDefault()?.items.ForEach(item =>
 			{
-				
-					var sku = item.sku.Contains(Constants.MainItemIdentifier)
-					? item.sku.Replace(Constants.MainItemIdentifier, "").Trim()
-					: item.sku;
-					variantIdDictionary.TryGetValue(sku.Split(":")[0].Trim(), out var variantId);
-					if (variantId != 0)
-					{
-						item.variant_id = variantId;
-					}
+
+				var sku = item.sku.Contains(Constants.MainItemIdentifier)
+				? item.sku.Replace(Constants.MainItemIdentifier, "").Trim()
+				: item.sku;
+				variantIdDictionary.TryGetValue(sku.Split(":")[0].Trim(), out var variantId);
+				if (variantId != 0)
+				{
+					item.variant_id = variantId;
+				}
 			});
 
 			return addonSection;
 		}
 
-		private List<MrD.Menu.OptionReference> CreateSideAddOnVariantOption(CondimentsGroups condimentGroups, Action<MrD.Menu.Option> addOptionToMenu)
+		private List<OptionReference> CreateSideAddOnVariantOption(CondimentsGroups condimentGroups, Action<Option> addOptionToMenu)
 		{
-			var optionList = new List<MrD.Menu.OptionReference>();
+			var optionList = new List<OptionReference>();
 			var sideItemOptions = condimentGroups.Condiments.Any() ? SideItemOptions(condimentGroups) : new List<Option>();
 			sideItemOptions.ForEach(option => addOptionToMenu(option));
-			optionList.AddRange(sideItemOptions.Select(x => new MrD.Menu.OptionReference(x)));
+			optionList.AddRange(sideItemOptions.Select(x => new OptionReference(x)));
 			return optionList;
 		}
 
 		private List<Option> SideItemOptions(CondimentsGroups condimentGroups)
 		{
-			List<Option> options = new List<Option>();
+			var options = new List<Option>();
 
 			foreach (var condiments in condimentGroups.Condiments)
 			{
 
-				MrD.Menu.Option option = new MrD.Menu.Option()
+				var option = new Option()
 				{
 					id = _uniqueNumberGenerator.NextSet(),
 					name = condiments.Name,
@@ -399,7 +400,7 @@ namespace Utilities
 
 		public IMrDVariantBuilder ConfigureVariantPrice(TSComboMeals comboMeal, string variantSize)
 		{
-			if(comboMeal.IsKingSizeCmb)
+			if (comboMeal.IsKingSizeCmb)
 			{
 				foreach (var item in comboMeal.ComboGroups)
 				{
@@ -415,7 +416,7 @@ namespace Utilities
 				return this;
 			}
 
-			if(comboMeal.IsMegaKingBox)
+			if (comboMeal.IsMegaKingBox)
 			{
 				foreach (var comboMealItem in comboMeal.ComboGroups.SelectMany(group => group.ComboMealItems))
 				{
@@ -485,7 +486,7 @@ namespace Utilities
 
 		public IMrDVariantBuilder ConfigureMainItem(TSComboMeals comboMeal)
 		{
-			_variant = new MrD.Menu.MrDVariant
+			_variant = new MrDVariant
 			{
 				name = comboMeal.Name,
 				id = _uniqueNumberGenerator.NextSet(),
@@ -497,14 +498,14 @@ namespace Utilities
 		public IMrDVariantBuilder ConfigureOutlierItems(ComboGroups comboGroup)
 		{
 
-			_variant = new MrD.Menu.MrDVariant
+			_variant = new MrDVariant
 			{
 				name = comboGroup?.Name,
 				id = _uniqueNumberGenerator.NextSet(),
 				sku = $"{comboGroup?.MenuItemId} : {comboGroup?.Prices?.Price}",
 				price = (float)(comboGroup?.Prices?.Price ?? 0)
 			};
-			
+
 			return this;
 		}
 
@@ -513,6 +514,6 @@ namespace Utilities
 			return ComboMealHelper.GetLowestDefaultItem(comboMealItems);
 		}
 
-		public MrD.Menu.MrDVariant BuildVariant() => _variant;
+		public MrDVariant BuildVariant() => _variant;
 	}
 }

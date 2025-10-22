@@ -11,12 +11,13 @@ using PoS.TransactionServices;
 using PoS.TransactionServices.DTO;
 using TransactionServices;
 using Utilities.Interfaces;
+using Utilities.MenuBase;
 using static Utilities.Enums;
 using AddOnReference = Kiosk.Menu.AddOnReference;
 using Item = Kiosk.Menu.Item;
 using Section = Kiosk.Menu.Section;
 
-namespace Utilities
+namespace Utilities.MenuGenerators.Kiosk
 {
 	public class TransactionServicesKioskMenuGenerator : TSMenuBase
 	{
@@ -38,10 +39,10 @@ namespace Utilities
 
 		private KioskMenu _kioskMenu = new KioskMenu();
 
-		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, TransactionService transactionService, 
+		public TransactionServicesKioskMenuGenerator(ILogger<TransactionServicesKioskMenuGenerator> logger, TransactionService transactionService,
 			IOptions<MenuGenerationSettings> menuGenerationSettings, ITokenService tokenService, IBlobClientService blobClientService, TSSignInService signInService,
 			ITSAuthenticationService tsAuthenticationService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder, Repository repository,
-			IVariantStrategyFactory variantStrategyFactory, IKioskVariantBuilder kioskVariantBuilder) 
+			IVariantStrategyFactory variantStrategyFactory, IKioskVariantBuilder kioskVariantBuilder)
 			: base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
 			_menuGenerationSettings = menuGenerationSettings.Value;
@@ -64,7 +65,7 @@ namespace Utilities
 			var tsStores = await _repository.GetStores();
 			var tsMenu = await GetMenuAsync(storeId, TSConstants.KioskRevenueCentre); // Map StoreId in config to Store Idin MenuSumarry call
 
-			if(tsMenu.IsFailure)
+			if (tsMenu.IsFailure)
 			{
 				_logger.LogError("TS menu could not be retrieved, please try again...");
 				return Result.Failure<string>("TS menu could not be retrieved, please try again...");
@@ -72,7 +73,7 @@ namespace Utilities
 
 			var menuDetail = tsStores.FirstOrDefault(x => x.BKId == storeId);
 
-			if(menuDetail is null)
+			if (menuDetail is null)
 			{
 				_logger.LogError($"Store with ID {storeId} not found in TS stores list.");
 				return Result.Failure<string>($"Store with ID {storeId} not found in TS stores list.");
@@ -94,13 +95,13 @@ namespace Utilities
 
 			_kioskMenu.name = $"{MenuName} - {menuType}";
 			_kioskMenu.menu_type = menuType;
-			
+
 			tsMenu = _menuGeneratorBuilder
 			.InjectPopulatedMenu(tsMenu)
 			.BuildMenu();
 
-			bool standardOptionsCreated = false;
-			bool standaloneOptionsCreated = false;
+			var standardOptionsCreated = false;
+			var standaloneOptionsCreated = false;
 			var variantIdDictionary = new Dictionary<string, int>();
 			var addons = new List<AddOnReference>();
 			var options = new List<OptionReference>();
@@ -133,13 +134,13 @@ namespace Utilities
 
 						if (!standaloneOptionsCreated && meal.IsStandaloneMeal && !meal.IsMegaKingBox)
 							ConfigureStandaloneOptions(ref standaloneOptionsCreated, options, meal);
-						
-						if(!string.IsNullOrEmpty(group?.Key) && section.StrippedTitle != "Favourites")
+
+						if (!string.IsNullOrEmpty(group?.Key) && section.StrippedTitle != "Favourites")
 						{
 							var subCategoryName = group.Key.Split("-")[2];
 							var subCategory = menuSection.sub_categories
 								.FirstOrDefault(sc => sc.sub_category_name == subCategoryName);
-							
+
 							subCategory?.items.Add(new Item
 							{
 								name = meal.Name.Trim(),
@@ -169,7 +170,7 @@ namespace Utilities
 
 				AddMenuSection(menuSection);
 			}
-		
+
 			_kioskMenu.condiments_checklist = new List<string>
 			{
 				"Coupons",
@@ -180,9 +181,9 @@ namespace Utilities
 			return _kioskMenu;
 		}
 
-		private List<Kiosk.Menu.KioskVariant> PopulateMealVariants(TSComboMeals comboMeal, List<AddOnReference> addons, List<OptionReference> options)
+		private List<KioskVariant> PopulateMealVariants(TSComboMeals comboMeal, List<AddOnReference> addons, List<OptionReference> options)
 		{
-			var variants = new List<Kiosk.Menu.KioskVariant>();
+			var variants = new List<KioskVariant>();
 
 			switch (comboMeal)
 			{
@@ -216,7 +217,7 @@ namespace Utilities
 			var sideCondiments = sides?.ComboMealItems?.FirstOrDefault()?.CondimentsGroups ?? new CondimentsGroups();
 			var drinks = meal?.ComboGroups?.FirstOrDefault(grp => grp.Name.Contains(TSConstants.Drinks))
 				?? new ComboGroups();
-			bool settingUpStandardOptions = true;
+			var settingUpStandardOptions = true;
 
 			if (meal.IsStandardCombo)
 			{
@@ -229,7 +230,7 @@ namespace Utilities
 				_kioskVariantBuilder
 					.ConfigureOptions(sides, settingUpStandardOptions, _kioskMenu, TSConstants.Medium, TSConstants.Large, options)
 					.ConfigureOptions(drinks, settingUpStandardOptions, _kioskMenu, TSConstants.Medium, TSConstants.Large, options);
-				
+
 				addonSectionCreated = true;
 			}
 		}

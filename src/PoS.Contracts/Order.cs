@@ -5,16 +5,16 @@ using System.Linq;
 namespace PoS.Contracts
 {
 	public record Order
-    {
+	{
 		public string AggregatorOrderId { get; set; } = default!;
 		public IReadOnlyList<Item> Items { get; set; } = default!;
 		public string StoreId { get; set; } = default!;
 
 		public record Item
-        {
-            public int ProductId { get; set; }
+		{
+			public int ProductId { get; set; }
 
-            public int Quantity { get; set; }
+			public int Quantity { get; set; }
 
 			private List<Item> _modifiers = new();
 			public IReadOnlyList<Item> Modifiers
@@ -25,7 +25,7 @@ namespace PoS.Contracts
 				}
 				set
 				{
-					if(value == null)
+					if (value == null)
 						throw new ArgumentOutOfRangeException(nameof(value));
 
 					_modifiers = value.GroupBy(x => x.ProductId,
@@ -35,5 +35,5 @@ namespace PoS.Contracts
 
 			public int ParentProductId { get; set; }
 		}
-    }
+	}
 }

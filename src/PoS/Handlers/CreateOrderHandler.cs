@@ -37,7 +37,7 @@ namespace PoS.Handlers
 		public async Task Handle(PrepareOrder message, IMessageHandlerContext context)
 		{
 			TelemetryContextStore.CurrentOperationId = System.Diagnostics.Activity.Current?.Id ?? Guid.NewGuid().ToString();
-			
+
 			var retryCount = context.MessageHeaders.TryGetValue("NServiceBus.Retries", out var retryCountString) ? int.Parse(retryCountString) : 0;
 
 			if (retryCount > 0)
@@ -52,7 +52,7 @@ namespace PoS.Handlers
 				.Match(
 				async (submittedOrder) =>
 				{
-					
+
 					await context.Publish(new OrderPrepared
 					{
 						OrderId = message.OrderId,

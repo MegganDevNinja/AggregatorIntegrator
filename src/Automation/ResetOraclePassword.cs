@@ -27,6 +27,7 @@ namespace Automation
 			_settings = settings.Value;
 			_passwordResetService = passwordResetService;
 			_browserService = browserService;
+			_generatedPassword = string.Empty;
 		}
 
 		[Function("ResetOraclePassword")]
@@ -111,10 +112,10 @@ namespace Automation
 				{
 					errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
 					_logger.LogError(errorMessage);
-					
+
 					var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
 
-					if(notificationSent is not OkObjectResult)
+					if (notificationSent is not OkObjectResult)
 					{
 						_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
 					}
@@ -128,8 +129,8 @@ namespace Automation
 				_logger.LogError(errorMessage);
 
 				var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
-				
-				if(notificationSent is not OkObjectResult)
+
+				if (notificationSent is not OkObjectResult)
 				{
 					_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
 				}

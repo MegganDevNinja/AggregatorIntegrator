@@ -22,33 +22,36 @@ using PoS;
 using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
-using Utilities;
 using Utilities.Factories;
 using Utilities.Interfaces;
+using Utilities.MenuBase;
+using Utilities.MenuGenerators.Kiosk;
+using Utilities.MenuGenerators.MrD;
+using Utilities.MenuGenerators.UberEats;
 using Utilities.Strategies;
 
 namespace API
 {
 	public class Startup
-    {
-        public Startup(IConfiguration configuration)
-        {
-            Configuration = configuration;
-        }
+	{
+		public Startup(IConfiguration configuration)
+		{
+			Configuration = configuration;
+		}
 
-        public IConfiguration Configuration { get; }
+		public IConfiguration Configuration { get; }
 
-        // This method gets called by the runtime. Use this method to add services to the container.
-        public virtual void ConfigureServices(IServiceCollection services)
+		// This method gets called by the runtime. Use this method to add services to the container.
+		public virtual void ConfigureServices(IServiceCollection services)
 		{
 
 			services.Configure<Settings>(Configuration.GetSection(nameof(Settings)));
 			services.Configure<MenuGenerationSettings>(Configuration.GetSection("MenuGenerationSettings"));
 			services.AddApplicationInsightsTelemetry(options =>
-            {
-	            options.EnableAdaptiveSampling = false;
-                options.EnableRequestTrackingTelemetryModule = true;
-            });
+			{
+				options.EnableAdaptiveSampling = false;
+				options.EnableRequestTrackingTelemetryModule = true;
+			});
 
 			services.AddHttpClient(Common.Constants.OHEICSClient, config =>
 			{
@@ -57,12 +60,14 @@ namespace API
 
 			services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
 			{
-				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]
+					?? throw new ArgumentNullException($"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"));
 			});
 
 			services.AddHttpClient(Common.Constants.TransationServiceAuthClient, config =>
 			{
-				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
+				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]
+					?? throw new ArgumentNullException($"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"));
 			});
 
 			services.AddSingleton<TableServiceClient>(client =>
@@ -102,18 +107,19 @@ namespace API
 
 
 			services.AddControllers();
-            services.AddHealthChecks()
-                .AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"]);
+			services.AddHealthChecks();
+			services.AddHealthChecks()
+				.AddAzureQueueStorage(Configuration[$"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"] ?? throw new ArgumentNullException($"{nameof(Settings)}:{nameof(Settings.StorageConnectionString)}"));
 
-            services.AddAuthentication("BasicAuthentication")
-                .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>("BasicAuthentication", null);
+			services.AddAuthentication("BasicAuthentication")
+				.AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>("BasicAuthentication", null);
 
 
-            services.AddSwaggerGen(c =>
-            {
-                c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
+			services.AddSwaggerGen(c =>
+			{
+				c.SwaggerDoc("v1", new OpenApiInfo { Title = "API", Version = "v1" });
 				c.DocumentFilter<FilterSwaggerEndpoints>();
-            });
+			});
 
 			services.AddResponseCompression(options =>
 			{
@@ -126,10 +132,10 @@ namespace API
 				options.Level = CompressionLevel.Fastest; // Set the compression level
 			});
 		}
-		
-        // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
+
+		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
 		public void Configure(IApplicationBuilder app, IWebHostEnvironment env, TelemetryConfiguration configuration)
-        {
+		{
 			if (env.IsDevelopment())
 			{
 				configuration.DisableTelemetry = true;
@@ -140,17 +146,17 @@ namespace API
 			app.UseSwagger();
 			app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1"));
 
-		
+
 			var builder = configuration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
-            builder.UseAdaptiveSampling(10, "Event");
-            builder.Build();
+			builder.UseAdaptiveSampling(10, "Event");
+			builder.Build();
 
 			app.UseResponseCompression();
 
 			app.UseRouting();
 
-            app.UseAuthentication();
-            app.UseAuthorization();
+			app.UseAuthentication();
+			app.UseAuthorization();
 
 			app.Use((context, next) =>
 			{
@@ -159,10 +165,10 @@ namespace API
 			});
 
 			app.UseEndpoints(endpoints =>
-            {
-                endpoints.MapControllers();
-                endpoints.MapHealthChecks("/health");
-            });
-        }
-    }
+			{
+				endpoints.MapControllers();
+				endpoints.MapHealthChecks("/health");
+			});
+		}
+	}
 }

@@ -23,7 +23,7 @@ namespace UberEats.Handlers
 				.Match(
 				() =>
 				{
-					if(message.IsTsStore)
+					if (message.IsTsStore)
 					{
 						return context.Publish(new OrderConfirmed
 						{
@@ -40,9 +40,9 @@ namespace UberEats.Handlers
 				},
 				async s =>
 				{
-					await context.Publish(new OrderConfirmedFailed() 
-					{ 
-						OrderId = message.OrderId, 
+					await context.Publish(new OrderConfirmedFailed()
+					{
+						OrderId = message.OrderId,
 						DisplayId = message.DisplayId,
 						Aggregator = OrderAggregator.UberEats,
 						StoreId = message.StoreId,

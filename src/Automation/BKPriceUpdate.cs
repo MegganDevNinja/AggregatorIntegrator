@@ -10,29 +10,29 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
-using Utilities;
 using Utilities.Interfaces;
+using Utilities.MenuGenerators.UberEats;
 
 namespace Automation
 {
-    public class BKPriceUpdate
-    {
-        private readonly ILogger<BKPriceUpdate> _logger;
+	public class BKPriceUpdate
+	{
+		private readonly ILogger<BKPriceUpdate> _logger;
 		private readonly IPriceUpdateService _priceUpdateService;
 		private readonly TransactionServicesMenuGenerator _uberMenuGenerator;
 		private readonly ITSMenuBuilder _tsMenuBuilder;
 
 		public BKPriceUpdate(ILogger<BKPriceUpdate> logger, IPriceUpdateService priceUpdateService, TransactionServicesMenuGenerator uberMenuGenerator, ITSMenuBuilder tsMenuBuilder)
-        {
-            _logger = logger;
+		{
+			_logger = logger;
 			_priceUpdateService = priceUpdateService;
 			_uberMenuGenerator = uberMenuGenerator;
 			_tsMenuBuilder = tsMenuBuilder;
 		}
 
-        [Function("BKPriceUpdate")]
-        public async Task<IActionResult> Run([HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequest req)
-        {
+		[Function("BKPriceUpdate")]
+		public async Task<IActionResult> Run([HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequest req)
+		{
 			await _priceUpdateService.TriggerLogicAppAsync();
 			return new StatusCodeResult(StatusCodes.Status200OK);
 		}
@@ -58,38 +58,38 @@ namespace Automation
 					.Select((header, index) => new { header, value = fields[index] })
 					.ToDictionary(pair => pair.header, pair => (object)pair.value))
 				.ToList();
-			
+
 			var json = JsonConvert.SerializeObject(data);
 			var mappedMenuData = JsonConvert.DeserializeObject<List<PriceUpdateDTO>>(json);
 
 			var tsMenu = await _uberMenuGenerator.GetFormattedTSMenuForStoreAsync("101015", "Classic");
 
-			
-            foreach (var row in mappedMenuData)
-            {
-				
-				var alaCarteItem = tsMenu.ComboMeals.FirstOrDefault(item => item.ALaCarte.ALaCarte is not null && item.ALaCarte.ALaCarte.MenuItemId == row.Sku)
+
+			foreach (var row in mappedMenuData ?? new List<PriceUpdateDTO>())
+			{
+
+				var alaCarteItem = tsMenu?.ComboMeals.FirstOrDefault(item => item.ALaCarte.ALaCarte is not null && item.ALaCarte.ALaCarte.MenuItemId == row.Sku)
 					?? null;
 
-				if(alaCarteItem is not null)
+				if (alaCarteItem is not null)
 				{
-					var alaCarteItemPrice = alaCarteItem.ALaCarte.ALaCarte.Prices?.FirstOrDefault()?.Price;
+					var alaCarteItemPrice = alaCarteItem.ALaCarte.ALaCarte.Prices?.FirstOrDefault()?.Price ?? 0;
 
-					if(alaCarteItemPrice != row.FormattedPrice)
+					if (alaCarteItemPrice != row.FormattedPrice)
 					{
 						_logger.LogInformation($"A la carte item: {row.MealName} ({row.Sku}) has incorrect price. Expected: {row.FormattedPrice}, but got {alaCarteItemPrice}");
 					}
 
 				}
 
-				var comboMeal = tsMenu.ComboMeals.FirstOrDefault(meal => meal.MediumMeal is not null && meal.MediumMeal.Id == row.Sku)?.MediumMeal
+				var comboMeal = tsMenu?.ComboMeals.FirstOrDefault(meal => meal.MediumMeal is not null && meal.MediumMeal.Id == row.Sku)?.MediumMeal
 					?? null;
 
 				if (comboMeal is not null)
 				{
 					var mainItemPrice = comboMeal.ALaCarte.Prices?.FirstOrDefault()?.Price;
-					var defaultSide = comboMeal.Sides.FirstOrDefault(side => side.IsDefault).Prices?.FirstOrDefault()?.Price;
-					var defaultDrink = comboMeal.Drinks.FirstOrDefault(drink => drink.IsDefault).Prices?.FirstOrDefault()?.Price;
+					var defaultSide = comboMeal.Sides.FirstOrDefault(side => side.IsDefault)?.Prices?.FirstOrDefault()?.Price ?? 0;
+					var defaultDrink = comboMeal.Drinks.FirstOrDefault(drink => drink.IsDefault)?.Prices?.FirstOrDefault()?.Price ?? 0;
 					var comboPrice = mainItemPrice + defaultSide + defaultDrink;
 
 					if (row.Group == "2 for Combo")
@@ -101,15 +101,15 @@ namespace Automation
 					}
 				}
 
-				var unconventionalMeal = tsMenu.ComboMeals.SelectMany(meal => meal.UnconventionalMeals).Where(group => group.ComboMealId == row.Sku);
+				var unconventionalMeal = tsMenu?.ComboMeals.SelectMany(meal => meal.UnconventionalMeals).Where(group => group.ComboMealId == row.Sku);
 
-				if (!unconventionalMeal.Any())
+				if (unconventionalMeal is null || !unconventionalMeal.Any())
 					continue;
 
 				var unconventionalMealDefaultItems = unconventionalMeal.SelectMany(item => item.ComboMealItems).Where(item => item.IsDefault).ToList();
-				var unconventionalMealPrice = unconventionalMealDefaultItems.Sum(price => price.ComboPrices?.FirstOrDefault()?.Price);
+				var unconventionalMealPrice = unconventionalMealDefaultItems.Sum(price => price.ComboPrices?.FirstOrDefault()?.Price ?? 0);
 
-				if(unconventionalMealPrice != row.FormattedPrice)
+				if (unconventionalMealPrice != row.FormattedPrice)
 				{
 					_logger.LogInformation($"Unconventional Meal: {row.MealName} ({row.Sku}) has incorrect price. Expected: {row.FormattedPrice}, but got {unconventionalMealPrice}");
 				}
@@ -117,7 +117,7 @@ namespace Automation
 			}
 
 			_logger.LogInformation("Price update check complete...");
-			
+
 			return new OkObjectResult(data);
 		}
 	}

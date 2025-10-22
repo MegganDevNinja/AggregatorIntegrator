@@ -6,7 +6,7 @@ namespace Utilities.Interfaces
 	public interface IMrDVariantBuilder
 	{
 		IMrDVariantBuilder BuildAlacarteItem(ComboGroups comboGroup, string comboMealId, string variantSize = default!);
-		IMrDVariantBuilder ConfigureAddons(ComboGroups comboGroup, string variantSize, ref bool addonSectionCreated,  List<AddOnReference> addons , MrDMenu mrDMenu = default!, bool isStandardMeal = false, 
+		IMrDVariantBuilder ConfigureAddons(ComboGroups comboGroup, string variantSize, ref bool addonSectionCreated, List<AddOnReference> addons, MrDMenu mrDMenu = default!, bool isStandardMeal = false,
 			bool isMainGroup = false);
 		IMrDVariantBuilder PopulateAddons(List<AddOnReference> addons);
 		IMrDVariantBuilder ConfigureMainItem(TSComboMeals comboMeal);

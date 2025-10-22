@@ -6,7 +6,7 @@ using PoS.TransactionServices.Menus;
 using Utilities.Interfaces;
 using static Utilities.Enums;
 
-namespace Utilities
+namespace Utilities.MenuBase
 {
 	public abstract class TSMenuBase
 	{
@@ -19,7 +19,7 @@ namespace Utilities
 		private bool _isHalaal;
 		private bool _petBottle;
 
-		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder) 
+		public TSMenuBase(ILogger<TSMenuBase> logger, TransactionService transactionService, ITSMenuBuilder menuBuilder, IMenuGeneratorBuilder menuGeneratorBuilder)
 		{
 			_logger = logger;
 			_transactionService = transactionService;
@@ -34,7 +34,7 @@ namespace Utilities
 
 			if (tsMenu.IsFailure)
 			{
-				_logger.LogError(tsMenu.IsFailure 
+				_logger.LogError(tsMenu.IsFailure
 					? $"Error getting menu from TS: {tsMenu.Error}"
 					: $"Menu for store {locRef} is not valid and returned empty.");
 				return Result.Failure<MenuResponse>(tsMenu.Error);
@@ -94,7 +94,7 @@ namespace Utilities
 				? tsMenu.Sections.Where(section => !section.IsBreakfast).ToList()
 				: tsMenu.Sections;
 		}
-		
+
 	}
 
 

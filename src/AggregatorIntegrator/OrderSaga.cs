@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
-using Bolt.Contracts.Commands;
 using Kiosk.Contracts.Commands;
 using MrD.Contracts.Commands;
 using NServiceBus;
@@ -51,23 +50,21 @@ namespace AggregatorIntegrator
 			aggregator switch
 			{
 				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
-				OrderAggregator.Bolt => new BoltAcceptOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, DisplayId = displayId, StoreId = storeId },
 				OrderAggregator.Kiosk => new KioskConfirmOrder() { OrderId = orderId, Reference = reference, StoreId = storeId },
-				_ => throw new NotImplementedException()
+				_ => throw new NotImplementedException(),
 			};
 
 
 		private ICommand DeclineOrderWithAggregator((string orderId, string storeId) detail, OrderAggregator aggregator, string reference, string displayId, string error = default!) =>
 			aggregator switch
 			{
-				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, NotificationEndpoint = Data.NotificationEndpoint, Error = error},
-				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, ErrorMessage = error, Aggregator = OrderAggregator.UberEats},
-				OrderAggregator.Bolt => new BoltRejectOrder() { OrderId = detail.orderId, StoreId = detail.storeId},
-				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId},
-				_ => throw new NotImplementedException("Still need to do these")
+				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, NotificationEndpoint = Data.NotificationEndpoint, Error = error },
+				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, ErrorMessage = error, Aggregator = OrderAggregator.UberEats },
+				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId },
+				_ => throw new NotImplementedException(),
 			};
-		
+
 		public async Task Handle(Contracts.Commands.PlaceOrder message, IMessageHandlerContext context)
 		{
 			await Trace(new OrderIdData(message.OrderId), message, OrderStatus.Received, message.Aggregator, nameof(Contracts.Commands.PlaceOrder), context);
@@ -75,7 +72,7 @@ namespace AggregatorIntegrator
 			TimeSpan timeInQueue = TimeSpan.Zero;
 
 			Data.Aggregator = message.Aggregator;
-			
+
 			timeInQueue = CheckMessageTimeInQueue(context, message);
 
 			var inQueueTooLong = message.Aggregator switch
@@ -97,7 +94,7 @@ namespace AggregatorIntegrator
 			}
 
 			timeInQueue = TimeSpan.FromSeconds(28) - timeInQueue;
-			
+
 			var timeout = message.Aggregator switch
 			{
 				OrderAggregator.Kiosk => TimeSpan.FromSeconds(timeInQueue.Seconds),
@@ -106,7 +103,7 @@ namespace AggregatorIntegrator
 			};
 
 			await RequestTimeout<OrderTimedOut>(context, timeout);
-			
+
 			Data.StoreId = message.StoreId;
 			Data.OrderId = message.OrderId;
 			Data.Reference = message.Reference;
@@ -140,15 +137,12 @@ namespace AggregatorIntegrator
 							DisplayId = Data.DisplayId,
 							PaymentOption = Data.OrderPaymentOption,
 							Aggregator = message.Aggregator,
-							NotificationEndpoint= message.NotificationEndpoint,
+							NotificationEndpoint = message.NotificationEndpoint,
 						});
 					}
 					break;
 				case OrderAggregator.UberEats:
 					await context.Send(new UberPlaceOrder() { OrderId = message.OrderId });
-					break;
-				case OrderAggregator.Bolt:
-					await context.Send(() => new BoltPlaceOrder() { OrderId = message.OrderId });
 					break;
 				case OrderAggregator.Kiosk:
 					Data.PlacingOrder = true;
@@ -185,16 +179,16 @@ namespace AggregatorIntegrator
 			}
 			else
 			{
-				await context.Send(new PrepareOrder() 
-				{ 
-					OrderId = message.OrderId, 
-					DisplayId = message.DisplayId, 
-					PaymentOption = Data.OrderPaymentOption, 
+				await context.Send(new PrepareOrder()
+				{
+					OrderId = message.OrderId,
+					DisplayId = message.DisplayId,
+					PaymentOption = Data.OrderPaymentOption,
 					Aggregator = message.Aggregator,
 					StoreId = message.StoreId
 				});
 			}
-		
+
 		}
 
 		public async Task Handle(OrderPrepared message, IMessageHandlerContext context)
@@ -203,15 +197,15 @@ namespace AggregatorIntegrator
 			if (!Data.HasOrderTimedOut)
 			{
 				await Trace(new OrderIdData(message.OrderId, message.DisplayId), message, OrderStatus.PlacingOrder, Data.Aggregator, nameof(OrderPrepared), context);
-				await context.Send(new PoS.Contracts.Commands.PlaceOrder() 
-				{ 
-					OrderId = message.OrderId, 
+				await context.Send(new PoS.Contracts.Commands.PlaceOrder()
+				{
+					OrderId = message.OrderId,
 					DisplayId = message.DisplayId,
-					SessionId = message.SessionId, 
-					BasketTotal = message.BasketTotal, 
-					PaymentOptionsId = message.PaymentOptionsId, 
-					Aggregator = Data.Aggregator, 
-					StoreId = message.StoreId,  
+					SessionId = message.SessionId,
+					BasketTotal = message.BasketTotal,
+					PaymentOptionsId = message.PaymentOptionsId,
+					Aggregator = Data.Aggregator,
+					StoreId = message.StoreId,
 					OperationId = message.OperationId
 				});
 			}

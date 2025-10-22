@@ -6,8 +6,8 @@ using static Utilities.Enums;
 
 namespace Utilities.Helpers
 {
-    public static class ComboMealHelper
-    {
+	public static class ComboMealHelper
+	{
 		public readonly record struct AlacarteVariantContext(ComboGroups Group, List<ComboMealItems> ComboItems, string Name, bool IsSideAndDip);
 
 		public static AlacarteVariantContext GetAlacarteContext(TSComboMeals comboMeal)
@@ -58,7 +58,7 @@ namespace Utilities.Helpers
 			var mediumSides = comboMeal.IsPromoMeal
 				? sideGroup.ComboMealItems.Where(item => item.IsMediumDefault).ToList()
 				: sideGroup.ComboMealItems.Where(item => settings.MediumSides.Any(side => side == item.MenuItemName)).ToList();
-			var mediumDrinks =	drinkGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Large)).ToList();
+			var mediumDrinks = drinkGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Large)).ToList();
 			mediumDrinks = FilterDrinks(mediumDrinks, TSConstants.Medium, comboMeal.IsPromoMeal, petBottleStore);
 
 			var largeSides = comboMeal.IsPromoMeal
@@ -95,7 +95,7 @@ namespace Utilities.Helpers
 				: comboMeal?.ComboGroups ?? new List<ComboGroups>();
 			}
 
-			if(aggregator == OrderAggregator.MrD)
+			if (aggregator == OrderAggregator.MrD)
 			{
 				comboGroups = comboMeal?.ComboGroups.Where(group => group.ComboMealItems.Any(item => item.CondimentsGroups.Condiments.Any())
 				&& !group.Name.Contains(TSConstants.Drinks)).ToList();
@@ -108,39 +108,39 @@ namespace Utilities.Helpers
 		/// Gets the lowest default item from a list of combo meal items based on tags.
 		/// </summary>
 		public static ComboMealItems GetLowestDefaultItem(List<ComboMealItems> comboMealItems)
-        {
-            if (comboMealItems == null || !comboMealItems.Any())
-                return new ComboMealItems();
+		{
+			if (comboMealItems == null || !comboMealItems.Any())
+				return new ComboMealItems();
 
-            var lowestTag = comboMealItems
-                .SelectMany(item => item.Tags.Any() ? item.Tags : Enumerable.Empty<string>())
-                .Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
-                .FirstOrDefault() ?? string.Empty;
+			var lowestTag = comboMealItems
+				.SelectMany(item => item.Tags.Any() ? item.Tags : Enumerable.Empty<string>())
+				.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
+				.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)
+				.FirstOrDefault() ?? string.Empty;
 
-            return comboMealItems.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
-        }
+			return comboMealItems.FirstOrDefault(item => item.Tags.Any(tag => tag.Contains(lowestTag))) ?? new ComboMealItems();
+		}
 
-        /// <summary>
-        /// Gets the default price of a combo meal item.
-        /// </summary>
-        public static decimal GetDefaultPrice(ComboMealItems defaultItem)
-        {
-            return (decimal?)defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
-        }
+		/// <summary>
+		/// Gets the default price of a combo meal item.
+		/// </summary>
+		public static decimal GetDefaultPrice(ComboMealItems defaultItem)
+		{
+			return (decimal?)defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
+		}
 
 
-        /// <summary>
-        /// Filters drinks based on size or other criteria.
-        /// </summary>
-        public static List<ComboMealItems> FilterDrinks(List<ComboMealItems> drinks, string drinkSize, bool isPromoMeal, bool petBottleStore)
-        {
+		/// <summary>
+		/// Filters drinks based on size or other criteria.
+		/// </summary>
+		public static List<ComboMealItems> FilterDrinks(List<ComboMealItems> drinks, string drinkSize, bool isPromoMeal, bool petBottleStore)
+		{
 			var promoDrink = GetLowestDefaultItem(drinks);
 			return isPromoMeal
 				? new List<ComboMealItems> { promoDrink }
 				: !petBottleStore || drinkSize == TSConstants.Medium
 				? drinks.Where(drink => !drink.MenuItemName.Contains("500ml")).ToList()
 				: drinks ?? new List<ComboMealItems>();
-        }
-    }
+		}
+	}
 }

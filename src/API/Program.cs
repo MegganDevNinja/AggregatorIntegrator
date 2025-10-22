@@ -35,21 +35,21 @@ namespace API
 					{
 						DelayedDelivery =
 						{
-							DelayedDeliveryPoisonQueue = "poisonqueue", 
+							DelayedDeliveryPoisonQueue = "poisonqueue",
 							DelayedDeliveryTableName = $"{Constants.Endpoints.SenderEndpointName.ToLower()}delay"
 						},
 						MaximumWaitTimeWhenIdle = TimeSpan.FromSeconds(5),
 					};
 
 					var routing = endpointConfiguration.UseTransport(transport);
-					
+
 					routing.RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 
 					var persistence = endpointConfiguration.UsePersistence<AzureTablePersistence>();
 
 					endpointConfiguration.UseSerialization<NewtonsoftJsonSerializer>();
 					endpointConfiguration.SendOnly();
-					
+
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);

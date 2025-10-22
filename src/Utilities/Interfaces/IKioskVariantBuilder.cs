@@ -9,7 +9,7 @@ namespace Utilities.Interfaces
 			bool isMainGroup = false);
 		IKioskVariantBuilder PopulateAddons(List<AddOnReference> addons);
 		IKioskVariantBuilder ConfigureMainItem(TSComboMeals comboMeal);
-		IKioskVariantBuilder ConfigureOptions(ComboGroups comboGroup, bool settingUpStandardOptions = false, KioskMenu kioskMenu = default!, string excludedVariantSize = default!, 
+		IKioskVariantBuilder ConfigureOptions(ComboGroups comboGroup, bool settingUpStandardOptions = false, KioskMenu kioskMenu = default!, string excludedVariantSize = default!,
 			string variantSize = default!, List<OptionReference> options = default!);
 		IKioskVariantBuilder ConfigureDessertOptions(CondimentsGroups condimentGroups, Action<Option> addOptionToMenu, List<OptionReference> options);
 		IKioskVariantBuilder ConfigureStandaloneOptions(List<ComboGroups> comboGroups, bool newVariant, Action<Option> addOptionToMenu, bool isCouponMeal = false);

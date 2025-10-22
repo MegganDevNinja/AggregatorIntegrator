@@ -14,9 +14,12 @@ using PoS;
 using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
-using Utilities;
 using Utilities.Factories;
 using Utilities.Interfaces;
+using Utilities.MenuBase;
+using Utilities.MenuGenerators.Kiosk;
+using Utilities.MenuGenerators.MrD;
+using Utilities.MenuGenerators.UberEats;
 using Utilities.Strategies;
 
 IConfiguration configuration;
@@ -126,7 +129,7 @@ void ConfigureServices(IServiceCollection services)
 void PrintMenu()
 {
 	Console.WriteLine("Exit = escape");
-	Console.WriteLine("t = Transaction Services Menu"); 
+	Console.WriteLine("t = Transaction Services Menu");
 	Console.WriteLine("d = Transaction Services MrD Menu");
 	Console.WriteLine("k = Transaction Services Kiosk Menu");
 }

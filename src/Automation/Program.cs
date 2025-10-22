@@ -16,10 +16,12 @@ using PoS;
 using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
-using UberEats.Menu;
 using Utilities;
 using Utilities.Factories;
 using Utilities.Interfaces;
+using Utilities.MenuBase;
+using Utilities.MenuGenerators.MrD;
+using Utilities.MenuGenerators.UberEats;
 
 var host = new HostBuilder()
 .ConfigureFunctionsWebApplication()
@@ -27,7 +29,7 @@ var host = new HostBuilder()
 {
 	var settings = config.Build();
 
-	string appConfigurationConnectionString = settings["AppConfigurationConnectionString"];
+	string appConfigurationConnectionString = settings["AppConfigurationConnectionString"] ?? throw new InvalidOperationException("AppConfigurationConnectionString is missing.");
 
 	config.AddAzureAppConfiguration(options =>
 	{
@@ -55,7 +57,7 @@ var host = new HostBuilder()
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddTransient<TransactionService>();
-	services.AddTransient<TransactionServicesMenuGenerator>();
+	services.AddTransient<Utilities.MenuGenerators.UberEats.TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddTransient<ResetOraclePassword>();
 	services.AddSingleton<IPasswordResetService, PasswordResetService>();
@@ -152,12 +154,14 @@ var host = new HostBuilder()
 
 	services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
 	{
-		config.BaseAddress = new Uri(context.Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
+		config.BaseAddress = new Uri(context.Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]
+			?? throw new InvalidOperationException("TSApiSettings.ApiEndpoint is not configured."));
 	});
 
 	services.AddHttpClient(Common.Constants.TransationServiceAuthClient, config =>
 	{
-		config.BaseAddress = new Uri(context.Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
+		config.BaseAddress = new Uri(context.Configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]
+			?? throw new InvalidOperationException("TSAuthApiSettings.ApiEndpoint is not configured."));
 	});
 })
 .Build();

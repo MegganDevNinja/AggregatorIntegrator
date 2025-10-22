@@ -23,7 +23,7 @@ namespace PoS.TransactionServices.DTO
 			OrderedSections.ToDictionary(
 				sectionOrderNumber => MenuCategoryOrderNumber++,
 				section => section.StrippedTitle);
-		
+
 		private int MenuCategoryOrderNumber = 0;
 
 	}
@@ -253,7 +253,7 @@ namespace PoS.TransactionServices.DTO
 		public bool IsPromo { get; set; }
 		public bool IsPromoPricing { get; set; }
 		public bool IsLargeMealPromoPricing { get; set; }
-		
+
 
 	}
 
@@ -300,7 +300,7 @@ namespace PoS.TransactionServices.DTO
 	{
 		public string Name { get; set; }
 		public ComboMeals ComboMeals { get; set; }
-		public Drinks Drinks { get; set; } 
+		public Drinks Drinks { get; set; }
 	}
 
 	public class Dessert : MealItem
@@ -325,7 +325,7 @@ namespace PoS.TransactionServices.DTO
 	public class CondimentsGroups
 	{
 		public string Name { get; set; }
-        public IEnumerable<Condiments> Condiments { get; set; } = Enumerable.Empty<Condiments>();
+		public IEnumerable<Condiments> Condiments { get; set; } = Enumerable.Empty<Condiments>();
 	}
 
 	public class Condiments
@@ -348,7 +348,7 @@ namespace PoS.TransactionServices.DTO
 		public string CondimentId { get; set; } = default!;
 		public IEnumerable<Prices> Prices { get; set; }
 		public string ImageUrl { get; set; } = default!;
-		public List<string> Tags { get; set; } = default!; 
+		public List<string> Tags { get; set; } = default!;
 	}
 
 }

@@ -12,11 +12,13 @@ using PoS.TransactionServices.DTO;
 using UberEats;
 using UberEats.Menu;
 using Utilities.Interfaces;
+using Utilities.MenuBase;
 using Utilities.Models;
 using static Utilities.Enums;
+using Entity = UberEats.Menu.Entity;
 using UberEatsStore = UberEats.Order;
 
-namespace Utilities
+namespace Utilities.MenuGenerators.UberEats
 {
 	public class TransactionServicesMenuGenerator : TSMenuBase
 	{
@@ -32,7 +34,7 @@ namespace Utilities
 		private bool _noShakes;
 		private bool _petBottle;
 
-		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService, 
+		public TransactionServicesMenuGenerator(ILogger<TransactionServicesMenuGenerator> logger, TransactionService transactionService, UberService uberService,
 			IOptions<MenuGenerationSettings> menuGenerationSettings, Repository repository, IFeatureManager featureManager, IMenuGeneratorBuilder menuGeneratorBuilder,
 			IVariantStrategyFactory variantStrategyFactory, ITSMenuBuilder menuBuilder) : base(logger, transactionService, menuBuilder, menuGeneratorBuilder)
 		{
@@ -45,12 +47,12 @@ namespace Utilities
 			_variantStrategyFactory = variantStrategyFactory;
 		}
 
-		
+
 		public async Task<List<MenuResponseModel>> CreateUberEatsMenu()
 		{
 			var tsStores = await _repository.GetStores();
 			var uberStores = await _uberService.GetAllStores();
-			
+
 			//Generate menu only once per menu type i.e. Classic, Halaal etc.
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
@@ -59,7 +61,7 @@ namespace Utilities
 			{
 				var processMenu = await ProcessMenuDetailAsync(detail, cachedMenuStoreIds, generatedMenus);
 
-				if(!processMenu.Any())
+				if (!processMenu.Any())
 				{
 					_logger.LogInformation("UberEats menu generation failed, please try again...");
 					return null;
@@ -72,38 +74,38 @@ namespace Utilities
 			return menuResponseList;
 		}
 
-        /// <summary>
-        /// Gets a formatted TS menu for a single store by storeId and menu type.
-        /// </summary>
-        /// <param name="storeId">The store identifier.</param>
-        /// <param name="menuType">The menu type (e.g., Classic, Halaal).</param>
-        /// <returns>The formatted TSMenu, or null if retrieval/build fails.</returns>
-        public async Task<TSMenu?> GetFormattedTSMenuForStoreAsync(string storeId, string menuType)
-        {
-            // Retrieve the TS menu builder result for the store and UberEats revenue centre
-            var tsMenuResult = await GetMenuAsync(storeId, TSConstants.UberEatsRevenueCentre);
-            if (tsMenuResult.IsFailure || tsMenuResult.Value is null)
-            {
-                _logger.LogError($"Failed to retrieve TS menu for store {storeId}.");
-                return null;
-            }
+		/// <summary>
+		/// Gets a formatted TS menu for a single store by storeId and menu type.
+		/// </summary>
+		/// <param name="storeId">The store identifier.</param>
+		/// <param name="menuType">The menu type (e.g., Classic, Halaal).</param>
+		/// <returns>The formatted TSMenu, or null if retrieval/build fails.</returns>
+		public async Task<TSMenu?> GetFormattedTSMenuForStoreAsync(string storeId, string menuType)
+		{
+			// Retrieve the TS menu builder result for the store and UberEats revenue centre
+			var tsMenuResult = await GetMenuAsync(storeId, TSConstants.UberEatsRevenueCentre);
+			if (tsMenuResult.IsFailure || tsMenuResult.Value is null)
+			{
+				_logger.LogError($"Failed to retrieve TS menu for store {storeId}.");
+				return null;
+			}
 
-            // Set up menu type specifics
-            IsHalaalMenu(menuType);
-            var noShakes = IncludeShakes(menuType);
+			// Set up menu type specifics
+			IsHalaalMenu(menuType);
+			var noShakes = IncludeShakes(menuType);
 
-            // Build the TSMenu using the menu generator builder
-            var tsMenu = _menuGeneratorBuilder
-                .InjectPopulatedMenu(BuildMenuAsync(storeId, TSConstants.UberEatsRevenueCentre))
-                .BuildMenu();
+			// Build the TSMenu using the menu generator builder
+			var tsMenu = _menuGeneratorBuilder
+				.InjectPopulatedMenu(BuildMenuAsync(storeId, TSConstants.UberEatsRevenueCentre))
+				.BuildMenu();
 
-            return tsMenu;
-        }
+			return tsMenu;
+		}
 
 
 		public async Task<List<(UberEatsMenu, string)>> ProcessMenuDetailAsync(TSMenuDetail detail, ConcurrentDictionary<string, Result<bool>> cachedMenuStoreIds, List<(UberEatsMenu, string)> generatedMenus)
 		{
-			
+
 			if (!cachedMenuStoreIds.ContainsKey(detail.StoreId))
 			{
 				var tsMenuResult = await GetMenuAsync(detail.StoreId, TSConstants.UberEatsRevenueCentre);
@@ -123,7 +125,7 @@ namespace Utilities
 
 			var customBuiltMenu = BuildMenuAsync(detail.StoreId, TSConstants.UberEatsRevenueCentre);
 			var uberMenu = await PopulateUberEatsMenu(customBuiltMenu, detail.MenuType, detail.StoreId);
-			
+
 			generatedMenus.Add((uberMenu, detail.MenuType));
 			return generatedMenus;
 		}
@@ -138,7 +140,7 @@ namespace Utilities
 			//Cache menus
 			var menuMappings = new Dictionary<string, UberEatsMenu>();
 
-			foreach(var menu in menus)
+			foreach (var menu in menus)
 			{
 				menuMappings[menu.Item2] = menu.Item1;
 			}
@@ -176,8 +178,8 @@ namespace Utilities
 					{
 						semaphore.Release();
 					}
-					
-					
+
+
 				}));
 			return menuResponseModelList;
 		}
@@ -220,7 +222,7 @@ namespace Utilities
 						})
 						: new Action<string>(message =>
 						{
-							menuResponseModels.Add(
+							menuResponseModels?.Add(
 							new MenuResponseModel
 							{
 								Error = uploadMenu.Error
@@ -241,7 +243,7 @@ namespace Utilities
 		private List<Service_Availability> GetStoreAvailibility(string storeId, List<StoreHours> allStoresHours)
 		{
 
-			var serviceAvailability = new UberEats.Menu.Menu().service_availability;
+			var serviceAvailability = new Menu().service_availability;
 			var storeHours = allStoresHours.FirstOrDefault(x => x.BkId == storeId.Trim());
 
 			foreach (var storeHoursData in storeHours.StoreHoursData)
@@ -296,7 +298,7 @@ namespace Utilities
 			foreach (var section in menuSections)
 			{
 				var title = section.StrippedTitle;
-				var entities = new List<UberEats.Menu.Entity>();
+				var entities = new List<Entity>();
 
 				foreach (var meal in section.ComboMeals)
 				{
@@ -338,24 +340,30 @@ namespace Utilities
 			}
 			else
 			{
-				menu.category_ids.AddRange(categories.Select(x => x.id));
+				var breakfast = MenuSections.Breakfast.Humanize();
+				var allCategories = limitedMenuCategories.Where(lc => lc.title.TitleValue == breakfast)
+					.Concat(categories.Where(cat => cat.title.TitleValue != breakfast));
+
+				menu.category_ids.AddRange(allCategories.OrderBy(cat => cat.order_index).Select(cat => cat.id));
 			}
 		}
 
-		private void ConfigureStoreMenuCategories(List<Category> categories, List<Category> limitedMenuCategories, Section section, List<UberEats.Menu.Entity> entities)
+		private void ConfigureStoreMenuCategories(List<Category> categories, List<Category> limitedMenuCategories, Section section, List<Entity> entities)
 		{
 			if (section.ComboMeals.Any(meal => meal.IsBreakfast || meal.IsLimitedMenuItem))
 			{
 				limitedMenuCategories.Add(new Category
 				{
+					order_index = section.OrderIndex,
 					id = _uniqueNumberGenerator.Next().ToString(),
 					title = new Title().CreateTitle(section.StrippedTitle),
 					entities = entities.Where(ent => ent.is_breakfast || ent.is_limited).ToList()
 				});
 			}
 
-			categories.Add(new UberEats.Menu.Category
+			categories.Add(new Category
 			{
+				order_index = section.OrderIndex,
 				id = _uniqueNumberGenerator.Next().ToString(),
 				title = new Title().CreateTitle(section.StrippedTitle),
 				entities = entities.Where(ent => !ent.is_breakfast).ToList()
@@ -441,7 +449,7 @@ namespace Utilities
 
 		private async void ConfigurePromoMeal(Section? section, TSComboMeals meal)
 		{
-			if(section?.StrippedTitle == MenuSections.UpcomingPromos.Humanize() && await _featureManager.IsEnabledAsync(section.StrippedTitle))
+			if (section?.StrippedTitle == MenuSections.UpcomingPromos.Humanize() && await _featureManager.IsEnabledAsync(section.StrippedTitle))
 			{
 				meal.IsPromoMeal = true;
 				meal.PromoType = GetPromoType(meal);
@@ -478,7 +486,7 @@ namespace Utilities
 				visibility_info = menuType.Contains(TSConstants.FullMenuType) || menuType.Contains(TSConstants.TwentyFourHourMenu, StringComparison.OrdinalIgnoreCase)
 					? null
 					: GetVisibilityInfo(comboMeal)
-			};	
+			};
 		}
 
 		private Visibility_Info? GetVisibilityInfo(TSComboMeals comboMeal)
@@ -496,11 +504,11 @@ namespace Utilities
 							{
 								new Time_Period
 								{
-									start_time = comboMeal.IsBreakfast || comboMeal.IsLimitedMenuItem 
-										? _menuGenerationSettings.UberEats.LtdMenuStartTime 
+									start_time = comboMeal.IsBreakfast || comboMeal.IsLimitedMenuItem
+										? _menuGenerationSettings.UberEats.LtdMenuStartTime
 										: _menuGenerationSettings.UberEats.FullMenuStartTime,
-									end_time = comboMeal.IsBreakfast 
-										? _menuGenerationSettings.UberEats.LtdMenuEndTime 
+									end_time = comboMeal.IsBreakfast
+										? _menuGenerationSettings.UberEats.LtdMenuEndTime
 										: _menuGenerationSettings.UberEats.FullMenuEndTime
 								}
 							}
@@ -517,7 +525,7 @@ namespace Utilities
 
 		private Title CreateMealTitle(TSComboMeals comboMeal)
 		{
-			return comboMeal.IsPromoMeal 
+			return comboMeal.IsPromoMeal
 				? new Title().CreateTitle($"{RemoveMealSuffix(comboMeal.Name)} {comboMeal?.PromoType}".Trim())
 				: new Title().CreateTitle(comboMeal.Name);
 		}
@@ -533,9 +541,9 @@ namespace Utilities
 		{
 			double price = 0;
 
-			foreach(var group in comboMeal?.ComboGroups ?? new List<ComboGroups>())
+			foreach (var group in comboMeal?.ComboGroups ?? new List<ComboGroups>())
 			{
-				if(group.IsMainGroup)
+				if (group.IsMainGroup)
 				{
 					price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems());
 
@@ -568,7 +576,7 @@ namespace Utilities
 
 			price += GetPrice(defaultItem);
 
-			if(defaultItem.ComboPrices is null)
+			if (defaultItem.ComboPrices is null)
 			{
 				price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems(), group);
 			}

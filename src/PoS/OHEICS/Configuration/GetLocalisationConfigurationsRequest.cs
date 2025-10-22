@@ -12,6 +12,6 @@ namespace PoS.OHEICS.Configuration
 
 			public int AddressCategory { get; set; }
 			public int OrderClass { get; set; }
-	}
+		}
 	}
 }

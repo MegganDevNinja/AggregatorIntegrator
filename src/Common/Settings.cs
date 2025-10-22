@@ -2,17 +2,17 @@
 
 namespace Common
 {
-    public class Settings
-    {
-        public string StorageConnectionString { get; set; } = default!;
+	public class Settings
+	{
+		public string StorageConnectionString { get; set; } = default!;
 		public string KeyVaultUri { get; set; } = default!;
-		public List<string> KeyVaultUris { get; set; }
-		public List<string> StorageConnectionStrings { get; set; }
-		public string CanRefreshToken { get; set; }
+		public List<string> KeyVaultUris { get; set; } = new();
+		public List<string> StorageConnectionStrings { get; set; } = new();
+		public string CanRefreshToken { get; set; } = default!;
 		/// <summary>
 		/// Usernames and passwords used authenticating request received by our API
 		/// </summary>
-        public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
+		public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
 
 		public string QueueConnectionString { get; set; } = default!;
 

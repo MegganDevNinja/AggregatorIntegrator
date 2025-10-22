@@ -67,7 +67,7 @@ namespace Utilities.Strategies
 				.BuildVariant();
 
 			return variant;
-				
+
 		}
 
 		public KioskVariant Create(TSComboMeals comboMeal, List<Kiosk.Menu.AddOnReference> addons = default!, KioskMenu? kioskMenu = default!,

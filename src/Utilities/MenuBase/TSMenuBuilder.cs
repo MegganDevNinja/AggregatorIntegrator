@@ -13,7 +13,7 @@ using PoS.TransactionServices.Menus;
 using Utilities.Interfaces;
 using static Utilities.Enums;
 
-namespace Utilities
+namespace Utilities.MenuBase
 {
 	public class TSMenuBuilder : ITSMenuBuilder
 	{
@@ -31,27 +31,27 @@ namespace Utilities
 			_transactionService = transactionService;
 		}
 
-        public async Task<Result<MenuResponse>> GetMenuFromTS(string locRef, string rvcRef)
-        {
+		public async Task<Result<MenuResponse>> GetMenuFromTS(string locRef, string rvcRef)
+		{
 			_tsMenu = new TSMenu();
 			_menuResponse = new MenuResponse();
-            _rvcRef = rvcRef;
+			_rvcRef = rvcRef;
 
-            var menuSummaries = await GetMenuSummaries(locRef);
+			var menuSummaries = await GetMenuSummaries(locRef);
 
-            if (menuSummaries.IsFailure)
-            {
-                _logger.LogError($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
-                return Result.Failure<MenuResponse>($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
-            }
+			if (menuSummaries.IsFailure)
+			{
+				_logger.LogError($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
+				return Result.Failure<MenuResponse>($"Error occurred retrieving menu summaries... {menuSummaries.Error}");
+			}
 
-            var menu = await GetMenu(menuSummaries.Value);
+			var menu = await GetMenu(menuSummaries.Value);
 
 			var menuResponse = menu.Value ?? new MenuResponse();
 			_cachedMenuResponse.TryAdd(locRef, menuResponse);
 
 			return Result.Success(menuResponse);
-        }
+		}
 
 		private async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string locRef)
 		{
@@ -109,10 +109,10 @@ namespace Utilities
 
 
 			var limitedMenuItems = new List<TSComboMeals>();
-
+			var orderIndex = 1;
 			foreach (var section in menuSections?.Where(sectionKey => sectionKey.Key is not null) ?? Enumerable.Empty<IGrouping<string, TSComboMeals>>())
 			{
-				if(section.Any(item => item.Tags.Any(tag => tag.Contains(TSConstants.Limited))) && rvcRef == TSConstants.MrDRevenueCentre)
+				if (section.Any(item => item.Tags.Any(tag => tag.Contains(TSConstants.Limited))) && rvcRef == TSConstants.MrDRevenueCentre)
 				{
 					var limitedItems = section.Where(item => item.Tags.Any(tag => tag.Contains(TSConstants.Limited))).ToList();
 
@@ -121,14 +121,14 @@ namespace Utilities
 
 				_tsMenu?.Sections.Add(new Section
 				{
-					OrderIndex = int.Parse(section?.Key?.Split("-")[1] ?? "0"),
+					OrderIndex = orderIndex++,
 					Title = section?.Key ?? string.Empty,
 					ComboMeals = section?.Where(name => noShakes ? !name.Name.Contains("Shake") : !string.IsNullOrEmpty(name.Name)).ToList() ?? new List<TSComboMeals>()
 				});
 			}
 
 			/// Add Limited menu section
-			if(rvcRef == TSConstants.MrDRevenueCentre)
+			if (rvcRef == TSConstants.MrDRevenueCentre)
 			{
 				_tsMenu?.Sections.Add(new Section
 				{
@@ -152,7 +152,7 @@ namespace Utilities
 
 		private List<TSComboMeals> RemoveShakes(bool noShakes)
 		{
-			if(!noShakes)
+			if (!noShakes)
 				return _tsMenu.TSComboMeals ?? new List<TSComboMeals>();
 
 			var filteredMeals = _tsMenu.TSComboMeals?
@@ -409,15 +409,15 @@ namespace Utilities
 									});
 								}).ToList() ?? new List<ComboGroups>();
 
-								groupedComboMeals.Add(new TSComboMeals
-								{
-									ComboMealId = 0,
-									Name = group.Key ?? string.Empty,
-									Description = groupDefinition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
-									ImageUrl = groupDefinition?.images?.FirstOrDefault()?.url ?? string.Empty,
-									ComboGroups = comboGroups,
-									Tags = groupDefinition?.tags ?? new List<string>()
-								});
+				groupedComboMeals.Add(new TSComboMeals
+				{
+					ComboMealId = 0,
+					Name = group.Key ?? string.Empty,
+					Description = groupDefinition?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+					ImageUrl = groupDefinition?.images?.FirstOrDefault()?.url ?? string.Empty,
+					ComboGroups = comboGroups,
+					Tags = groupDefinition?.tags ?? new List<string>()
+				});
 
 				_tsMenu.TSComboMeals.AddRange(groupedComboMeals);
 			}
@@ -439,18 +439,18 @@ namespace Utilities
 											&& definition.consumerName != null
 											&& (
 												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 or 1012 ||
-												(menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true)
-												|| (menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true)
+												menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true
+												|| menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true
 											);
 									})
 									.GroupBy(menuItem =>
 									{
 										var definition = menuItem?.definitions?.FirstOrDefault();
 										var name = definition?.consumerName?.FirstOrDefault().Value ?? string.Empty;
-										 
-										return name.Contains("Dip") || name.Contains("Sachet") 
+
+										return name.Contains("Dip") || name.Contains("Sachet")
 										? TSConstants.DipsAndSauces
-										: TSConstants.SideGroups.FirstOrDefault(group => name.Contains(group)) 
+										: TSConstants.SideGroups.FirstOrDefault(group => name.Contains(group))
 											?? TSConstants.BeverageExclusions.Replace(name, "").Trim();
 									}).ToList();
 
@@ -533,7 +533,7 @@ namespace Utilities
 																}).ToList() ?? new List<Condiments>()
 													}
 												};
-										}) ?? new List<ComboGroups>()).ToList() 
+											}) ?? new List<ComboGroups>()).ToList()
 									?? new List<ComboGroups>(),
 						Tags = definition?.tags ?? new List<string>()
 					};
@@ -544,7 +544,7 @@ namespace Utilities
 
 		public bool IsLowestDefaultItem(List<string> tags)
 		{
-			if(tags.Any() && tags is not null)
+			if (tags.Any() && tags is not null)
 			{
 				var lowestTag = tags.Where(tag => tag.StartsWith(TSConstants.Default, StringComparison.OrdinalIgnoreCase))
 						.OrderBy(tag => int.TryParse(tag.Substring(TSConstants.Default.Length).Trim(), out var num) ? num : int.MaxValue)

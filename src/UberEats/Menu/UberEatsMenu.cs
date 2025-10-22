@@ -68,9 +68,9 @@ namespace UberEats.Menu
 
 	public class Translations
 	{
-		public Dictionary<string,string> en_us { get; set; } = new();
+		public Dictionary<string, string> en_us { get; set; } = new();
 	}
-	
+
 	public class Title
 	{
 		public string TitleValue => translations.FirstOrDefault().Value;
@@ -151,6 +151,7 @@ namespace UberEats.Menu
 		public List<Entity> entities { get; set; } = new();
 		public string id { get; set; }
 		public Title title { get; set; }
+		public int? order_index { get; set; }
 	}
 
 	public class Entity

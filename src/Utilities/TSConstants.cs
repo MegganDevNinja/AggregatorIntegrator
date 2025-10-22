@@ -173,5 +173,5 @@ namespace Utilities
 		internal static Regex DessertExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
 	}
 
-	
+
 }

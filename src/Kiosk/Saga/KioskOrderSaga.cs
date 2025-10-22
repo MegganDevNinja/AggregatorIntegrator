@@ -39,13 +39,13 @@ namespace Kiosk.Saga
 
 		public async Task Handle(KioskOrderConfirmed message, IMessageHandlerContext context)
 		{
-				await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed()
-				{
-					OrderId = message.OrderId,
-					StoreId = message.StoreId,
-					Aggregator = OrderAggregator.Kiosk
-				});
-				MarkAsComplete();
+			await context.Publish(new AggregatorIntegrator.Contracts.Events.OrderConfirmed()
+			{
+				OrderId = message.OrderId,
+				StoreId = message.StoreId,
+				Aggregator = OrderAggregator.Kiosk
+			});
+			MarkAsComplete();
 		}
 
 		public async Task Handle(KioskOrderConfirmedFailed message, IMessageHandlerContext context)
