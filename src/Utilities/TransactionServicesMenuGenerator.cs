@@ -55,7 +55,7 @@ namespace Utilities
 			var generatedMenus = new List<(UberEatsMenu, string)>();
 			var cachedMenuStoreIds = new ConcurrentDictionary<string, Result<bool>>();
 
-			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail.Where(x => x.MenuType.Contains(TSConstants.TwentyFourHourMenu)))
+			foreach (var detail in _menuGenerationSettings.UberEats.TSMenuDetail)
 			{
 				var processMenu = await ProcessMenuDetailAsync(detail, cachedMenuStoreIds, generatedMenus);
 
