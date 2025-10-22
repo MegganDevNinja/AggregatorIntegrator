@@ -325,8 +325,8 @@ namespace Utilities.MenuGenerators.UberEats
 			//Assign categories to specific menus
 			AssignStoreMenuCategories(menuType, menu, limitedMenu, fullDayMenu, afterHoursMenu, categories, limitedMenuCategories);
 
-			uberMenu.categories.AddRange(categories);
-			uberMenu.categories.AddRange(limitedMenuCategories);
+			uberMenu.categories.AddRange(categories.Where(cat => cat.entities.Count > 0));
+			uberMenu.categories.AddRange(limitedMenuCategories.Where(cat => cat.entities.Count > 0));
 			return uberMenu;
 		}
 
@@ -344,7 +344,7 @@ namespace Utilities.MenuGenerators.UberEats
 				var allCategories = limitedMenuCategories.Where(lc => lc.title.TitleValue == breakfast)
 					.Concat(categories.Where(cat => cat.title.TitleValue != breakfast));
 
-				menu.category_ids.AddRange(allCategories.OrderBy(cat => cat.order_index).Select(cat => cat.id));
+				menu.category_ids.AddRange(allCategories.Where(cat => cat.entities.Count > 0).OrderBy(cat => cat.order_index).Select(cat => cat.id));
 			}
 		}
 

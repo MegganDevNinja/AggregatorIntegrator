@@ -20,8 +20,10 @@ using Utilities;
 using Utilities.Factories;
 using Utilities.Interfaces;
 using Utilities.MenuBase;
+using Utilities.MenuGenerators.Kiosk;
 using Utilities.MenuGenerators.MrD;
 using Utilities.MenuGenerators.UberEats;
+using Utilities.Strategies;
 
 var host = new HostBuilder()
 .ConfigureFunctionsWebApplication()
@@ -57,7 +59,7 @@ var host = new HostBuilder()
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
 	services.AddTransient<TransactionService>();
-	services.AddTransient<Utilities.MenuGenerators.UberEats.TransactionServicesMenuGenerator>();
+	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddTransient<ResetOraclePassword>();
 	services.AddSingleton<IPasswordResetService, PasswordResetService>();
@@ -70,6 +72,14 @@ var host = new HostBuilder()
 	services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
 	services.AddScoped<IMrDVariantBuilder, MrDVariantBuilder>();
 	services.AddScoped<IUberVariantBuilder, UberVariantBuilder>();
+	services.AddScoped<IKioskVariantBuilder, KioskVariantBuilder>();
+	services.AddScoped<IVariantCreationStrategy, AlaCarteVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, MediumVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, LargeVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, StandaloneVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, GroupedMealsStrategy>();
+	services.AddScoped<IVariantCreationStrategy, OutlierItemsStrategy>();
+	services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
 
 
 

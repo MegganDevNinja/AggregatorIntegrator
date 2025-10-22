@@ -42,7 +42,7 @@ namespace Utilities.MenuGenerators.UberEats
 					{
 						id = $"{comboMealName}_{condimentItem.Name}_{_menuItemId++}",
 						title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
-						external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice}",
+						external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice ?? 0}",
 						price_info = new Price_Info
 						{
 							price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
@@ -137,7 +137,7 @@ namespace Utilities.MenuGenerators.UberEats
 					{
 						id = $"{comboMealName}_{condimentItem.Name}_{_menuItemId++}",
 						title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
-						external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice}",
+						external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice ?? 0}",
 						price_info = new Price_Info
 						{
 							price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
