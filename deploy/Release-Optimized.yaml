@@ -22,20 +22,6 @@ stages:
         - job: Building
           timeoutInMinutes: 30
           steps:
-            # Install .NET 6.0 SDK (needed for net6.0 projects like KioskWorkflowHost)
-            - task: UseDotNet@2
-              displayName: 'Install .NET 6.0 SDK'
-              inputs:
-                version: '6.0.x'
-                packageType: 'sdk'
-            
-            # Install .NET 8.0 SDK (for net8.0 projects)
-            - task: UseDotNet@2
-              displayName: 'Install .NET 8.0 SDK'
-              inputs:
-                version: '8.0.x'
-                packageType: 'sdk'
-            
             # Cache NuGet packages to speed up restore
             - task: Cache@2
               displayName: 'Cache NuGet packages'
@@ -47,11 +33,18 @@ stages:
                   nuget
             
             # Single restore for all projects to leverage shared packages
+            # Exclude Kiosk projects (they have their own pipeline)
             - task: DotNetCoreCLI@2
-              displayName: 'Restore all projects'
+              displayName: 'Restore all projects (excluding Kiosk)'
               inputs:
                 command: restore
-                projects: '$(Build.SourcesDirectory)/src/**/*.csproj'
+                projects: |
+                  $(Build.SourcesDirectory)/src/API/API.csproj
+                  $(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj
+                  $(Build.SourcesDirectory)/src/MrDHost/MrDHost.csproj
+                  $(Build.SourcesDirectory)/src/UberEatsHost/UberEatsHost.csproj
+                  $(Build.SourcesDirectory)/src/TracingHost/TracingHost.csproj
+                  $(Build.SourcesDirectory)/src/Automation/Automation.csproj
                 feedsToUse: 'select'
                 verbosityRestore: 'Minimal'
             
