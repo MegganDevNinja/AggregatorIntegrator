@@ -99,19 +99,9 @@ stages:
               inputs:
                 versionSpec: '18.x'
             
-            # Cache Playwright binaries (after Node is installed)
-            - task: Cache@2
-              displayName: 'Cache Playwright binaries'
-              inputs:
-                key: 'playwright | "$(Agent.OS)" | "$(Agent.HomeDirectory)" | 1.42.0'
-                path: '$(Agent.HomeDirectory)/.cache/ms-playwright'
-                restoreKeys: |
-                  playwright | "$(Agent.OS)" | "$(Agent.HomeDirectory)"
-                  playwright | "$(Agent.OS)"
-            
             - script: |
                 npm install playwright@1.42.0
-                npx playwright install chromium
+                npx playwright install chromium --with-deps
               workingDirectory: '$(Build.SourcesDirectory)'
               displayName: 'Install Playwright and Chromium'
             
