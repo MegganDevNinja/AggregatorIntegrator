@@ -15,22 +15,29 @@ stages:
         displayName: Build and Publish (Matrix Parallel)
         strategy:
           matrix:
-            API: { project: 'API' }
-            WorkflowHost: { project: 'WorkflowHost' }
-            MrDHost: { project: 'MrDHost' }
-            UberEatsHost: { project: 'UberEatsHost' }
-            TracingHost: { project: 'TracingHost' }
-            Automation: { project: 'Automation' }
+            API:
+              project: API
+            WorkflowHost:
+              project: WorkflowHost
+            MrDHost:
+              project: MrDHost
+            UberEatsHost:
+              project: UberEatsHost
+            TracingHost:
+              project: TracingHost
+            Automation:
+              project: Automation
+        pool:
+          vmImage: 'windows-latest'
         steps:
           - checkout: self
 
           - task: UseDotNet@2
             inputs:
-              packageType: 'sdk'
-              version: '9.0.x'
+              packageType: sdk
+              version: 9.0.x
 
           - task: NuGetToolInstaller@1
-
           - task: NuGetCommand@2
             inputs:
               restoreSolution: '**/*.sln'
@@ -45,7 +52,7 @@ stages:
             inputs:
               rootFolderOrFile: '$(Pipeline.Workspace)/$(project)'
               includeRootFolder: false
-              archiveType: 'zip'
+              archiveType: zip
               archiveFile: '$(Pipeline.Workspace)/$(project)/$(project).zip'
               replaceExistingArchive: true
 
@@ -57,10 +64,12 @@ stages:
 
       - job: PublishEnvTemplates
         displayName: Publish Environment Templates
+        pool:
+          vmImage: 'ubuntu-latest'
         steps:
           - checkout: self
           - task: PublishPipelineArtifact@1
             displayName: 'Publish Environment Templates'
             inputs:
-              targetPath: '$(Build.SourcesDirectory)/deploy/environment'
-              artifact: 'environment'
+              targetPath: '$(Pipeline.Workspace)/environment'
+              artifact: 'environment-templates'
