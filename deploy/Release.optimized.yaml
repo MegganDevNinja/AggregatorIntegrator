@@ -81,71 +81,23 @@ stages:
             workingDirectory: '$(Build.SourcesDirectory)'
             displayName: Install Playwright and Chromium
 
-      - job: PackArtifacts
-        displayName: Pack artifacts (single publish)
+          - task: ArchiveFiles@2
+            displayName: Zip $(project)
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/$(project)'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/$(project)/$(project).zip'
+              replaceExistingArchive: true
+
+          - publish: $(Build.ArtifactStagingDirectory)/$(project)/
+            artifact: $(project)
+            displayName: Publish $(project) artifact
+
+      - job: PublishEnvironment
+        displayName: Publish environment templates
         dependsOn: Publish
         steps:
-          - task: ArchiveFiles@2
-            displayName: Zip API
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/API'
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: '$(Build.ArtifactStagingDirectory)/API/API.zip'
-              replaceExistingArchive: true
-
-          - task: ArchiveFiles@2
-            displayName: Zip WorkflowHost
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/WorkflowHost'
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: '$(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip'
-              replaceExistingArchive: true
-
-          - task: ArchiveFiles@2
-            displayName: Zip MrDHost
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/MrDHost'
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: '$(Build.ArtifactStagingDirectory)/MrDHost/MrDHost.zip'
-              replaceExistingArchive: true
-
-          - task: ArchiveFiles@2
-            displayName: Zip UberEatsHost
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/UberEatsHost'
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: '$(Build.ArtifactStagingDirectory)/UberEatsHost/UberEatsHost.zip'
-              replaceExistingArchive: true
-
-          - task: ArchiveFiles@2
-            displayName: Zip TracingHost
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/TracingHost'
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: '$(Build.ArtifactStagingDirectory)/TracingHost/TracingHost.zip'
-              replaceExistingArchive: true
-
-          - task: ArchiveFiles@2
-            displayName: Zip Automation
-            inputs:
-              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/Automation'
-              includeRootFolder: false
-              archiveType: zip
-              archiveFile: '$(Build.ArtifactStagingDirectory)/Automation/Automation.zip'
-              replaceExistingArchive: true
-
-          - task: PublishBuildArtifacts@1
-            displayName: Publish all artifacts (single DROP)
-            inputs:
-              pathToPublish: '$(Build.ArtifactStagingDirectory)'
-              artifactName: 'drop'
-              publishLocation: 'Container'
-
           - publish: $(Build.SourcesDirectory)/deploy/environment/
             artifact: environment
             displayName: Publish environment templates
