@@ -16,7 +16,6 @@ stages:
   - template: settings/dev.yaml
   - template: settings/prod.yaml
 
-  # 1) Build once, in parallel, with caching and a single restore
   - stage: Build
     displayName: Build & Package
     pool:
@@ -69,17 +68,18 @@ stages:
               projects: '$(Build.SourcesDirectory)/src/$(project)/$(project).csproj'
               arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)/$(project)/ --no-restore /p:PublishTrimmed=false'
 
-          # Only install Node/Playwright for the Automation project
-          - ${{ if eq(matrix.project, 'Automation') }}:
-            - task: NodeTool@0
-              displayName: Install Node.js
-              inputs:
-                versionSpec: '18.x'
-            - script: |
-                npm install playwright@1.42.0
-                npx playwright install chromium --with-deps
-              workingDirectory: '$(Build.SourcesDirectory)'
-              displayName: Install Playwright and Chromium
+          - task: NodeTool@0
+            condition: eq(variables['project'], 'Automation')
+            displayName: Install Node.js
+            inputs:
+              versionSpec: '18.x'
+
+          - script: |
+              npm install playwright@1.42.0
+              npx playwright install chromium --with-deps
+            condition: eq(variables['project'], 'Automation')
+            workingDirectory: '$(Build.SourcesDirectory)'
+            displayName: Install Playwright and Chromium
 
       - job: PackArtifacts
         displayName: Pack artifacts (single publish)
@@ -139,7 +139,6 @@ stages:
               archiveFile: '$(Build.ArtifactStagingDirectory)/Automation/Automation.zip'
               replaceExistingArchive: true
 
-          # publish all once to reduce artifact overhead
           - task: PublishBuildArtifacts@1
             displayName: Publish all artifacts (single DROP)
             inputs:
@@ -147,12 +146,10 @@ stages:
               artifactName: 'drop'
               publishLocation: 'Container'
 
-          # environment templates
           - publish: $(Build.SourcesDirectory)/deploy/environment/
             artifact: environment
             displayName: Publish environment templates
 
-  # 2) Dev deploy
   - stage: Dev
     dependsOn: [Build, devSettings]
     jobs:
@@ -166,7 +163,6 @@ stages:
           workflowhost_app_service_plan: 'B1'
           deploy_workflow_appservice_plan: false
 
-  # 3) Prod deploy (kept after Dev; can run in parallel by removing dependsOn if allowed)
   - stage: Prod
     dependsOn: [Dev, prodSettings]
     jobs:
