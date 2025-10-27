@@ -1,0 +1,76 @@
+
+trigger:
+- main
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+  - stage: BuildAndPublish
+    displayName: Build and Publish Stage
+    jobs:
+      - job: BuildMatrix
+        displayName: Build and Publish (Matrix Parallel)
+        strategy:
+          matrix:
+            API:
+              project: 'API'
+            WorkflowHost:
+              project: 'WorkflowHost'
+            MrDHost:
+              project: 'MrDHost'
+            UberEatsHost:
+              project: 'UberEatsHost'
+            TracingHost:
+              project: 'TracingHost'
+            Automation:
+              project: 'Automation'
+        pool:
+          vmImage: 'windows-latest'
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            inputs:
+              packageType: 'sdk'
+              version: '9.0.x'
+
+          - task: NuGetToolInstaller@1
+          - task: NuGetCommand@2
+            inputs:
+              restoreSolution: '**/*.sln'
+
+          - script: |
+              echo Building ${{ matrix.project }}
+              dotnet publish ./src/${{ matrix.project }}/${{ matrix.project }}.csproj -c $(buildConfiguration) -o $(Pipeline.Workspace)/${{ matrix.project }}
+            displayName: 'Build and Publish ${{ matrix.project }}'
+
+          - task: ArchiveFiles@2
+            displayName: 'Zip ${{ matrix.project }}'
+            inputs:
+              rootFolderOrFile: '$(Pipeline.Workspace)/${{ matrix.project }}'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Pipeline.Workspace)/${{ matrix.project }}/${{ matrix.project }}.zip'
+              replaceExistingArchive: true
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish ${{ matrix.project }} Artifact'
+            inputs:
+              targetPath: '$(Pipeline.Workspace)/${{ matrix.project }}'
+              artifact: '${{ matrix.project }}'
+
+      - job: PublishEnvTemplates
+        displayName: Publish Environment Templates
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - checkout: self
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Environment Templates'
+            inputs:
+              targetPath: '$(Pipeline.Workspace)/environment'
+              artifact: 'environment-templates'

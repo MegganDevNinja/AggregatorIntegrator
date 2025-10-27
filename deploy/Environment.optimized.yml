@@ -1,3 +1,4 @@
+
 parameters:
   - name: environment_name
     type: string
@@ -33,7 +34,6 @@ jobs:
                 $settings = ConvertFrom-Json -InputObject '$(mySetting)';
                 $rg = $settings.'Resources.ResourceGroup'
                 if (-not $rg) { throw "Resources.ResourceGroup not found in static_settings" }
-                if ($rg -match '\(\?!|\(\?<!') { throw "Invalid regex pattern detected in resource group value: $rg" }
                 Write-Host "##vso[task.setvariable variable=Resources_ResourceGroup;isOutput=true;]$rg"
               name: ExtractResourceGroup
               displayName: Extract and Validate Resource Group
@@ -91,7 +91,7 @@ jobs:
   - job: DeployAPI
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      apiName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.apiName'] ]
+      apiName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['deploy.ReleaseProperties.apiName'] ]
     steps:
       - download: current
         artifact: API
@@ -101,79 +101,4 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(apiName)
           packageForLinux: $(Pipeline.Workspace)/API/API.zip
-          deploymentMethod: 'zipDeploy'
-
-  - job: DeployWorkflowHost
-    dependsOn: ${{ parameters.environment_name }}Infrastructure
-    variables:
-      workflowHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.workflowHostName'] ]
-    steps:
-      - download: current
-        artifact: WorkflowHost
-      - task: AzureRmWebAppDeployment@4
-        displayName: Deploy WorkflowHost
-        inputs:
-          azureSubscription: ${{ parameters.service_connection }}
-          WebAppName: $(workflowHostName)
-          packageForLinux: $(Pipeline.Workspace)/WorkflowHost/WorkflowHost.zip
-          deploymentMethod: 'zipDeploy'
-
-  - job: DeployMrDHost
-    dependsOn: ${{ parameters.environment_name }}Infrastructure
-    variables:
-      mrDHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.mrDHostName'] ]
-    steps:
-      - download: current
-        artifact: MrDHost
-      - task: AzureRmWebAppDeployment@4
-        displayName: Deploy MrDHost
-        inputs:
-          azureSubscription: ${{ parameters.service_connection }}
-          WebAppName: $(mrDHostName)
-          packageForLinux: $(Pipeline.Workspace)/MrDHost/MrDHost.zip
-          deploymentMethod: 'zipDeploy'
-
-  - job: DeployUberEatsHost
-    dependsOn: ${{ parameters.environment_name }}Infrastructure
-    variables:
-      uberEatsHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.uberEatsHostName'] ]
-    steps:
-      - download: current
-        artifact: UberEatsHost
-      - task: AzureRmWebAppDeployment@4
-        displayName: Deploy UberEatsHost
-        inputs:
-          azureSubscription: ${{ parameters.service_connection }}
-          WebAppName: $(uberEatsHostName)
-          packageForLinux: $(Pipeline.Workspace)/UberEatsHost/UberEatsHost.zip
-          deploymentMethod: 'zipDeploy'
-
-  - job: DeployTracingHost
-    dependsOn: ${{ parameters.environment_name }}Infrastructure
-    variables:
-      tracingHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.tracingHostName'] ]
-    steps:
-      - download: current
-        artifact: TracingHost
-      - task: AzureRmWebAppDeployment@4
-        displayName: Deploy TracingHost
-        inputs:
-          azureSubscription: ${{ parameters.service_connection }}
-          WebAppName: $(tracingHostName)
-          packageForLinux: $(Pipeline.Workspace)/TracingHost/TracingHost.zip
-          deploymentMethod: 'zipDeploy'
-
-  - job: DeployAutomation
-    dependsOn: ${{ parameters.environment_name }}Infrastructure
-    variables:
-      automationName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.automationName'] ]
-    steps:
-      - download: current
-        artifact: Automation
-      - task: AzureRmWebAppDeployment@4
-        displayName: Deploy Automation
-        inputs:
-          azureSubscription: ${{ parameters.service_connection }}
-          WebAppName: $(automationName)
-          packageForLinux: $(Pipeline.Workspace)/Automation/Automation.zip
           deploymentMethod: 'zipDeploy'
