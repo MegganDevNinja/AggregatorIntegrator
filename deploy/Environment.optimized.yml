@@ -18,13 +18,6 @@ jobs:
   - deployment: ${{ parameters.environment_name }}Infrastructure
     environment: ${{ parameters.environment_name }}
     timeoutInMinutes: 15
-    outputs:
-      apiName: $[ steps.ReleaseProperties.outputs['apiName'] ]
-      workflowHostName: $[ steps.ReleaseProperties.outputs['workflowHostName'] ]
-      mrDHostName: $[ steps.ReleaseProperties.outputs['mrDHostName'] ]
-      uberEatsHostName: $[ steps.ReleaseProperties.outputs['uberEatsHostName'] ]
-      tracingHostName: $[ steps.ReleaseProperties.outputs['tracingHostName'] ]
-      automationName: $[ steps.ReleaseProperties.outputs['automationName'] ]
     variables:
       CurrentEnvironment: ${{ parameters.environment_name }}
       ServiceConnectionId: ${{ parameters.service_connection_id }}
@@ -98,7 +91,7 @@ jobs:
   - job: DeployAPI
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      apiName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['apiName'] ]
+      apiName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.apiName'] ]
     steps:
       - download: current
         artifact: API
@@ -113,7 +106,7 @@ jobs:
   - job: DeployWorkflowHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      workflowHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['workflowHostName'] ]
+      workflowHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.workflowHostName'] ]
     steps:
       - download: current
         artifact: WorkflowHost
@@ -128,7 +121,7 @@ jobs:
   - job: DeployMrDHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      mrDHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['mrDHostName'] ]
+      mrDHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.mrDHostName'] ]
     steps:
       - download: current
         artifact: MrDHost
@@ -143,7 +136,7 @@ jobs:
   - job: DeployUberEatsHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      uberEatsHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['uberEatsHostName'] ]
+      uberEatsHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.uberEatsHostName'] ]
     steps:
       - download: current
         artifact: UberEatsHost
@@ -158,7 +151,7 @@ jobs:
   - job: DeployTracingHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      tracingHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['tracingHostName'] ]
+      tracingHostName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.tracingHostName'] ]
     steps:
       - download: current
         artifact: TracingHost
@@ -173,7 +166,7 @@ jobs:
   - job: DeployAutomation
     dependsOn: ${{ parameters.environment_name }}Infrastructure
     variables:
-      automationName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['automationName'] ]
+      automationName: $[ dependencies['${{ parameters.environment_name }}Infrastructure'].outputs['ReleaseProperties.automationName'] ]
     steps:
       - download: current
         artifact: Automation
