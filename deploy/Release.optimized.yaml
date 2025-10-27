@@ -66,7 +66,7 @@ stages:
               command: publish
               publishWebProjects: false
               projects: '$(Build.SourcesDirectory)/src/$(project)/$(project).csproj'
-              arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)/$(project)/ --no-restore /p:PublishTrimmed=false'
+              arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)/$(project)/ /p:PublishTrimmed=false'
 
           - task: NodeTool@0
             condition: eq(variables['project'], 'Automation')
