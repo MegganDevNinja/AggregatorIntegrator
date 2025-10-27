@@ -1,0 +1,181 @@
+name: $(TeamProject).$(Date:yyyyMMdd).$(Rev:rrr)
+
+variables:
+  System.Debug: false
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+
+trigger:
+  branches:
+    include:
+      - main
+
+stages:
+  - template: settings/dev.yaml
+  - template: settings/prod.yaml
+
+  # 1) Build once, in parallel, with caching and a single restore
+  - stage: Build
+    displayName: Build & Package
+    pool:
+      vmImage: windows-latest
+    dependsOn: []
+    jobs:
+      - job: Restore
+        displayName: Restore (single)
+        steps:
+          - task: Cache@2
+            displayName: Cache NuGet packages
+            inputs:
+              key: 'nuget | "$(Agent.OS)" | $(Build.SourcesDirectory)/src/Directory.Packages.props'
+              path: $(NUGET_PACKAGES)
+              restoreKeys: |
+                nuget | "$(Agent.OS)"
+                nuget
+
+          - task: DotNetCoreCLI@2
+            displayName: Restore all projects (excluding kiosk)
+            inputs:
+              command: restore
+              projects: |
+                $(Build.SourcesDirectory)/src/API/API.csproj
+                $(Build.SourcesDirectory)/src/WorkflowHost/WorkflowHost.csproj
+                $(Build.SourcesDirectory)/src/MrDHost/MrDHost.csproj
+                $(Build.SourcesDirectory)/src/UberEatsHost/UberEatsHost.csproj
+                $(Build.SourcesDirectory)/src/TracingHost/TracingHost.csproj
+                $(Build.SourcesDirectory)/src/Automation/Automation.csproj
+              feedsToUse: select
+              verbosityRestore: Minimal
+
+      - job: Publish
+        displayName: Publish (matrix parallel)
+        dependsOn: Restore
+        strategy:
+          matrix:
+            API:            { project: 'API' }
+            WorkflowHost:   { project: 'WorkflowHost' }
+            MrDHost:        { project: 'MrDHost' }
+            UberEatsHost:   { project: 'UberEatsHost' }
+            TracingHost:    { project: 'TracingHost' }
+            Automation:     { project: 'Automation' }
+        steps:
+          - task: DotNetCoreCLI@2
+            displayName: Publish $(project)
+            inputs:
+              command: publish
+              publishWebProjects: false
+              projects: '$(Build.SourcesDirectory)/src/$(project)/$(project).csproj'
+              arguments: '--configuration Release --output $(Build.ArtifactStagingDirectory)/$(project)/ --no-restore /p:PublishTrimmed=false'
+
+          # Only install Node/Playwright for the Automation project
+          - ${{ if eq(matrix.project, 'Automation') }}:
+            - task: NodeTool@0
+              displayName: Install Node.js
+              inputs:
+                versionSpec: '18.x'
+            - script: |
+                npm install playwright@1.42.0
+                npx playwright install chromium --with-deps
+              workingDirectory: '$(Build.SourcesDirectory)'
+              displayName: Install Playwright and Chromium
+
+      - job: PackArtifacts
+        displayName: Pack artifacts (single publish)
+        dependsOn: Publish
+        steps:
+          - task: ArchiveFiles@2
+            displayName: Zip API
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/API'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/API/API.zip'
+              replaceExistingArchive: true
+
+          - task: ArchiveFiles@2
+            displayName: Zip WorkflowHost
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/WorkflowHost'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/WorkflowHost/WorkflowHost.zip'
+              replaceExistingArchive: true
+
+          - task: ArchiveFiles@2
+            displayName: Zip MrDHost
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/MrDHost'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/MrDHost/MrDHost.zip'
+              replaceExistingArchive: true
+
+          - task: ArchiveFiles@2
+            displayName: Zip UberEatsHost
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/UberEatsHost'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/UberEatsHost/UberEatsHost.zip'
+              replaceExistingArchive: true
+
+          - task: ArchiveFiles@2
+            displayName: Zip TracingHost
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/TracingHost'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/TracingHost/TracingHost.zip'
+              replaceExistingArchive: true
+
+          - task: ArchiveFiles@2
+            displayName: Zip Automation
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/Automation'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/Automation/Automation.zip'
+              replaceExistingArchive: true
+
+          # publish all once to reduce artifact overhead
+          - task: PublishBuildArtifacts@1
+            displayName: Publish all artifacts (single DROP)
+            inputs:
+              pathToPublish: '$(Build.ArtifactStagingDirectory)'
+              artifactName: 'drop'
+              publishLocation: 'Container'
+
+          # environment templates
+          - publish: $(Build.SourcesDirectory)/deploy/environment/
+            artifact: environment
+            displayName: Publish environment templates
+
+  # 2) Dev deploy
+  - stage: Dev
+    dependsOn: [Build, devSettings]
+    jobs:
+      - template: Environment.optimized.yml
+        parameters:
+          environment_name: 'dev'
+          service_connection: 'sc-bk-dev'
+          service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+          static_settings: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
+          app_service_plan: 'B1'
+          workflowhost_app_service_plan: 'B1'
+          deploy_workflow_appservice_plan: false
+
+  # 3) Prod deploy (kept after Dev; can run in parallel by removing dependsOn if allowed)
+  - stage: Prod
+    dependsOn: [Dev, prodSettings]
+    jobs:
+      - template: Environment.optimized.yml
+        parameters:
+          environment_name: 'prod'
+          service_connection: 'sc-bk-prod'
+          service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+          static_settings: $[convertToJson(stageDependencies.prodSettings.LoadSettings.outputs)]
+          app_service_plan: 'B3'
+          workflowhost_app_service_plan: 'B3'
+          deploy_workflow_appservice_plan: true
