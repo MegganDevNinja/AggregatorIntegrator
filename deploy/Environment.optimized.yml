@@ -15,7 +15,6 @@ parameters:
     type: boolean
 
 jobs:
-  # Infra deploy as a deployment job
   - deployment: ${{ parameters.environment_name }}Infrastructure
     environment: ${{ parameters.environment_name }}
     timeoutInMinutes: 15
@@ -39,7 +38,6 @@ jobs:
               name: ExtractResourceGroup
               displayName: Extract and Validate Resource Group
 
-            # Optional bicep bootstrapping; can be skipped via variable
             - task: AzureCLI@2
               displayName: Check Bicep CLI Version
               condition: ne(variables.SkipBicepSetup, 'true')
@@ -91,15 +89,11 @@ jobs:
                       echo "##vso[task.setvariable variable=$outputname;isOutput=true;]$outputvalue"
                     done
 
-  # App deployments run in parallel and pull from a single 'drop' artifact
   - job: DeployAPI
     dependsOn: ${{ parameters.environment_name }}Infrastructure
-    timeoutInMinutes: 10
-    variables:
-      apiName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.apiName'] ]
     steps:
       - download: current
-        artifact: drop
+        artifact: API
       - task: AzureRmWebAppDeployment@4
         displayName: Deploy API
         inputs:
@@ -110,12 +104,9 @@ jobs:
 
   - job: DeployWorkflowHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
-    timeoutInMinutes: 10
-    variables:
-      workflowHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.workflowHostName'] ]
     steps:
       - download: current
-        artifact: drop
+        artifact: WorkflowHost
       - task: AzureRmWebAppDeployment@4
         displayName: Deploy WorkflowHost
         inputs:
@@ -126,12 +117,9 @@ jobs:
 
   - job: DeployMrDHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
-    timeoutInMinutes: 10
-    variables:
-      mrDHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.mrDHostName'] ]
     steps:
       - download: current
-        artifact: drop
+        artifact: MrDHost
       - task: AzureRmWebAppDeployment@4
         displayName: Deploy MrDHost
         inputs:
@@ -142,12 +130,9 @@ jobs:
 
   - job: DeployUberEatsHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
-    timeoutInMinutes: 10
-    variables:
-      uberEatsHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.uberEatsHostName'] ]
     steps:
       - download: current
-        artifact: drop
+        artifact: UberEatsHost
       - task: AzureRmWebAppDeployment@4
         displayName: Deploy UberEatsHost
         inputs:
@@ -158,12 +143,9 @@ jobs:
 
   - job: DeployTracingHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
-    timeoutInMinutes: 10
-    variables:
-      tracingHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.tracingHostName'] ]
     steps:
       - download: current
-        artifact: drop
+        artifact: TracingHost
       - task: AzureRmWebAppDeployment@4
         displayName: Deploy TracingHost
         inputs:
@@ -174,12 +156,9 @@ jobs:
 
   - job: DeployAutomation
     dependsOn: ${{ parameters.environment_name }}Infrastructure
-    timeoutInMinutes: 10
-    variables:
-      automationName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.automationName'] ]
     steps:
       - download: current
-        artifact: drop
+        artifact: Automation
       - task: AzureRmWebAppDeployment@4
         displayName: Deploy Automation
         inputs:
