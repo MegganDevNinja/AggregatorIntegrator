@@ -128,10 +128,7 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(apiName)
                 packageForLinux: $(Pipeline.Workspace)/api/API.zip
-                # Performance optimizations
-                enableCustomDeployment: true
                 deploymentMethod: 'zipDeploy'
-                takeAppOfflineFlag: false
             
             - task: AzureRmWebAppDeployment@4
               name: ReleaseWorkflowHost
@@ -140,9 +137,7 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(workflowHostName)
                 packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
-                enableCustomDeployment: true
                 deploymentMethod: 'zipDeploy'
-                takeAppOfflineFlag: false
             
             - task: AzureRmWebAppDeployment@4
               name: ReleaseMrDHost
@@ -151,7 +146,6 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(mrDHostName)
                 packageForLinux: $(Pipeline.Workspace)/MrDHost/MrDHost.zip
-                enableCustomDeployment: true
                 deploymentMethod: 'zipDeploy'
                 takeAppOfflineFlag: false
             
@@ -162,9 +156,7 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(uberEatsHostName)
                 packageForLinux: $(Pipeline.Workspace)/UberEatsHost/UberEatsHost.zip
-                enableCustomDeployment: true
                 deploymentMethod: 'zipDeploy'
-                takeAppOfflineFlag: false
             
             - task: AzureRmWebAppDeployment@4
               name: ReleaseTracingHost
@@ -173,9 +165,7 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(tracingHostName)
                 packageForLinux: $(Pipeline.Workspace)/tracinghost/TracingHost.zip
-                enableCustomDeployment: true
                 deploymentMethod: 'zipDeploy'
-                takeAppOfflineFlag: false
             
             - task: AzureRmWebAppDeployment@4
               name: ReleaseAutomation
@@ -184,6 +174,4 @@ jobs:
                 azureSubscription: ${{ parameters.service_connection }}
                 WebAppName: $(automationName)
                 packageForLinux: $(Pipeline.Workspace)/Automation/Automation.zip
-                enableCustomDeployment: true
                 deploymentMethod: 'zipDeploy'
-                takeAppOfflineFlag: false
