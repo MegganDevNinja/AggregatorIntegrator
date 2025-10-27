@@ -1,0 +1,213 @@
+parameters:
+  - name: environment_name
+    displayName: Environmental settings
+    type: string
+  - name: service_connection
+    displayName: The azure service connection to use
+    type: string
+  - name: service_connection_id
+    displayName: The azure service connection id
+    type: string
+  - name: static_settings
+    type: string
+  - name: app_service_plan
+    type: string
+  - name: workflowhost_app_service_plan
+    type: string
+  - name: deploy_workflow_appservice_plan
+    type: boolean
+
+jobs:
+  # First job: Infrastructure deployment
+  - deployment: ${{ parameters.environment_name }}Infrastructure
+    environment: ${{ parameters.environment_name }}
+    timeoutInMinutes: 20
+    variables:
+      CurrentEnvironment: ${{ parameters.environment_name }}
+      ServiceConnectionId: ${{parameters.service_connection_id}}
+      mySetting: ${{parameters.static_settings}}
+      appServicePlan: ${{parameters.app_service_plan}}
+      workflowAppServicePlan: ${{parameters.workflowhost_app_service_plan}}
+      deployWorkflowAppServicePlan: ${{parameters.deploy_workflow_appservice_plan}}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - powershell: |
+                $settings = ConvertFrom-Json -InputObject '$(mySetting)';
+                $rg = $settings.'Resources.ResourceGroup'
+                if (-not $rg) 
+                {
+                    throw "Resources.ResourceGroup not found in static_settings"
+                }
+                if ($rg -match '\(\?!|\(\?<!') 
+                {
+                    throw "Invalid regex pattern detected in resource group value: $rg"
+                }
+                Write-Host "##vso[task.setvariable variable=Resources_ResourceGroup;isOutput=true;]$rg"
+              name: ExtractResourceGroup
+              displayName: "Extract and Validate Resource Group"
+            
+            # Optional: Check Bicep version (typically only adds ~10-30 seconds)
+            - task: AzureCLI@2
+              displayName: "Check Bicep CLI Version"
+              inputs:
+                azureSubscription: ${{ parameters.service_connection }}
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  az bicep upgrade
+                  az bicep version
+            
+            - task: AzureCLI@2
+              name: CompileAndDeployInfrastructure
+              displayName: "Build & Deploy Infrastructure"
+              inputs:
+                azureSubscription: ${{ parameters.service_connection }}
+                scriptType: bash
+                scriptLocation: inlineScript
+                inlineScript: |
+                  echo "Building Bicep template..."
+                  az bicep build --file $(Pipeline.Workspace)/environment/Infrastructure.bicep
+                  
+                  echo "Deploying infrastructure (incremental mode)..."
+                  az deployment group create \
+                    --name 'Release' \
+                    --resource-group '$(ExtractResourceGroup.Resources_ResourceGroup)' \
+                    --template-file $(Pipeline.Workspace)/environment/Infrastructure.bicep \
+                    --mode Incremental \
+                    --parameters '{ \
+                        "EnvName": {"value": "$(CurrentEnvironment)"},
+                        "AppServicePlan": {"value": "$(appServicePlan)"},
+                        "WorkflowAppServicePlan": {"value": "$(workflowAppServicePlan)"},
+                        "DeployWorkflowAppServicePlan": {"value": $(deployWorkflowAppServicePlan) } }'
+            
+            - task: AzureCLI@2
+              name: ReleaseProperties
+              displayName: "Extract Deployment Outputs"
+              inputs:
+                  azureSubscription: ${{ parameters.service_connection }}
+                  scriptType: bash
+                  scriptLocation: inlineScript
+                  inlineScript: |  
+                    deploymentoutputs=$(az deployment group show \
+                      --resource-group '$(ExtractResourceGroup.Resources_ResourceGroup)' \
+                      --name 'Release' \
+                      --query properties.outputs)
+                    
+                    echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
+                      while IFS=$"\n" read -r c; do
+                        varName=$(echo "$c" | jq -r '.[0]')
+                        outputname=$(echo "$c" | jq -r '.[0]')
+                        outputvalue=$(echo "$c" | jq -r '.[1]')
+                        echo "##vso[task.setvariable variable=$outputname;isOutput=true;]$outputvalue"
+                      done
+  
+  # Parallel deployment jobs for all apps
+  - job: DeployAPI
+    dependsOn: ${{ parameters.environment_name }}Infrastructure
+    timeoutInMinutes: 10
+    variables:
+      apiName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.apiName'] ]
+    steps:
+      - download: current
+        artifact: api
+      - task: AzureRmWebAppDeployment@4
+        displayName: "Deploy API"
+        inputs:
+          azureSubscription: ${{ parameters.service_connection }}
+          WebAppName: $(apiName)
+          packageForLinux: $(Pipeline.Workspace)/api/API.zip
+          enableCustomDeployment: true
+          deploymentMethod: 'zipDeploy'
+          takeAppOfflineFlag: false
+  
+  - job: DeployWorkflowHost
+    dependsOn: ${{ parameters.environment_name }}Infrastructure
+    timeoutInMinutes: 10
+    variables:
+      workflowHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.workflowHostName'] ]
+    steps:
+      - download: current
+        artifact: workflowhost
+      - task: AzureRmWebAppDeployment@4
+        displayName: "Deploy WorkflowHost"
+        inputs:
+          azureSubscription: ${{ parameters.service_connection }}
+          WebAppName: $(workflowHostName)
+          packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
+          enableCustomDeployment: true
+          deploymentMethod: 'zipDeploy'
+          takeAppOfflineFlag: false
+  
+  - job: DeployMrDHost
+    dependsOn: ${{ parameters.environment_name }}Infrastructure
+    timeoutInMinutes: 10
+    variables:
+      mrDHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.mrDHostName'] ]
+    steps:
+      - download: current
+        artifact: MrDHost
+      - task: AzureRmWebAppDeployment@4
+        displayName: "Deploy MrDHost"
+        inputs:
+          azureSubscription: ${{ parameters.service_connection }}
+          WebAppName: $(mrDHostName)
+          packageForLinux: $(Pipeline.Workspace)/MrDHost/MrDHost.zip
+          enableCustomDeployment: true
+          deploymentMethod: 'zipDeploy'
+          takeAppOfflineFlag: false
+  
+  - job: DeployUberEatsHost
+    dependsOn: ${{ parameters.environment_name }}Infrastructure
+    timeoutInMinutes: 10
+    variables:
+      uberEatsHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.uberEatsHostName'] ]
+    steps:
+      - download: current
+        artifact: UberEatsHost
+      - task: AzureRmWebAppDeployment@4
+        displayName: "Deploy UberEatsHost"
+        inputs:
+          azureSubscription: ${{ parameters.service_connection }}
+          WebAppName: $(uberEatsHostName)
+          packageForLinux: $(Pipeline.Workspace)/UberEatsHost/UberEatsHost.zip
+          enableCustomDeployment: true
+          deploymentMethod: 'zipDeploy'
+          takeAppOfflineFlag: false
+  
+  - job: DeployTracingHost
+    dependsOn: ${{ parameters.environment_name }}Infrastructure
+    timeoutInMinutes: 10
+    variables:
+      tracingHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.tracingHostName'] ]
+    steps:
+      - download: current
+        artifact: tracinghost
+      - task: AzureRmWebAppDeployment@4
+        displayName: "Deploy TracingHost"
+        inputs:
+          azureSubscription: ${{ parameters.service_connection }}
+          WebAppName: $(tracingHostName)
+          packageForLinux: $(Pipeline.Workspace)/tracinghost/TracingHost.zip
+          enableCustomDeployment: true
+          deploymentMethod: 'zipDeploy'
+          takeAppOfflineFlag: false
+  
+  - job: DeployAutomation
+    dependsOn: ${{ parameters.environment_name }}Infrastructure
+    timeoutInMinutes: 10
+    variables:
+      automationName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['${{ parameters.environment_name }}Infrastructure.ReleaseProperties.automationName'] ]
+    steps:
+      - download: current
+        artifact: Automation
+      - task: AzureRmWebAppDeployment@4
+        displayName: "Deploy Automation"
+        inputs:
+          azureSubscription: ${{ parameters.service_connection }}
+          WebAppName: $(automationName)
+          packageForLinux: $(Pipeline.Workspace)/Automation/Automation.zip
+          enableCustomDeployment: true
+          deploymentMethod: 'zipDeploy'
+          takeAppOfflineFlag: false

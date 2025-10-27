@@ -147,7 +147,7 @@ stages:
     - stage: Dev
       dependsOn: [Build, devSettings]
       jobs:
-        - template: Environment-Optimized.yml
+        - template: Environment-Parallel.yml
           parameters:
             environment_name: 'dev'
             service_connection: 'sc-bk-dev'
