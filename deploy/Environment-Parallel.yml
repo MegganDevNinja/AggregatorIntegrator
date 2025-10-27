@@ -118,9 +118,7 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(apiName)
           packageForLinux: $(Pipeline.Workspace)/api/API.zip
-          enableCustomDeployment: true
           deploymentMethod: 'zipDeploy'
-          takeAppOfflineFlag: false
   
   - job: DeployWorkflowHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
@@ -136,9 +134,7 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(workflowHostName)
           packageForLinux: $(Pipeline.Workspace)/workflowhost/WorkflowHost.zip
-          enableCustomDeployment: true
           deploymentMethod: 'zipDeploy'
-          takeAppOfflineFlag: false
   
   - job: DeployMrDHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
@@ -154,9 +150,7 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(mrDHostName)
           packageForLinux: $(Pipeline.Workspace)/MrDHost/MrDHost.zip
-          enableCustomDeployment: true
           deploymentMethod: 'zipDeploy'
-          takeAppOfflineFlag: false
   
   - job: DeployUberEatsHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
@@ -172,9 +166,7 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(uberEatsHostName)
           packageForLinux: $(Pipeline.Workspace)/UberEatsHost/UberEatsHost.zip
-          enableCustomDeployment: true
           deploymentMethod: 'zipDeploy'
-          takeAppOfflineFlag: false
   
   - job: DeployTracingHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
@@ -190,9 +182,7 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(tracingHostName)
           packageForLinux: $(Pipeline.Workspace)/tracinghost/TracingHost.zip
-          enableCustomDeployment: true
           deploymentMethod: 'zipDeploy'
-          takeAppOfflineFlag: false
   
   - job: DeployAutomation
     dependsOn: ${{ parameters.environment_name }}Infrastructure
@@ -208,6 +198,4 @@ jobs:
           azureSubscription: ${{ parameters.service_connection }}
           WebAppName: $(automationName)
           packageForLinux: $(Pipeline.Workspace)/Automation/Automation.zip
-          enableCustomDeployment: true
           deploymentMethod: 'zipDeploy'
-          takeAppOfflineFlag: false
