@@ -84,13 +84,21 @@ jobs:
                   echo $deploymentoutputs | jq -c '. | to_entries[] | [.key, .value.value]' |
                     while IFS=$"\n" read -r c; do
                       varName=$(echo "$c" | jq -r '.[0]')
-                      outputname=$(echo "$c" | jq -r '.[0]')
                       outputvalue=$(echo "$c" | jq -r '.[1]')
-                      echo "##vso[task.setvariable variable=$outputname;isOutput=true;]$outputvalue"
+                      echo "##vso[task.setvariable variable=$varName;isOutput=true;]$outputvalue"
                     done
+          outputs:
+            apiName: ReleaseProperties.apiName
+            workflowHostName: ReleaseProperties.workflowHostName
+            mrDHostName: ReleaseProperties.mrDHostName
+            uberEatsHostName: ReleaseProperties.uberEatsHostName
+            tracingHostName: ReleaseProperties.tracingHostName
+            automationName: ReleaseProperties.automationName
 
   - job: DeployAPI
     dependsOn: ${{ parameters.environment_name }}Infrastructure
+    variables:
+      apiName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['apiName'] ]
     steps:
       - download: current
         artifact: API
@@ -104,6 +112,8 @@ jobs:
 
   - job: DeployWorkflowHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
+    variables:
+      workflowHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['workflowHostName'] ]
     steps:
       - download: current
         artifact: WorkflowHost
@@ -117,6 +127,8 @@ jobs:
 
   - job: DeployMrDHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
+    variables:
+      mrDHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['mrDHostName'] ]
     steps:
       - download: current
         artifact: MrDHost
@@ -130,6 +142,8 @@ jobs:
 
   - job: DeployUberEatsHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
+    variables:
+      uberEatsHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['uberEatsHostName'] ]
     steps:
       - download: current
         artifact: UberEatsHost
@@ -143,6 +157,8 @@ jobs:
 
   - job: DeployTracingHost
     dependsOn: ${{ parameters.environment_name }}Infrastructure
+    variables:
+      tracingHostName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['tracingHostName'] ]
     steps:
       - download: current
         artifact: TracingHost
@@ -156,6 +172,8 @@ jobs:
 
   - job: DeployAutomation
     dependsOn: ${{ parameters.environment_name }}Infrastructure
+    variables:
+      automationName: $[ dependencies.${{ parameters.environment_name }}Infrastructure.outputs['automationName'] ]
     steps:
       - download: current
         artifact: Automation
