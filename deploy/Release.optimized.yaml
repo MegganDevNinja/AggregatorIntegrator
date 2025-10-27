@@ -1,0 +1,66 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+  - stage: BuildAndPublish
+    displayName: Build and Publish Stage
+    jobs:
+      - job: BuildMatrix
+        displayName: Build and Publish (Matrix Parallel)
+        strategy:
+          matrix:
+            API: { project: 'API' }
+            WorkflowHost: { project: 'WorkflowHost' }
+            MrDHost: { project: 'MrDHost' }
+            UberEatsHost: { project: 'UberEatsHost' }
+            TracingHost: { project: 'TracingHost' }
+            Automation: { project: 'Automation' }
+        steps:
+          - checkout: self
+
+          - task: UseDotNet@2
+            inputs:
+              packageType: 'sdk'
+              version: '9.0.x'
+
+          - task: NuGetToolInstaller@1
+
+          - task: NuGetCommand@2
+            inputs:
+              restoreSolution: '**/*.sln'
+
+          - script: |
+              echo Building $(project)
+              dotnet publish ./src/$(project)/$(project).csproj -c $(buildConfiguration) -o $(Pipeline.Workspace)/$(project)
+            displayName: 'Build and Publish $(project)'
+
+          - task: ArchiveFiles@2
+            displayName: 'Zip $(project)'
+            inputs:
+              rootFolderOrFile: '$(Pipeline.Workspace)/$(project)'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Pipeline.Workspace)/$(project)/$(project).zip'
+              replaceExistingArchive: true
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish $(project) Artifact'
+            inputs:
+              targetPath: '$(Pipeline.Workspace)/$(project)'
+              artifact: '$(project)'
+
+      - job: PublishEnvTemplates
+        displayName: Publish Environment Templates
+        steps:
+          - checkout: self
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish Environment Templates'
+            inputs:
+              targetPath: '$(Build.SourcesDirectory)/deploy/environment'
+              artifact: 'environment'
