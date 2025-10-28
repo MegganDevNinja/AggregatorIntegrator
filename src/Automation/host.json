@@ -11,7 +11,8 @@
 		"ApplicationInsights": {
 			"LogLevel": {
 				"Default": "Error",
-				"Function":  "Information",
+				"Function": "Information",
+				"Function.ResetOraclePassword": "Debug",
 				"Utilities.MrDMenuGenerator": "Information",
 				"Utilities.UberMenuGenerator": "Information"
 			},
