@@ -33,14 +33,14 @@ namespace Automation
 		[Function("ResetOraclePassword")]
 		public async Task<IActionResult> Run([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
 		 {
-			//if (await _passwordResetService.ShouldResetPasswordAsync())
-			//{
-			//	_logger.LogInformation("Password is due for reset. Password reset process starting...");
-			//}
-			//else
-			//{
-			//	return new StatusCodeResult(StatusCodes.Status200OK);
-			//}
+			if (await _passwordResetService.ShouldResetPasswordAsync())
+			{
+				_logger.LogInformation("Password is due for reset. Password reset process starting...");
+			}
+			else
+			{
+				return new StatusCodeResult(StatusCodes.Status200OK);
+			}
 
 			try
 			{
@@ -92,49 +92,48 @@ namespace Automation
 				_logger.LogInformation("Generating password...");
 				_generatedPassword = _passwordResetService.GeneratePassword();
 				_logger.LogInformation($"Password successfully generated: {_generatedPassword}");
-				return new StatusCodeResult(StatusCodes.Status200OK);
 
-			//	bool tryFillPasswordFields = await _browserService.TryFillPageFieldsAsync(page, p => _browserService.TryFillPasswordFieldsAsync(_generatedPassword, p));
+				bool tryFillPasswordFields = await _browserService.TryFillPageFieldsAsync(page, p => _browserService.TryFillPasswordFieldsAsync(_generatedPassword, p));
 
-			//	if (tryFillPasswordFields)
-			//	{
-			//		var savePassword = await _browserService.ClickSavePassword(page);
-			//		if (savePassword)
-			//		{
-			//			return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
-			//		}
-			//		else
-			//		{
-			//			_logger.LogError("Error saving password on Oracle platform");
-			//			return new StatusCodeResult(StatusCodes.Status500InternalServerError);
-			//		}
-			//	}
-			//	else
-			//	{
-			//		errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
-			//		_logger.LogError(errorMessage);
+				if (tryFillPasswordFields)
+				{
+					var savePassword = await _browserService.ClickSavePassword(page);
+					if (savePassword)
+					{
+						return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
+					}
+					else
+					{
+						_logger.LogError("Error saving password on Oracle platform");
+						return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+					}
+				}
+				else
+				{
+					errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
+					_logger.LogError(errorMessage);
 
-			//		var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+					var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
 
-			//		if (notificationSent is not OkObjectResult)
-			//		{
-			//			_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-			//		}
+					if (notificationSent is not OkObjectResult)
+					{
+						_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+					}
 
-			//		return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
-			//	}
+					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+				}
 			}
 			catch (Exception ex)
 			{
 				errorMessage = $"An error occurred in completing the password reset: {ex.Message}";
 				_logger.LogError(errorMessage);
 
-			//	var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+				var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
 
-			//	if (notificationSent is not OkObjectResult)
-			//	{
-			//		_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-			//	}
+				if (notificationSent is not OkObjectResult)
+				{
+					_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+				}
 
 				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
