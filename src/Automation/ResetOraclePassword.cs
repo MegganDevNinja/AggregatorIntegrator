@@ -32,7 +32,7 @@ namespace Automation
 
 		[Function("ResetOraclePassword")]
 		public async Task<IActionResult> Run([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
-		 {
+		{
 			if (await _passwordResetService.ShouldResetPasswordAsync())
 			{
 				_logger.LogInformation("Password is due for reset. Password reset process starting...");
@@ -62,7 +62,7 @@ namespace Automation
 			catch (Exception ex)
 			{
 				_logger.LogError($"Password reset email could not be sent: {ex.Message}");
-				throw;
+				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
 
 			return new StatusCodeResult(StatusCodes.Status200OK);
