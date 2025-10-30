@@ -32,14 +32,61 @@ namespace Automation
 		[Function("ResetOraclePassword")]
 		public async Task<IActionResult> Run([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
 		{
-			if (await _passwordResetService.ShouldResetPasswordAsync())
-			{
-				_logger.LogInformation("Password is due for reset. Password reset process starting...");
-			}
-			else
-			{
-				return new StatusCodeResult(StatusCodes.Status200OK);
-			}
+			await ExecutePasswordResetProcessAsync("Timer trigger");
+			//if (await _passwordResetService.ShouldResetPasswordAsync())
+			//{
+			//	_logger.LogInformation("Password is due for reset. Password reset process starting...");
+			//}
+			//else
+			//{
+			//	return new StatusCodeResult(StatusCodes.Status200OK);
+			//}
+
+			//try
+			//{
+			//	await _browserService.GetOrCreateBrowserContextAsync();
+			//	var page = await _browserService.OpenNewBrowserPage();
+			//	await _browserService.NavigateToUrl(page, _settings.TSApiSettings.ResetPasswordUrl);
+			//	bool trySendResetPasswordEmail = await _browserService.TryFillPageFieldsAsync(page, p => _browserService.TrySendResetPasswordEmail(page));
+
+			//	if (trySendResetPasswordEmail)
+			//	{
+			//		await _passwordResetService.TriggerLogicAppAsync();
+			//	}
+			//	else
+			//	{
+			//		_logger.LogError("Maximum retries reached. Page failed to load properly and could not fill user and org name fields.");
+			//		return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+			//	}
+			//}
+			//catch (Exception ex)
+			//{
+			//	_logger.LogError($"Password reset email could not be sent: {ex.Message}");
+			//	return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+			//}
+
+			return new StatusCodeResult(StatusCodes.Status200OK);
+		}
+
+		[Function("ResetOraclePassword_Http")]
+		public async Task<IActionResult> RunHttpAsync(
+		[HttpTrigger(AuthorizationLevel.Function, "post")] HttpRequest req)
+		{
+			await ExecutePasswordResetProcessAsync("Manual Trigger");
+			return new OkObjectResult("Password reset process successfully run by manual trigger...");
+		}
+
+		private async Task ExecutePasswordResetProcessAsync(string source)
+		{
+			_logger.LogInformation($"Password reset started by: {source}");
+			//if (await _passwordResetService.ShouldResetPasswordAsync())
+			//{
+			//	_logger.LogInformation("Password is due for reset. Password reset process starting...");
+			//}
+			//else
+			//{
+			//	return new StatusCodeResult(StatusCodes.Status200OK);
+			//}
 
 			try
 			{
@@ -55,16 +102,16 @@ namespace Automation
 				else
 				{
 					_logger.LogError("Maximum retries reached. Page failed to load properly and could not fill user and org name fields.");
-					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
-				}
+					//return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+					throw new Exception("Page failed to load properly and could not fill user and org name fields.");
+                }
 			}
 			catch (Exception ex)
 			{
 				_logger.LogError($"Password reset email could not be sent: {ex.Message}");
-				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
-			}
-
-			return new StatusCodeResult(StatusCodes.Status200OK);
+				//return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+				throw new Exception("Password reset email could not be sent", ex);
+            }
 		}
 
 		[Function("CompleteOraclePasswordReset")]
@@ -96,8 +143,19 @@ namespace Automation
 
 				if (tryFillPasswordFields)
 				{
-					await _browserService.ClickSavePassword(page);
-					return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
+					_logger.LogInformation("Password reset process successfully executed...");
+					return new StatusCodeResult(StatusCodes.Status200OK);
+
+					//var savePassword = await _browserService.ClickSavePassword(page);
+					//if (savePassword)
+					//{
+					//	return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
+					//}
+					//else
+					//{
+					//	_logger.LogError("Error saving password on Oracle platform");
+					//	return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+					//}
 				}
 				else
 				{
