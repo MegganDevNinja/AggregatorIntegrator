@@ -94,17 +94,17 @@ namespace Automation.Services
 
 				if (response.IsSuccessStatusCode)
 				{
-					_logger.LogInformation("CompleteOraclePasswordReset logic app successfully triggered...");
+					_logger.LogInformation("OraclePasswordReset logic app successfully triggered...");
 				}
 				else
 				{
-					_logger.LogError($"Could not trigger CompleteOraclePasswordReset logic app: {response.ReasonPhrase}");
+					_logger.LogError($"Could not trigger OraclePasswordReset logic app: {response.ReasonPhrase}");
 				}
 
 			}
 			catch (Exception ex)
 			{
-				_logger.LogError($"Error trying to trigger CompleteOraclePasswordReset logic app: {ex.Message}");
+				_logger.LogError($"Error trying to trigger OraclePasswordReset logic app: {ex.Message}");
 			}
 		}
 
