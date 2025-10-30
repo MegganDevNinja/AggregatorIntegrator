@@ -46,6 +46,8 @@ namespace Automation.Services
 			{
 				_logger.LogInformation("Launching new browser instance with Playwright...");
 				_playwright = await Playwright.CreateAsync();
+
+				Environment.SetEnvironmentVariable("DEBUG", "pw:api");
 				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
 				{
 					Headless = true,
@@ -64,7 +66,10 @@ namespace Automation.Services
 		public async Task<IPage> OpenNewBrowserPage()
 		{
 			_logger.LogInformation("Opening a new browser page...");
+
 			var page = await _browserContext.NewPageAsync();
+			_logger.LogInformation($"Page created: {page is not null}");
+
 			return page;
 		}
 
