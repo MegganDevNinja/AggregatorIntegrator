@@ -32,7 +32,7 @@ namespace Automation
 
 		[Function("ResetOraclePassword")]
 		public async Task<IActionResult> Run([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
-		{
+		 {
 			if (await _passwordResetService.ShouldResetPasswordAsync())
 			{
 				_logger.LogInformation("Password is due for reset. Password reset process starting...");
