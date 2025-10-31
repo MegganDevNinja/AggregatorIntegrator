@@ -1,3 +1,42 @@
+
+trigger: none
+
+steps:
+# Check for whitespace-only files that shouldn't be in PRs
+- task: PowerShell@2
+  displayName: 'Check for whitespace-only files'
+  inputs:
+    targetType: 'inline'
+    script: |
+      Write-Host "Checking for whitespace-only files in source code..."
+      
+      # Run the whitespace check script (dry-run mode)
+      if (Test-Path "remove-whitespace-only-files.ps1") {
+        $output = .\remove-whitespace-only-files.ps1 -Path "src" 2>&1
+        Write-Host $output
+        
+        # Check if any files were found (look for "Whitespace-only files found: X" where X > 0)
+        if ($output -match "Whitespace-only files found: (\d+)") {
+          $count = [int]$matches[1]
+          if ($count -gt 0) {
+            Write-Host "##vso[task.logissue type=warning]Found $count whitespace-only file(s) in source code. Consider removing them before merging."
+          }
+        }
+      } else {
+        Write-Host "##vso[task.logissue type=warning]remove-whitespace-only-files.ps1 not found. Skipping whitespace check."
+      }
+    workingDirectory: '$(Build.SourcesDirectory)'
+
+- task: DotNetCoreCLI@2
+  inputs:
+    command: build
+    projects: '**/API.csproj'
+    arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
+- task: DotNetCoreCLI@2
+  inputs:
+    command: build
+    projects: '**/WorkflowHost.csproj'
+    arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
 name: CI Build
 # Continuous Integration pipeline for pull requests and feature branches
 
