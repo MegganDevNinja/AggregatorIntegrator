@@ -1,14 +1,120 @@
+name: CI Build
+# Continuous Integration pipeline for pull requests and feature branches
 
-trigger: none
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+      - feature/*
+      - bugfix/*
+      - hotfix/*
+  paths:
+    exclude:
+      - docs/**
+      - '*.md'
+      - .gitignore
 
-steps:
-- task: DotNetCoreCLI@2
-  inputs:
-    command: build
-    projects: '**/API.csproj'
-    arguments: '--output $(Build.ArtifactStagingDirectory)/Api/'
-- task: DotNetCoreCLI@2
-  inputs:
-    command: build
-    projects: '**/WorkflowHost.csproj'
-    arguments: '--output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
+pr:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    exclude:
+      - docs/**
+      - '*.md'
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  dotnetSdkVersion: '8.x'
+  solution: 'src/AggregatorIntegrator.sln'
+
+stages:
+- stage: Build_and_Test
+  displayName: 'Build and Test'
+  jobs:
+  - job: CI_Build
+    displayName: 'CI Build Job'
+    steps:
+    # Install .NET SDK
+    - task: UseDotNet@2
+      displayName: 'Install .NET SDK $(dotnetSdkVersion)'
+      inputs:
+        packageType: 'sdk'
+        version: $(dotnetSdkVersion)
+    
+    # Restore NuGet packages
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore NuGet Packages'
+      inputs:
+        command: 'restore'
+        projects: '$(solution)'
+        feedsToUse: 'select'
+    
+    # Build solution
+    - task: DotNetCoreCLI@2
+      displayName: 'Build Solution'
+      inputs:
+        command: 'build'
+        projects: '$(solution)'
+        arguments: '--configuration $(buildConfiguration) --no-restore'
+    
+    # Run Unit Tests with Code Coverage
+    - task: DotNetCoreCLI@2
+      displayName: 'Run Unit Tests'
+      inputs:
+        command: 'test'
+        projects: '**/*Tests.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-build --collect:"XPlat Code Coverage" --logger trx --results-directory $(Agent.TempDirectory)/TestResults'
+        publishTestResults: true
+    
+    # Publish Code Coverage Results
+    - task: PublishCodeCoverageResults@1
+      displayName: 'Publish Code Coverage'
+      inputs:
+        codeCoverageTool: 'Cobertura'
+        summaryFileLocation: '$(Agent.TempDirectory)/TestResults/**/coverage.cobertura.xml'
+        failIfCoverageEmpty: false
+    
+    # Check for Vulnerable Packages
+    - task: PowerShell@2
+      displayName: 'Check for Vulnerable Packages'
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "Checking for vulnerable NuGet packages..."
+          dotnet list $(solution) package --vulnerable --include-transitive
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "##vso[task.logissue type=warning]Vulnerable packages detected. Review and update."
+          }
+        workingDirectory: '$(Build.SourcesDirectory)/src'
+        pwsh: true
+    
+    # Build API Project
+    - task: DotNetCoreCLI@2
+      displayName: 'Build API'
+      inputs:
+        command: 'build'
+        projects: '**/API.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-restore --output $(Build.ArtifactStagingDirectory)/Api/'
+    
+    # Build WorkflowHost Project
+    - task: DotNetCoreCLI@2
+      displayName: 'Build WorkflowHost'
+      inputs:
+        command: 'build'
+        projects: '**/WorkflowHost.csproj'
+        arguments: '--configuration $(buildConfiguration) --no-restore --output $(Build.ArtifactStagingDirectory)/WorkflowHost/'
+    
+    # Publish Build Artifacts
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Build Artifacts'
+      condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
