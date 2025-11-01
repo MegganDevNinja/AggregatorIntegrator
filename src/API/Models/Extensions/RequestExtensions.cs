@@ -62,7 +62,7 @@ namespace API.Models.Extensions
 					? item.Sku.Split(MonetarySplit)[0]
 					: item.Sku,
 					isMonetarySplit
-					? decimal.Parse(item.Sku.Split(MonetarySplit)[1].Trim())
+					? decimal.Parse(item.Sku.Split(MonetarySplit)[1].Trim().Replace(",", "."))
 					: item.Price,
 					isTsStore ? 1 : item.Quantity,
 					item.Modifiers is not null
@@ -79,9 +79,9 @@ namespace API.Models.Extensions
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1].Split(MonetarySplit)[0].Trim();
 			var isMonetarySplit = meal.Sku.Contains(MonetarySplit);
 
-			return new Order.Item(meal.Sku.Split('-')[0].Trim(), isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim()) : meal.Price, isTsStore ? 1 : meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem, isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim()) : meal.OrderingPrice))
-				: new List<Order.Item> { Order.MainItem(mealMainItem, isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim()) : meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+			return new Order.Item(meal.Sku.Split('-')[0].Trim(), isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : meal.Price, isTsStore ? 1 : meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem, isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : meal.OrderingPrice))
+				: new List<Order.Item> { Order.MainItem(mealMainItem, price) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items, int quantity = 0, bool isKingCombo = false, bool isTsStore = false)
@@ -101,8 +101,8 @@ namespace API.Models.Extensions
 								var orderItem = new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ? x.Sku.Replace(identifierToReplace, "")
 									.RemoveAlphaCharacters().Split(MonetarySplit)[0].Trim() : x.Sku.RemoveAlphaCharacters().Split(MonetarySplit)[0].Trim(),
 								   x.Sku.Contains(MonetarySplit)
-								   ? decimal.Parse(x.Sku.Split(MonetarySplit)[1])
-								   : x.Price,
+								   ? decimal.Parse(x.Sku.Split(MonetarySplit)[1].Trim().Replace(",", "."))
+								   : x.Price, 
 								   isTsStore ? 1 : x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
 								   string.Empty,
