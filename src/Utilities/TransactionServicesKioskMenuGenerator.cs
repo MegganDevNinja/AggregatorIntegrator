@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Security;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Common;
@@ -452,7 +453,9 @@ namespace Utilities
 				? 0
 				: options.Where(x => x.IsMainItem).FirstOrDefault().ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().FormattedPrice,
 				sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
-				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m)),
+				options = items.Key != TSConstants.MegaKingBox
+				? CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m))
+				: null,
 				image_url = options.FirstOrDefault().ImageUrl 
 			};
 
@@ -1718,7 +1721,12 @@ namespace Utilities
 				var drinkCategories = drinks.SelectMany(drink => drink.DrinkTags.Where(tag => tag.StartsWith("02"))).OrderBy(x => x.Split("-")[1]).ToList();
 				var drinkGroups = drinks.GroupBy(drink =>
 						drinkCategories.IndexOf(drinkCategories?.FirstOrDefault(category => drink.DrinkTags.Contains(category))));
-				var orderedDrinks = drinkGroups.SelectMany(group => group.OrderBy(drink => drink.DrinkTags.FirstOrDefault(tag => tag.StartsWith("03")).Split("-")[1])).ToList();
+				var orderedDrinks = drinkGroups.SelectMany(group => group.OrderBy(drink =>
+				{
+					var tag = drink.DrinkTags.FirstOrDefault(t => t.StartsWith("03") && !string.IsNullOrEmpty(t));
+					return tag != null && tag.Split('-').Length > 1 ? tag.Split('-')[1] : string.Empty;
+				})).ToList();
+
 
 				var defaultPrice = orderedDrinks.Any(x => x.IsDefault) ? orderedDrinks.Where(x => x.IsDefault).FirstOrDefault()?.Prices.FirstOrDefault()?.FormattedPrice : (decimal)0.00;
 
