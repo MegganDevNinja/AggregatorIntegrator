@@ -39,6 +39,7 @@ namespace Utilities
 		public const string Sides = "Sides";
 		public const string FamilyFeast = "Family Feast";
 		public const string Beverages = "Drink";
+		public const string Breakfast = "Breakfast";
 
 		public static List<string> MainItems { get; set; } = new List<string>()
 		{
