@@ -112,6 +112,7 @@ namespace Kiosk.Menu
 		public bool send_down_extras { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
+		public decimal? discounted_breakfast_price { get; set; }
 		public List<Option> options { get; set; }
 	}
 
@@ -133,6 +134,7 @@ namespace Kiosk.Menu
 		public string name { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
+		public decimal? discounted_breakfast_price { get; set; }
 		[JsonProperty("default")]
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
@@ -174,6 +176,7 @@ namespace Kiosk.Menu
 		public bool has_identical_display { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
+		public decimal? discounted_breakfast_price { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int id { get; set; }

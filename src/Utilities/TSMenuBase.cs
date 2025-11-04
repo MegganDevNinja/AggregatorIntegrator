@@ -466,12 +466,22 @@ namespace Utilities
 		private void PopulateOutlierProducts(TSMenu tsMenu, MenuResponse menu, Func<Price, bool> pricingSequenceCheck)
 		{
 			tsMenu.OutlierProducts.AddRange(menu.menuItems
-											.Where(x => x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault()?.Contains(MenuSections.SidesAndDips.Humanize()) == true
-											&& x.definitions.Any(x => x.tags.Any(y => y.Contains(TSConstants.Default) 
-											|| y.Contains(TSConstants.LoadedFries) || y.Contains("Dips & Sauces")) == true)
-											|| x.familyGroupRef == 1012
-											&& x.definitions.FirstOrDefault().prices.Any(pricingSequenceCheck))
-											.SelectMany(x => new List<Meal>
+												.Where(x =>
+												(
+													(
+														x.definitions?.FirstOrDefault()?.tags?.FirstOrDefault()?.Contains(MenuSections.SidesAndDips.Humanize()) == true
+														&& x.definitions.Any(d => d.tags.Any(y =>
+															y.Contains(TSConstants.Default)
+															|| y.Contains(TSConstants.LoadedFries)
+															|| y.Contains("Dips & Sauces")
+														))
+													)
+													|| x.familyGroupRef == 1012
+													|| x.menuItemId == "2201202"
+													|| x.menuItemId == "2201102"
+												)
+												&& x.definitions?.FirstOrDefault()?.prices?.Any(pricingSequenceCheck) == true
+											).SelectMany(x => new List<Meal>
 											{
 												new Meal
 												{
@@ -620,7 +630,7 @@ namespace Utilities
 									.Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
 										?? x?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
 									SectionTitle = section.Title,
-									ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => x.prices is not null && x.prices.Any(pricingSequenceCheck))).Select(comboGroup => new ComboGroups
+									ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => (x.prices is not null || x.prices.Any()) && x.prices.Any(pricingSequenceCheck))).Select(comboGroup => new ComboGroups
 									{
 										Name = comboGroup.name,
 										ComboMealId = meal.comboMealId.ToString(),
