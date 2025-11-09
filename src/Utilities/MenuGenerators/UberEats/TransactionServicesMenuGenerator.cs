@@ -11,6 +11,7 @@ using PoS;
 using PoS.TransactionServices.DTO;
 using UberEats;
 using UberEats.Menu;
+using Utilities.Helpers;
 using Utilities.Interfaces;
 using Utilities.MenuBase;
 using Utilities.Models;
@@ -470,6 +471,14 @@ namespace Utilities.MenuGenerators.UberEats
 
 		private Item CreateMainItem(TSComboMeals comboMeal, string menuType)
 		{
+			var mainItemPrice = GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal);
+
+			// Apply coffee discount for breakfast items
+			if (comboMeal.IsBreakfast)
+			{
+				mainItemPrice = ComboMealHelper.ApplyCoffeeDiscount(comboMeal, mainItemPrice);
+			}
+
 			return new Item
 			{
 				id = _uniqueNumberGenerator.Next().ToString(),
@@ -479,7 +488,7 @@ namespace Utilities.MenuGenerators.UberEats
 				external_data = CreateMainItemSku(comboMeal ?? new TSComboMeals()),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal))
+					price = (int)Math.Truncate(mainItemPrice)
 				},
 				is_breakfast = comboMeal.IsBreakfast,
 				is_limited = comboMeal.IsLimitedMenuItem,
@@ -505,11 +514,11 @@ namespace Utilities.MenuGenerators.UberEats
 								new Time_Period
 								{
 									start_time = comboMeal.IsBreakfast || comboMeal.IsLimitedMenuItem
-										? _menuGenerationSettings.UberEats.LtdMenuStartTime
-										: _menuGenerationSettings.UberEats.FullMenuStartTime,
+										? "00:00" //_menuGenerationSettings.UberEats.LtdMenuStartTime
+										: "08:00", //_menuGenerationSettings.UberEats.FullMenuStartTime,
 									end_time = comboMeal.IsBreakfast
-										? _menuGenerationSettings.UberEats.LtdMenuEndTime
-										: _menuGenerationSettings.UberEats.FullMenuEndTime
+										? "08:00" //_menuGenerationSettings.UberEats.LtdMenuEndTime
+										: "22:00"//_menuGenerationSettings.UberEats.FullMenuEndTime
 								}
 							}
 						}).ToList()
@@ -545,7 +554,15 @@ namespace Utilities.MenuGenerators.UberEats
 			{
 				if (group.IsMainGroup)
 				{
-					price += GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems());
+					var mainItemPrice = GetPrice(group?.ComboMealItems?.FirstOrDefault() ?? new ComboMealItems());
+
+					// Apply coffee discount for breakfast items on the main group item
+					if (comboMeal.IsBreakfast)
+					{
+						mainItemPrice = ComboMealHelper.ApplyCoffeeDiscountToItem(group?.ComboMealItems?.FirstOrDefault(), mainItemPrice);
+					}
+
+					price += mainItemPrice;
 
 					if (comboMeal?.PromoType == TSConstants.Only)
 						return price;
@@ -574,7 +591,15 @@ namespace Utilities.MenuGenerators.UberEats
 
 			var defaultItem = GetLowestDefaultItem(comboMealItems ?? new List<ComboMealItems>());
 
-			price += GetPrice(defaultItem);
+			var itemPrice = GetPrice(defaultItem);
+
+			// Apply coffee discount for breakfast addon items
+			if (comboMeal.IsBreakfast)
+			{
+				itemPrice = ComboMealHelper.ApplyCoffeeDiscountToItem(defaultItem, itemPrice);
+			}
+
+			price += itemPrice;
 
 			if (defaultItem.ComboPrices is null)
 			{

@@ -129,6 +129,37 @@ namespace Utilities.Helpers
 			return (decimal?)defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
 		}
 
+		/// <summary>
+		/// Applies coffee discount to a specific combo meal item if it's a breakfast item.
+		/// </summary>
+		public static double ApplyCoffeeDiscountToItem(ComboMealItems item, double price)
+		{
+			if (item == null || string.IsNullOrWhiteSpace(item.MenuItemName))
+				return price;
+
+			return (double)CoffeeDiscountHelper.ApplyBreakfastDiscount(item.MenuItemName, (decimal)price);
+		}
+
+		/// <summary>
+		/// Applies coffee discount to the entire combo meal price for breakfast items.
+		/// </summary>
+		public static double ApplyCoffeeDiscount(TSComboMeals comboMeal, double price)
+		{
+			if (comboMeal == null || !comboMeal.IsBreakfast)
+				return price;
+
+			// Check if any combo groups contain coffee items
+			var hasCoffee = comboMeal.ComboGroups?
+				.SelectMany(g => g.ComboMealItems)
+				.Any(item => CoffeeDiscountHelper.ShouldApplyDiscount(item.MenuItemName)) ?? false;
+
+			if (!hasCoffee)
+				return price;
+
+			return (double)CoffeeDiscountHelper.ApplyBreakfastDiscount(
+				comboMeal.ComboGroups?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.MenuItemName,
+				(decimal)price);
+		}
 
 		/// <summary>
 		/// Filters drinks based on size or other criteria.
