@@ -59,7 +59,7 @@ namespace UberEatsHost
 					endpointConfiguration.SendFailedMessagesTo(Constants.ErrorQueueName);
 					endpointConfiguration.AuditProcessedMessagesTo(Constants.AuditQueueName);
 					endpointConfiguration.AuditSagaStateChanges(Constants.AuditQueueName);
-
+					
 
 					var metrics = endpointConfiguration.EnableMetrics();
 

@@ -37,7 +37,7 @@ namespace PoS.Extensions
 
 				return posOrder;
 			}
-			catch (Exception ex)
+			catch(Exception ex)
 			{
 				return Result.Failure<Order>($"Error populating Pos Order: {ex.Message}");
 			}
@@ -54,6 +54,6 @@ namespace PoS.Extensions
 		}
 
 		public static string GetOrderId(string orderId, string displayId) => !string.IsNullOrEmpty(displayId) ? displayId : orderId;
-
+		
 	}
 }

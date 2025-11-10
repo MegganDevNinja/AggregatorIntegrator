@@ -14,40 +14,40 @@ using Persistence;
 namespace API.Controllers
 {
 	[Authorize]
-	public class BoltController : BaseController
-	{
-		private readonly Repository _repository;
+    public class BoltController : BaseController
+    {
+	    private readonly Repository _repository;
 
-		public BoltController(ILogger<BoltController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient) :
+	    public BoltController(ILogger<BoltController> logger, IMessageSession messageSession, Repository repository, TelemetryClient telemetryClient) : 
 			base(logger, messageSession, telemetryClient)
-		{
-			_repository = repository;
-		}
+	    {
+		    _repository = repository;
+	    }
 
-		[HttpPost("Create")]
-		public Task<IActionResult> Post(BoltOrderRequest request) =>
-			Log(request)
+        [HttpPost("Create")]
+        public Task<IActionResult> Post(BoltOrderRequest request) =>
+            Log(request)
 				.AsOrder()
-				.Check(async x => await _repository.Add(x))
-				.Tap(async result => await _messageSession.Send(new PlaceOrder()
-				{
-					OrderId = result.Id,
-					StoreId = result.StoreId,
-					Aggregator = OrderAggregator.Bolt
-				}))
-				.TapError(error => _logger.LogError(error))
-				.Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
-
+                .Check(async x => await _repository.Add(x))
+				.Tap(async result => await _messageSession.Send(new PlaceOrder() 
+																		{ 
+																			OrderId = result.Id,
+																			StoreId = result.StoreId,
+																			Aggregator = OrderAggregator.Bolt 
+																		}))
+                .TapError(error => _logger.LogError(error))
+                .Finally<Order, IActionResult>(result => result.IsSuccess ? Ok() : BadRequest(result.Error));
+		
 		[HttpPost("Cancel")]
-		public IActionResult CancelOrder(BoltCancelOrder request)
-		{
-			return Ok();
-		}
+        public IActionResult CancelOrder(BoltCancelOrder request)
+        {
+            return Ok();
+        }
 
-		[HttpPost("Update")]
-		public IActionResult UpdateOrder(BoltProviderStatusUpdate request)
-		{
-			return Ok();
-		}
-	}
+        [HttpPost("Update")]
+        public IActionResult UpdateOrder(BoltProviderStatusUpdate request)
+        {
+            return Ok();
+        }
+    }
 }

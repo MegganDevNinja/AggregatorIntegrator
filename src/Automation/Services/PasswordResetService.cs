@@ -26,7 +26,7 @@ namespace Automation.Services
 		private readonly List<string> _keyVaultUris;
 
 		public PasswordResetService(ILogger<PasswordResetService> logger, SecretClient secretClient, IOptions<Settings> settings, HttpClient httpClient, IFeatureManager featureManager,
-			ISecretClientFactory secretClientFactory)
+			ISecretClientFactory secretClientFactory) 
 		{
 			_logger = logger;
 			_secretClient = secretClient;
@@ -112,7 +112,7 @@ namespace Automation.Services
 		{
 			_logger.LogInformation("Password generation process started...");
 			var generator = new Password().IncludeLowercase().IncludeUppercase().IncludeNumeric().IncludeSpecial();
-
+			
 			return generator.Next();
 		}
 
@@ -121,7 +121,7 @@ namespace Automation.Services
 			try
 			{
 				//Save password to all environments in the keyvault i.e kiosk and aggint
-				foreach (var uri in _keyVaultUris)
+				foreach(var uri in _keyVaultUris)
 				{
 					var secretClient = _secretClientFactory.CreateSecretClient(uri);
 					var response = await secretClient.SetSecretAsync(Constants.TSPasswordName, password);
@@ -167,7 +167,7 @@ namespace Automation.Services
 					return new BadRequestObjectResult(message);
 				}
 			}
-			catch (Exception ex)
+			catch(Exception ex)
 			{
 				_logger.LogError($"Error trying to trigger PasswordResetFailedNotification logic app: {ex.Message}");
 				return new StatusCodeResult(StatusCodes.Status500InternalServerError);

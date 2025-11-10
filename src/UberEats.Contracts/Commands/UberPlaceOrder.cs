@@ -2,8 +2,8 @@
 
 namespace UberEats.Contracts.Commands
 {
-	public class UberPlaceOrder : ICommand
-	{
-		public string OrderId { get; set; } = default!;
+    public class UberPlaceOrder : ICommand
+    {
+        public string OrderId { get; set; } = default!;
 	}
 }

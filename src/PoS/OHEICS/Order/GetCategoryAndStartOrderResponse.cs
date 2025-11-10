@@ -4,13 +4,13 @@ using System.Linq;
 
 namespace PoS.OHEICS.Order
 {
-	internal class GetCategoryAndStartOrderResponse : ResponseBase<MenuRootCategory>
-	{
-	}
-	public class MenuRootCategory
-	{
+    internal class GetCategoryAndStartOrderResponse : ResponseBase<MenuRootCategory>
+    {
+    }
+    public class MenuRootCategory
+    {
 		public Category[] Categories { get; set; }
-	}
+    }
 
 	public class Category
 	{
@@ -24,7 +24,7 @@ namespace PoS.OHEICS.Order
 	{
 		public string Title { get; set; }
 		public Category ParentCategory { get; private set; }
-		public int Id { get; set; }
+		public int Id { get; set; } 
 		public int DisplayOrder { get; set; }
 		public string ProductId { get; set; }
 		public bool IsVisible { get; set; }
@@ -36,13 +36,13 @@ namespace PoS.OHEICS.Order
 		public bool IsAlacartePromoPricing { get; set; }
 		public bool IsLargePromoPricing { get; set; }
 		private RelatedProduct[] _relatedProducts = new RelatedProduct[0];
-		public RelatedProduct[] RelatedProducts
+		public RelatedProduct[] RelatedProducts 
 		{
-			get
+			get 
 			{
 				return _relatedProducts.Select(x => (RelatedProduct)x.With(ParentCategory)).ToArray();
 			}
-			set
+			set 
 			{
 				_relatedProducts = value;
 			}
@@ -53,7 +53,7 @@ namespace PoS.OHEICS.Order
 		public bool IsMeal => RelatedProducts is not null &&
 							  RelatedProducts.Length >= 2 &&
 							  RelatedProducts.Any(x => x.DisplayOrder == 0) &&
-							  RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
+		                      RelatedProducts.First(x => x.DisplayOrder == 0).RelatedProducts.Length == 1;
 
 		public bool IsFamilyMeal => IsMeal && RelatedProducts.Length > 5;
 
@@ -78,7 +78,7 @@ namespace PoS.OHEICS.Order
 		{
 			var appendedProduct = (Product)this.MemberwiseClone();
 			appendedProduct.ParentCategory = category;
-
+			
 			return appendedProduct;
 		}
 	}

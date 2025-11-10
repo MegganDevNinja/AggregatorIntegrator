@@ -22,7 +22,7 @@ namespace TransactionServices
 			_logger.LogInformation("Authorizing access to TS...");
 			var authorize = await _authService.Authorize();
 
-			if (authorize.IsFailure)
+			if(authorize.IsFailure)
 			{
 				_logger.LogError($"Could not authorize into TS: {authorize.Error}");
 				return Result.Failure<TokenResponse>("Failed to get TS authorization");
@@ -39,7 +39,7 @@ namespace TransactionServices
 
 			var tokenResponse = await _authService.GetAccessTokenAuth(authorizationCode);
 
-			if (tokenResponse.IsFailure)
+			if(tokenResponse.IsFailure)
 			{
 				_logger.LogTrace($"Failed to retrieve access token: {tokenResponse.Error}");
 				return Result.Failure<TokenResponse>("Failed to retrieve access token");
@@ -48,7 +48,7 @@ namespace TransactionServices
 			_logger.LogInformation("Successfully retrieved token from TS.");
 
 			return Result.Success(tokenResponse.Value);
-
+			
 		}
 	}
 }

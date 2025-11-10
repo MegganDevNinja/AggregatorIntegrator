@@ -63,17 +63,17 @@ namespace PoS
 			.Check(session => ResetSessionOrderDetails(session))
 			.Check(session => GetCategoryAndStartOrder(storeId, session))
 			.Check(session => GetStoreOrderOptions(session, storeId))
-			.Map(async session =>
+			.Map(async session => 
 			{
 				var basket = await GetBasketAddMultipleProducts(order.AsPoSOrder().Value, session);
-				if (basket.IsFailure)
+				if(basket.IsFailure)
 				{
 					_logger.LogError(basket.Error);
 					return Result.Failure<(string, float, int, string)>(basket.Error);
 				}
 
 				var availablePaymentOptions = await GetAvailablePaymentOptions(session);
-				if (availablePaymentOptions.IsFailure)
+				if(availablePaymentOptions.IsFailure)
 				{
 					_logger.LogError(availablePaymentOptions.Error);
 					return Result.Failure<(string, float, int, string)>(availablePaymentOptions.Error);
@@ -90,7 +90,7 @@ namespace PoS
 		public async Task<Result<PlaceOrderResponse>> PlaceOrder(string sessionId, float basketTotal, string orderNumber, int paymentOptionsId, OrderAggregator aggregator)
 		{
 			SetOHEICSAggregator(aggregator);
-
+			
 			var endpointSetting = Endpoints.PlaceOrder;
 
 			var request = new PlaceOrderRequest
@@ -265,7 +265,7 @@ namespace PoS
 					}
 				};
 			}
-			catch (Exception ex)
+			catch(Exception ex)
 			{
 				return Result.Failure($"Error creating ResetSessionOrderDetails:{ex.Message}");
 			}
@@ -326,7 +326,7 @@ namespace PoS
 
 		private async Task<Result<List<PaymentMethodsAvailable>>> GetAvailablePaymentOptions(Session session)
 		{
-
+			
 			var endpointSetting = Endpoints.GetPaymentOptions;
 			var request = new GetPaymentOptionsRequest
 			{
@@ -493,7 +493,7 @@ namespace PoS
 					}
 				};
 			}
-			catch (Exception ex)
+			catch(Exception ex)
 			{
 				return Result.Failure<MenuRootCategory>($"Error creating GetCategoryAndStartOrderRequest:{ex.Message} storeId: {storeId}");
 			}
@@ -558,8 +558,8 @@ namespace PoS
 
 		private async Task<Result<string>> SendRequest(object request, string endpoint)
 		{
-			_logger.LogDebug("Object to be sent over the wire to {endpoint}", endpoint);
-			_logger.LogTrace("Sent to:{endpoint} : {object}", endpoint, JsonConvert.SerializeObject(request));
+			_logger.LogDebug("Object to be sent over the wire to {endpoint}",endpoint);
+			_logger.LogTrace("Sent to:{endpoint} : {object}",endpoint, JsonConvert.SerializeObject(request));
 
 
 			var response = await Send(CreateHttpRequest(request, HttpMethod.Post, endpoint)).ConfigureAwait(false);
@@ -587,7 +587,7 @@ namespace PoS
 				return body;
 
 			});
-
+			
 		}
 
 		private async Task<Result<TResponseType>> SendRequest<TResponseType, T>(HttpRequestMessage request)
@@ -609,12 +609,12 @@ namespace PoS
 						? Result.Success(data)
 						: Result.Failure<TResponseType>(data?.Body?.PoSResponse);
 				}
-				catch (JsonException ex)
+				catch(JsonException ex)
 				{
 					_logger.LogTrace($"Error trying to deserialize response: {ex.Message}");
 					return Result.Failure<TResponseType>(body);
 				}
-				catch (Exception ex)
+				catch(Exception ex)
 				{
 					_logger.LogTrace($"Exception placing order:{ex.Message}");
 					return Result.Failure<TResponseType>(body);
@@ -632,7 +632,7 @@ namespace PoS
 			}
 			catch (Exception exception)
 			{
-				_logger.LogError("Http request {requestUri} failed with {error}", requestMessage.RequestUri.AbsoluteUri, exception.Message);
+				_logger.LogError("Http request {requestUri} failed with {error}",requestMessage.RequestUri.AbsoluteUri,exception.Message);
 				return Result.Failure<HttpResponseMessage>(exception.Message);
 			}
 
@@ -643,8 +643,8 @@ namespace PoS
 			where RequestType : class
 			where ResponseType : ResponseBase<ResponseBodyType>
 		{
-			_logger.LogDebug("Object to be sent over the wire to {endpoint}", endpoint);
-			_logger.LogTrace("Sent to:{endpoint} : {requestData}", endpoint, JsonConvert.SerializeObject(request));
+			_logger.LogDebug("Object to be sent over the wire to {endpoint}",endpoint);
+			_logger.LogTrace("Sent to:{endpoint} : {requestData}",endpoint, JsonConvert.SerializeObject(request));
 
 			var response = await Send(CreateHttpRequest(request, HttpMethod.Post, endpoint));
 
@@ -662,7 +662,7 @@ namespace PoS
 						_logger.LogTrace("Response from:{endpoint} = {body}", endpoint, body[..4000]);
 						break;
 					default:
-						_logger.LogTrace("Response from:{endpoint} = {body}", endpoint, body);
+						_logger.LogTrace("Response from:{endpoint} = {body}",endpoint, body);
 						break;
 				}
 
@@ -672,9 +672,9 @@ namespace PoS
 					{
 						ContractResolver = new GenericContractResolver<ResponseBodyType>()
 					};
-
+					
 					var data = JsonConvert.DeserializeObject<ResponseType>(body, settings);
-
+					
 					if (!t.IsSuccessStatusCode || data?.Body.IsSuccess == false)
 					{
 						_logger.LogTrace(body);

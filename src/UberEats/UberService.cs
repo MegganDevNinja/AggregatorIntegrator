@@ -23,19 +23,19 @@ namespace UberEats
 	{
 		private readonly ILogger _logger;
 		private readonly HttpClient _httpLoginClient;
-		private readonly HttpClient _httpClient;
-		private readonly Settings _settings;
+        private readonly HttpClient _httpClient;
+        private readonly Settings _settings;
 		private readonly ICacheService _cacheService;
-
-
-		public UberService(ILogger<UberService> logger, IHttpClientFactory clientFactory, IOptions<Settings> options, ICacheService cacheService)
-		{
-			_httpLoginClient = clientFactory.CreateClient(Constants.UberEatsLogin);
-			_httpClient = clientFactory.CreateClient(Constants.UberEatsClient);
-			_settings = options.Value;
+		
+        
+        public UberService(ILogger<UberService> logger, IHttpClientFactory clientFactory, IOptions<Settings> options, ICacheService cacheService)
+        {
+            _httpLoginClient = clientFactory.CreateClient(Constants.UberEatsLogin);
+            _httpClient = clientFactory.CreateClient(Constants.UberEatsClient);
+            _settings = options.Value;
 			_logger = logger;
 			_cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
-		}
+        }
 
 		public async Task<Result<GetDetailsResponse>> GetOrderDetails(string orderId) =>
 			await GetAccessToken(orderId)
@@ -43,15 +43,15 @@ namespace UberEats
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
-		public async Task<Result> OrderPlaced(string orderId) =>
-			await GetAccessToken(orderId)
-					.Bind(() => AcceptOrder(orderId))
+        public async Task<Result> OrderPlaced(string orderId) =>
+            await GetAccessToken(orderId)
+                    .Bind(() => AcceptOrder(orderId))
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
-		public async Task<Result> OrderFailed(string orderId) =>
-			await GetAccessToken(orderId)
-					.Bind(() => DenyOrder(orderId))
+        public async Task<Result> OrderFailed(string orderId) =>
+            await GetAccessToken(orderId)
+                    .Bind(() => DenyOrder(orderId))
 					.TapError(result => _logger.LogError(result))
 					.Finally(result => result);
 
@@ -75,35 +75,35 @@ namespace UberEats
 			await GetAccessToken("All Stores")
 				.Bind(async () => await GetStores())
 				.TapError(result => _logger.LogError(result))
-				.Finally(result => result);
+				.Finally(result => result);	
 
 
 		private async Task<Result> AcceptOrder(string orderId)
-		{
+        {
 			var request = new AcceptRequest
 			{
 				reason = "Order has been accepted"
 			};
 			return await SendRequest<string>(request, $"{Urls.Orders}{orderId}{Urls.OrderAccept}", HttpMethod.Post);
-		}
+        }
 
-		private async Task<Result> DenyOrder(string orderId)
-		{
+        private async Task<Result> DenyOrder(string orderId)
+        {
 			var request = new DenyRequest();
 			return await SendRequest<string>(request, $"{Urls.Orders}{orderId}{Urls.OrderDeny}", HttpMethod.Post);
-		}
+        }
 
-		private async Task<Result> CancelOrder(string orderId)
-		{
+        private async Task<Result> CancelOrder(string orderId)
+        {
 			var request = new CancelRequest();
 			return await SendRequest<string>(request, $"{Urls.Orders}{orderId}{Urls.OrderCancel}", HttpMethod.Post);
-		}
+        }
 
-		private async Task<Result<GetDetailsResponse>> GetOrder(string orderId)
-		{
+        private async Task<Result<GetDetailsResponse>> GetOrder(string orderId)
+        {
 			var request = new HttpRequestMessage(HttpMethod.Get, $"{Urls.Order}{orderId}");
 
-			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
+            var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
 			if (!httpResponse.IsSuccessStatusCode)
 			{
@@ -111,12 +111,12 @@ namespace UberEats
 				return Result.Failure<GetDetailsResponse>(httpResponse.StatusCode.ToString());
 			}
 
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			var response = JsonConvert.DeserializeObject<GetDetailsResponse>(body);
+            var response = JsonConvert.DeserializeObject<GetDetailsResponse>(body);
 
-			return response;
-		}
+            return response;
+        }
 
 		private async Task<Result<UberEatsMenu>> GetMenuCall(string storeId)
 		{
@@ -127,7 +127,7 @@ namespace UberEats
 		private async Task<Result<GetStoresResponse>> GetStores()
 		{
 			var request = new HttpRequestMessage(HttpMethod.Get, $"{Urls.Stores}");
-
+			
 			var httpResponse = await _httpClient.SendAsync(request).ConfigureAwait(false);
 
 			if (!httpResponse.IsSuccessStatusCode)
@@ -142,7 +142,7 @@ namespace UberEats
 		}
 
 		private async Task<Result> GetAccessToken(string transactionIdentifier)
-		{
+        {
 			var token = _cacheService.Get(AggregatorIntegrator.Contracts.OrderAggregator.UberEats);
 			if (token is null)
 			{
@@ -169,22 +169,22 @@ namespace UberEats
 
 				token = response.access_token;
 			}
+            
+            _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
-			_httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            return Result.Success();
+        }
 
-			return Result.Success();
-		}
-
-		private async Task<Result<T>> SendRequest<T>(object request, string endpoint, HttpMethod method)
-		{
+        private async Task<Result<T>> SendRequest<T>(object request, string endpoint, HttpMethod method)
+        {
 			var req = new HttpRequestMessage(method, $"{endpoint}")
 			{
 				Content = new StringContent(JsonConvert.SerializeObject(request))
 			};
-
+			
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 
-			if (!httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
 			{
 				_logger.LogTrace("Error trying to reach Uber Eats: {httpResponse}", httpResponse);
 
@@ -196,19 +196,19 @@ namespace UberEats
 					return Result.Failure<T>(httpResponse.StatusCode.ToString());
 
 				return Result.Failure<T>(errorResponse.message);
-			}
+            }
 
-			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-			var response = JsonConvert.DeserializeObject<T>(body);
+            var response = JsonConvert.DeserializeObject<T>(body);
 
-			return Result.Success<T>(response);
-		}
+            return Result.Success<T>(response);
+        }
 
 		private async Task<Result<T>> SendMenuUploadRequest<T>(object request, string endpoint, HttpMethod method)
 		{
 			var req = CreateRequest(request, endpoint, method);
-
+			
 			var httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 
 			return httpResponse.IsSuccessStatusCode ?
@@ -220,7 +220,7 @@ namespace UberEats
 		{
 			//Compress object to optimize processing time when sending the request 
 			byte[] compressedData = CompressString(JsonConvert.SerializeObject(request));
-
+			
 			var req = new HttpRequestMessage(method, $"{endpoint}")
 			{
 				Content = new ByteArrayContent(compressedData)
@@ -256,11 +256,11 @@ namespace UberEats
 
 
 		private static HttpRequestMessage CreateHttpRequest<T>(T request, HttpMethod method, string url) where T : class
-		{
-			var json = JsonConvert.SerializeObject(request);
-			var parameters = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+        {
+            var json = JsonConvert.SerializeObject(request);
+            var parameters = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
 
-			return new HttpRequestMessage(method, url) { Content = new FormUrlEncodedContent(parameters) };
-		}
-	}
+            return new HttpRequestMessage(method, url) { Content = new FormUrlEncodedContent(parameters) };
+        }
+    }
 }

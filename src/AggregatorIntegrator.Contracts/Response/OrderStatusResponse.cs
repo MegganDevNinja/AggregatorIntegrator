@@ -13,9 +13,9 @@ namespace AggregatorIntegrator.Contracts.Response
 		public string SystemStatus { get; set; } = string.Empty;
 		public string OrderStatus { get; set; } = string.Empty;
 
-		public static OrderStatusResponse Completed(string orderId, string reference, OrderStatus orderStatus)
+		public static OrderStatusResponse Completed(string orderId,string reference, OrderStatus orderStatus)
 		{
-			return new OrderStatusResponse { OrderId = orderId, Reference = reference, SystemStatus = Contracts.SystemStatus.Complete.ToString(), OrderStatus = orderStatus.ToString() };
+			return new OrderStatusResponse {  OrderId = orderId, Reference = reference, SystemStatus = Contracts.SystemStatus.Complete.ToString(), OrderStatus = orderStatus.ToString()};
 		}
 
 		public static OrderStatusResponse Processing(string orderId, string reference, OrderStatus orderStatus)

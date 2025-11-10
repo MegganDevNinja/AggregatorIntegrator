@@ -2,7 +2,7 @@
 {
 	internal class GetLocalisationConfigurationsResponse : ResponseBase<ResponseBody>
 	{
-
+		
 	}
 
 }

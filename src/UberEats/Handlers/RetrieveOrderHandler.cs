@@ -18,25 +18,25 @@ using UberEats.Extensions;
 namespace UberEats.Handlers
 {
 	public class RetrieveOrderHandler : IHandleMessages<RetrieveOrder>
-	{
-		private readonly UberService _uberEatsService;
-		private readonly Repository _repository;
+    {
+        private readonly UberService _uberEatsService;
+        private readonly Repository _repository;
 		private readonly OrderProcessOrchestrator _processOrchestrator;
 		private readonly Settings _settings;
 		private readonly ILogger _logger;
 
-		public RetrieveOrderHandler(UberService uberEatsService, Repository repository, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings, ILogger<RetrieveOrderHandler> logger)
-		{
-			_uberEatsService = uberEatsService;
-			_repository = repository;
+        public RetrieveOrderHandler(UberService uberEatsService, Repository repository, OrderProcessOrchestrator processOrchestrator, IOptions<Settings> settings, ILogger<RetrieveOrderHandler> logger)
+        {
+            _uberEatsService = uberEatsService;
+            _repository = repository;
 			_processOrchestrator = processOrchestrator;
 			_settings = settings.Value;
 			_logger = logger;
-		}
+        }
 
-		public async Task Handle(RetrieveOrder message, IMessageHandlerContext context)
-		{
-			await _uberEatsService.GetOrderDetails(message.Id)
+        public async Task Handle(RetrieveOrder message, IMessageHandlerContext context)
+        {
+            await _uberEatsService.GetOrderDetails(message.Id)
 				.Tap(
 					async s =>
 					{
@@ -49,7 +49,7 @@ namespace UberEats.Handlers
 							}
 
 							var order = s.AsOrder(isTsStore.Value);
-
+							
 							await _repository.Update(order);
 							_logger.LogTrace($"Successfully updated order {message.Id} in Uber RetrieveOrderHandler. . .");
 
@@ -62,7 +62,7 @@ namespace UberEats.Handlers
 									StoreId = s.store.merchant_store_id,
 									Aggregator = OrderAggregator.UberEats,
 									IsTsStore = isTsStore.Value
-
+									
 								});
 							}
 							else
@@ -76,7 +76,7 @@ namespace UberEats.Handlers
 								});
 							}
 						}
-						catch (Exception ex)
+						catch(Exception ex)
 						{
 							_logger.LogError($"Error processing order {s.display_id} from Uber Eats: {ex.Message}, storeId: {s.store.merchant_store_id}");
 							await context.Publish(new UberOrderRetrievalFailed
@@ -88,7 +88,7 @@ namespace UberEats.Handlers
 							});
 						}
 					})
-				.TapError(async
+				.TapError(async 
 					error =>
 					{
 						_logger.LogError($"Error retrieving order {message.Id} from Uber Eats: {error}");
@@ -98,6 +98,6 @@ namespace UberEats.Handlers
 							ErrorMessage = error
 						});
 					});
-		}
-	}
+        }
+    }
 }

@@ -2,7 +2,7 @@
 {
 	internal class GetProductsByCategoryResponse : ResponseBase<ResponseBody>
 	{
-
+		
 	}
 
 }

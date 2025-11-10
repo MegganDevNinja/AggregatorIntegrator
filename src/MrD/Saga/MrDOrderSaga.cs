@@ -50,7 +50,7 @@ namespace MrD.Saga
 			await context.SendLocal(new DeclineOrder()
 			{
 				OrderId = message.OrderId,
-				StoreId = message.StoreId,
+				StoreId= message.StoreId,
 				NotificationEndpoint = message.NotificationEndpoint,
 				Error = message.Error
 			});

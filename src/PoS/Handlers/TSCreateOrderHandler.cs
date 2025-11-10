@@ -60,7 +60,7 @@ namespace PoS.Handlers
 						locRef = order.StoreId,
 						rvcRef = rvcRef,
 						orderTypeRef = orderType,
-						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a",
+						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", 
 						checkEmployeeRef = 11033,
 						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness(),
 						guestCount = 1
