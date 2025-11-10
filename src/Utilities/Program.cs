@@ -163,7 +163,7 @@ do
 			case ConsoleKey.K:
 				{
 					var menuGenerator = services.GetRequiredService<TransactionServicesKioskMenuGenerator>();
-					await menuGenerator.MenuGenerator("101015").ConfigureAwait(false);
+					await menuGenerator.MenuGenerator("101017").ConfigureAwait(false);
 				}
 				break;
 			default:

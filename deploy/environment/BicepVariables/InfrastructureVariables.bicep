@@ -10,6 +10,7 @@ param stefanObjectId string
 param megganObjectId string
 param johanObjectId string
 param mickyleObjectId string
+param prodFunctionAppObjectId string
 
 
 output  DevAccessPolicies array = [
@@ -127,6 +128,7 @@ output  DevAccessPolicies array = [
     permissions: {
       secrets: [
         'get'
+        'set'
         'list'
       ]
       certificates: [
@@ -161,6 +163,7 @@ output  DevAccessPolicies array = [
     permissions: {
       secrets: [
         'get'
+        'set'
         'list'
       ]
       certificates: [
@@ -169,6 +172,17 @@ output  DevAccessPolicies array = [
         'update'
         'create'
         'import'
+      ]
+    }
+  }
+  {
+    objectId: prodFunctionAppObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'set'
+        'list'
       ]
     }
   }
@@ -246,6 +260,7 @@ output  ProdAccessPolicies array = [
     permissions: {
       secrets: [
         'get'
+        'set'
         'list'
       ]
     }

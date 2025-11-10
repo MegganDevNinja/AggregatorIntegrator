@@ -80,7 +80,7 @@ AppEvents
 | extend orderId = tostring(Properties.OrderId)
 | extend isSuccess = tostring(iff(state == 'Complete', true, false))
 | extend Aggregator = tostring(Properties['Aggregator'])
-| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
+| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize count() by aggSuccess
 | render piechart
@@ -92,7 +92,7 @@ AppEvents
 | extend orderId = tostring(Properties.OrderId)
 | extend isSuccess = tostring(iff(state == 'Complete', true, false))
 | extend Aggregator = tostring(Properties.Aggregator)
-| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed" or state == "Declined"
+| where TimeGenerated {timeRange} and state == "Complete" or state contains "Failed"
 | summarize max(TimeGenerated), aggSuccess=arg_max(isSuccess,*) by orderId
 | summarize ['Successful orders'] = countif(aggSuccess == true),
             ['Failed orders'] = countif(aggSuccess == false),
@@ -121,16 +121,17 @@ AppEvents
 var failedOrderDetailsQuery = '''
 let storeNames = externaldata(storeId:string, name:string) [@"{0}lookup/stores.csv?{1}"] with (format="csv");
 AppEvents
-| extend orderId = tostring(Properties.OrderId)
+| extend orderId = coalesce(tostring(Properties.DisplayId), tostring(Properties.OrderId))
 | extend aggregatorId = tostring(parse_json(tostring(Properties)).Aggregator)
 | extend reason = tostring(Properties.Status)
-| extend error = tostring(parse_json(tostring(Properties.Data)).Error)
-| extend storeId = tostring(parse_json(tostring(Properties.Data)).StoreId)
+| extend rawData = parse_json(tostring(Properties.Data))
+| extend error = coalesce(tostring(rawData.Error), tostring(rawData.ErrorMessage))
+| extend storeId = tostring(rawData.StoreId)
 | extend Aggregator = tostring(Properties['Aggregator'])
-| where reason == "Declined" or reason == "TimedOut" or reason contains "failed" or error != ""
+| where reason == "FailedSentToPoS" or reason == "TimedOut"
 | summarize Reasons = makelist(reason), arg_max(error, *), aggStoreId = arg_max(storeId,*) by orderId
-| join kind=leftouter(storeNames) on $left.aggStoreId == $right.storeId
-| project DateAndTime = TimeGenerated, Aggregator = Aggregator, ['Order No.'] = orderId, Store = iff(isempty(storeId), aggStoreId, name), Status = Reasons, Error = error
+| join kind=leftouter (storeNames) on $left.aggStoreId == $right.storeId
+| project DateAndTime = TimeGenerated, Aggregator, ['Order No.'] = orderId, Store = iff(isempty(name), aggStoreId, name), Status = Reasons, Error = error
 | sort by DateAndTime desc 
 '''
 var latestOrdersQuery = '''

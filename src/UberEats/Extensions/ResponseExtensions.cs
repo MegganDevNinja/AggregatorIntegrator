@@ -23,7 +23,7 @@ namespace UberEats.Extensions
 
 			foreach (var item in response.cart.items)
 			{
-				orderTotal += item.price.total_price.FormattedAmount;
+				orderTotal += item.price.total_price.PriceInRands;
 				meal = item.selected_modifier_groups.FirstOrDefault().selected_items.FirstOrDefault();
 				//Add burger to meal
 				AddMainItemToMeal(meal, item, isTsStore);
@@ -64,8 +64,8 @@ namespace UberEats.Extensions
 										? meal.external_data.Split(SkuSplit)[0].Trim()
 										: meal.external_data.Split(MonetarySplit)[0].Trim(),
 										meal.price.base_unit_price.formatted_amount.Contains("-")
-										? item.price.base_unit_price.FormattedAmount - meal.price.base_unit_price.FormattedAmount
-										: item.price.base_unit_price.FormattedAmount + meal.price.base_unit_price.FormattedAmount,
+										? item.price.base_unit_price.PriceInRands - Math.Abs(meal.price.base_unit_price.PriceInRands)
+										: item.price.base_unit_price.PriceInRands + meal.price.base_unit_price.PriceInRands,
 										isTsStore ? 1 : item.quantity,
 										meal.selected_modifier_groups is not null
 										? meal.selected_modifier_groups.AsModifiers()
@@ -80,8 +80,8 @@ namespace UberEats.Extensions
 		private static void AddMainItemToMeal(Selected_Items meal, Order.Item item, bool isTsStore)
 		{
 			var modifiers = meal.selected_modifier_groups is not null ? meal.selected_modifier_groups.ToList() : null;
-
-			if (modifiers is not null && !meal.title.Contains("King Size") && meal.external_data.Contains(SkuSplit))
+			
+			if (modifiers is not null && !meal.title.Contains("King Size") && !meal.title.Contains("Mega King Box") && meal.external_data.Contains(SkuSplit))
 			{
 				modifiers.Add(new Selected_Modifier_Groups
 				(

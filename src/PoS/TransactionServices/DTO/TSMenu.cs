@@ -174,7 +174,9 @@ namespace PoS.TransactionServices.DTO
 			|| Name.ToLower().Contains("whopper")
 			|| Name.ToLower().Contains("big king")
 			|| Name.ToLower().Contains("original chicken chilli cheese")
-			|| Name.ToLower().Contains("extra long chilli cheeseburger");
+			|| Name.ToLower().Contains("extra long chilli cheeseburger")
+			|| Name.ToLower().Contains("sasuke")
+			|| Name.ToLower().Contains("naruto");
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 
@@ -265,6 +267,8 @@ namespace PoS.TransactionServices.DTO
 		public string ImageUrl { get; set; } = default!;
 		public CondimentsGroups CondimentGroups { get; set; }
 		public List<Prices> Prices { get; set; }
+		public List<string> Tags { get; set; } = default!;
+		public bool IsBreakfast => Tags is not null && Tags.Any(tag => tag.Contains("Breakfast"));
 	}
 
 	public class Sides

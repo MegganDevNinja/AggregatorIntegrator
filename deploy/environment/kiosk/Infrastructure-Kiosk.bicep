@@ -190,7 +190,7 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
           name: 'ScaleDownCronExpression'
           value: ScaleDownCronExpression
         }
-        { 
+        {
           name:'PLAYWRIGHT_BROWSERS_PATH'
           value: PlaywrightBrowserPath
         }
@@ -322,6 +322,7 @@ module accessPolicies '../BicepVariables/InfrastructureVariables-Kiosk.bicep' = 
     megganObjectId: 'd03f7825-4428-4d91-bcfe-52d38c137b81'
     johanObjectId: '6763acc0-e9af-47e9-b8cc-39dbf6073941'
     mickyleObjectId: '3b33062c-0693-4605-91fb-279f3e491e18'
+    prodFunctionAppObjectId: 'fdcc1143-ae5f-4851-a87d-582ec10e0968'
   }
 }
 
