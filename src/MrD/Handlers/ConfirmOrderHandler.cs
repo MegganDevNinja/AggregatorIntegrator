@@ -27,7 +27,7 @@ namespace MrD.Handlers
 				.Match(
 					() =>
 					{
-						if(message.IsTsStore)
+						if (message.IsTsStore)
 						{
 							return context.Publish(new OrderConfirmed
 							{

@@ -111,11 +111,11 @@ namespace MrD
 			};
 			var content = new StringContent(JsonConvert.SerializeObject(request, microsoftDateFormatSettings),
 				Encoding.UTF8, MediaTypeNames.Application.Json);
-			
+
 			httpRequest.Content = content;
 			httpRequest.Headers.UserAgent.ParseAdd("bk_order_integration");
 			httpRequest.Headers.Add("X-Partner-Name", "burger_king");
-			
+
 			_logger.LogTrace($"{url}-{content}");
 			return httpRequest;
 		}

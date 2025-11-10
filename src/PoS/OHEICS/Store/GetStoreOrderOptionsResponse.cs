@@ -2,7 +2,7 @@
 {
 	internal class GetStoreOrderOptionsResponse : ResponseBase<ResponseBody>
 	{
-		
+
 	}
 
 }

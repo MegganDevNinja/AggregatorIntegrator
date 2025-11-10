@@ -73,7 +73,7 @@ namespace PoS.TransactionServices
 			{
 				_logger.LogInformation("Token is invalid or has expired, retrieving new token...");
 
-				if(!bool.Parse(_settings.CanRefreshToken))
+				if (!bool.Parse(_settings.CanRefreshToken))
 				{
 					_logger.LogInformation("Token refresh not enabled for this environment...");
 					return Result.Success(new TokenResponse());
@@ -105,14 +105,14 @@ namespace PoS.TransactionServices
 				}
 
 				_logger.LogInformation("Token successfully retrieved from TS, saving to blob storage...");
-				
+
 				_tokenBlobResponse = tokenResponse.Value;
 				await _blobClientService.SaveToBlobAsync(tokenResponse.Value);
 
 				CacheToken(tokenResponse.Value);
 				return Result.Success(tokenResponse.Value);
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
 				_logger.LogError($"Failed to successfully upload blob: {ex.Message}");
 				return Result.Failure<TokenResponse>("Failed to successfully upload blob to blob storage");
@@ -121,7 +121,7 @@ namespace PoS.TransactionServices
 
 		public async Task<TokenResponse> GetTokenBlob()
 		{
-			if(_tokenBlobResponse?.ExpiryDate.Date == DateTime.MinValue.Date)
+			if (_tokenBlobResponse?.ExpiryDate.Date == DateTime.MinValue.Date)
 			{
 				_tokenBlobResponse = await ValidateOrRefreshTokenAsync();
 

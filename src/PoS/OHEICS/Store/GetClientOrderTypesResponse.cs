@@ -2,7 +2,7 @@
 {
 	internal class GetClientOrderTypesResponse : ResponseBase<ResponseBody>
 	{
-		
+
 	}
 
 }

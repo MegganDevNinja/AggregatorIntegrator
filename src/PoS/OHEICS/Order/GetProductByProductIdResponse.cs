@@ -2,7 +2,7 @@
 {
 	internal class GetProductByProductIdResponse : ResponseBase<ResponseBody>
 	{
-		
+
 	}
 
 }

@@ -13,7 +13,7 @@ namespace PoS.Orders
 		public float BasketTotal { get; set; }
 		public string OrderId { get; set; } = default!;
 		public string DisplayId { get; set; } = default!;
-		public int PaymentOptionsId { get; set; } 
+		public int PaymentOptionsId { get; set; }
 		public OrderAggregator Aggregator { get; set; }
 
 		public bool IsEmpty()

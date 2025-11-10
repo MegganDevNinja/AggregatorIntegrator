@@ -47,7 +47,7 @@ namespace API.Attributes
 				if (req.Headers.Any() && req.Headers.Any(x => x.Key == _signatureHeader))
 				{
 					var incomingBase64Signature = req.Headers.FirstOrDefault(x => x.Key == _signatureHeader).Value.ToString();
-					
+
 					if (incomingBase64Signature != null)
 					{
 						var isValid = IsValidRequest(req, incomingBase64Signature);
@@ -81,16 +81,16 @@ namespace API.Attributes
 
 					var body = await reader.ReadToEndAsync().ConfigureAwait(false);
 					body = body.Replace(" ", "").Replace("\r\n", "").Replace("\t", "").Replace("\\", "");
-				
+
 					var secretKeyBytes = Encoding.ASCII.GetBytes(_settings.UberEatsLoginSettings.Secret);
-					
+
 					using var hmac = new HMACSHA256(secretKeyBytes);
 					var bodyHash = hmac.ComputeHash(Encoding.ASCII.GetBytes(body));
 					var signature = Convert.FromHexString(incomingBase64Signature);
 
 					return bodyHash.SequenceEqual(signature);
 				}
-				catch(Exception ex)
+				catch (Exception ex)
 				{
 					_logger.LogError(ex.Message);
 					_logger.LogError(incomingBase64Signature);

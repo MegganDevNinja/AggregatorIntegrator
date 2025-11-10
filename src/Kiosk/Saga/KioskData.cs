@@ -3,9 +3,9 @@ using NServiceBus;
 
 namespace Kiosk.Saga
 {
-    public class KioskData : ContainSagaData
-    {
-        public string OrderId { get; set; } = default!;
+	public class KioskData : ContainSagaData
+	{
+		public string OrderId { get; set; } = default!;
 		public string StoreId { get; set; } = default!;
 	}
 }

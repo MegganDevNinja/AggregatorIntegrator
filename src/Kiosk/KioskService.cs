@@ -10,7 +10,7 @@ namespace Kiosk
 	{
 		private readonly HttpClient _httpClient;
 		private readonly ILogger<KioskService> _logger;
-		
+
 		public KioskService(ILogger<KioskService> logger, IHttpClientFactory clientFactory)
 		{
 			_httpClient = clientFactory.CreateClient(Constants.KioskClient);
@@ -80,12 +80,12 @@ namespace Kiosk
 				httpResponse = await _httpClient.SendAsync(req).ConfigureAwait(false);
 				_logger.LogTrace("Kiosk Notification Response: {httpResponse} for order: {orderId}", httpResponse, orderId);
 			}
-			catch(Exception requestException)
+			catch (Exception requestException)
 			{
 				_logger.LogTrace("Kiosk Notification Response Exception: {requestException} for order: {orderId}", requestException.Message, orderId);
 				return Result.Failure<T>($"Exception Thrown {nameof(request)}");
 			}
-			
+
 			if (!httpResponse.IsSuccessStatusCode)
 			{
 				_logger.LogTrace("Error trying to reach Kiosk: {httpResponse}", httpResponse);

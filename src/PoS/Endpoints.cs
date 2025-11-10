@@ -37,7 +37,7 @@
 			MethodName = "GetProductsByCategory",
 			ServiceName = "OrderService"
 		};
-		internal static Endpoint GetProductUpSellsByProductId = new() 
+		internal static Endpoint GetProductUpSellsByProductId = new()
 		{
 			MethodName = "GetProductUpSellsByProductId",
 			ServiceName = "OrderService"
@@ -69,7 +69,7 @@
 			ServiceName = "OrderService"
 		};
 		internal static Endpoint GetPaymentOptions = new()
-		{ 
+		{
 			MethodName = "GetPaymentOptions",
 			ServiceName = "PaymentService"
 		};

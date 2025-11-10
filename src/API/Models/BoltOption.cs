@@ -1,11 +1,11 @@
 ﻿namespace API.Models
 {
-    public class BoltOption
-    {
-        public string name { get; set; } = default!;
+	public class BoltOption
+	{
+		public string name { get; set; } = default!;
 		public string sku { get; set; } = default!;
 		public int qty { get; set; }
-        public BoltPrice unit_item_price { get; set; } = default!;
+		public BoltPrice unit_item_price { get; set; } = default!;
 		public BoltPrice total_item_price { get; set; } = default!;
 	}
 }

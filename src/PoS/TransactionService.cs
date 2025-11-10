@@ -44,7 +44,7 @@ namespace PoS
 			_logger.LogInformation("Setting up access token...");
 			var accessToken = await SetupAccessToken();
 
-			if(accessToken.IsFailure)
+			if (accessToken.IsFailure)
 			{
 				_logger.LogTrace($"Access token could not be successfully setup:{accessToken.Error}");
 				return Result.Failure<MenuSummariesResponse>($"{accessToken.Error}");
@@ -58,7 +58,7 @@ namespace PoS
 			};
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuSummaryRequest(request, HttpMethod.Get, Urls.MenuSummary)).ConfigureAwait(false);
-			
+
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
 			var response = JsonConvert.DeserializeObject<MenuSummariesResponse>(body);
@@ -85,7 +85,7 @@ namespace PoS
 			var httpResponse = await _httpClient.SendAsync(CreateMenuRequest(menuId, orgShortName, locRef, rvcRef, HttpMethod.Get, Urls.Menu)).ConfigureAwait(false);
 
 			var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
-			   
+
 			var response = JsonConvert.DeserializeObject<MenuResponse>(body);
 
 			if (!httpResponse.IsSuccessStatusCode)
@@ -160,8 +160,8 @@ namespace PoS
 		private async Task<Result<string>> SetupAccessToken()
 		{
 			var accessToken = await GetValidTokenAsync();
-			
-			if(string.IsNullOrEmpty(accessToken))
+
+			if (string.IsNullOrEmpty(accessToken))
 			{
 				_logger.LogError("Access token returned null or empty, can't set request authentication header");
 				return Result.Failure<string>("Access token returned null or empty, can't set request authentication header");
@@ -204,7 +204,7 @@ namespace PoS
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);
 			_logger.LogTrace($"Sending to TS place order endpoint:{jsonRequest}");
-			
+
 			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
 			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
 			content.Headers.Add(Constants.SimphonyLocRef, locRef);

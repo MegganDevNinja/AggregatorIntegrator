@@ -21,7 +21,7 @@ namespace Persistence.Entities
 		public string Sunday { get; set; }
 		public DateTimeOffset? Timestamp { get; set; }
 		public ETag ETag { get; set; }
-		public Dictionary<string, string> StoreHoursData 
+		public Dictionary<string, string> StoreHoursData
 		{
 			get
 			{

@@ -12,7 +12,7 @@ namespace PoS.Exceptions
 
 		public ForceRetryException(string? message) : base(message)
 		{
-			
+
 		}
 
 		public ForceRetryException(string? message, Exception? innerException) : base(message, innerException)

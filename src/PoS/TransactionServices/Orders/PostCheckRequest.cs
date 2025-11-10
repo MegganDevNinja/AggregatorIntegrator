@@ -16,7 +16,7 @@ namespace PoS.TransactionServices.Orders
 
 		public Header header { get; set; } = new();
 		public List<Tenders> tenders { get; set; }
-		
+
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public List<ComboMeals> comboMeals { get; set; } = new();
 	}
@@ -87,7 +87,7 @@ namespace PoS.TransactionServices.Orders
 	public class MainItem
 	{
 		public int menuItemId { get; set; }
-		public string name { get; set; } 
+		public string name { get; set; }
 		public int quantity { get; set; }
 		public decimal unitPrice { get; set; }
 		public decimal total { get; set; }
@@ -103,5 +103,5 @@ namespace PoS.TransactionServices.Orders
 		public decimal total { get; set; }
 		public List<Condiments> condiments = new();
 	}
-	
+
 }

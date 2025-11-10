@@ -21,7 +21,7 @@ namespace PoS.TransactionServices
 		private ILogger<BlobClientService> _logger;
 		private IBlobClientFactory _blobClientFactory;
 
-		public BlobClientService(IOptions<Settings> settings, IBlobClientFactory blobClientFactory, ILogger<BlobClientService> logger) 
+		public BlobClientService(IOptions<Settings> settings, IBlobClientFactory blobClientFactory, ILogger<BlobClientService> logger)
 		{
 			_settings = settings.Value;
 			_blobClientFactory = blobClientFactory;
@@ -67,7 +67,7 @@ namespace PoS.TransactionServices
 				var tokenJson = JsonConvert.SerializeObject(token);
 				var bytes = Encoding.UTF8.GetBytes(tokenJson);
 
-				if(bool.Parse(_settings.CanRefreshToken))
+				if (bool.Parse(_settings.CanRefreshToken))
 				{
 					foreach (var connectionString in _settings.StorageConnectionStrings)
 					{
@@ -83,7 +83,7 @@ namespace PoS.TransactionServices
 				_logger.LogInformation("Saving of token blob not enabled for this environment...");
 				return;
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
 				_logger.LogError($"Error uploading token blob to lookup blob container: {ex.Message}");
 			}
