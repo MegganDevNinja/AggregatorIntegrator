@@ -176,10 +176,20 @@ namespace Automation.Services
 			return fieldsFilled;
 		}
 
-		public async Task ClickSavePassword(IPage page)
+		public async Task<bool> ClickSavePassword(IPage page)
 		{
-			_logger.LogInformation("Clicking 'Save Password' button.");
-			await page.GetByLabel("Save Password").ClickAsync();
+			try
+			{
+				_logger.LogInformation("Clicking 'Save Password' button...");
+				await page.GetByLabel("Save Password").ClickAsync();
+				_logger.LogInformation("Password successfully saved on Oracle platform.");
+				return true;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError($"Could not save password on Oracle platform: {ex.Message}");
+				return false;
+			}
 		}
 
 		private async Task UploadScreenshotToBlobStorage(IPage page)

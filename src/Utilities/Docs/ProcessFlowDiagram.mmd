@@ -1,0 +1,78 @@
+flowchart TD
+    Start([Start: Utilities Project]) --> MenuGens[Menu Generators]
+    
+    MenuGens --> TSMG[TransactionServicesMenuGenerator<br/>UberEats]
+    MenuGens --> TSMGM[TransactionServicesMrDMenuGenerator<br/>Mr D Food]
+    
+    TSMG --> ProcessDetail1[Process Menu Detail<br/>Halaal, Classic, No Shakes, Store ID]
+    TSMGM --> ProcessDetail2[Process Menu Detail<br/>Halaal, Classic, No Shakes, Store ID]
+    
+    ProcessDetail1 --> BuildTS1[Build TS Menu]
+    ProcessDetail2 --> BuildTS2[Build TS Menu]
+    
+    BuildTS1 --> TSBase1[TSMenuBase]
+    BuildTS2 --> TSBase2[TSMenuBase]
+    
+    TSBase1 --> ITSBuilder1[ITSMenuBuilder]
+    TSBase2 --> ITSBuilder2[ITSMenuBuilder]
+    
+    ITSBuilder1 --> TSBuilder1[TSMenuBuilder<br/>Uber Implementation]
+    ITSBuilder2 --> TSBuilder2[TSMenuBuilder<br/>MrD Implementation]
+    
+    TSBuilder1 --> BackGen1[Return to<br/>TransactionServicesMenuGenerator]
+    TSBuilder2 --> BackGen2[Return to<br/>TransactionServicesMrDMenuGenerator]
+    
+    BackGen1 --> PopMenu1[Populate UberEats Menu]
+    BackGen2 --> PopMenu2[Populate MrD Menu]
+    
+    PopMenu1 --> ConfigPlat1[Configure Platform Specifics<br/>- Espresso Beverages<br/>- 24 Hour Stores<br/>- Promos]
+    PopMenu2 --> ConfigPlat2[Configure Platform Specifics<br/>- Espresso Beverages<br/>- 24 Hour Stores<br/>- Promos]
+    
+    ConfigPlat1 --> GetSections1[Get TS Menu Sections<br/>from TSMenuBase]
+    ConfigPlat2 --> GetSections2[Get TS Menu Sections<br/>from TSMenuBase]
+    
+    GetSections1 --> LoopSections1[Loop Through Sections<br/>& Menu Items]
+    GetSections2 --> LoopSections2[Loop Through Sections<br/>& Menu Items]
+    
+    LoopSections1 --> CreateVar1[Create Variants]
+    LoopSections2 --> CreateVar2[Create Variants]
+    
+    CreateVar1 --> GetMealType1[Get Meal Type]
+    CreateVar2 --> GetMealType2[Get Meal Type]
+    
+    GetMealType1 --> ChooseStrat1[Choose Strategy<br/>IVariantStrategyFactory]
+    GetMealType2 --> ChooseStrat2[Choose Strategy<br/>IVariantStrategyFactory]
+    
+    ChooseStrat1 --> CreateByStrat1[Create Variants by Strategy<br/>- Ala Carte<br/>- Medium Meal<br/>- Large Meal<br/>- Standalone<br/>- Grouped]
+    ChooseStrat2 --> CreateByStrat2[Create Variants by Strategy<br/>- Ala Carte<br/>- Medium Meal<br/>- Large Meal<br/>- Standalone<br/>- Grouped]
+    
+    CreateByStrat1 --> BuildVar1[Build Variants]
+    CreateByStrat2 --> BuildVar2[Build Variants]
+    
+    BuildVar1 --> IUberBuilder[IUberEatsVariantBuilder]
+    BuildVar2 --> IMrDBuilder[IMrDVariantBuilder]
+    
+    IUberBuilder --> UberBuilder[UberEatsVariantBuilder]
+    IMrDBuilder --> MrDBuilder[MrDVariantBuilder]
+    
+    UberBuilder --> ReturnGen1[Return to<br/>TransactionServicesMenuGenerator]
+    MrDBuilder --> ReturnGen2[Return to<br/>TransactionServicesMrDMenuGenerator]
+    
+    ReturnGen1 --> Upload1[Upload to UberEats<br/>JSON Structure]
+    ReturnGen2 --> Upload2[Upload to Mr D Food<br/>JSON Structure]
+    
+    Upload1 --> Complete1([Complete])
+    Upload2 --> Complete2([Complete])
+    
+    style Start fill:#4A90E2,stroke:#2E5C8A,color:#fff
+    style MenuGens fill:#50C878,stroke:#2E7D4E,color:#fff
+    style TSMG fill:#FFB84D,stroke:#CC8800,color:#000
+    style TSMGM fill:#FFB84D,stroke:#CC8800,color:#000
+    style TSBase1 fill:#9B59B6,stroke:#7D3C98,color:#fff
+    style TSBase2 fill:#9B59B6,stroke:#7D3C98,color:#fff
+    style ChooseStrat1 fill:#E74C3C,stroke:#C0392B,color:#fff
+    style ChooseStrat2 fill:#E74C3C,stroke:#C0392B,color:#fff
+    style Upload1 fill:#2ECC71,stroke:#27AE60,color:#fff
+    style Upload2 fill:#2ECC71,stroke:#27AE60,color:#fff
+    style Complete1 fill:#4A90E2,stroke:#2E5C8A,color:#fff
+    style Complete2 fill:#4A90E2,stroke:#2E5C8A,color:#fff

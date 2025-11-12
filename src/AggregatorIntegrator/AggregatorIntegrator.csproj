@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
 	<TargetFramework>net8.0</TargetFramework>
@@ -7,12 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NServiceBus" Version="8.0.0" />
+    <PackageReference Include="NServiceBus" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\AggregatorIntegrator.Contracts\AggregatorIntegrator.Contracts.csproj" />
-    <ProjectReference Include="..\Bolt.Contracts\Bolt.Contracts.csproj" />
     <ProjectReference Include="..\Kiosk.Contracts\Kiosk.Contracts.csproj" />
     <ProjectReference Include="..\Tracing.Contracts\Tracing.Contracts.csproj" />
     <ProjectReference Include="..\MrD.Contracts\MrD.Contracts.csproj" />

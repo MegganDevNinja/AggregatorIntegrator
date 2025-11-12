@@ -17,6 +17,13 @@ using PoS.TransactionServices;
 using TransactionServices;
 using UberEats;
 using Utilities;
+using Utilities.Factories;
+using Utilities.Interfaces;
+using Utilities.MenuBase;
+using Utilities.MenuGenerators.Kiosk;
+using Utilities.MenuGenerators.MrD;
+using Utilities.MenuGenerators.UberEats;
+using Utilities.Strategies;
 
 var host = new HostBuilder()
 .ConfigureFunctionsWebApplication()
@@ -24,7 +31,7 @@ var host = new HostBuilder()
 {
 	var settings = config.Build();
 
-	string appConfigurationConnectionString = settings["AppConfigurationConnectionString"];
+	string appConfigurationConnectionString = settings["AppConfigurationConnectionString"] ?? throw new InvalidOperationException("AppConfigurationConnectionString is missing.");
 
 	config.AddAzureAppConfiguration(options =>
 	{
@@ -41,9 +48,6 @@ var host = new HostBuilder()
 	services.AddFeatureManagement(context.Configuration);
 	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
-	services.AddTransient<LookupDataGenerator>();
-	services.AddTransient<MrDMenuGenerator>();
-	services.AddTransient<UberMenuGenerator>();
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
 	services.AddSingleton(typeof(ICacheService), typeof(CacheService));
@@ -54,9 +58,6 @@ var host = new HostBuilder()
 	services.AddScoped<TSSignInService>();
 	services.AddTransient<UberService>();
 	services.AddTransient<MrDRSSPService>();
-	services.AddTransient<BlobStorageClient>();
-	services.AddTransient<MenuExporter>();
-	services.AddTransient<SharepointImageUploader>();
 	services.AddTransient<TransactionService>();
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
@@ -64,6 +65,20 @@ var host = new HostBuilder()
 	services.AddSingleton<IPasswordResetService, PasswordResetService>();
 	services.AddSingleton<IBrowserAutomationService, BrowserAutomationService>();
 	services.AddSingleton<ISecretClientFactory, SecretClientFactory>();
+	services.AddScoped<ITSMenuBuilder, TSMenuBuilder>();
+	services.AddScoped<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
+	services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
+	services.AddScoped<IMrDVariantBuilder, MrDVariantBuilder>();
+	services.AddScoped<IUberVariantBuilder, UberVariantBuilder>();
+	services.AddScoped<IKioskVariantBuilder, KioskVariantBuilder>();
+	services.AddScoped<IVariantCreationStrategy, AlaCarteVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, MediumVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, LargeVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, StandaloneVariantStrategy>();
+	services.AddScoped<IVariantCreationStrategy, GroupedMealsStrategy>();
+	services.AddScoped<IVariantCreationStrategy, OutlierItemsStrategy>();
+	services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
+
 
 
 	services.AddSingleton(serviceProvider =>

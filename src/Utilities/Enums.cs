@@ -58,10 +58,12 @@ namespace Utilities
 			Beverages,
 			[Description("King Value Meals")]
 			KingValueMeals,
+			[Description("New on the Menu")]
+			NewOnTheMenu,
 			[Description("Breakfast")]
 			Breakfast,
-			[Description("New on the Menu")]
-			NewOnTheMenu
+			[Description("Limited")]
+			Limited
 
 		}
 
@@ -101,33 +103,6 @@ namespace Utilities
 			Breakfast,
 			[Description("New on the Menu")]
 			NewOnTheMenu
-		}
-
-		public static string GetDescription(Enum value)
-		{
-			var field = value.GetType().GetField(value.ToString());
-			var attribute = Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) as DescriptionAttribute;
-			return attribute?.Description ?? value.ToString();
-		}
-
-		public static T GetValueFromDescription<T>(string description) where T : Enum
-		{
-			foreach (var field in typeof(T).GetFields())
-			{
-				if (Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) is DescriptionAttribute attribute)
-				{
-					if (attribute.Description == description)
-					{
-						return (T)field.GetValue(null);
-					}
-				}
-				else if (field.Name == description)
-				{
-					return (T)field.GetValue(null);
-				}
-			}
-
-			throw new ArgumentException($"Not found: {description}", nameof(description));
 		}
 	}
 

@@ -13,7 +13,7 @@ namespace MrD.Menu
 		public List<Option> options { get; set; } = new();
 		public string has_menu_type { get; set; }
 		public List<Section> sections { get; set; } = new();
-		public Time_Categories[] time_categories { get; set; } = Array.Empty<Time_Categories>();
+		public List<Time_Categories> time_categories { get; set; } = new();
 		public List<Addon> addons { get; set; } = new();
 		public Featured_Items[] featured_items { get; set; } = Array.Empty<Featured_Items>();
 	}
@@ -21,9 +21,10 @@ namespace MrD.Menu
 	public class Time_Categories
 	{
 		public string description { get; set; }
-		public Applicable_Times[] applicable_times { get; set; }
+		public List<Applicable_Times> applicable_times { get; set; }
 		public int id { get; set; }
 		public string name { get; set; }
+		public string status { get; set; }
 	}
 
 	public class Applicable_Times
@@ -60,6 +61,7 @@ namespace MrD.Menu
 	}
 	public class Availability
 	{
+		public List<int> time_category_ids { get; set; }
 		public string status { get; set; } = "visible";
 		public string description { get; set; } = "Available";
 	}
@@ -134,14 +136,15 @@ namespace MrD.Menu
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
-		public List<Variant> variants { get; set; } = new();
+		public List<MrDVariant> variants { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
 		public List<Option> options { get; set; }
 		public bool collect_only { get; set; }
+		public string section_name { get; set; }
 	}
 
-	public class Variant
+	public class MrDVariant
 	{
 		public string name { get; set; }
 		[JsonProperty("default")]
@@ -177,7 +180,7 @@ namespace MrD.Menu
 		public string name { get; set; }
 		public int id { get; set; }
 
-		public static implicit operator OptionReference(Option option) => new (option);
+		public static implicit operator OptionReference(Option option) => new(option);
 
 	}
 }
