@@ -2,57 +2,8 @@
 
 namespace Utilities
 {
-	internal static class TSConstants
+	public static class TSConstants
 	{
-		internal static List<string> ExcludedSections = new List<string>
-		{
-			"Promotions",
-			"Desserts",
-			"Hot Beverages",
-			"Default",
-			"Coupons"
-		};
-
-		internal static List<string> IncludedSections = new List<string>
-		{
-			"Offers"
-		};
-
-		internal static List<string> KioskExcludedSections = new List<string>
-		{
-			"Promotions",
-			"Default"
-		};
-
-		internal static Dictionary<int, string> DisplayOrder = new Dictionary<int, string>
-		{
-			{ 2, "Whoppers" },
-			{ 6, "King Jr.® Meals" },
-			{ 8, "Sides & Dips" },
-			{ 7, "Desserts" },
-			{ 3, "Beef Burgers" },
-			{ 4, "Chicken Burgers" },
-			{ 0 ,"Coupons" },
-			{ 1, "Favourites" },
-			{ 5, "Family Meals" },
-			{ 9, "King Value Meals" },
-			{ 10, "Beverages"}
-
-		};
-
-		internal static Dictionary<int, string> MrDDisplayOrder = new Dictionary<int, string>
-		{
-			{ 3, "Whoppers" },
-			{ 6, "King Jr.® Meals" },
-			{ 7, "Sides & Dips" },
-			{ 4, "Beef Burgers" },
-			{ 5, "Chicken Burgers" },
-			{ 2, "Family Meals" },
-			{ 8, "Beverages"},
-			{ 9, "Shakes"}
-
-		};
-
 		internal static List<string> SideGroups = new List<string>
 		{
 			"Crispy Chicken Wings",
@@ -64,7 +15,8 @@ namespace Utilities
 			"Crispy Dunked Wings",
 			"Dunked Wings",
 			"Nacho Cheese Loaded Fries",
-			"Bacon Loaded Fries"
+			"Bacon Loaded Fries",
+			"Fries"
 		};
 
 		internal static List<string> SideDipGroups = new()
@@ -74,8 +26,7 @@ namespace Utilities
 			"Nuggets",
 			"Chicken Tenders",
 			"Onion Rings",
-			"Chilli Cheese Bites",
-			"Mozzarella Cheese Sticks 4pc Meal"
+			"Chilli Cheese Bites"
 		};
 
 		internal static List<string> ExcludedEspressoBeverages = new List<string>
@@ -102,9 +53,12 @@ namespace Utilities
 		public const string SmallFries = "Small Fries";
 		public const string Sides = "Sides";
 		public const string FriesSmall = "Fries Small";
+		public const string Toy = "Toy";
 		public const string Drinks = "Drinks";
+		public const string DrinksSmall = "Drinks Small";
 		public const string KingDrink = "King 2L Drink";
-		internal static string Only = "Only";
+		public const string Only = "Only";
+		public const string Promo = "Promo";
 		internal static string LargeMealTitle = "Go Large";
 		internal static string LargeMealSubtitle = "Large Side & Drink";
 		internal static string MediumMealSubtitle = "Medium Side & Drink";
@@ -117,7 +71,7 @@ namespace Utilities
 		public const string Halaal = "Halaal";
 		public const string Classic = "Classic";
 		public const string CheeseBurger = "Cheeseburger";
-		public const string KingBox = "King Box";
+		public const string KingSize = "King Size";
 		public const string TwoForDeals = "2";
 		public const string SixPiece = "6 Piece";
 		public const string Default = "Default";
@@ -129,19 +83,26 @@ namespace Utilities
 		public const string LoadedFries = "Loaded Fries";
 		public const string VeganRoyale = "Vegan Royale";
 		public const string LevelOneTag = "01-";
+		public const string Meal = "Meal";
+		public const string HotBeverages = "Hot Beverages";
 		public const string Milkshake = "Milkshake";
-		public const string SidesKingJr = "Sides King Jr";
 		public const string Multiplier = "Multiplier";
+		public const string SidesKingJr = "Sides King Jr";
+		public const string ColdBeverages = "Cold Beverages";
+		public const string StandaloneMeal = "Standalone";
+		public const string KingJrMeals = "King Jr.® Meals";
+		public const string GroupedMeals = "Grouped Meals";
+		public const string Outlier = "Outlier";
 		public const string DipsAndSauces = "Dips & Sauces";
 		public const string MegaKingBox = "Mega King Box";
+		public const string FullMenuType = "Full";
+		public const string TwentyFourHourMenu = "24Hour";
+		public const string Limited = "Limited";
+		public const string NoShakes = "NoShakes";
+		public const string PET = "PET";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
-
-
-		internal static Regex KioskBeverageExclusions = new Regex(@"\b(small|medium|large|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
-
-		internal static Regex DessertExclusions = new Regex(@"\b(small|medium|large)\b\s*", RegexOptions.IgnoreCase);
 	}
 
-	
+
 }

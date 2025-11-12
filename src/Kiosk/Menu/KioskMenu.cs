@@ -119,6 +119,7 @@ namespace Kiosk.Menu
 	{
 		public string name { get; set; }
 		public string image_url { get; set; }
+		public List<MenuSubCategory> sub_categories { get; set; } = new();
 		public List<Item> items { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
@@ -126,6 +127,13 @@ namespace Kiosk.Menu
 		public int id { get; set; }
 		public string sku { get; set; }
 		public List<Option> options { get; set; }
+	}
+
+	public class MenuSubCategory
+	{
+		public string sub_category_name { get; set; }
+		public string image_url { get; set; }
+		public List<Item> items { get; set; } = new();
 	}
 
 	public class Item
@@ -142,7 +150,7 @@ namespace Kiosk.Menu
 		public bool visible { get; set; }
 		public bool featured { get; set; }
 		public int orderindex { get; set; }
-		public List<Variant> variants { get; set; } = new();
+		public List<KioskVariant> variants { get; set; } = new();
 		public Availability availability { get; set; } = new();
 		public string description { get; set; }
 		public List<Option> options { get; set; } = new();
@@ -163,16 +171,16 @@ namespace Kiosk.Menu
 		public decimal? ordering_price { get; set; }
 		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; }
-		
+
 	}
 
-	public class Variant
+	public class KioskVariant
 	{
 		public string name { get; set; }
 		public string subtitle { get; set; } = default!;
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
-		public decimal? price { get; set; }
+		public decimal? price { get; set; } = new();
 		public decimal? ordering_price { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
@@ -199,6 +207,8 @@ namespace Kiosk.Menu
 
 	public class OptionReference
 	{
+		public OptionReference() { }
+
 		public OptionReference(Option option)
 		{
 			name = option.name;

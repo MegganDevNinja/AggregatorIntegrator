@@ -27,6 +27,7 @@ namespace Automation
 			_settings = settings.Value;
 			_passwordResetService = passwordResetService;
 			_browserService = browserService;
+			_generatedPassword = string.Empty;
 		}
 
 		[Function("ResetOraclePassword")]
@@ -96,8 +97,16 @@ namespace Automation
 
 				if (tryFillPasswordFields)
 				{
-					await _browserService.ClickSavePassword(page);
-					return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
+					var savePassword = await _browserService.ClickSavePassword(page);
+					if (savePassword)
+					{
+						return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
+					}
+					else
+					{
+						_logger.LogError("Error saving password on Oracle platform");
+						return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+					}
 				}
 				else
 				{
