@@ -243,8 +243,8 @@ namespace Utilities
 					.FirstOrDefault() ?? new Definition();
 				var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
 
-				if ((_unconventionalMeals.Any(title.Contains) && !item.Name.Contains(TSConstants.VeganRoyale))
-				|| (_unconventionalMeals.Any(meal => item.Name == meal) && !item.Name.Contains(TSConstants.VeganRoyale)))
+				if ((_unconventionalMeals.Any(title.Contains) && (item.IsTwoForDeal || item.IsMegaKingBox))
+				|| (_unconventionalMeals.Any(meal => item.Name == meal) && (item.IsTwoForDeal || item.IsMegaKingBox)))
 				{
 					HandleUnconventionalMeals(item, mealName, title);
 				}
@@ -371,7 +371,8 @@ namespace Utilities
 					Description = mealName?.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
 					ImageUrl = mainItem.ImageUrl,
 					CondimentGroups = mainItem.CondimentsGroups,
-					Prices = mainItem.AlaCarteItemPrices?.ToList() ?? new List<Prices>()
+					Prices = mainItem.AlaCarteItemPrices?.ToList() ?? new List<Prices>(),
+					Tags = mainItem.Tags
 				}
 			};
 		}
@@ -475,11 +476,7 @@ namespace Utilities
 															|| y.Contains(TSConstants.LoadedFries)
 															|| y.Contains("Dips & Sauces")
 														))
-													)
-													|| x.familyGroupRef == 1012
-													|| x.menuItemId == "2201202"
-													|| x.menuItemId == "2201102"
-												)
+													))
 												&& x.definitions?.FirstOrDefault()?.prices?.Any(pricingSequenceCheck) == true
 											).SelectMany(x => new List<Meal>
 											{

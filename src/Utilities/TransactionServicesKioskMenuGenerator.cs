@@ -180,7 +180,7 @@ namespace Utilities
 
 			if(section.StrippedTitle == KioskMenuSections.Favourites.Humanize())
 			{
-				groupedComboMeals = section.SectionItems.Where(item => item.ItemName.Contains(TSConstants.VeganRoyale))
+				groupedComboMeals = section.SectionItems.Where(item => item.NotTwoForDeal)
 					.Join(tsMenu.ComboMeals,
 									  sectionItem => sectionItem.ItemName,
 									  comboMeal => comboMeal.Name,
@@ -203,29 +203,26 @@ namespace Utilities
 			{
 				if(section.StrippedTitle == KioskMenuSections.Breakfast.Humanize())
 				{
-					groupedComboMeals = tsMenu.OutlierProducts
-							.Where(product => product.ALaCarte.IsBreakfast)
-							.OrderBy(product => product.ALaCarte.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1])
-							.GroupBy(p =>
-							{
-								var breakfastTags = p.ALaCarte.Tags.FirstOrDefault(t => t.StartsWith("02-"));
-								return breakfastTags ?? (p.ALaCarte.Name.Contains("Coffee", StringComparison.OrdinalIgnoreCase) ? "Coffee" : "");
-							})
-							.OrderBy(g =>
-							{
-								var key = g.Key;
-								return key.Contains('-') && key.Split('-').Length > 1 ? key.Split('-')[1] : key;
-							})
-							.ToLookup(
-								group => group.Key,
-								group => group.Select(product => new
-								{
-									Name = product.Name,
-									Product = product
-								}).ToLookup(
-									innerGroup => innerGroup.Name,
-									innerGroup => innerGroup.Product)
-							);
+                    groupedComboMeals = tsMenu.ComboMeals.Where(meal => meal.SectionTitle.Contains("Breakfast"))
+						.OrderBy(product => product?.ALaCarte?.ALaCarte?.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1])
+						.GroupBy(p =>
+						{
+							var breakfastTags = p?.ALaCarte?.ALaCarte?.Tags.FirstOrDefault(t => t.StartsWith("02-"));
+							return breakfastTags;
+						})
+                        .OrderBy(g =>
+                        {
+                            var key = g.Key;
+                            return key.Contains('-') && key.Split('-').Length > 1 ? key.Split('-')[1] : key;
+                        })
+                        .ToLookup(x =>
+                            x.Key,
+                            x => x
+                                      .SelectMany(meal => new[] { meal.LargeMeal, meal.MediumMeal, meal.ALaCarte },
+                                          (x, z) => new { x.Name, Meal = z })
+                                      .Where(x => x.Meal is not null)
+                                      .ToLookup(cm => cm.Name, cm => cm.Meal));
+
 				}
 				else
 				{
@@ -303,8 +300,6 @@ namespace Utilities
 									? $"{x.ALaCarte.Name}"
 									: $"{x.ALaCarte.Name} ({name.Replace("Meal", "").Trim()})";
 
-								var isCoffee = x.Name.Contains("Coffee", StringComparison.OrdinalIgnoreCase) && x.ALaCarte.IsBreakfast;
-
 								return new Kiosk.Menu.Variant
 								{
 									name = printName.Contains("Sachet") || printName.Contains("Dip") ? string.Empty : name,
@@ -317,11 +312,6 @@ namespace Utilities
 									visible = true,
 									price = GetVariantPrice(x),
 									ordering_price = x.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice,
-									discounted_breakfast_price = isCoffee
-										/// 20% off filter coffees and cappuccino during breakfast hours
-										? Math.Round(x.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice * 0.8m ?? 0m, 2)
-										: 0m
-
 								};
 							}).ToList()
 						});
@@ -446,7 +436,10 @@ namespace Utilities
 					sku = sku,
 					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
 					price = GetVariantPrice(item),
-					ordering_price = item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice
+					ordering_price = item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice,
+					discounted_breakfast_price = item.ALaCarte.IsDiscountAddon
+					? decimal.Parse(item.ALaCarte?.Tags.FirstOrDefault(tag => tag.Contains("Discount")).Split("-")[1].Trim())
+					: 0m
 				};
 
 				mealOptions.Add(mealOption);
@@ -1377,10 +1370,7 @@ namespace Utilities
 								send_down_extras = true,
 								send_down_options = true,
 								price = GetVariantPrice(item),
-								ordering_price = item?.ALaCarte.Prices?.FirstOrDefault()?.FormattedPrice ?? 0,
-								discounted_breakfast_price = (item?.ALaCarte?.Name?.Contains("Coffee") == true) && (item?.ALaCarte?.IsBreakfast == true)
-									? Math.Round(item?.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice * 0.8m ?? 0m, 2)
-									: 0m
+								ordering_price = item?.ALaCarte.Prices?.FirstOrDefault()?.FormattedPrice ?? 0
 							});
 						}
 					}
@@ -1488,7 +1478,10 @@ namespace Utilities
 							send_down_extras = true,
 							send_down_options = true,
 							price = item.Prices.FirstOrDefault() != null ? item.Prices?.FirstOrDefault()?.FormattedPrice : default,
-							ordering_price = item?.Prices?.FirstOrDefault()?.FormattedPrice
+							ordering_price = item?.Prices?.FirstOrDefault()?.FormattedPrice,
+							discounted_breakfast_price = item.IsDiscountAddon
+							? decimal.Parse(item?.DrinkTags?.FirstOrDefault(tag => tag.Contains("Discount")).Split("-")[1])
+							: 0m
 						});
 					}
 				}
@@ -1500,11 +1493,12 @@ namespace Utilities
 
 		private decimal GetVariantPrice(Meal item)
 		{
-			return item.Sides is null && item.Drinks is null
-											? item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice ?? 0
-											: item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice ?? 0
-											+ item.Sides?.FirstOrDefault(x => x.IsDefault)?.Prices.FirstOrDefault()?.FormattedPrice ?? 0
-											+ item.Drinks?.FirstOrDefault(x => x.IsDefault)?.Prices.FirstOrDefault()?.FormattedPrice ?? 0;
+			var comboPrice = item.Sides is not null && item.Drinks is not null
+				? (item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice ?? 0)
+											+ (item.Sides?.FirstOrDefault(x => x.IsDefault)?.Prices.FirstOrDefault()?.FormattedPrice ?? 0)
+											+ (item.Drinks?.FirstOrDefault(x => x.IsDefault)?.Prices.FirstOrDefault()?.FormattedPrice ?? 0)
+											: item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice ?? 0;
+			return comboPrice;
 		}
 
 		private List<Kiosk.Menu.OptionReference> CreateAddOnVarientOption(ComboMealItems comboMeal, Action<Kiosk.Menu.Option> addOptionToMenu)
@@ -1753,8 +1747,6 @@ namespace Utilities
 
 				foreach (var drink in orderedDrinks)
 				{
-					var discountedCoffees = drink?.Name?.Contains("Cappuccino", StringComparison.OrdinalIgnoreCase) == true
-						|| drink?.Name?.Contains("Coffee", StringComparison.OrdinalIgnoreCase) == true;
 					drinkOption.items.Add(new Item()
 					{
 						id = _uniqueNumberGenerator.Next(),
@@ -1767,13 +1759,7 @@ namespace Utilities
 						? 0 
 						: (drink.Prices?.FirstOrDefault()?.FormattedPrice - defaultPrice)) 
 						: 0,
-						ordering_price = drink?.Prices?.FirstOrDefault()?.FormattedPrice,
-						/// 20% off coffees and cappucino during breakfast hours
-						discounted_breakfast_price = discountedCoffees == true
-							? ((Math.Round(drink?.Prices?.FirstOrDefault()?.FormattedPrice * 0.8m ?? 0m, 2) - defaultPrice) < 0
-								? 0m
-								: Math.Round((drink?.Prices?.FirstOrDefault()?.FormattedPrice * 0.8m ?? 0m), 2) - defaultPrice)
-							: 0m
+						ordering_price = drink?.Prices?.FirstOrDefault()?.FormattedPrice
 					});
 				}
 

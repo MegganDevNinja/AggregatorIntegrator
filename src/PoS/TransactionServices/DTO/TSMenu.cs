@@ -36,7 +36,12 @@ namespace PoS.TransactionServices.DTO
 		public string ItemName { get; set; } = default!;
 		public string MenuItemId { get; set; } = default!;
 		public List<string> Tags { get; set; } = new();
-	}
+		public bool NotTwoForDeal => MenuItemId == "1004060"
+			|| MenuItemId == "1005004"
+			|| MenuItemId == "1005022"
+			|| MenuItemId == "1005040";
+
+    }
 
 	public class ComboMeals
 	{
@@ -46,6 +51,8 @@ namespace PoS.TransactionServices.DTO
 			|| Name.Contains("Crispy Chicken Cheese Deal")
 			|| Name.Contains("BK® Crunch Deal")
 			|| Name.Contains("BK® Crunch Cheese Deal");
+
+		public bool IsMegaKingBox => Name.Contains("Mega King Box");
 
 		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
@@ -170,6 +177,7 @@ namespace PoS.TransactionServices.DTO
 		public List<Prices> Prices { get; set; }
 		public List<string> Tags { get; set; } = default!;
 		public bool IsBreakfast => Tags is not null && Tags.Any(tag => tag.Contains("Breakfast"));
+		public bool IsDiscountAddon => Tags is not null && Tags.Any(tag => tag.Contains("Discount"));
 	}
 
 	public class Sides
@@ -199,6 +207,7 @@ namespace PoS.TransactionServices.DTO
 		public List<string> DrinkTags { get; set; } = new();
 		public bool IsPromo { get; set; } = false;
 		public bool IsPromoPricing { get; set; } = false;
+		public bool IsDiscountAddon => DrinkTags.Any(tag => tag.Contains("Discount"));
 	}
 
 	public class Dessert
