@@ -243,8 +243,8 @@ namespace Utilities
 					.FirstOrDefault() ?? new Definition();
 				var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
 
-				if ((_unconventionalMeals.Any(title.Contains) && (item.IsTwoForDeal || item.IsMegaKingBox))
-				|| (_unconventionalMeals.Any(meal => item.Name == meal) && (item.IsTwoForDeal || item.IsMegaKingBox)))
+				if ((_unconventionalMeals.Any(title.Contains) && (item.IsTwoForDeal || item.IsMegaKingBox || item.IsBundleMeal))
+				|| (_unconventionalMeals.Any(meal => item.Name == meal) && (item.IsTwoForDeal || item.IsMegaKingBox || item.IsBundleMeal)))
 				{
 					HandleUnconventionalMeals(item, mealName, title);
 				}
@@ -306,7 +306,7 @@ namespace Utilities
 
 			if (title == MenuSections.ChickenBurgers.Humanize() ||
 				(title == MenuSections.FamilyMeals.Humanize() && item.Name.Contains(TSConstants.KingBox)) ||
-				(title == MenuSections.Favourites.Humanize() && !item.IsTwoForDeal && !item.Name.Contains(TSConstants.VeganRoyale)))
+				(title == MenuSections.Favourites.Humanize() && !item.IsTwoForDeal && !item.Name.Contains(TSConstants.VeganRoyale) && !item.IsBundleMeal))
 			{
 				item.KingBoxMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.KingBoxMeals, kingBoxMeal =>
@@ -324,7 +324,7 @@ namespace Utilities
 			}
 
 			if (title == MenuSections.Coupons.Humanize() ||
-				(title == KioskMenuSections.Favourites.Humanize() && item.IsTwoForDeal))
+				(title == KioskMenuSections.Favourites.Humanize() && (item.IsTwoForDeal || item.IsBundleMeal)))
 			{
 				item.CouponMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.CouponMeals, couponMeal =>

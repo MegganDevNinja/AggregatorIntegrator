@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -53,6 +54,7 @@ namespace PoS.TransactionServices.DTO
 			|| Name.Contains("BK® Crunch Cheese Deal");
 
 		public bool IsMegaKingBox => Name.Contains("Mega King Box");
+		public bool IsBundleMeal => Name.Contains("Bundle", StringComparison.OrdinalIgnoreCase);
 
 		public string SectionTitle { get; set; } = default!;
 		public IEnumerable<ComboGroups> ComboGroups { get; set; }
