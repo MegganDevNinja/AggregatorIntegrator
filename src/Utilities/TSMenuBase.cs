@@ -626,6 +626,7 @@ namespace Utilities
 									Name = menu.menuItems.Where(x => x.menuItemId == meal.MenuItemRef.ToString())
 									.Select(x => x.definitions?.FirstOrDefault()?.consumerName?.FirstOrDefault().Value 
 										?? x?.definitions?.FirstOrDefault()?.name?.FirstOrDefault().Value).FirstOrDefault() ?? string.Empty,
+									Tags = menu.menuItems.FirstOrDefault(x => x.menuItemId == meal.MenuItemRef.ToString())?.definitions?.FirstOrDefault()?.tags ?? new List<string>(),
 									SectionTitle = section.Title,
 									ComboGroups = meal.ComboGroups.Where(x => x.menuItems.Any(x => (x.prices is not null || x.prices.Any()) && x.prices.Any(pricingSequenceCheck))).Select(comboGroup => new ComboGroups
 									{

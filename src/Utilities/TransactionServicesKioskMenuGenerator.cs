@@ -204,16 +204,20 @@ namespace Utilities
 				if(section.StrippedTitle == KioskMenuSections.Breakfast.Humanize())
 				{
                     groupedComboMeals = tsMenu.ComboMeals.Where(meal => meal.SectionTitle.Contains("Breakfast"))
-						.OrderBy(product => product?.ALaCarte?.ALaCarte?.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1])
+						.OrderBy(product => product?.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1])
 						.GroupBy(p =>
 						{
-							var breakfastTags = p?.ALaCarte?.ALaCarte?.Tags.FirstOrDefault(t => t.StartsWith("02-"));
+							var breakfastTags = p?.Tags.FirstOrDefault(t => t.StartsWith("02-"));
 							return breakfastTags;
 						})
                         .OrderBy(g =>
                         {
-                            var key = g.Key;
-                            return key.Contains('-') && key.Split('-').Length > 1 ? key.Split('-')[1] : key;
+							if (g.Key is not null)
+							{
+								var key = g.Key;
+								return key.Contains('-') && key.Split('-').Length > 1 ? key.Split('-')[1] : key;
+							}
+							return string.Empty;
                         })
                         .ToLookup(x =>
                             x.Key,
