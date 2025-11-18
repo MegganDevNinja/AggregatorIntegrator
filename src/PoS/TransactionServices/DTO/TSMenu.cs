@@ -110,6 +110,7 @@ namespace PoS.TransactionServices.DTO
 		|| Name.Contains("BK® Crunch Cheese Deal");
 
 		public bool IsMegaKingBox => ComboMealId == "1007165";
+		public bool IsBundleMeal => Name.Contains("Bundle", StringComparison.OrdinalIgnoreCase);
 	}
 
 	public class Variants
@@ -141,6 +142,7 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "pepsi max 2 litre";
 
 		public bool IsMainMegaKingBoxItem => MenuRefId == "1004701";
+		public bool IsShake => MenuItemName.Contains("shake", StringComparison.OrdinalIgnoreCase);
 
 		public bool IsMainItem { get; set; }
 
