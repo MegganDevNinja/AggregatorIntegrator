@@ -399,6 +399,15 @@ namespace Utilities
 				if (item.ALaCarte is null)
 					continue;
 
+				if (item.ALaCarte.IsDiscountAddon)
+					kioskMenu.breakfast_discount_addons.Add(new BreakfastDiscountAddons
+					{
+						name = item.Name,
+						sku = $"{item.ALaCarte.MenuItemId}--D",
+						discount_price = decimal.Parse(item.ALaCarte?.Tags.FirstOrDefault(tag => tag.Contains("Discount")).Split("-")[1].Trim()),
+						image_url = item.ALaCarte.ImageUrl
+					});
+
 				var isKingValueAlacarte = sectionTitle == KioskMenuSections.KingValueMeals.Humanize();
 				var isBreakfastAlacarte = sectionTitle == KioskMenuSections.Breakfast.Humanize();
 
@@ -440,10 +449,7 @@ namespace Utilities
 					sku = sku,
 					options = CreateComboAddOnVariantOption(item, m => kioskMenu.options.Add(m)),
 					price = GetVariantPrice(item),
-					ordering_price = item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice,
-					discounted_breakfast_price = item.ALaCarte.IsDiscountAddon
-					? decimal.Parse(item.ALaCarte?.Tags.FirstOrDefault(tag => tag.Contains("Discount")).Split("-")[1].Trim())
-					: 0m
+					ordering_price = item.ALaCarte?.Prices?.FirstOrDefault()?.FormattedPrice
 				};
 
 				mealOptions.Add(mealOption);
@@ -1493,6 +1499,15 @@ namespace Utilities
 			{
 				if (item is not null)
 				{
+					if (item.IsDiscountAddon)
+						kioskMenu.breakfast_discount_addons.Add(new BreakfastDiscountAddons
+						{
+							name = item.Name,
+							sku = $"{item.MenuItemId}--D",
+							discount_price = decimal.Parse(item?.DrinkTags.FirstOrDefault(tag => tag.Contains("Discount")).Split("-")[1].Trim()),
+							image_url = item.ImageUrl
+						});
+
 					var variantId = mapSkuToVariantId[item.MenuItemId];
 					if (variantId != 0)
 					{
@@ -1504,10 +1519,7 @@ namespace Utilities
 							send_down_extras = true,
 							send_down_options = true,
 							price = item.Prices.FirstOrDefault() != null ? item.Prices?.FirstOrDefault()?.FormattedPrice : default,
-							ordering_price = item?.Prices?.FirstOrDefault()?.FormattedPrice,
-							discounted_breakfast_price = item.IsDiscountAddon
-							? decimal.Parse(item?.DrinkTags?.FirstOrDefault(tag => tag.Contains("Discount")).Split("-")[1])
-							: 0m
+							ordering_price = item?.Prices?.FirstOrDefault()?.FormattedPrice
 						});
 					}
 				}

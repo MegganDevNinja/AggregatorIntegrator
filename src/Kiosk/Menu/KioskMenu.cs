@@ -14,6 +14,15 @@ namespace Kiosk.Menu
 		public Featured_Items[] featured_items { get; set; } = Array.Empty<Featured_Items>();
 		public List<Section> variants { get; set; } = new();
 		public List<string> condiments_checklist { get; set; } = new();
+		public List<BreakfastDiscountAddons> breakfast_discount_addons = new();
+	}
+
+	public class BreakfastDiscountAddons
+	{
+		public string name { get; set; }
+		public string sku { get; set; }
+		public decimal discount_price { get; set; }
+		public string image_url { get; set; }
 	}
 
 	public class Time_Categories
@@ -112,7 +121,6 @@ namespace Kiosk.Menu
 		public bool send_down_extras { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
-		public decimal? discounted_breakfast_price { get; set; }
 		public List<Option> options { get; set; }
 	}
 
@@ -134,7 +142,6 @@ namespace Kiosk.Menu
 		public string name { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
-		public decimal? discounted_breakfast_price { get; set; }
 		[JsonProperty("default")]
 		public bool _default { get; set; }
 		public bool has_identical_display { get; set; }
@@ -163,7 +170,6 @@ namespace Kiosk.Menu
 		public string image_url { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
-		public decimal? discounted_breakfast_price { get; set; }
 		public string print_name { get; set; }
 		public List<OptionReference> options { get; set; }
 		
@@ -177,7 +183,6 @@ namespace Kiosk.Menu
 		public bool has_identical_display { get; set; }
 		public decimal? price { get; set; }
 		public decimal? ordering_price { get; set; }
-		public decimal? discounted_breakfast_price { get; set; }
 		public Availability availability { get; set; } = new();
 		public bool visible { get; set; }
 		public int id { get; set; }
