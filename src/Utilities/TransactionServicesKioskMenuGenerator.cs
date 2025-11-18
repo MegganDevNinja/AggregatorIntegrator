@@ -326,7 +326,7 @@ namespace Utilities
 										.Tags?
 										.FirstOrDefault(tag => tag.StartsWith("03"))?
 										.Split('-')[1] ?? "0";
-				var name = meals?.FirstOrDefault()?.Any(meal => meal.ALaCarte.IsBreakfast) == true
+				var name = section?.StrippedTitle == MenuSections.Breakfast.Humanize()
 							? (item?.Key?.Contains("-") == true ? item?.Key?.Split("-")[2] : item?.Key)
 							: (item?.Key?.Contains("Meal") == true ? item?.Key?.Replace("Meal", "").Trim() 
 							: item?.Key);
