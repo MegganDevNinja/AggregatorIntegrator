@@ -181,7 +181,7 @@ namespace Utilities
 			if(section.StrippedTitle == KioskMenuSections.Favourites.Humanize())
 			{
 				groupedComboMeals = section.SectionItems.Where(item => item.NotTwoForDeal)
-					.Join(tsMenu.ComboMeals,
+					.Join(tsMenu.ComboMeals.Where(cm => cm.SectionTitle.Contains(section.StrippedTitle)),
 									  sectionItem => sectionItem.ItemName,
 									  comboMeal => comboMeal.Name,
 									  (sectionItem, comboMeal) => new
@@ -190,7 +190,7 @@ namespace Utilities
 										  ComboMeal = comboMeal
 									  })
 							.GroupBy(x => x.Section)
-							.ToLookup(x => 
+							.ToLookup(x =>
 							x.Key,
 							x => x.Select(cm => cm.ComboMeal)
 									  .SelectMany(meal => new[] { meal.LargeMeal, meal.MediumMeal, meal.ALaCarte },
@@ -986,7 +986,7 @@ namespace Utilities
 						description = couponMeal.FirstOrDefault()?.FirstOrDefault()?.Description,
 						variants = couponMeal.Select(x =>
 						{
-							var mealPrice = CouponMainItemPricing(x);
+							var mealPrice = CouponMainItemPricing(x, couponMeal.Key);
 							var mapSkuToVariantId = PopulateSkuToVariantId(kioskMenu);
 							return new Kiosk.Menu.Variant
 							{
@@ -1035,8 +1035,30 @@ namespace Utilities
 			return menuSkuToVariantId;
 		}
 
-		private decimal CouponMainItemPricing(List<ComboGroups> comboGroup)
+		private decimal CouponMainItemPricing(List<ComboGroups> comboGroup, string mealName)
 		{
+			if(mealName.Contains("Bundle", StringComparison.OrdinalIgnoreCase))
+			{
+				decimal totalPrice = 0;
+				comboGroup.ForEach(group =>
+				{
+					if (group.ComboMealItems.Count() > 1)
+					{
+						if (group.ComboMealItems.FirstOrDefault()?.IsShake == true)
+						{
+							totalPrice += group.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.FormattedPrice ?? 0m;
+						}
+						else
+						{
+							totalPrice += (decimal?)group.ComboMealItems.FirstOrDefault(item => item.IsDefault)?.ComboPrices?.FirstOrDefault()?.FormattedPrice ?? 0m;
+						}
+					}
+					else
+						totalPrice += group.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.FormattedPrice ?? 0m;
+				});
+
+				return totalPrice;
+			}
 			var defaultMainItems = comboGroup.Where(x => !x.Name.Contains(TSConstants.Fries) && !x.Name.Contains(TSConstants.Drinks) && !x.Name.Contains(TSConstants.Sides)
 			&& !x.ComboMealItems.Any(x => x.Tags is not null && x.Tags.Any(tag => tag.Contains("Beverages") || tag.Contains("Sides"))));
 
