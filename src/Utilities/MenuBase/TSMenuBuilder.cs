@@ -100,13 +100,22 @@ namespace Utilities.MenuBase
 			var comboMeals = RemoveDesserts(rvcRef);
 			comboMeals = RemoveShakes(noShakes);
 
-			var menuSections = (comboMeals ?? new List<TSComboMeals>())
-						.GroupBy(x => x.Tags.Any(tag => tag.Contains("Shake")) ?
-									x.Tags.FirstOrDefault(tag => tag.StartsWith("02"))
-									: x.Tags.FirstOrDefault(tag => tag.StartsWith("01")))
-						.OrderByDescending(tag => tag?.Key?.StartsWith("01"))
-						.ThenBy(tag => tag?.Key?.Split(TSConstants.TagSplit)[1]);
+			var menuSections = (comboMeals ?? [])
+				.GroupBy(GetSectionTag)
+				.OrderByDescending(g => g.Key?.StartsWith("01"))
+				.ThenBy(g => g.Key?.Split(TSConstants.TagSplit)[1]);
 
+			string? GetSectionTag(TSComboMeals meal)
+			{
+				var tags = meal.Tags ?? [];
+
+				return tags switch
+				{
+					_ when tags.Any(t => t.Contains("Shake")) => tags.FirstOrDefault(t => t.StartsWith("02")),
+					_ when tags.Any(t => t.Contains("Breakfast")) => tags.LastOrDefault(t => t.StartsWith("01")),
+					_ => tags.FirstOrDefault(t => t.StartsWith("01"))
+				};
+			}
 
 			var limitedMenuItems = new List<TSComboMeals>();
 			var orderIndex = 1;
