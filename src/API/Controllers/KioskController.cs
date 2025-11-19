@@ -16,6 +16,7 @@ using NServiceBus;
 using Persistence;
 using UberEats.Order;
 using Utilities;
+using Utilities.MenuGenerators.Kiosk;
 using OrderValidationAndRetryService = API.Service.OrderValidationAndRetryService;
 
 namespace API.Controllers

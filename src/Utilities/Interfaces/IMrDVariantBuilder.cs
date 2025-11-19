@@ -1,0 +1,19 @@
+﻿using MrD.Menu;
+using PoS.TransactionServices.DTO;
+
+namespace Utilities.Interfaces
+{
+	public interface IMrDVariantBuilder
+	{
+		IMrDVariantBuilder BuildAlacarteItem(ComboGroups comboGroup, string comboMealId, string variantSize = default!);
+		IMrDVariantBuilder ConfigureAddons(ComboGroups comboGroup, string variantSize, ref bool addonSectionCreated, List<AddOnReference> addons, MrDMenu mrDMenu = default!, bool isStandardMeal = false,
+			bool isMainGroup = false);
+		IMrDVariantBuilder PopulateAddons(List<AddOnReference> addons);
+		IMrDVariantBuilder ConfigureMainItem(TSComboMeals comboMeal);
+		IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, List<ComboMealItems> comboMealItems = default!, MrDMenu mrDMenu = default!, string variantSize = default!);
+		IMrDVariantBuilder ConfigureVariantPrice(TSComboMeals comboMeal, string variantSize);
+		IMrDVariantBuilder ConfigureVariantPrice(string variantSize, ComboGroups alacarteItem, List<ComboMealItems> sides = default!, List<ComboMealItems> drinks = default!);
+		IMrDVariantBuilder ConfigureOutlierItems(ComboGroups comboGroup);
+		MrDVariant BuildVariant();
+	}
+}

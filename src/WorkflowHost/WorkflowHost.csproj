@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -7,18 +7,18 @@
 	<UserSecretsId>5f409168-5e07-438f-adce-0489d67db43e</UserSecretsId>
   </PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="Azure.Data.Tables" Version="12.8.2" />
-		<PackageReference Include="Azure.Identity" Version="1.11.4" />
-    <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" Version="6.1.1" />
-    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.21.0" />
-    <PackageReference Include="Microsoft.Azure.AppConfiguration.AspNetCore" Version="5.1.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.ApplicationInsights" Version="2.21.0" />
-    <PackageReference Include="NServiceBus.Extensions.Hosting" Version="2.0.0" />
-    <PackageReference Include="NServiceBus.Metrics.ServiceControl" Version="4.0.0" />
-    <PackageReference Include="NServiceBus.Newtonsoft.Json" Version="3.0.0" />
-    <PackageReference Include="NServiceBus.Persistence.AzureTable" Version="5.0.0" />
-    <PackageReference Include="NServiceBus.SagaAudit" Version="4.0.0" />
-    <PackageReference Include="NServiceBus.Transport.AzureStorageQueues" Version="12.0.0" />
+		<PackageReference Include="Azure.Data.Tables" />
+		<PackageReference Include="Azure.Identity" />
+    <PackageReference Include="AspNetCore.HealthChecks.AzureStorage" />
+    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" />
+    <PackageReference Include="Microsoft.Azure.AppConfiguration.AspNetCore" />
+    <PackageReference Include="Microsoft.Extensions.Logging.ApplicationInsights" />
+    <PackageReference Include="NServiceBus.Extensions.Hosting" />
+    <PackageReference Include="NServiceBus.Metrics.ServiceControl" />
+    <PackageReference Include="NServiceBus.Newtonsoft.Json" />
+    <PackageReference Include="NServiceBus.Persistence.AzureTable" />
+    <PackageReference Include="NServiceBus.SagaAudit" />
+    <PackageReference Include="NServiceBus.Transport.AzureStorageQueues" />
   </ItemGroup>
 
   <ItemGroup>

@@ -26,7 +26,9 @@ namespace UberEats.Menu
 			return new Entity()
 			{
 				id = item.id,
-				type = ItemType
+				type = ItemType,
+				is_limited = item.is_limited,
+				is_breakfast = item.is_breakfast
 			};
 		}
 
@@ -43,7 +45,7 @@ namespace UberEats.Menu
 		{
 			var options = new List<Modifier_Options>();
 
-			foreach (var item in items) 
+			foreach (var item in items)
 			{
 				options.Add(item.AsModifierOption());
 			}

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using AggregatorIntegrator.Contracts;
 using Common;
 using CSharpFunctionalExtensions;
+using PoS.TransactionServices.DTO;
 using static AggregatorIntegrator.Contracts.Order;
 
 namespace API.Models.Extensions
@@ -51,6 +52,7 @@ namespace API.Models.Extensions
 		{
 			var isSkuSplit = item.Sku.Contains(SkuSplit);
 			var isMonetarySplit = item.Sku.Contains(MonetarySplit);
+			var price = isSkuSplit && isMonetarySplit ? decimal.Parse(item.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : item.Price;
 
 			return isSkuSplit
 				? new List<Item> { AppendMainItemToOrder(item, isTsStore) }
@@ -62,13 +64,13 @@ namespace API.Models.Extensions
 					? item.Sku.Split(MonetarySplit)[0]
 					: item.Sku,
 					isMonetarySplit
-					? decimal.Parse(item.Sku.Split(MonetarySplit)[1].Trim())
+					? decimal.Parse(item.Sku.Split(MonetarySplit)[1].Trim().Replace(",", "."))
 					: item.Price,
 					isTsStore ? 1 : item.Quantity,
 					item.Modifiers is not null
 					? item.Modifiers.AsModifiers() : new List<Order.Item>(),
 					isMainItem: item.Modifiers is not null,
-					isComboMeal: isSkuSplit || item.IsKingSizeCombo || item.IsTwoForDeal)
+					isComboMeal: isSkuSplit || item.IsKingSizeCombo || item.IsTwoForDeal || item.IsMegaKingBox)
 				};
 
 		}
@@ -78,10 +80,12 @@ namespace API.Models.Extensions
 		{
 			var mealMainItem = meal.Sku.Split(SkuSplit)[1].Split(MonetarySplit)[0].Trim();
 			var isMonetarySplit = meal.Sku.Contains(MonetarySplit);
+			var isSkuSplit = meal.Sku.Contains(SkuSplit);
+			var price = isSkuSplit && isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : meal.Price;
 
-			return new Order.Item(meal.Sku.Split('-')[0].Trim(), isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim()) : meal.Price, isTsStore ? 1 : meal.Quantity, meal.Modifiers is not null
-				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem, isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim()) : meal.OrderingPrice))
-				: new List<Order.Item> { Order.MainItem(mealMainItem, isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim()) : meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
+			return new Order.Item(meal.Sku.Split('-')[0].Trim(), isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : meal.Price, isTsStore ? 1 : meal.Quantity, meal.Modifiers is not null
+				? meal.Modifiers.AsModifiers(quantity: meal.Quantity, isTsStore: isTsStore).Append(Order.MainItem(mealMainItem, isMonetarySplit ? decimal.Parse(meal.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : meal.OrderingPrice))
+				: new List<Order.Item> { Order.MainItem(mealMainItem, price) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 		}
 
 		private static IEnumerable<Order.Item> AsModifiers(this MrDItem[] items, int quantity = 0, bool isKingCombo = false, bool isTsStore = false)
@@ -97,11 +101,15 @@ namespace API.Models.Extensions
 								: x.Sku.Contains(Constants.MainItemIdentifier)
 								? Constants.MainItemIdentifier
 								: string.Empty;
+								var isMonetarySplit = x.Sku.Contains(MonetarySplit);
+								var isSkuSplit = x.Sku.Contains(SkuSplit);
+								var price = isSkuSplit && isMonetarySplit ? decimal.Parse(x.Sku.Split(MonetarySplit)[1].Trim().Replace(",", ".")) : x.Price;
+								
 
 								var orderItem = new Order.Item(!string.IsNullOrEmpty(identifierToReplace) ? x.Sku.Replace(identifierToReplace, "")
 									.RemoveAlphaCharacters().Split(MonetarySplit)[0].Trim() : x.Sku.RemoveAlphaCharacters().Split(MonetarySplit)[0].Trim(),
 								   x.Sku.Contains(MonetarySplit)
-								   ? decimal.Parse(x.Sku.Split(MonetarySplit)[1])
+								   ? decimal.Parse(x.Sku.Split(MonetarySplit)[1].Trim().Replace(",", "."))
 								   : x.Price, 
 								   isTsStore ? 1 : x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsModifiers() : new List<Order.Item>(),
@@ -133,16 +141,6 @@ namespace API.Models.Extensions
 								   || x.Sku.Contains(Constants.SideItemCondimentsIdentifier));
 							});
 		}
-
-		public static Result<Order> AsOrder(this BoltOrderRequest request) =>
-			Order.CreateOrder(
-				request.order_id.ToString(),
-				request.order_type,
-				"1526",
-				0,
-				request.items.Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, x.options.AsModifiers(), string.Empty, false)).ToList(),
-				OrderStatus.Received,
-				OrderAggregator.Bolt);
 
 		public static Result<Order> AsOrder(this UberEatsOrderRequest request)
 		{
@@ -222,13 +220,6 @@ namespace API.Models.Extensions
 				: new List<Order.Item> { Order.MainItem(mealMainItem, meal.OrderingPrice) }, string.Empty, isMainItem: meal.Modifiers is not null, isComboMeal: meal.Sku.Contains(SkuSplit) ? true : false);
 
 			return kioskMeal;
-		}
-
-
-
-		private static IEnumerable<Order.Item> AsModifiers(this BoltOption[] items)
-		{
-			return items.Where(x => x != null).Select(x => new Order.Item(x.sku, x.total_item_price.value, x.qty, new List<Order.Item>(), string.Empty, false));
 		}
 
 		public static string RemoveAlphaCharacters(this string input)

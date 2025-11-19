@@ -1,0 +1,256 @@
+classDiagram
+    %% Base Classes and Interfaces
+    class TSMenuBase {
+        <<abstract>>
+        #ILogger Logger
+        #TransactionService TransactionService
+        #ITSMenuBuilder MenuBuilder
+        #IMenuGeneratorBuilder MenuGeneratorBuilder
+        +GetMenuAsync(storeId, revenueCentre) Task~Result~
+        +BuildMenuAsync(storeId, revenueCentre) TSMenu
+        +GetMenuSections(menuType, tsMenu) List~Section~
+        +IsHalaalMenu(menuType) void
+        +IncludeShakes(menuType) bool
+        +IsPetBottleStore(menuType) bool
+    }
+
+    class ITSMenuBuilder {
+        <<interface>>
+        +BuildMenu(storeId, revenueCentre) Task~TSMenu~
+        +ConfigureMenuItems() ITSMenuBuilder
+        +ConfigureSections() ITSMenuBuilder
+    }
+
+    class IMenuGeneratorBuilder {
+        <<interface>>
+        +InjectPopulatedMenu(tsMenu) IMenuGeneratorBuilder
+        +ConfigureEspressoBeverages(revenueCentre) IMenuGeneratorBuilder
+        +ConfigurePromos() IMenuGeneratorBuilder
+        +BuildMenu() TSMenu
+    }
+
+    class IVariantStrategyFactory {
+        <<interface>>
+        +GetStrategy~T~(strategyName) T
+        +GetStrategies~T~() IEnumerable~T~
+    }
+
+    class ISingleVariantCreationStrategy {
+        <<interface>>
+        +string Name
+        +Create(meal, priceInfo, petBottle) UberEatsVariant
+    }
+
+    class IVariantListCreationStrategy {
+        <<interface>>
+        +string Name
+        +Create(meal, priceInfo, petBottle) List~UberEatsVariant~
+    }
+
+    class IUberVariantBuilder {
+        <<interface>>
+        +BuildVariant(meal, priceInfo, variantType) UberEatsVariant
+        +BuildModifierGroups(meal) List~Modifier_Groups~
+        +BuildModifierItems(meal) List~Item~
+    }
+
+    class IMrDVariantBuilder {
+        <<interface>>
+        +BuildVariant(meal, priceInfo, variantType) MrDVariant
+        +BuildModifierGroups(meal) List~ModifierGroup~
+        +BuildProducts(meal) List~Product~
+    }
+
+    %% Implementations
+    class TransactionServicesMenuGenerator {
+        -UberService _uberService
+        -MenuGenerationSettings _menuGenerationSettings
+        -IMenuGeneratorBuilder _menuGeneratorBuilder
+        -IVariantStrategyFactory _variantStrategyFactory
+        -Repository _repository
+        -IFeatureManager _featureManager
+        -bool _noShakes
+        -bool _petBottle
+        +CreateUberEatsMenu() Task~List~MenuResponseModel~~
+        +GetFormattedTSMenuForStoreAsync(storeId, menuType) Task~TSMenu~
+        +ProcessMenuDetailAsync(detail, cache, menus) Task~List~
+        -PopulateUberEatsMenu(tsMenu, menuType, storeId) Task~UberEatsMenu~
+        -CreateMainItem(meal, menuType) Item
+        -CreateVariants(meal, priceInfo) List~UberEatsVariant~
+        -Configure24HoursStoreMenu() void
+        -ConfigureStandardStoreMenu() Menu
+        -HandleMenuUpload() Task~List~
+        +UploadUberMenu(store, menu, responses, menuType) Task~List~
+    }
+
+    class TransactionServicesMrDMenuGenerator {
+        -MrDService _mrDService
+        -MenuGenerationSettings _menuGenerationSettings
+        -IMenuGeneratorBuilder _menuGeneratorBuilder
+        -IVariantStrategyFactory _variantStrategyFactory
+        -Repository _repository
+        -bool _noShakes
+        -bool _petBottle
+        +CreateMrDMenu() Task~List~MenuResponseModel~~
+        +ProcessMenuDetailAsync(detail, cache, menus) Task~List~
+        -PopulateMrDMenu(tsMenu, menuType, storeId) Task~MrDMenu~
+        -CreateMainProduct(meal, menuType) Product
+        -CreateVariants(meal, priceInfo) List~MrDVariant~
+        -HandleMenuUpload() Task~List~
+        +UploadMrDMenu(store, menu, responses, menuType) Task~List~
+    }
+
+    class TSMenuBuilder {
+        -TransactionService _transactionService
+        -Repository _repository
+        +BuildMenu(storeId, revenueCentre) Task~TSMenu~
+        +ConfigureMenuItems() ITSMenuBuilder
+        +ConfigureSections() ITSMenuBuilder
+    }
+
+    class MenuGeneratorBuilder {
+        -TSMenu _tsMenu
+        -IFeatureManager _featureManager
+        -MenuGenerationSettings _settings
+        +InjectPopulatedMenu(tsMenu) IMenuGeneratorBuilder
+        +ConfigureEspressoBeverages(revenueCentre) IMenuGeneratorBuilder
+        +ConfigurePromos() IMenuGeneratorBuilder
+        +BuildMenu() TSMenu
+    }
+
+    class VariantStrategyFactory {
+        -IServiceProvider _serviceProvider
+        -Dictionary~string,object~ strategies
+        +GetStrategy~T~(strategyName) T
+        +GetStrategies~T~() IEnumerable~T~
+        -RegisterStrategy(strategy) void
+    }
+
+    class UberVariantBuilder {
+        -MenuGenerationSettings _settings
+        -UniqueId _uniqueIdGenerator
+        +BuildVariant(meal, priceInfo, variantType) UberEatsVariant
+        +BuildModifierGroups(meal) List~Modifier_Groups~
+        +BuildModifierItems(meal) List~Item~
+        -CreateItem(mealItem, price) Item
+        -CreateModifierGroup(items, title) Modifier_Groups
+    }
+
+    class MrDVariantBuilder {
+        -MenuGenerationSettings _settings
+        -UniqueId _uniqueIdGenerator
+        +BuildVariant(meal, priceInfo, variantType) MrDVariant
+        +BuildModifierGroups(meal) List~ModifierGroup~
+        +BuildProducts(meal) List~Product~
+        -CreateProduct(mealItem, price) Product
+        -CreateModifierGroup(products, title) ModifierGroup
+    }
+
+    %% Strategy Implementations
+    class AlaCarteVariantStrategy {
+        +string Name
+        -IUberVariantBuilder _variantBuilder
+        +Create(meal, priceInfo, petBottle) UberEatsVariant
+    }
+
+    class MediumVariantStrategy {
+        +string Name
+        -IUberVariantBuilder _variantBuilder
+        +Create(meal, priceInfo, petBottle) UberEatsVariant
+    }
+
+    class LargeVariantStrategy {
+        +string Name
+        -IUberVariantBuilder _variantBuilder
+        +Create(meal, priceInfo, petBottle) UberEatsVariant
+    }
+
+    class StandaloneVariantStrategy {
+        +string Name
+        -IUberVariantBuilder _variantBuilder
+        +Create(meal, priceInfo, petBottle) UberEatsVariant
+    }
+
+    class GroupedMealsStrategy {
+        +string Name
+        -IUberVariantBuilder _variantBuilder
+        +Create(meal, priceInfo, petBottle) List~UberEatsVariant~
+    }
+
+    class OutlierItemsStrategy {
+        +string Name
+        -IUberVariantBuilder _variantBuilder
+        +Create(meal, priceInfo, petBottle) List~UberEatsVariant~
+    }
+
+    %% Models
+    class TSMenu {
+        +List~Section~ Sections
+        +string MenuName
+        +string StoreId
+    }
+
+    class UberEatsMenu {
+        +List~Menu~ menus
+        +List~Category~ categories
+        +List~Item~ items
+        +List~Modifier_Groups~ modifier_groups
+        +Display_Options display_options
+    }
+
+    class UberEatsVariant {
+        +Item Item
+        +List~Modifier_Groups~ ModifierGroups
+        +List~Item~ ModifierItems
+    }
+
+    class MrDVariant {
+        +Product Product
+        +List~ModifierGroup~ ModifierGroups
+        +List~Product~ ModifierProducts
+    }
+
+    %% Relationships - Inheritance
+    TSMenuBase <|-- TransactionServicesMenuGenerator
+    TSMenuBase <|-- TransactionServicesMrDMenuGenerator
+    ITSMenuBuilder <|.. TSMenuBuilder
+    IMenuGeneratorBuilder <|.. MenuGeneratorBuilder
+    IVariantStrategyFactory <|.. VariantStrategyFactory
+    IUberVariantBuilder <|.. UberVariantBuilder
+    IMrDVariantBuilder <|.. MrDVariantBuilder
+    ISingleVariantCreationStrategy <|.. AlaCarteVariantStrategy
+    ISingleVariantCreationStrategy <|.. MediumVariantStrategy
+    ISingleVariantCreationStrategy <|.. LargeVariantStrategy
+    ISingleVariantCreationStrategy <|.. StandaloneVariantStrategy
+    IVariantListCreationStrategy <|.. GroupedMealsStrategy
+    IVariantListCreationStrategy <|.. OutlierItemsStrategy
+
+    %% Relationships - Dependencies
+    TransactionServicesMenuGenerator --> IMenuGeneratorBuilder : uses
+    TransactionServicesMenuGenerator --> IVariantStrategyFactory : uses
+    TransactionServicesMenuGenerator --> IUberVariantBuilder : uses
+    TransactionServicesMenuGenerator --> UberEatsMenu : creates
+    TransactionServicesMenuGenerator --> UberEatsVariant : creates
+    
+    TransactionServicesMrDMenuGenerator --> IMenuGeneratorBuilder : uses
+    TransactionServicesMrDMenuGenerator --> IVariantStrategyFactory : uses
+    TransactionServicesMrDMenuGenerator --> IMrDVariantBuilder : uses
+    TransactionServicesMrDMenuGenerator --> MrDVariant : creates
+
+    TSMenuBase --> ITSMenuBuilder : uses
+    TSMenuBase --> TSMenu : builds
+
+    MenuGeneratorBuilder --> TSMenu : configures
+    
+    VariantStrategyFactory --> ISingleVariantCreationStrategy : manages
+    VariantStrategyFactory --> IVariantListCreationStrategy : manages
+    
+    AlaCarteVariantStrategy --> IUberVariantBuilder : uses
+    MediumVariantStrategy --> IUberVariantBuilder : uses
+    LargeVariantStrategy --> IUberVariantBuilder : uses
+    StandaloneVariantStrategy --> IUberVariantBuilder : uses
+    GroupedMealsStrategy --> IUberVariantBuilder : uses
+    OutlierItemsStrategy --> IUberVariantBuilder : uses
+
+    UberVariantBuilder --> UberEatsVariant : builds
+    MrDVariantBuilder --> MrDVariant : builds

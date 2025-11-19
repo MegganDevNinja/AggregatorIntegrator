@@ -94,5 +94,15 @@ namespace Utilities
 			"Dip",
 			"Pepsi Max"
 		};
+
+		public static List<string> SideDipGroups = new()
+		{
+			"Crispy Chicken Wings",
+			"Chicken Wings",
+			"Nuggets",
+			"Chicken Tenders",
+			"Onion Rings",
+			"Chilli Cheese Bites"
+		};
 	}
 }
