@@ -23,7 +23,7 @@ namespace Utilities.MenuGenerators.MrD
 
 		public IMrDVariantBuilder BuildAlacarteItem(ComboGroups comboGroup, string comboMealId, string variantSize = default!)
 		{
-			var variantName = !string.IsNullOrEmpty(variantSize) ? $"{comboGroup?.Name} {variantSize}" : comboGroup.Name;
+			var variantName = !string.IsNullOrEmpty(variantSize) ? $"{comboGroup?.ComboMealItems?.FirstOrDefault()?.MenuItemName} {variantSize}" : comboGroup.Name;
 			var comboMealItem = comboGroup?.ComboMealItems?.FirstOrDefault();
 			_variant = new MrDVariant
 			{
