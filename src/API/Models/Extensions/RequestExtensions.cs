@@ -170,14 +170,14 @@ namespace API.Models.Extensions
 				rowKey,
 				request.OrderType,
 				request.StoreId,
-				request.Items.Select(x => x.Sku.Contains(SkuSplit)
+				request.Items.Select(x => x.Sku.Contains(SkuSplit) && !x.IsAddonDiscount
 					? AppendMainItemToOrder(x)
 					: new Order.Item(x.Sku.Contains(SkuSplit) ? x.Sku.Split(SkuSplit)[0].Trim() : x.Sku.Substring(0, 7), 
 					x.Price, 
 					x.Quantity, 
 					x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(), string.Empty, 
 					x.Modifiers is not null ? true : false, 
-					isComboMeal: x.Sku.Contains(SkuSplit) 
+					isComboMeal: (x.Sku.Contains(SkuSplit) && !x.IsAddonDiscount)
 						|| x.IsKingSizeCombo 
 						|| x.IsTwoForDeal
 						//|| x.IsMegaKingBox

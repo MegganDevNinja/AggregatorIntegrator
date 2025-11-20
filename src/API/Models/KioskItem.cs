@@ -46,6 +46,7 @@ namespace API.Models
 			|| Sku == "1007163"
 			|| Sku == "1007164"
 			|| Sku == "1007164";
+		public bool IsAddonDiscount => Sku.Contains("--D");
 
 	}
 }
