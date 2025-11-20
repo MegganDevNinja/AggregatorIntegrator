@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PoS.TransactionServices.Menus;
 
 namespace PoS.TransactionServices.DTO
 {
@@ -47,11 +48,6 @@ namespace PoS.TransactionServices.DTO
 	public class ComboMeals
 	{
 		public string Name { get; set; } = default!;
-		public bool IsTwoForDeal => Name.Contains("2")
-			|| Name.Contains("Crispy Chicken Deal")
-			|| Name.Contains("Crispy Chicken Cheese Deal")
-			|| Name.Contains("BK® Crunch Deal")
-			|| Name.Contains("BK® Crunch Cheese Deal");
 
 		public bool IsMegaKingBox => Name.Contains("Mega King Box");
 		public bool IsBundleMeal => Name.Contains("Bundle", StringComparison.OrdinalIgnoreCase);
@@ -103,14 +99,31 @@ namespace PoS.TransactionServices.DTO
 
 		public bool IsAllDrinks => ComboMealItems.Count() >= 44;
 
-		public bool IsTwoForDeal => Name.Contains("2")
-		|| Name.Contains("Crispy Chicken Deal")
-		|| Name.Contains("Crispy Chicken Cheese Deal")
-		|| Name.Contains("BK® Crunch Deal")
-		|| Name.Contains("BK® Crunch Cheese Deal");
-
 		public bool IsMegaKingBox => ComboMealId == "1007165";
 		public bool IsBundleMeal => Name.Contains("Bundle", StringComparison.OrdinalIgnoreCase);
+		public bool IsTwoForDeal =>
+			ComboMealId == "1007129"
+			|| ComboMealId == "1007130"
+			|| ComboMealId == "1007133"
+			|| ComboMealId == "1007134"
+			|| ComboMealId == "1007135"
+			|| ComboMealId == "1007136"
+			|| ComboMealId == "1007150"
+			|| ComboMealId == "1007151"
+			|| ComboMealId == "1007152"
+			|| ComboMealId == "1007153"
+			|| ComboMealId == "1007154"
+			|| ComboMealId == "1007155"
+			|| ComboMealId == "1007156"
+			|| ComboMealId == "1007157"
+			|| ComboMealId == "1007158"
+			|| ComboMealId == "1007159"
+			|| ComboMealId == "1007160"
+			|| ComboMealId == "1007161"
+			|| ComboMealId == "1007162"
+			|| ComboMealId == "1007163"
+			|| ComboMealId == "1007164"
+			|| ComboMealId == "1007164";
 	}
 
 	public class Variants
