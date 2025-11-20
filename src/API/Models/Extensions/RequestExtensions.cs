@@ -123,7 +123,9 @@ namespace API.Models.Extensions
 							{
 								var sku = x.Sku.Substring(0, 7);
 				
-								return new Order.Item(sku, x.OrderingPrice, x.Quantity,
+								return new Order.Item(sku, 
+									x.OrderingPrice, 
+									x.Quantity,
 								   x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(),
 								   string.Empty,
 								   x.Sku.Contains(Constants.MainItemIdentifier)
@@ -175,7 +177,11 @@ namespace API.Models.Extensions
 					x.Quantity, 
 					x.Modifiers is not null ? x.Modifiers.AsKioskModifiers() : new List<Order.Item>(), string.Empty, 
 					x.Modifiers is not null ? true : false, 
-					isComboMeal: x.Sku.Contains(SkuSplit) || x.IsKingSizeCombo || x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
+					isComboMeal: x.Sku.Contains(SkuSplit) 
+						|| x.IsKingSizeCombo 
+						|| x.IsTwoForDeal
+						//|| x.IsMegaKingBox
+						|| x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,
 				request.Reference,
