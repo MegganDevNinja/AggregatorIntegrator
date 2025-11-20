@@ -180,7 +180,7 @@ namespace API.Models.Extensions
 					isComboMeal: (x.Sku.Contains(SkuSplit) && !x.IsAddonDiscount)
 						|| x.IsKingSizeCombo 
 						|| x.IsTwoForDeal
-						//|| x.IsMegaKingBox
+						|| x.IsMegaKingBox
 						|| x.Modifiers.Any(modifier => modifier.Sku.Contains(Constants.MainItemIdentifier)))).ToList(),
 				OrderStatus.Received,
 				OrderAggregator.Kiosk,

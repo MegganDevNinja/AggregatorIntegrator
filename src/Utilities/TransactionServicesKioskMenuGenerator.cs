@@ -473,12 +473,8 @@ namespace Utilities
 				ordering_price = options.FirstOrDefault().IsMegaKingBox
 				? 0
 				: options.Where(x => x.IsMainItem).FirstOrDefault().ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().FormattedPrice,
-				sku = items.Key != TSConstants.MegaKingBox
-                ? $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#"
-				: options.FirstOrDefault()?.ComboMealId,
-				options = items.Key != TSConstants.MegaKingBox
-				? CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m))
-				: null,
+				sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
+				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m)),
 				image_url = options.FirstOrDefault().ImageUrl 
 			};
 
