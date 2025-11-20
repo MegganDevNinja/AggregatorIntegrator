@@ -423,7 +423,7 @@ namespace Utilities
 									: item.Name.Contains(TSConstants.Medium)
 									? TSConstants.Medium
 									: isKingValueAlacarte || isBreakfastAlacarte
-									? alacarteItemName.Replace("Meal", "")
+									? alacarteItemName.Replace("Meal", "").Trim()
 									: TSConstants.LargeMealTitle;
 
 				var subtitle = item.Name.Contains(TSConstants.Medium) && !item.Name.Contains(TSConstants.Fries)
@@ -435,7 +435,7 @@ namespace Utilities
 				var printName = item.Name.Contains(TSConstants.Only) || item.Name.Contains(TSConstants.Fries)
 									? $"{item.ALaCarte.Name}"
 									: isKingValueAlacarte || isBreakfastAlacarte
-									? alacarteItemName.Replace("Meal", "")
+									? alacarteItemName.Replace("Meal", "").Trim()
 									: $"{item.ALaCarte.Name}({name.Replace("Meal", "").Trim()})";
 
 

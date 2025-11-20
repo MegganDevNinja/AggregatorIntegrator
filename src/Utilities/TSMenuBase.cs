@@ -87,17 +87,8 @@ namespace Utilities
 			"King Jr.® Meals",
 			"Coupons",
 			"Favourites",
-			"King Value Meals",
-			"Peri-Peri Crispy Chicken King Box",
-			"Peri-Peri Crispy Chicken Cheese King Box",
-			"Peri-Peri Original Chicken King Box",
-			"Peri-Peri Original Chicken Cheese King Box",
-			"Whopper King Box",
-			"Big King King Box",
-			"Big King Chicken King Box",
-			"Original Chicken Chilli Cheese King Box",
-			"Extra Long Chilli Cheeseburger King Box",
-		};
+            "King Value Meals"
+        };
 
 		public Task<Result<TSMenu>> GetTransactionServicesMenu(string LocRef, string RvcRef)
 		{
@@ -243,8 +234,7 @@ namespace Utilities
 					.FirstOrDefault() ?? new Definition();
 				var title = Regex.Replace(item.SectionTitle, @"[\d-]+", "").Trim();
 
-				if ((_unconventionalMeals.Any(title.Contains) && (item.IsTwoForDeal || item.IsMegaKingBox || item.IsBundleMeal))
-				|| (_unconventionalMeals.Any(meal => item.Name == meal) && (item.IsTwoForDeal || item.IsMegaKingBox || item.IsBundleMeal)))
+				if (_unconventionalMeals.Any(title.Contains) && !item.Name.Contains(TSConstants.VeganRoyale) && !item.Tags.Any(tag => tag.Contains("Breakfast")))
 				{
 					HandleUnconventionalMeals(item, mealName, title);
 				}
@@ -306,7 +296,7 @@ namespace Utilities
 
 			if (title == MenuSections.ChickenBurgers.Humanize() ||
 				(title == MenuSections.FamilyMeals.Humanize() && item.Name.Contains(TSConstants.KingBox)) ||
-				(title == MenuSections.Favourites.Humanize() && !item.IsTwoForDeal && !item.Name.Contains(TSConstants.VeganRoyale) && !item.IsBundleMeal))
+				(title == MenuSections.Favourites.Humanize() && !item.ComboGroups.Any(group => group.IsTwoForDeal) && !item.Name.Contains(TSConstants.VeganRoyale) && !item.IsBundleMeal))
 			{
 				item.KingBoxMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.KingBoxMeals, kingBoxMeal =>
@@ -324,7 +314,7 @@ namespace Utilities
 			}
 
 			if (title == MenuSections.Coupons.Humanize() ||
-				(title == KioskMenuSections.Favourites.Humanize() && (item.IsTwoForDeal || item.IsBundleMeal)))
+				(title == KioskMenuSections.Favourites.Humanize() && (item.ComboGroups.Any(group => group.IsTwoForDeal) || item.IsBundleMeal)))
 			{
 				item.CouponMeals.AddRange(item.ComboGroups);
 				Parallel.ForEach(item.CouponMeals, couponMeal =>
