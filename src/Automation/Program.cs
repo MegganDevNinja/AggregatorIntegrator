@@ -46,7 +46,6 @@ var host = new HostBuilder()
 .ConfigureServices((context, services) =>
 {
 	services.AddFeatureManagement(context.Configuration);
-	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
 	services.AddTransient<Repository>();
 	services.AddMemoryCache();
@@ -132,13 +131,6 @@ var host = new HostBuilder()
 	services.AddApplicationInsightsTelemetry();
 
 	services.AddHttpClient();
-
-	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
-	{
-		var settings = new Settings();
-		context.Configuration.Bind(nameof(Settings), settings);
-		config.BaseAddress = new Uri(settings.OheicsSettings.ApiEndpoint);
-	});
 
 	services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
 	{
