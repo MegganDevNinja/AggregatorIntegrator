@@ -57,10 +57,6 @@ void ConfigureServices(IServiceCollection services)
 	services.Configure<Settings>(configuration.GetSection("Settings"));
 	services.Configure<MenuGenerationSettings>(configuration.GetSection("MenuGenerationSettings"));
 
-	services.AddHttpClient(Common.Constants.OHEICSClient, config =>
-	{
-		config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
-	});
 	services.AddHttpClient(Common.Constants.MrDRSSPClient, config =>
 	{
 		var settings = new MenuGenerationSettings();
@@ -89,7 +85,6 @@ void ConfigureServices(IServiceCollection services)
 		config.BaseAddress = new Uri(configuration[$"{nameof(Settings)}:{nameof(Settings.TSAuthApiSettings)}:{nameof(Settings.TSAuthApiSettings.ApiEndpoint)}"]);
 	});
 
-	services.AddTransient<OHEICSService>();
 	services.AddTransient<TransactionService>();
 	services.AddHostedService<TokenService>();
 	services.AddMemoryCache();

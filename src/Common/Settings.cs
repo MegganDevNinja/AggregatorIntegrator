@@ -18,15 +18,12 @@ namespace Common
 
 		public List<string> ApiKeys { get; set; } = default!;
 
-		public OheicsSettings OheicsSettings { get; set; } = default!;
-
 		public ApiClientSettings MrDApiSettings { get; set; } = default!;
 
 		public ApiClientSettings UberEatsApiSettings { get; set; } = default!;
 
 		public ApiClientSettings UberEatsLoginSettings { get; set; } = default!;
 
-		public ApiClientSettings BoltApiSettings { get; set; } = default!;
 
 		public ApiClientSettings KioskApiSettings { get; set; } = default!;
 		public ApiClientSettings TSApiSettings { get; set; } = default!;

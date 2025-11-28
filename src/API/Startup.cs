@@ -53,11 +53,6 @@ namespace API
                 options.EnableRequestTrackingTelemetryModule = true;
             });
 
-			services.AddHttpClient(Common.Constants.OHEICSClient, config =>
-			{
-				config.BaseAddress = new Uri("https://bksa-oheics-sws.oracleindustry.com");
-			});
-
 			services.AddHttpClient(Common.Constants.TransactionServiceClient, config =>
 			{
 				config.BaseAddress = new Uri(Configuration[$"{nameof(Settings)}:{nameof(Settings.TSApiSettings)}:{nameof(Settings.TSApiSettings.ApiEndpoint)}"]);
@@ -74,7 +69,6 @@ namespace API
 			});
 			services.AddFeatureManagement(Configuration);
 			services.AddScoped<Repository>();
-			services.AddTransient<OHEICSService>();
 			services.AddTransient<UberService>();
 			services.AddTransient<MrDRSSPService>();
 			services.AddScoped<OrderProcessOrchestrator>();

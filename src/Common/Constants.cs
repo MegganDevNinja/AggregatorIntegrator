@@ -26,9 +26,7 @@
 		public const string MrDRSSPMenuClient = "MrDRSSPMenu";
 		public const string UberEatsLogin = "UberEatsLogin";
         public const string UberEatsClient = "UberEats";
-        public const string OHEICSClient = "OHEICS";
         public const string ApiKey = "ApiKey";
-        public const string BoltClient = "Bolt";
 		public const string KioskClient = "Kiosk";
 		public const string TransactionServiceClient = "TransactionService";
 		public const string TransationServiceAuthClient = "TransactionServiceAuth";
