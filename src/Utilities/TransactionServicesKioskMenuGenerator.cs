@@ -472,7 +472,7 @@ namespace Utilities
 				price = AlternativeMainItemPricing(options.ToList()),
 				ordering_price = options.FirstOrDefault().IsMegaKingBox
 				? 0
-				: options.Where(x => x.IsMainItem).FirstOrDefault().ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().FormattedPrice,
+				: options.Where(x => x.IsMainItem || x.IsMainGroup).FirstOrDefault().ComboMealItems.FirstOrDefault().ComboPrices.FirstOrDefault().FormattedPrice,
 				sku = $"{options.FirstOrDefault().ComboMealId} - {options.FirstOrDefault().ComboMealItems.FirstOrDefault().MenuRefId} - #{GenerateUniqueNumber(items.Key)}#",
 				options = CreateKidsMealOption(options.ToList(), (m) => kioskMenu.options.Add(m)),
 				image_url = options.FirstOrDefault().ImageUrl 
@@ -1569,7 +1569,7 @@ namespace Utilities
 			var optionList = new List<Kiosk.Menu.OptionReference>();
 			foreach (var item in comboGroups)
 			{
-				var mainItemOptions = !item.IsMainItem || item.IsMegaKingBox ? SideItemKidsMealOptions(item.ComboMealItems, item.Name, item.IsMegaKingBox) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups);
+				var mainItemOptions = (!item.IsMainItem && !item.IsMainGroup) || item.IsMegaKingBox ? SideItemKidsMealOptions(item.ComboMealItems, item.Name, item.IsMegaKingBox) : MainItemKidsMealOptions(item.ComboMealItems.FirstOrDefault().CondimentsGroups);
 				mainItemOptions.ForEach(option => addOptionToMenu(option));
 				optionList.AddRange(mainItemOptions.Select(x => new Kiosk.Menu.OptionReference(x)));
 			}
@@ -2252,7 +2252,7 @@ namespace Utilities
 			{
 				meal.ForEach(x =>
 				{
-					if (x.IsMainItem)
+					if (x.IsMainItem || x.IsMainGroup)
 					{
 						total += (decimal?)x.ComboMealItems.FirstOrDefault().ComboPrices?.FirstOrDefault()?.FormattedPrice ?? 0;
 					}
