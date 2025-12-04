@@ -667,11 +667,16 @@ namespace Utilities
 
 		private void KidsMealGeneration(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
-
-			var sectionItemOrder = section.SectionItems
-									.OrderBy(si => si.Tags.Last())
-									.Select((si, index) => new { si.ItemName, Index = index })
-									.ToDictionary(si => si.ItemName, si => si.Index);
+			var sectionItemOrder = section.SectionItems.OrderBy(si =>
+			{
+				var last = si.Tags.FirstOrDefault(tag => tag.StartsWith("03-")) ?? string.Empty;
+				if (string.IsNullOrEmpty(last))
+				{
+					return string.Empty;
+				}
+				return last.Contains("-") && last.Split('-').Length > 1 ? last.Split('-')[1] : last;
+			}).Select((si, index) => new { si.ItemName, Index = index })
+			.ToDictionary(si => si.ItemName, si => si.Index);
 
 			var groupedKidsJuniorMeals = tsMenu.ComboMeals
 						.Where(x => section.SectionItems.Any(y => y.ItemName == x.Name) && x.KidsJuniorMeals.Any())
