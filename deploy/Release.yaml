@@ -16,6 +16,18 @@ stages:
       jobs:
         - job: Building
           steps:
+            - task: UseDotNet@2
+              displayName: 'Use .NET 6 SDK'
+              inputs:
+                packageType: 'sdk'
+                version: '6.x'
+                installationPath: $(Agent.ToolsDirectory)/dotnet
+            - task: UseDotNet@2
+              displayName: 'Use .NET 8 SDK'
+              inputs:
+                packageType: 'sdk'
+                version: '8.x'
+                installationPath: $(Agent.ToolsDirectory)/dotnet
             - task: DotNetCoreCLI@2
               name: BuildAPI
               inputs:
