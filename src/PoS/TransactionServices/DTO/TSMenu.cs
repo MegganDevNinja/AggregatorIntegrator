@@ -121,6 +121,7 @@ namespace PoS.TransactionServices.DTO
 			|| Name.Contains("BK® Crunch Cheese Deal");
 
 		public bool IsTshirt => Name.Contains("T-Shirt");
+		public bool IsSocks => Name.Contains("Socks");
 		public bool IsMegaKingBox => ComboMealId == "1007165";
 	}
 

@@ -79,7 +79,7 @@ namespace Utilities.Helpers
 		public static StandaloneContext GetStandaloneContext(TSComboMeals comboMeal, bool petBottleStore, OrderAggregator aggregator)
 		{
 			var comboGroups = new List<ComboGroups>();
-			var mainItems = comboMeal.ComboGroups.FirstOrDefault(group => group.IsMainItem)?.ComboMealItems.ToList() ?? new List<ComboMealItems>();
+			var mainItems = comboMeal.ComboGroups.FirstOrDefault(group => group.IsMainGroup)?.ComboMealItems.ToList() ?? new List<ComboMealItems>();
 			var mainItem = comboMeal?.ComboGroups?.FirstOrDefault(g => g.IsMainGroup) ?? new ComboGroups();
 			var sideGroup = comboMeal?.ComboGroups?
 				.FirstOrDefault(g => g.Name.Contains(TSConstants.Sides, StringComparison.OrdinalIgnoreCase)) ?? new ComboGroups();
