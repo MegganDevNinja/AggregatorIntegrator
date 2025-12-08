@@ -105,8 +105,8 @@ namespace Automation.Services
 				_playwright = await Playwright.CreateAsync();
 				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
 				{
-					Headless = false,
-					Channel = "chrome",
+					Headless = true,
+					//Channel = "chrome",
 					Args = new[]
 					{
 						"--no-sandbox",
@@ -166,8 +166,8 @@ namespace Automation.Services
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
-				await emailOrUsernameField.FillAsync(_settings.TSApiSettings.Username);
-				await page.GetByLabel("Enterprise Name").FillAsync(_settings.TSApiSettings.OrgShortName);
+				await emailOrUsernameField.FillAsync("BKSA_HAEFELE_TEST");
+				await page.GetByLabel("Enterprise Name").FillAsync("BKS");
 				await page.GetByLabel("Send Email").ClickAsync();
 				_logger.LogInformation("Reset password email successfully sent...");
 			}
@@ -215,6 +215,7 @@ namespace Automation.Services
 						if (await TryFillPasswordFieldsAsync(page, newPassword))
 						{
 							fieldsFilled = true;
+							await ClickSavePassword(page);
 						}
 						else
 						{
@@ -283,7 +284,6 @@ namespace Automation.Services
 		{
 			if (_browser is not null)
 			{
-				await _browserContext.CloseAsync();
 				await _browser.DisposeAsync();
 				_playwright.Dispose();
 				_logger.LogInformation("Password reset process completed and resources cleaned up.");

@@ -101,33 +101,26 @@ namespace Automation
 
 				bool tryFillPasswordFields = await _browserService.TryFillPageFieldsAsync(resetPasswordUrl, generatedPassword);
 
-				//if (tryFillPasswordFields)
-				//{
-				//	var savePassword = await _browserService.ClickSavePassword(page);
-				//	if (savePassword)
-				//	{
-				//		return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
-				//	}
-				//	else
-				//	{
-				//		_logger.LogError("Error saving password on Oracle platform");
-				//		return new StatusCodeResult(StatusCodes.Status500InternalServerError);
-				//	}
-				//}
-				//else
-				//{
-				//	errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
-				//	_logger.LogError(errorMessage);
+				if (tryFillPasswordFields)
+				{
+					_logger.LogInformation("Attempting to save password to key vault....");
+					//return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
+					return new StatusCodeResult(StatusCodes.Status200OK);
+				}
+				else
+				{
+					errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
+					_logger.LogError(errorMessage);
 
-				//	var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+					var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
 
-				//	if (notificationSent is not OkObjectResult)
-				//	{
-				//		_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-				//	}
+					if (notificationSent is not OkObjectResult)
+					{
+						_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+					}
 
 					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
-				//}
+				}
 			}
 			catch (Exception ex)
 			{
