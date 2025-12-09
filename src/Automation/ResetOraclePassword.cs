@@ -30,7 +30,7 @@ namespace Automation
 		}
 
 		[Function("ResetOraclePassword")]
-		public async Task<IActionResult> RunAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
+		public async Task<IActionResult> RunAsync([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
 		{
 			if (await _passwordResetService.ShouldResetPasswordAsync())
 			{
