@@ -171,9 +171,9 @@ namespace Automation.Services
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
-				//_settings.TSApiSettings.Username
-				await emailOrUsernameField.FillAsync("BKSA_HAEFELE_TEST");
-				await page.GetByLabel("Enterprise Name").FillAsync("BKS");
+				
+				await emailOrUsernameField.FillAsync(_settings.TSApiSettings.Username);
+				await page.GetByLabel("Enterprise Name").FillAsync(_settings.TSApiSettings.OrgShortName);
 				await page.GetByLabel("Send Email").ClickAsync();
 
 				_logger.LogInformation("Reset password email successfully sent...");
@@ -261,7 +261,7 @@ namespace Automation.Services
 
 				if (!fieldsFilled)
 				{
-					_logger.LogInformation($"Attempting retry {retryCount} of sending reset password email...");
+					_logger.LogInformation($"Attempting retry {retryCount} of filling in password fields...");
 					continue;
 				}
 			}

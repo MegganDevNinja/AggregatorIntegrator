@@ -32,14 +32,14 @@ namespace Automation
 		[Function("ResetOraclePassword")]
 		public async Task<IActionResult> RunAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
-			//if (await _passwordResetService.ShouldResetPasswordAsync())
-			//{
-			//	_logger.LogInformation("Password is due for reset. Password reset process starting...");
-			//}
-			//else
-			//{
-			//	return new StatusCodeResult(StatusCodes.Status200OK);
-			//}
+			if (await _passwordResetService.ShouldResetPasswordAsync())
+			{
+				_logger.LogInformation("Password is due for reset. Password reset process starting...");
+			}
+			else
+			{
+				return new StatusCodeResult(StatusCodes.Status200OK);
+			}
 
 			try
 			{
@@ -89,8 +89,7 @@ namespace Automation
 				if (tryFillPasswordFields)
 				{
 					_logger.LogInformation("Attempting to save password to key vault....");
-					return new OkObjectResult("Password reset process completed successfully.");
-					//return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
+					return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
 				}
 				else
 				{
