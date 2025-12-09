@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Playwright;
 using Newtonsoft.Json;
 
 namespace Automation
@@ -66,7 +67,6 @@ namespace Automation
 		[Function("CompleteOraclePasswordReset")]
 		public async Task<IActionResult> PasswordResetCompleteAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
-			string errorMessage;
 			try
 			{
 				_logger.LogInformation("Reading request body...");
@@ -89,43 +89,37 @@ namespace Automation
 				if (tryFillPasswordFields)
 				{
 					_logger.LogInformation("Attempting to save password to key vault....");
+					return new OkObjectResult("Password reset process completed successfully.");
 					//return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
-					return new StatusCodeResult(StatusCodes.Status200OK);
 				}
 				else
 				{
-					errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
-					_logger.LogError(errorMessage);
+					var errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
 
-					var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
-
-					if (notificationSent is not OkObjectResult)
-					{
-						_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-					}
-
-					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+					return await SendFailedNotificationEmailAsync(errorMessage);
 				}
 			}
 			catch (Exception ex)
 			{
-				errorMessage = $"An error occurred in completing the password reset: {ex.Message}";
-				_logger.LogError(errorMessage);
-
-				var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
-
-				if (notificationSent is not OkObjectResult)
-				{
-					_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-				}
-
-				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+				var errorMessage = $"An error occurred during the password reset process: {ex.Message}";
+				return await SendFailedNotificationEmailAsync(errorMessage);
 			}
 			finally
 			{
-				_logger.LogInformation("Password reset process complete...Tearing down browser instance.");
-				await _browserService.Teardown();
+				_logger.LogInformation("Password reset process successfully completed...");
 			}
+		}
+
+		private async Task<IActionResult> SendFailedNotificationEmailAsync(string errorMessage)
+		{
+			var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+
+			if (notificationSent is not OkObjectResult)
+			{
+				_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+			}
+
+			return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 		}
 	}
 }

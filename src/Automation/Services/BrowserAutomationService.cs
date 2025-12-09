@@ -82,9 +82,7 @@ namespace Automation.Services
 				}
 				finally
 				{
-					if (_browserContext is not null) await _browserContext.CloseAsync();
-					if (_browser is not null) await _browser.CloseAsync();
-					if (_playwright is not null) _playwright.Dispose();
+					await TeardownAsync();
 				}
 
 				if(!emailSent)
@@ -120,7 +118,6 @@ namespace Automation.Services
 				_browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
 				{
 					Headless = true,
-					//Channel = "chrome",
 					Args = _options
 				});
 			}
@@ -174,7 +171,7 @@ namespace Automation.Services
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
-
+				//_settings.TSApiSettings.Username
 				await emailOrUsernameField.FillAsync("BKSA_HAEFELE_TEST");
 				await page.GetByLabel("Enterprise Name").FillAsync("BKS");
 				await page.GetByLabel("Send Email").ClickAsync();
@@ -259,9 +256,7 @@ namespace Automation.Services
 				}
 				finally
 				{
-					if (_browserContext is not null) await _browserContext.CloseAsync();
-					if (_browser is not null) await _browser.CloseAsync();
-					if (_playwright is not null) _playwright.Dispose();
+					await TeardownAsync();
 				}
 
 				if (!fieldsFilled)
@@ -281,6 +276,7 @@ namespace Automation.Services
 				_logger.LogInformation("Clicking 'Save Password' button...");
 				await page.GetByLabel("Save Password").ClickAsync();
 				_logger.LogInformation("Password successfully saved on Oracle platform.");
+
 				return true;
 			}
 			catch (Exception ex)
@@ -313,18 +309,19 @@ namespace Automation.Services
 			
 		}
 
-		public async Task Teardown()
+		public async Task TeardownAsync()
 		{
-			if (_browser is not null)
-			{
-				await _browser.DisposeAsync();
-				_playwright?.Dispose();
-				_logger.LogInformation("Password reset process completed and resources cleaned up.");
-			}
-			else
-			{
-				_logger.LogInformation("Browser has been closed, no resources to clean up.");
-			}
+			if (_browserContext is not null)
+				await _browserContext.CloseAsync();
+
+			if (_browser is not null && _browser.IsConnected)
+				await _browser.CloseAsync();
+
+			if (_playwright is not null)
+				_playwright.Dispose();
+
+			_logger.LogInformation("Browser resources successfully cleaned up...");
+			
 		}
 	}
 }
