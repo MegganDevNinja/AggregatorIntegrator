@@ -16,80 +16,94 @@ using Microsoft.Playwright;
 
 namespace Automation.Services
 {
-	public class BrowserAutomationService : IBrowserAutomationService
+	internal class BrowserAutomationService : IBrowserAutomationService
 	{
 		private readonly ILogger<BrowserAutomationService> _logger;
-		private IBrowserContext _browserContext;
-		private IBrowser _browser;
-		private IPlaywright _playwright;
+		private IBrowserContext? _browserContext;
+		private IBrowser? _browser;
+		private IPlaywright? _playwright;
 		private readonly Settings _settings;
-		private string _generatedPassword;
+		private static readonly string[] _options =
+		{
+			"--disable-dev-shm-usage",
+			"--disable-gpu",
+			"--no-sandbox"
+		};
 
 		public BrowserAutomationService(ILogger<BrowserAutomationService> logger, IOptions<Settings> settings)
 		{
 			_logger = logger;
-			_settings = settings.Value;
+			_settings = settings is not null ? settings.Value : throw new ArgumentNullException(nameof(settings));
 		}
 
 		public async Task<bool> SendResetPasswordEmailAsync(string navigationUrl)
 		{
-			bool emailSent;
-			bool fillPassword;
-			try
+			bool emailSent = false;
+			int maxRetries = 2;
+			int retryCount = 0;
+			_browser = null;
+			_browserContext = null;
+			_playwright = null;
+
+			while (retryCount < maxRetries && !emailSent)
 			{
-				var (page, navigate) = await InitializePageAndNavigateAsync(navigationUrl);
-
-				if (navigate.StatusCode == StatusCodes.Status200OK)
+				try
 				{
-					emailSent = await TrySendResetPasswordEmail(page);
+					var (page, navigate) = await InitializePageAndNavigateAsync(navigationUrl);
 
-					if (!emailSent)
+					if(navigate.StatusCode != StatusCodes.Status200OK)
 					{
-						emailSent = await RetryAsync(async () =>
-						await TrySendResetPasswordEmail(page),
-						maxRetries: 2,
-						reloadOnFail: async () =>
-							await NavigateToUrl(page, _settings.TSApiSettings.ResetPasswordUrl));
+						_logger.LogError($"Failed to navigate to {navigationUrl}: {navigate.StatusCode}");
+						retryCount++;
+					}
+					
+					if (await TrySendResetPasswordEmail(page))
+					{
+						emailSent = true;
+					}
+					else
+					{
+						_logger.LogInformation("Could not find relevant page fields, Reloading page...");
+						await UploadScreenshotToBlobStorageAsync(page);
+						await page.ReloadAsync(new PageReloadOptions
+						{
+							WaitUntil = WaitUntilState.DOMContentLoaded
+						});
+						retryCount++;
 					}
 
-					return emailSent;
+					if (page is not null && emailSent)
+						await page.CloseAsync();
+				}
+				catch (PlaywrightException ex)
+				{
+					_logger.LogError($"Could not send reset password email: {ex.Message}");
+					retryCount++;
+				}
+				finally
+				{
+					if (_browserContext is not null) await _browserContext.CloseAsync();
+					if (_browser is not null) await _browser.CloseAsync();
+					if (_playwright is not null) _playwright.Dispose();
+				}
+
+				if(!emailSent)
+				{
+					_logger.LogInformation($"Attempting retry {retryCount} of sending reset password email...");
+					continue;
 				}
 			}
-			catch (PlaywrightException ex)
-			{
-				_logger.LogError($"Could not send reset password email: {ex.Message}");
-				return false;
-			}
-
-			return true;
+			
+			return emailSent;
 		}
 
 		private async Task<(IPage page, StatusCodeResult navigate)> InitializePageAndNavigateAsync(string navigationUrl)
 		{
 			var browserContext = await NewContextAsync();
-			var page = await OpenNewBrowserPage(browserContext);
-			var navigate = await NavigateToUrl(page, navigationUrl);
+			var page = await OpenNewBrowserPageAsync(browserContext);
+			var navigate = await NavigateToUrlAsync(page, navigationUrl);
 			return (page, navigate);
 		}
-
-
-		private async Task<bool> RetryAsync(
-		   Func<Task<bool>> action,
-		   int maxRetries,
-		   Func<Task>? reloadOnFail = null)
-			{
-				for (var attempt = 0; attempt < maxRetries; attempt++)
-				{
-					if (await action()) return true;
-
-					_logger.LogWarning($"Retry #{attempt + 1}");
-
-					if (reloadOnFail is not null)
-						await reloadOnFail();
-				}
-
-				return false;
-			}
 
 		private async Task<IBrowserContext> NewContextAsync()
 		{
@@ -107,36 +121,30 @@ namespace Automation.Services
 				{
 					Headless = true,
 					//Channel = "chrome",
-					Args = new[]
-					{
-						"--no-sandbox",
-						"--disable-setuid-sandbox",
-						"--disable-dev-shm-usage",
-						"--single-process"
-					}
+					Args = _options
 				});
 			}
 			return _browser;
 		}
 
-		public async Task<IPage> OpenNewBrowserPage(IBrowserContext browserContext)
+		public async Task<IPage> OpenNewBrowserPageAsync(IBrowserContext browserContext)
 		{
 			_logger.LogInformation("Opening a new browser page...");
 			var page = await browserContext.NewPageAsync();
 			return page;
 		}
 
-		public async Task<StatusCodeResult> NavigateToUrl(IPage page, string url)
+		public async Task<StatusCodeResult> NavigateToUrlAsync(IPage page, string url)
 		{
 			_logger.LogInformation($"Navigating to URL for: {url}");
-			IResponse response;
+			IResponse? response;
 			try
 			{
 				response = await page.GotoAsync(url);
 
-				if (response.Status != 200)
+				if (response?.Status != 200)
 				{
-					_logger.LogError($"Could not navigate to {url} page: {response.Status}");
+					_logger.LogError($"Could not navigate to {url} page: {response?.Status}");
 				}
 				else
 				{
@@ -146,10 +154,10 @@ namespace Automation.Services
 			catch (Exception ex)
 			{
 				_logger.LogError($"Error trying to navigate to {nameof(url)} page: {ex.Message}");
-				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+				return new StatusCodeResult(StatusCodes.Status400BadRequest);
 			}
 
-			return new StatusCodeResult(response.Status);
+			return new StatusCodeResult(response?.Status ?? StatusCodes.Status400BadRequest);
 		}
 
 		public async Task<bool> TrySendResetPasswordEmail(IPage page)
@@ -161,14 +169,16 @@ namespace Automation.Services
 			});
 
 			bool emailOrUsernameFilled = false;
+
 			var emailOrUsernameField = page.GetByLabel("Email or User Name");
-		
 			if (await emailOrUsernameField.IsVisibleAsync())
 			{
 				emailOrUsernameFilled = true;
+
 				await emailOrUsernameField.FillAsync("BKSA_HAEFELE_TEST");
 				await page.GetByLabel("Enterprise Name").FillAsync("BKS");
 				await page.GetByLabel("Send Email").ClickAsync();
+
 				_logger.LogInformation("Reset password email successfully sent...");
 			}
 
@@ -178,6 +188,7 @@ namespace Automation.Services
 		public async Task<bool> TryFillPasswordFieldsAsync(IPage page, string newPassword)
 		{
 			_logger.LogInformation("Checking for password fields...");
+
 			await page.GetByLabel("New Password").WaitForAsync(new()
 			{
 				State = WaitForSelectorState.Visible,
@@ -185,14 +196,16 @@ namespace Automation.Services
 			});
 
 			bool passwordFieldsFilled = false;
-			var newPasswordField = page.GetByLabel("New Password");
 
+			var newPasswordField = page.GetByLabel("New Password");
 			if (await newPasswordField.IsVisibleAsync())
 			{
 				passwordFieldsFilled = true;
 				_logger.LogInformation("Page loaded successfully, filling in passwords...");
+
 				await newPasswordField.FillAsync(newPassword);
 				await page.GetByLabel("Confirm Password").FillAsync(newPassword);
+
 				_logger.LogInformation("Password fields successfully filled in...");
 			}
 
@@ -204,38 +217,60 @@ namespace Automation.Services
 			int maxRetries = 2;
 			int retryCount = 0;
 			bool fieldsFilled = false;
-			var (page, navigate) = await InitializePageAndNavigateAsync(resetPasswordUrl);
+			_browser = null;
+			_browserContext = null;
+			_playwright = null;
 
-			if (navigate.StatusCode == StatusCodes.Status200OK)
+			while (retryCount < maxRetries && !fieldsFilled)
 			{
-				while (retryCount < maxRetries && !fieldsFilled)
+				try
 				{
-					try
+					var (page, navigate) = await InitializePageAndNavigateAsync(resetPasswordUrl);
+
+					if (navigate.StatusCode != StatusCodes.Status200OK)
 					{
-						if (await TryFillPasswordFieldsAsync(page, newPassword))
-						{
-							fieldsFilled = true;
-							await ClickSavePassword(page);
-						}
-						else
-						{
-							_logger.LogInformation("Could not find relevant page fields, Reloading page...");
-							await UploadScreenshotToBlobStorage(page);
-							await page.ReloadAsync(new PageReloadOptions
-							{
-								WaitUntil = WaitUntilState.DOMContentLoaded
-							});
-						}
+						_logger.LogError($"Failed to navigate to {resetPasswordUrl}: {navigate.StatusCode}");
+						retryCount++;
 					}
-					catch (Exception ex)
+
+					if (await TryFillPasswordFieldsAsync(page, newPassword))
 					{
-						await UploadScreenshotToBlobStorage(page);
-						_logger.LogError($"Error trying to fill page fields: {ex.Message}, check blob storage for latest screenshot.");
+						fieldsFilled = true;
+						await ClickSavePassword(page);
 					}
+					else
+					{
+						_logger.LogInformation("Could not find relevant page fields, Reloading page...");
+						await UploadScreenshotToBlobStorageAsync(page);
+						await page.ReloadAsync(new PageReloadOptions
+						{
+							WaitUntil = WaitUntilState.DOMContentLoaded
+						});
+						retryCount++;
+					}
+
+					if (page is not null && fieldsFilled)
+						await page.CloseAsync();
+				}
+				catch (Exception ex)
+				{
+					_logger.LogError($"Error trying to fill page fields: {ex.Message}, check blob storage for latest screenshot.");
 					retryCount++;
 				}
-			}
+				finally
+				{
+					if (_browserContext is not null) await _browserContext.CloseAsync();
+					if (_browser is not null) await _browser.CloseAsync();
+					if (_playwright is not null) _playwright.Dispose();
+				}
 
+				if (!fieldsFilled)
+				{
+					_logger.LogInformation($"Attempting retry {retryCount} of sending reset password email...");
+					continue;
+				}
+			}
+		
 			return fieldsFilled;
 		}
 
@@ -255,29 +290,27 @@ namespace Automation.Services
 			}
 		}
 
-		private async Task UploadScreenshotToBlobStorage(IPage page)
+		private async Task UploadScreenshotToBlobStorageAsync(IPage page)
 		{
-			await page.ScreenshotAsync(new PageScreenshotOptions { Path = null }).ContinueWith(async task =>
+			try
 			{
-				try
-				{
-					var screenshotBytes = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true });
+				var screenshotBytes = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true });
 
-					using (var stream = new MemoryStream(screenshotBytes))
-					{
-						// Upload to Azure Blob Storage
-						string blobName = $"passwordscreenshot - {Guid.NewGuid()}.png";
-						var blobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, blobName);
-						await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
+				await using var stream = new MemoryStream(screenshotBytes);
+				
+				// Upload to Azure Blob Storage
+				string blobName = $"passwordscreenshot - {Guid.NewGuid()}.png";
+				var blobClient = new BlobClient(_settings.StorageConnectionString, Constants.LookUpBlobContainerName, blobName);
+				await blobClient.UploadAsync(stream, new BlobHttpHeaders { ContentType = "image/png" });
 
-						_logger.LogInformation($"{blobName} uploaded successfully to lookup blob storage container...");
-					}
-				}
-				catch (Exception ex)
-				{
-					_logger.LogError($"Error uploading screenshot to images container: {ex.Message}");
-				}
-			});
+				_logger.LogInformation($"{blobName} uploaded successfully to lookup blob storage container...");
+				
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError($"Error uploading screenshot to images container: {ex.Message}");
+			}
+			
 		}
 
 		public async Task Teardown()
@@ -285,7 +318,7 @@ namespace Automation.Services
 			if (_browser is not null)
 			{
 				await _browser.DisposeAsync();
-				_playwright.Dispose();
+				_playwright?.Dispose();
 				_logger.LogInformation("Password reset process completed and resources cleaned up.");
 			}
 			else
