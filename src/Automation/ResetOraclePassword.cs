@@ -8,14 +8,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Playwright;
 using Newtonsoft.Json;
 
 namespace Automation
 {
-	public class ResetOraclePassword
+	internal class ResetOraclePassword
 	{
 		private readonly ILogger<ResetOraclePassword> _logger;
-		private string _generatedPassword;
 		private readonly Settings _settings;
 		private readonly IPasswordResetService _passwordResetService;
 		private readonly IBrowserAutomationService _browserService;
@@ -27,11 +27,10 @@ namespace Automation
 			_settings = settings.Value;
 			_passwordResetService = passwordResetService;
 			_browserService = browserService;
-			_generatedPassword = string.Empty;
 		}
 
 		[Function("ResetOraclePassword")]
-		public async Task<IActionResult> Run([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
+		public async Task<IActionResult> RunAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
 			if (await _passwordResetService.ShouldResetPasswordAsync())
 			{
@@ -44,12 +43,9 @@ namespace Automation
 
 			try
 			{
-				await _browserService.GetOrCreateBrowserContextAsync();
-				var page = await _browserService.OpenNewBrowserPage();
-				await _browserService.NavigateToUrl(page, _settings.TSApiSettings.ResetPasswordUrl);
-				bool trySendResetPasswordEmail = await _browserService.TryFillPageFieldsAsync(page, p => _browserService.TrySendResetPasswordEmail(page));
+				var sendEmail = await _browserService.SendResetPasswordEmailAsync(_settings.TSApiSettings.ResetPasswordUrl);
 
-				if (trySendResetPasswordEmail)
+				if (sendEmail)
 				{
 					await _passwordResetService.TriggerLogicAppAsync();
 				}
@@ -69,15 +65,13 @@ namespace Automation
 		}
 
 		[Function("CompleteOraclePasswordReset")]
-		public async Task<IActionResult> PasswordResetComplete([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
+		public async Task<IActionResult> PasswordResetCompleteAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
-			string errorMessage;
 			try
 			{
-				await _browserService.GetOrCreateBrowserContextAsync();
-
 				_logger.LogInformation("Reading request body...");
-				string resetPasswordUrl = await new StreamReader(req.Body).ReadToEndAsync();
+				using var reader = new StreamReader(req.Body);
+				var resetPasswordUrl = await reader.ReadToEndAsync();
 				_logger.LogInformation($"Reset password url received from request body: {resetPasswordUrl}");
 
 				if (string.IsNullOrEmpty(resetPasswordUrl))
@@ -86,62 +80,45 @@ namespace Automation
 					return new BadRequestObjectResult(new { error = "Request body is empty." });
 				}
 
-				var page = await _browserService.OpenNewBrowserPage();
-				await _browserService.NavigateToUrl(page, resetPasswordUrl);
-
 				_logger.LogInformation("Generating password...");
-				_generatedPassword = _passwordResetService.GeneratePassword();
-				_logger.LogInformation($"Password successfully generated: {_generatedPassword}");
+				var generatedPassword = _passwordResetService.GeneratePassword();
+				_logger.LogInformation($"Password successfully generated: {generatedPassword}");
 
-				bool tryFillPasswordFields = await _browserService.TryFillPageFieldsAsync(page, p => _browserService.TryFillPasswordFieldsAsync(_generatedPassword, p));
+				bool tryFillPasswordFields = await _browserService.TryFillPageFieldsAsync(resetPasswordUrl, generatedPassword);
 
 				if (tryFillPasswordFields)
 				{
-					var savePassword = await _browserService.ClickSavePassword(page);
-					if (savePassword)
-					{
-						return await _passwordResetService.SavePasswordToKeyVaultAsync(_generatedPassword);
-					}
-					else
-					{
-						_logger.LogError("Error saving password on Oracle platform");
-						return new StatusCodeResult(StatusCodes.Status500InternalServerError);
-					}
+					_logger.LogInformation("Attempting to save password to key vault....");
+					return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
 				}
 				else
 				{
-					errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
-					_logger.LogError(errorMessage);
-					
-					var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+					var errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
 
-					if(notificationSent is not OkObjectResult)
-					{
-						_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-					}
-
-					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
+					return await SendFailedNotificationEmailAsync(errorMessage);
 				}
 			}
 			catch (Exception ex)
 			{
-				errorMessage = $"An error occurred in completing the password reset: {ex.Message}";
-				_logger.LogError(errorMessage);
-
-				var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
-				
-				if(notificationSent is not OkObjectResult)
-				{
-					_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-				}
-
-				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+				var errorMessage = $"An error occurred during the password reset process: {ex.Message}";
+				return await SendFailedNotificationEmailAsync(errorMessage);
 			}
 			finally
 			{
-				_logger.LogInformation("Password reset process complete...Tearing down browser instance.");
-				await _browserService.Teardown();
+				_logger.LogInformation("Password reset process successfully completed...");
 			}
+		}
+
+		private async Task<IActionResult> SendFailedNotificationEmailAsync(string errorMessage)
+		{
+			var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
+
+			if (notificationSent is not OkObjectResult)
+			{
+				_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
+			}
+
+			return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 		}
 	}
 }

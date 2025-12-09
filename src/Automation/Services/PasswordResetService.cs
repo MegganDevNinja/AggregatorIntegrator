@@ -31,7 +31,7 @@ namespace Automation.Services
 			_logger = logger;
 			_secretClient = secretClient;
 			_secretClientFactory = secretClientFactory;
-			_settings = settings.Value;
+			_settings = settings is not null ? settings.Value : throw new ArgumentNullException(nameof(settings));
 			_httpClient = httpClient;
 			_featureManager = featureManager;
 			_keyVaultUris = _settings.KeyVaultUris;
@@ -46,7 +46,7 @@ namespace Automation.Services
 				{
 					bool shouldReset = false;
 					double daysUntilExpiration = 0;
-					int.TryParse(Environment.GetEnvironmentVariable("PASSWORD_VALIDITY_DAYS"), out var passwordValidityDays);
+					_ =int.TryParse(Environment.GetEnvironmentVariable("PASSWORD_VALIDITY_DAYS"), out var passwordValidityDays);
 
 					var secret = await _secretClient.GetSecretAsync(Constants.TSPasswordName);
 
