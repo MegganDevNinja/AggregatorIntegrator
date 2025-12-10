@@ -149,7 +149,7 @@ namespace Utilities
 		private void DefaultComboMeals(TSMenu tsMenu, PoS.TransactionServices.DTO.Section? section, Section menuSection)
 		{
 			var groupedComboMeals = section.SectionItems
-							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1 
+							.Where(item => item.Tags != null && item.Tags.Any(tag => !tag.Contains("KingBox")) && item.Tags.Count > 1
 							|| item.Tags.Any(tag => tag == section.Title))
 							.GroupBy(item => item.Tags.FirstOrDefault(tag => tag.StartsWith("02")))
 							.Select(meal => new
@@ -162,7 +162,7 @@ namespace Utilities
 								.Join(tsMenu.ComboMeals,
 									  sectionItem => sectionItem.ItemName,
 									  comboMeal => comboMeal.Name,
-									  (sectionItem, comboMeal) => new 
+									  (sectionItem, comboMeal) => new
 									  {
 										  Section = !string.IsNullOrEmpty(group.Key) ? Regex.Replace(group.Key, @"[\d-]", "").Replace("Piece", "").Trim() : comboMeal.Name,
 										  ComboMeal = comboMeal
@@ -175,7 +175,7 @@ namespace Utilities
 										  (x, z) => new { x.Name, Meal = z })
 									  .Where(x => x.Meal is not null)
 									  .ToLookup(cm => cm.Name, cm => cm.Meal)
-									  
+
 							);
 
 			if(section.StrippedTitle == KioskMenuSections.Favourites.Humanize())
@@ -203,29 +203,29 @@ namespace Utilities
 			{
 				if(section.StrippedTitle == KioskMenuSections.Breakfast.Humanize())
 				{
-                    groupedComboMeals = tsMenu.ComboMeals.Where(meal => meal.SectionTitle.Contains("Breakfast"))
+					groupedComboMeals = tsMenu.ComboMeals.Where(meal => meal.SectionTitle.Contains("Breakfast"))
 						.OrderBy(product => product?.Tags.FirstOrDefault(tag => tag.StartsWith("03"))?.Split("-")[1])
 						.GroupBy(p =>
 						{
 							var breakfastTags = p?.Tags.FirstOrDefault(t => t.StartsWith("02-"));
 							return breakfastTags;
 						})
-                        .OrderBy(g =>
-                        {
+						.OrderBy(g =>
+						{
 							if (g.Key is not null)
 							{
 								var key = g.Key;
 								return key.Contains('-') && key.Split('-').Length > 1 ? key.Split('-')[1] : key;
 							}
 							return string.Empty;
-                        })
-                        .ToLookup(x =>
-                            x.Key,
-                            x => x
-                                      .SelectMany(meal => new[] { meal.LargeMeal, meal.MediumMeal, meal.ALaCarte },
-                                          (x, z) => new { x.Name, Meal = z })
-                                      .Where(x => x.Meal is not null)
-                                      .ToLookup(cm => cm.Name, cm => cm.Meal));
+						})
+						.ToLookup(x =>
+							x.Key,
+							x => x
+									  .SelectMany(meal => new[] { meal.LargeMeal, meal.MediumMeal, meal.ALaCarte },
+										  (x, z) => new { x.Name, Meal = z })
+									  .Where(x => x.Meal is not null)
+									  .ToLookup(cm => cm.Name, cm => cm.Meal));
 
 				}
 				else
@@ -253,7 +253,7 @@ namespace Utilities
 						.ToLookup(x => x.Key, x => x.InnerGroup);
 				}
 			}
-			
+
 
 			var addOnSection = CreateAddOnSection(section.Title);
 
@@ -328,7 +328,7 @@ namespace Utilities
 										.Split('-')[1] ?? "0";
 				var name = section?.StrippedTitle == MenuSections.Breakfast.Humanize()
 							? (item?.Key?.Contains("-") == true ? item?.Key?.Split("-")[2] : item?.Key)
-							: (item?.Key?.Contains("Meal") == true ? item?.Key?.Replace("Meal", "").Trim() 
+							: (item?.Key?.Contains("Meal") == true ? item?.Key?.Replace("Meal", "").Trim()
 							: item?.Key);
 
 				menuSection.items.Add(new Item
@@ -383,6 +383,73 @@ namespace Utilities
 				menuSection.items.ForEach(item =>
 				item.variants = item.variants.OrderBy(variant => variant.orderindex).ToList());
 				AddMenuSection(menuSection);
+			}
+
+			if (section?.StrippedTitle == KioskMenuSections.Favourites.Humanize())
+			{
+				var tshirts = tsMenu.OutlierProducts
+					.Where(p =>
+						p?.ALaCarte?.Tags != null
+						&& p.ALaCarte.Tags.Any(t => t == "01-03-Favourites")
+						&& (p.ALaCarte.Name.Contains("T-Shirt", StringComparison.OrdinalIgnoreCase)
+							|| p.ALaCarte.Name.Contains("Tshirt", StringComparison.OrdinalIgnoreCase)))
+					.ToList();
+
+				foreach (var product in tshirts)
+				{
+					var variantId = _uniqueNumberGenerator.Next();
+					var price = product.ALaCarte.Prices?.FirstOrDefault()?.FormattedPrice ?? 0m;
+
+					var orderTag = product.ALaCarte.Tags?
+						.FirstOrDefault(tag => tag.StartsWith("03-"))?
+						.Split('-')
+						.ElementAtOrDefault(1);
+
+					var orderIndex = int.TryParse(orderTag, out var idx) ? idx : 0;
+
+					var optionRefs = new List<OptionReference>();
+					if (product.ALaCarte.CondimentGroups?.Condiments != null
+						&& product.ALaCarte.CondimentGroups.Condiments.Any())
+					{
+						var mainItemOptions = MainItemOptions(
+							product.ALaCarte.CondimentGroups,
+							null,
+							null,
+							product.ALaCarte.Name);
+
+						mainItemOptions.ForEach(opt => kioskMenu.options.Add(opt));
+						optionRefs.AddRange(mainItemOptions.Select(opt => new OptionReference(opt)));
+					}
+
+					menuSection.items.Add(new Item
+					{
+						name = product.ALaCarte.Name,
+						id = _uniqueNumberGenerator.Next(),
+						sku = product.ALaCarte.MenuItemId,
+						visible = true,
+						image_url = product.ALaCarte.ImageUrl,
+						orderindex = orderIndex,
+						has_sub_menu = false,
+						variants = new List<Kiosk.Menu.Variant>
+						{
+							new Kiosk.Menu.Variant
+							{
+								name = product.ALaCarte.Name,
+								id = variantId,
+								sku = product.ALaCarte.MenuItemId,
+								visible = true,
+								image_url = product.ALaCarte.ImageUrl,
+								price = price,
+								ordering_price = price,
+								options = optionRefs,
+								addons = new List<AddOnReference>(),
+								has_identical_display = false,
+								_default = false,
+								orderindex = 0
+							}
+						}
+					});
+				}
 			}
 		}
 
