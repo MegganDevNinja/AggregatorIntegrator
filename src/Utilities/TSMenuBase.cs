@@ -534,6 +534,96 @@ namespace Utilities
 												}
 											})
 											.ToList());
+
+			tsMenu.OutlierProducts.AddRange(
+											menu.menuItems
+												.Where(x =>
+													x.definitions?.FirstOrDefault() is { } def
+													&& def.tags != null
+													&& def.tags.Any(tag => tag == "01-03-Favourites")
+													&& def.prices?.Any(pricingSequenceCheck) == true
+													&& ((def.consumerName?.FirstOrDefault().Value
+															?? def.name?.FirstOrDefault().Value
+															?? string.Empty)
+														.Contains("T-Shirt", StringComparison.OrdinalIgnoreCase))
+												)
+												.Select(x =>
+												{
+													var def = x.definitions.First();
+
+													return new Meal
+													{
+														Name = def.consumerName?.FirstOrDefault().Value
+																?? def.name?.FirstOrDefault().Value ?? string.Empty,
+														ALaCarte = new ALaCarte
+														{
+															MenuItemId = x.menuItemId,
+															Name = def.consumerName?.FirstOrDefault().Value
+																	?? def.name?.FirstOrDefault().Value ?? string.Empty,
+															Description = def.consumerDescription?.FirstOrDefault().Value ?? string.Empty,
+															ImageUrl = def.images?.FirstOrDefault()?.url ?? string.Empty,
+
+
+															CondimentGroups = new CondimentsGroups
+															{
+																Condiments = def.condimentGroupRules?
+																	.OrderByDescending(cgr => cgr.condimentGroupRef)
+																	.Select(cgr => new Condiments
+																	{
+																		Name = menu.condimentGroups
+																			.Where(cg => cg.condimentGroupId == cgr.condimentGroupRef
+																							&& cg.consumerDescription is not null)
+																			.Select(cg => cg.consumerDescription.FirstOrDefault().Value)
+																			.FirstOrDefault() ?? string.Empty,
+																		CondimentGroupRefId = cgr.condimentGroupRef,
+																		MaximumCount = cgr.maximumCount,
+																		MinimumCount = cgr.minimumCount,
+																		CondimentRefItems = menu.condimentGroups
+																			.Where(cg => cg.condimentGroupId == cgr.condimentGroupRef)
+																			.SelectMany(cg => cg.condimentItemRefs.SelectMany(cir =>
+																			{
+																				var ci = menu.condimentItems.FirstOrDefault(ci =>
+																								ci.condimentId == cir
+																								&& ci.definitions.FirstOrDefault()?.prices is not null)
+																							?? new CondimentItem();
+
+																				return ci.definitions
+																					.Take(1)
+																					.SelectMany(d => d.prices
+																						.Where(pricingSequenceCheck)
+																						.Select(price => new CondimentRefItems
+																						{
+																							Name = ci.definitions.FirstOrDefault()?.consumerName.FirstOrDefault().Value
+																									?? ci.definitions.FirstOrDefault()?.name?.FirstOrDefault().Value ?? string.Empty,
+																							CondimentId = ci.condimentId.ToString(),
+																							Prices = d.prices.Where(pricingSequenceCheck)
+																								.Select(p => new Prices
+																								{
+																									Price = p.price,
+																									PricingTier = p.priceSequence
+																								}),
+																							ImageUrl = ci.definitions?.FirstOrDefault()?.images?.FirstOrDefault()?.url ?? string.Empty,
+																							Tags = d.tags ?? new List<string>()
+																						}));
+																			}))
+																	}).ToList() ?? new List<Condiments>()
+															},
+
+															Prices = def.prices
+																.Where(pricingSequenceCheck)
+																.Select(price => new Prices
+																{
+																	Price = price.price,
+																	PricingTier = price.priceSequence
+																})
+																.ToList(),
+
+															Tags = def.tags ?? new List<string>()
+														}
+													};
+												})
+												.ToList()
+);
 		}
 
 		private void PopulateDessert(TSMenu tsMenu, MenuResponse menu, Section section, Func<Price, bool> pricingSequenceCheck)
