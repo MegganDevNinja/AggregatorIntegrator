@@ -69,7 +69,7 @@ namespace Utilities
 			var menuType = _classic ? TSConstants.Classic : TSConstants.Halaal;
 
 			var kioskMenu = JsonConvert.SerializeObject(PopulateKioskMenu(tsMenu.Value, menuType));
-			//System.IO.File.WriteAllText(@"C:\Users\Meggan.Diedericks\Desktop\Kiosk\TS-Output.json", kioskMenu);
+			//System.IO.File.WriteAllText(@"C:\Users\MickyleO\Desktop\Kiosk\TS-OutputNew.json", kioskMenu);
 			return kioskMenu;
 		}
 
@@ -383,6 +383,73 @@ namespace Utilities
 				menuSection.items.ForEach(item =>
 				item.variants = item.variants.OrderBy(variant => variant.orderindex).ToList());
 				AddMenuSection(menuSection);
+			}
+
+			if (section?.StrippedTitle == KioskMenuSections.Favourites.Humanize())
+			{
+				var tshirts = tsMenu.OutlierProducts
+					.Where(p =>
+						p?.ALaCarte?.Tags != null
+						&& p.ALaCarte.Tags.Any(t => t == "01-03-Favourites")
+						&& (p.ALaCarte.Name.Contains("T-Shirt", StringComparison.OrdinalIgnoreCase)
+							|| p.ALaCarte.Name.Contains("Tshirt", StringComparison.OrdinalIgnoreCase)))
+					.ToList();
+
+				foreach (var product in tshirts)
+				{
+					var variantId = _uniqueNumberGenerator.Next();
+					var price = product.ALaCarte.Prices?.FirstOrDefault()?.FormattedPrice ?? 0m;
+
+					var orderTag = product.ALaCarte.Tags?
+						.FirstOrDefault(tag => tag.StartsWith("03-"))?
+						.Split('-')
+						.ElementAtOrDefault(1);
+
+					var orderIndex = int.TryParse(orderTag, out var idx) ? idx : 0;
+
+					var optionRefs = new List<OptionReference>();
+					if (product.ALaCarte.CondimentGroups?.Condiments != null
+						&& product.ALaCarte.CondimentGroups.Condiments.Any())
+					{
+						var mainItemOptions = MainItemOptions(
+							product.ALaCarte.CondimentGroups,
+							null,
+							null,
+							product.ALaCarte.Name);
+
+						mainItemOptions.ForEach(opt => kioskMenu.options.Add(opt));
+						optionRefs.AddRange(mainItemOptions.Select(opt => new OptionReference(opt)));
+					}
+
+					menuSection.items.Add(new Item
+					{
+						name = product.ALaCarte.Name,
+						id = _uniqueNumberGenerator.Next(),
+						sku = product.ALaCarte.MenuItemId,
+						visible = true,
+						image_url = product.ALaCarte.ImageUrl,
+						orderindex = orderIndex,
+						has_sub_menu = false,
+						variants = new List<Kiosk.Menu.Variant>
+						{
+							new Kiosk.Menu.Variant
+							{
+								name = product.ALaCarte.Name,
+								id = variantId,
+								sku = product.ALaCarte.MenuItemId,
+								visible = true,
+								image_url = product.ALaCarte.ImageUrl,
+								price = price,
+								ordering_price = price,
+								options = optionRefs,
+								addons = new List<AddOnReference>(),
+								has_identical_display = false,
+								_default = false,
+								orderindex = 0
+							}
+						}
+					});
+				}
 			}
 		}
 
