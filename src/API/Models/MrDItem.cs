@@ -22,7 +22,8 @@ namespace API.Models
 		public MrDItem[]? Modifiers { get; set; }
 
 		public bool IsKingSizeCombo => Sku == "1007074"
-			|| Sku == "1007072";
+			|| Sku == "1007072"
+			|| Sku == "1007068";
 
 		public bool IsMegaKingBox => Sku == "1007165";
 		public bool IsTwoForDeal =>
