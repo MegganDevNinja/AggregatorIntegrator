@@ -65,7 +65,12 @@ Write-Output "Days Until Expiry: $daysLeft"
     if ($daysLeft -le 30) {
         Write-Output "Certificate expires in $daysLeft days. Renewing certificate..."
         # Request a new certificate
-        certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n 
+        $certbotResult = certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n 
+        
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Certbot failed to renew certificate. Exit code: $LASTEXITCODE"
+            exit 1
+        }
         Write-Output "Certificate successfully renewed."
     } else {
         Write-Output "Certificate is valid for another $daysLeft days. No need to renew."
@@ -73,14 +78,25 @@ Write-Output "Days Until Expiry: $daysLeft"
     }
 }
 catch {
-    Write-Error "Failed to renew certificate: $_"
+    Write-Error "Failed to retrieve certificate from Key Vault: $_"
     Write-Output "Requesting new certificate for $domain"
     # Request a new certificate
-    certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+    $certbotResult = certbot certonly --manual --preferred-challenges=dns --manual-auth-hook $authHookPath -d $domain --email $email --manual-cleanup-hook $cleanupHookPath --agree-tos -n
+    
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Certbot failed to create certificate. Exit code: $LASTEXITCODE"
+        exit 1
+    }
+    Write-Output "Certificate successfully created."
 }
     
 
 # Ensure Certbot created the expected directory
+if (-not (Test-Path "C:\Certbot\live\$domain")) {
+    Write-Error "Certificate directory 'C:\Certbot\live\$domain' does not exist. Certificate creation may have failed."
+    exit 1
+}
+
 cd "C:\Certbot\live\$domain"
 
 # List all files in the certbot directory
