@@ -53,8 +53,8 @@ namespace PoS
 			var request = new MenuSummariesRequest
 			{
 				OrgShortName = _settings.TSApiSettings.OrgShortName,
-				LocRef = LocRef,//"101015", //StoreId
-				RvcRef = RvcRef//"301" //Aggregator
+				LocRef = LocRef,//StoreId
+				RvcRef = RvcRef//Aggregator revenue centre
 			};
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuSummaryRequest(request, HttpMethod.Get, Urls.MenuSummary)).ConfigureAwait(false);
@@ -126,7 +126,7 @@ namespace PoS
 		{
 			try
 			{
-				var accessToken = await SetupAccessToken();
+				var accessToken = await SetupAccessToken(true);
 
 				if (accessToken.IsFailure)
 				{
@@ -159,7 +159,7 @@ namespace PoS
 			}
 		}
 
-		private async Task<Result<string>> SetupAccessToken()
+		private async Task<Result<string>> SetupAccessToken(bool isPostCheckRequest = false)
 		{
 			var accessToken = await GetValidTokenAsync();
 			
@@ -169,7 +169,15 @@ namespace PoS
 				return Result.Failure<string>("Access token returned null or empty, can't set request authentication header");
 			}
 
+			if(!isPostCheckRequest)
+				SetAuthenticationHeader(accessToken);
+
 			return Result.Success(accessToken);
+		}
+
+		private void SetAuthenticationHeader(string accessToken)
+		{
+			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(Constants.TokenType, accessToken);
 		}
 
 		private async Task<string> GetValidTokenAsync()
