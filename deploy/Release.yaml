@@ -99,8 +99,8 @@ stages:
         - template: Environment.yml
           parameters:
             environment_name: 'dev'
-            service_connection: 'sc-bk-dev'
-            service_connection_id: 'efab129c-2a62-45fc-a235-a4c14a79860e'
+            service_connection: 'sc-bk-dev-oidc'
+            service_connection_id: '62d3c112-ea0f-4965-a057-93a114f940c0'
             static_settings: $[convertToJson(stageDependencies.devSettings.LoadSettings.outputs)]
             app_service_plan: 'B1'
             workflowhost_app_service_plan: 'B1'
