@@ -10,7 +10,6 @@
 		    public const string SenderEndpointName = "API";
 			public const string Tracing = "TracingProcessor";
 			public const string KioskProcessor = "KioskProcessor";
-			public const string KioskOrderProcessor = "KioskOrderProcessor";
 
 		}
 

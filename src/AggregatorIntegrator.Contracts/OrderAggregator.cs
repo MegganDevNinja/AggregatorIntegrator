@@ -3,7 +3,6 @@
     public enum OrderAggregator
     {
         UberEats,
-        MrD,
-		Kiosk
+        MrD
     }
 }

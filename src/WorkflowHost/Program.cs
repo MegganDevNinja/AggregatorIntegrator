@@ -6,7 +6,6 @@ using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
 using Common;
-using Kiosk.Contracts.Commands;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -68,7 +67,6 @@ namespace WorkflowHost
 					transport.Routing().RouteToEndpoint(typeof(LogItem).Assembly, Constants.Endpoints.Tracing);
 					transport.Routing().RouteToEndpoint(typeof(PlaceOrder).Assembly, Constants.Endpoints.OrderProcessor);
 					transport.Routing().RouteToEndpoint(typeof(PoS.Contracts.Commands.PrepareOrder).Assembly, Constants.Endpoints.OrderProcessor);
-					transport.Routing().RouteToEndpoint(typeof(KioskPlaceOrder).Assembly, Constants.Endpoints.KioskProcessor);
 
 					persistence.ConnectionString(connectionString);
 					persistence.DefaultTable(Constants.NServiceBusOrdersTable);
