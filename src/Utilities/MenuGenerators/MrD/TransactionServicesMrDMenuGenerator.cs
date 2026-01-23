@@ -152,7 +152,20 @@ namespace Utilities.MenuGenerators.MrD
 					availability = GetMenuSectionAvailibility(section, menuType, timeCategoryIds)
 				};
 
-				foreach (var meal in section.ComboMeals)
+				var orderedMeals = section.ComboMeals
+					.OrderBy(meal =>
+					{
+						var tag = meal.Tags?.FirstOrDefault(e => e.StartsWith("03", StringComparison.OrdinalIgnoreCase));
+						if (string.IsNullOrEmpty(tag)) return int.MaxValue;
+
+						var parts = tag.Split('-');
+						if (parts.Length >= 2 && int.TryParse(parts[1], out var order))
+							return order;
+
+						return int.MaxValue;
+					});
+
+				foreach (var meal in orderedMeals)
 				{
 					var id = _uniqueNumberGenerator.Next();
 
