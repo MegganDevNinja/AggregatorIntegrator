@@ -128,11 +128,16 @@ namespace Utilities.MenuBase
 					limitedMenuItems.AddRange(limitedItems);
 				}
 
+				var orderedMeals = section
+					.OrderByDescending(sec => sec.HasLevel3Tag)
+					.ThenBy(sec => sec.Level3Tag)
+					.ToList();
+
 				_tsMenu?.Sections.Add(new Section
 				{
 					OrderIndex = orderIndex++,
 					Title = section?.Key ?? string.Empty,
-					ComboMeals = section?.Where(name => noShakes ? !name.Name.Contains("Shake") : !string.IsNullOrEmpty(name.Name)).ToList() ?? new List<TSComboMeals>()
+					ComboMeals = orderedMeals?.Where(name => noShakes ? !name.Name.Contains("Shake") : !string.IsNullOrEmpty(name.Name)).ToList() ?? new List<TSComboMeals>()
 				});
 			}
 
