@@ -94,23 +94,6 @@ namespace Utilities.MenuBase
 				? tsMenu.Sections.Where(section => !section.IsBreakfast).ToList()
 				: tsMenu.Sections;
 		}
-
-		public static IOrderedEnumerable<TSComboMeals> OrderComboMealsByTag(Section section)
-		{
-			return section.ComboMeals
-								.OrderBy(meal =>
-								{
-									var tag = meal.Tags?.FirstOrDefault(e => e.StartsWith("03", StringComparison.OrdinalIgnoreCase));
-									if (string.IsNullOrEmpty(tag)) return int.MaxValue;
-
-									var parts = tag.Split('-');
-									if (parts.Length >= 2 && int.TryParse(parts[1], out var order))
-										return order;
-
-									return int.MaxValue;
-								});
-		}
-
 	}
 
 

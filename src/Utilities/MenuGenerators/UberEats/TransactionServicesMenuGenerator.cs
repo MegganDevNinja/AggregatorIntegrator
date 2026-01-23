@@ -305,9 +305,8 @@ namespace Utilities.MenuGenerators.UberEats
 			{
 				var title = section.StrippedTitle;
 				var entities = new List<Entity>();
-				var orderedMeals = OrderComboMealsByTag(section);
 
-				foreach (var meal in orderedMeals)
+				foreach (var meal in section.ComboMeals)
 				{
 					var name = meal.Name;
 					ConfigurePromoMeal(section, meal);

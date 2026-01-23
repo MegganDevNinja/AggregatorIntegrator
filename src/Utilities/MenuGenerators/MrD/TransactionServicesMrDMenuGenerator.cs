@@ -151,10 +151,7 @@ namespace Utilities.MenuGenerators.MrD
 					visible = true,
 					availability = GetMenuSectionAvailibility(section, menuType, timeCategoryIds)
 				};
-
-				var orderedMeals = OrderComboMealsByTag(section);
-
-				foreach (var meal in orderedMeals)
+				foreach (var meal in section.ComboMeals)
 				{
 					var id = _uniqueNumberGenerator.Next();
 
