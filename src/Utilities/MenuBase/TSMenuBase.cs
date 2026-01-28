@@ -94,7 +94,6 @@ namespace Utilities.MenuBase
 				? tsMenu.Sections.Where(section => !section.IsBreakfast).ToList()
 				: tsMenu.Sections;
 		}
-
 	}
 
 

@@ -53,8 +53,8 @@ namespace PoS
 			var request = new MenuSummariesRequest
 			{
 				OrgShortName = _settings.TSApiSettings.OrgShortName,
-				LocRef = LocRef,//"101015", //StoreId
-				RvcRef = RvcRef//"301" //Aggregator
+				LocRef = LocRef,//StoreId
+				RvcRef = RvcRef//Aggregator revenue centre
 			};
 
 			var httpResponse = await _httpClient.SendAsync(CreateMenuSummaryRequest(request, HttpMethod.Get, Urls.MenuSummary)).ConfigureAwait(false);
@@ -122,11 +122,11 @@ namespace PoS
 			return httpRequestMessage;
 		}
 
-		public async Task<Result<PostCheckResponse>> PostCheck(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		public async Task<Result<PostCheckResponse>> PostCheckAsync(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
 		{
 			try
 			{
-				var accessToken = await SetupAccessToken();
+				var accessToken = await SetupAccessToken(true);
 
 				if (accessToken.IsFailure)
 				{
@@ -134,19 +134,21 @@ namespace PoS
 					return Result.Failure<PostCheckResponse>($"{accessToken.Error}");
 				}
 
-				var httpResponse = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{Urls.Checks}", CreatePostCheckRequest(request, orgShortName, locRef, rvcRef));
+				using var postCheckRequest = CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, accessToken.Value);
 
-				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
+				var httpResponse = await _httpClient.SendAsync(postCheckRequest, completionOption: HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
 
-				_logger.LogTrace("Response from TS Place Order endpoint: {placeOrderResponse}", JsonConvert.SerializeObject(body));
-
-				var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
+				var body = await httpResponse.Content.ReadAsStringAsync().ConfigureAwait(false) ?? string.Empty;
 
 				if (!httpResponse.IsSuccessStatusCode)
 				{
 					_logger.LogTrace($"Error Posting Check:{body} - {request.header.checkName} - LocRef: {locRef} - RvcRef: {rvcRef}");
 					return Result.Failure<PostCheckResponse>($"{body}");
 				}
+
+				_logger.LogTrace("Response from TS Place Order endpoint: {placeOrderResponse}", JsonConvert.SerializeObject(body));
+
+				var response = JsonConvert.DeserializeObject<PostCheckResponse>(body);
 
 				return Result.Success(response);
 			}
@@ -157,7 +159,7 @@ namespace PoS
 			}
 		}
 
-		private async Task<Result<string>> SetupAccessToken()
+		private async Task<Result<string>> SetupAccessToken(bool isPostCheckRequest = false)
 		{
 			var accessToken = await GetValidTokenAsync();
 			
@@ -167,8 +169,15 @@ namespace PoS
 				return Result.Failure<string>("Access token returned null or empty, can't set request authentication header");
 			}
 
-			SetAuthenticationHeader(accessToken);
+			if(!isPostCheckRequest)
+				SetAuthenticationHeader(accessToken);
+
 			return Result.Success(accessToken);
+		}
+
+		private void SetAuthenticationHeader(string accessToken)
+		{
+			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(Constants.TokenType, accessToken);
 		}
 
 		private async Task<string> GetValidTokenAsync()
@@ -195,22 +204,24 @@ namespace PoS
 			return token is not null && !token.IsExpired && !string.IsNullOrEmpty(token.access_token);
 		}
 
-		private void SetAuthenticationHeader(string accessToken)
-		{
-			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(Constants.TokenType, accessToken);
-		}
-
-		private StringContent CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef)
+		private HttpRequestMessage CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef, string accessToken)
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);
 			_logger.LogTrace($"Sending to TS place order endpoint:{jsonRequest}");
-			
-			var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
-			content.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
-			content.Headers.Add(Constants.SimphonyLocRef, locRef);
-			content.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
 
-			return content;
+			var endpointUrl = new Uri($"{_httpClient.BaseAddress}{Urls.Checks}");
+
+			var message = new HttpRequestMessage(HttpMethod.Post, endpointUrl)
+			{
+				Content = new StringContent(jsonRequest, Encoding.UTF8, "application/json")
+			};
+
+			message.Headers.Authorization = new AuthenticationHeaderValue(Constants.TokenType, accessToken);
+			message.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
+			message.Headers.Add(Constants.SimphonyLocRef, locRef);
+			message.Headers.Add(Constants.SimphonyRvcRef, rvcRef);
+
+			return message;
 		}
 
 	}

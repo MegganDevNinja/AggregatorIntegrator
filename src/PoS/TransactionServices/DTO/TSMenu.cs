@@ -14,6 +14,7 @@ namespace PoS.TransactionServices.DTO
 
 	public class TSComboMeals
 	{
+		public const string TagSplit = "-";
 		public int ComboMealId { get; set; } = default!;
 		public string Name { get; set; } = default!;
 		public string GroupName { get; set; } = default!;
@@ -42,6 +43,10 @@ namespace PoS.TransactionServices.DTO
 		public bool IsCoupon => Tags.Any(tag => tag.Contains("Coupons"));
 		public bool IsBreakfast => Tags.Any(tag => tag.Contains("Breakfast"));
 		public bool IsLimitedMenuItem => Tags.Any(tag => tag.Contains("Limited"));
+		public bool HasLevel3Tag => Tags.Any(tag => tag.StartsWith("03", StringComparison.OrdinalIgnoreCase)) == true;
+		public int? Level3Tag => Tags?.FirstOrDefault(tag => tag.StartsWith("03", StringComparison.OrdinalIgnoreCase))
+			?.Split(TagSplit) is { Length: >= 2 } splitTag ? int.Parse(splitTag[1]) : int.MaxValue;
+		
 		public int FamilyGroupRef { get; set; }
 
 		public List<int> TwoForDealCombos = new()

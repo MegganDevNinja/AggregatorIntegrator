@@ -56,7 +56,7 @@ namespace PoS.Handlers
 						locRef = order.StoreId,
 						rvcRef = rvcRef,
 						orderTypeRef = orderType,
-						idempotencyId = "1dd1097e-f07f-439a-a03a-dba5658cc66a", 
+						idempotencyId = Guid.NewGuid().ToString(),
 						checkEmployeeRef = 11033,
 						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness(),
 						guestCount = 1
@@ -83,7 +83,7 @@ namespace PoS.Handlers
 				return;
 			}
 
-			var response = await _transactionService.PostCheck(request, "BKS", order.StoreId, rvcRef.ToString());
+			var response = await _transactionService.PostCheckAsync(request, "BKS", order.StoreId, rvcRef.ToString());
 
 			if (!response.IsSuccess)
 			{
