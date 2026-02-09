@@ -4,7 +4,6 @@ using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using API.Models;
 using API.Models.Extensions;
-using API.Service;
 using CSharpFunctionalExtensions;
 using Kiosk;
 using Microsoft.ApplicationInsights;
@@ -17,8 +16,6 @@ using Persistence;
 using UberEats.Order;
 using Utilities;
 using Utilities.MenuGenerators.Kiosk;
-using OrderValidationAndRetryService = API.Service.OrderValidationAndRetryService;
-
 namespace API.Controllers
 {
 	[Authorize]

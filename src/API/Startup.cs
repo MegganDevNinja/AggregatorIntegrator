@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO.Compression;
 using API.Authentication;
-using API.Service;
 using Azure.Data.Tables;
 using Common;
 using Microsoft.ApplicationInsights.Extensibility;
@@ -86,7 +85,6 @@ namespace API
 			services.AddScoped<IVariantStrategyFactory, VariantStrategyFactory>();
 			services.AddSingleton<ITSMenuBuilder, TSMenuBuilder>();
 			services.AddTransient<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
-			services.AddTransient<OrderValidationAndRetryService>();
 			services.AddHostedService<TokenService>();
 			services.AddMemoryCache();
 			services.AddSingleton(typeof(ICacheService), typeof(CacheService));
