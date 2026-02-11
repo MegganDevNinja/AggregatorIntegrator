@@ -17,15 +17,6 @@ namespace AggregatorIntegrator.Contracts
 		public static Order CreateUberOrder(string id, string displayId, string orderType, string storeId, decimal orderTotal, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string title = default!) =>
 			new(id, displayId, orderType, storeId, title, orderTotal, items, status, aggregator);
 
-
-		public static Order CreateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders, string? tableNumber, bool isKioskOrder) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber, isKioskOrder);
-
-		public static Order UpdateKioskOrder(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference,
-			IList<Tender> tenders, string? tableNumber, bool isKioskOrder) =>
-			new(id, orderType, storeId, items, status, aggregator, reference, tenders, tableNumber, isKioskOrder);
-
 		private Order() { }
 
 		private Order(string id, string orderType, OrderStatus status, OrderAggregator aggregator)
@@ -94,7 +85,7 @@ namespace AggregatorIntegrator.Contracts
 		}
 
 
-		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber, bool isKioskOrder)
+		public Order(string id, int orderType, string storeId, IList<Item> items, OrderStatus status, OrderAggregator aggregator, string reference, IList<Tender> tenders, string? tableNumber)
 		{
 			Id = id;
 			Reference = reference;
@@ -105,7 +96,6 @@ namespace AggregatorIntegrator.Contracts
 			Status = status.ToString();
 			Aggregator = aggregator;
 			Tenders = tenders.ToList();
-			IsKioskOrder = isKioskOrder;
 		}
 
 		public string Id { get; init; } = default!;
@@ -145,8 +135,6 @@ namespace AggregatorIntegrator.Contracts
 			|| string.IsNullOrEmpty(TableNumber) 
 			? OrderDisplayId(displayId)
 			: $"{OrderDisplayId(displayId)}(Tbl:{TableNumber})";
-
-		public bool IsKioskOrder { get; set; } = false;
 
 
 		public static Item MainItem(string sku, decimal orderingPrice) => new(sku, orderingPrice, 1, new List<Item>(), string.Empty, true, false, false);

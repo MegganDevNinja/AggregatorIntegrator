@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using AggregatorIntegrator.Contracts.Commands;
 using AggregatorIntegrator.Contracts.Events;
-using Kiosk.Contracts.Commands;
 using MrD.Contracts.Commands;
 using NServiceBus;
 using PoS.Contracts.Commands;
@@ -51,7 +50,6 @@ namespace AggregatorIntegrator
 			{
 				OrderAggregator.MrD => new MrDConfirmOrder() { OrderId = orderId, StoreId = storeId },
 				OrderAggregator.UberEats => new UberConfirmOrder() { OrderId = orderId, DisplayId = displayId, StoreId = storeId },
-				OrderAggregator.Kiosk => new KioskConfirmOrder() { OrderId = orderId, Reference = reference, StoreId = storeId },
 				_ => throw new NotImplementedException()
 			};
 
@@ -61,7 +59,6 @@ namespace AggregatorIntegrator
 			{
 				OrderAggregator.MrD => new MrDDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, NotificationEndpoint = Data.NotificationEndpoint, Error = error },
 				OrderAggregator.UberEats => new UberDeclineOrder() { OrderId = detail.orderId, StoreId = detail.storeId, ErrorMessage = error, Aggregator = OrderAggregator.UberEats },
-				OrderAggregator.Kiosk => new KioskDeclineOrder() { OrderId = detail.orderId, Reference = reference, StoreId = detail.storeId },
 				_ => throw new NotImplementedException(),
 			};
 
@@ -77,7 +74,6 @@ namespace AggregatorIntegrator
 
 			var inQueueTooLong = message.Aggregator switch
 			{
-				OrderAggregator.Kiosk => timeInQueue > TimeSpan.FromSeconds(28),
 				OrderAggregator.MrD or OrderAggregator.UberEats => timeInQueue > TimeSpan.FromMinutes(5),
 				_ => throw new NotImplementedException()
 			};
@@ -97,7 +93,6 @@ namespace AggregatorIntegrator
 			
 			var timeout = message.Aggregator switch
 			{
-				OrderAggregator.Kiosk => TimeSpan.FromSeconds(timeInQueue.Seconds),
 				OrderAggregator.UberEats or OrderAggregator.MrD => new TimeSpan(0, 4, 50),
 				_ => throw new NotImplementedException()
 			};
@@ -143,17 +138,6 @@ namespace AggregatorIntegrator
 					break;
 				case OrderAggregator.UberEats:
 					await context.Send(new UberPlaceOrder() { OrderId = message.OrderId });
-					break;
-				case OrderAggregator.Kiosk:
-					Data.PlacingOrder = true;
-					await context.Send(new TSPrepareOrder()
-					{
-						OrderId = message.OrderId,
-						DisplayId = Data.DisplayId,
-						PaymentOption = Data.OrderPaymentOption,
-						Aggregator = message.Aggregator,
-
-					});
 					break;
 			}
 		}

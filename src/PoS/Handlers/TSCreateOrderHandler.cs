@@ -13,7 +13,6 @@ using PoS.Contracts.Events;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
 using Condiments = PoS.TransactionServices.Orders.Condiments;
-using KioskConfirmOrder = Kiosk.Contracts.Commands.ConfirmOrder;
 using MrDConfirmOrder = MrD.Contracts.Commands.ConfirmOrder;
 using UberConfirmOrder = UberEats.Contracts.Commands.ConfirmOrder;
 
@@ -39,14 +38,11 @@ namespace PoS.Handlers
 
 			var rvcRef = order.Aggregator switch
 			{
-				OrderAggregator.Kiosk => 701,
 				OrderAggregator.MrD => 301,
 				OrderAggregator.UberEats => 401
 			};
 
-			var orderType = message.Aggregator == OrderAggregator.Kiosk
-				? order.TSOrderType
-				: 4; //Delivery will always remain 4
+			var orderType = 4; //Delivery will always remain 4
 
 			var request = new PostCheckRequest();
 
@@ -106,19 +102,11 @@ namespace PoS.Handlers
 
 			await context.Send(order.Aggregator switch
 			{
-				OrderAggregator.Kiosk => CreateConfirmOrder(order, message),
 				OrderAggregator.MrD => CreateMrDConfirmOrder(order, message),
 				OrderAggregator.UberEats => UberConfirmOrder(order, message),
 				_ => throw new NotSupportedException($"Unsupported aggregator: {order.Aggregator}")
 			});
 		}
-
-		private KioskConfirmOrder CreateConfirmOrder(Order order, TSPrepareOrder message) => new KioskConfirmOrder
-		{
-			OrderId = message.OrderId,
-			StoreId = order.StoreId,
-			Reference = order.Reference
-		};
 
 		private MrDConfirmOrder CreateMrDConfirmOrder(Order order, TSPrepareOrder message) => new MrDConfirmOrder()
 		{
@@ -228,11 +216,7 @@ namespace PoS.Handlers
 		//Uber = 1003
 		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
 		{
-			return aggregator switch
-			{
-				OrderAggregator.Kiosk => PopulateKioskTenders(order, aggregator),
-				_ => PopulateAggregatorTenders(order, aggregator)
-			};
+			return PopulateAggregatorTenders(order, aggregator);
 		}
 
 		private List<Tenders> PopulateAggregatorTenders(Order order, OrderAggregator aggregator)
@@ -248,34 +232,6 @@ namespace PoS.Handlers
 						referencetext = default!
 					}
 				};
-		}
-
-		private List<Tenders> PopulateKioskTenders(Order order, OrderAggregator aggregator)
-		{
-			if (order.Tenders is not null && order.Tenders.Any())
-			{
-				return order.Tenders.Select(x => new Tenders
-				{
-					tenderid = x.TenderId,
-					name = aggregator.ToString(),
-					total = x.Total,
-					chargeddiptotal = 0,
-					referencetext = default!
-				}).ToList();
-			}
-
-			return new List<Tenders>
-				{
-					new Tenders
-					{
-						tenderid = 911,
-						name = aggregator.ToString(),
-						total = 0,
-						chargeddiptotal = 0,
-						referencetext = default!
-					}
-				};
-
 		}
 	}
 }
