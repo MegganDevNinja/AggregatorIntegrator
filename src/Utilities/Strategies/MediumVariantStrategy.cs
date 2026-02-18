@@ -24,6 +24,7 @@ namespace Utilities.Strategies
 		private List<ComboMealItems> _mediumSides = new();
 		private List<ComboMealItems> _mediumDrinks = new();
 		private ComboGroups _drinks = new();
+		private ComboGroups _miscellaneousItem = new();
 
 		public MediumVariantStrategy(IUberVariantBuilder uberVariantbuilder, IMrDVariantBuilder mrDVariantBuilder,
 			IKioskVariantBuilder kioskVariantBuilder, IOptions<MenuGenerationSettings> settings)
@@ -36,7 +37,7 @@ namespace Utilities.Strategies
 
 		private void InitializeMealContext(TSComboMeals comboMeal, bool petBottleStore)
 		{
-			(_alacarteItem, _mediumSides, _mediumDrinks, _drinks) = ComboMealHelper.GetStandardMealsContext(comboMeal, _settings, petBottleStore, TSConstants.Medium);
+			(_alacarteItem, _mediumSides, _mediumDrinks, _drinks, _miscellaneousItem) = ComboMealHelper.GetStandardMealsContext(comboMeal, _settings, petBottleStore, TSConstants.Medium);
 		}
 
 		public UberEatsVariant Create(TSComboMeals comboMeal, Price_Info priceInfo, bool petBottleStore = false)
@@ -49,6 +50,7 @@ namespace Utilities.Strategies
 				.ConfigureSides(_alacarteItem.Name, _mediumSides, comboMeal.IsPromoMeal)
 				.ConfigureSideCondiments(_alacarteItem.Name, _mediumSides, TSConstants.Sides)
 				.ConfigureDrinks(_alacarteItem.Name, _mediumDrinks, TSConstants.Medium, comboMeal.IsPromoMeal, petBottleStore)
+				.ConfigureMiscellaneousItem(_miscellaneousItem?.Name ?? string.Empty, _miscellaneousItem?.ComboMealItems ?? null)
 				.AddModifierGroupsToVariant(isSideAndDip: false)
 				.ConfigureVariantPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), priceInfo.price, TSConstants.Medium)
 				.BuildVariant();
@@ -63,6 +65,7 @@ namespace Utilities.Strategies
 				.ConfigureOptions(_alacarteItem, _alacarteItem.ComboMealItems, mrDMenu: mrDMenu)
 				.PopulateAddons(addons.Where(addon => addon.name.Contains(TSConstants.Medium)).ToList())
 				.ConfigureOptions(_drinks, _mediumDrinks, mrDMenu)
+				.ConfigureOptions(_miscellaneousItem ?? null, _miscellaneousItem?.ComboMealItems ?? null, mrDMenu)
 				.ConfigureVariantPrice(comboMeal ?? new TSComboMeals(), TSConstants.MediumMeal)
 				.BuildVariant();
 

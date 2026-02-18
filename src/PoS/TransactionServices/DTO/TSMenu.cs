@@ -25,7 +25,7 @@ namespace PoS.TransactionServices.DTO
 		public List<ComboGroups> ComboGroups { get; set; } = new();
 		public List<Prices> ComboPrices { get; set; } = new();
 		public List<TSComboMeals> GroupedComboMeals { get; set; } = new();
-		public bool IsStandaloneMeal => ComboGroups.Count >= 4 && !Tags.Any(tag => tag.Contains("Sides & Dips"))
+		public bool IsStandaloneMeal => ComboGroups.Count >= 4 && !Tags.Any(tag => tag.Contains("Sides & Dips")) && !Name.Contains("Pineapple")
 			|| Tags.Any(tag => tag.Contains("King Value")
 			|| Tags.Any(tag => tag.Contains("Coupons")));
 		public bool IsPromoMeal { get; set; } = false;

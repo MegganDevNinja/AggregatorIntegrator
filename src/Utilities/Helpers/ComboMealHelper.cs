@@ -45,7 +45,7 @@ namespace Utilities.Helpers
 		}
 
 		public readonly record struct StandardVariantContext(ComboGroups AlacarteItem, List<ComboMealItems> LargeSides, List<ComboMealItems> LargeDrinks,
-			ComboGroups Drinks);
+			ComboGroups Drinks, ComboGroups MiscellaneousItem = default!);
 
 		public static StandardVariantContext GetStandardMealsContext(TSComboMeals comboMeal, MenuGenerationSettings settings, bool petBottleStore, string variant)
 		{
@@ -67,10 +67,13 @@ namespace Utilities.Helpers
 			var largeDrinks = drinkGroup.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Medium)).ToList();
 			largeDrinks = FilterDrinks(largeDrinks, TSConstants.Large, comboMeal.IsPromoMeal, petBottleStore);
 
+			var miscellaneousItem = comboMeal.ComboGroups.FirstOrDefault(group => !group.IsMainGroup && !group.Name.Contains(TSConstants.Sides) && !group.Name.Contains(TSConstants.Drinks))
+				?? null;
+
 			if (variant == TSConstants.Medium)
-				return new StandardVariantContext(alacarteItem, mediumSides, mediumDrinks, drinkGroup);
+				return new StandardVariantContext(alacarteItem, mediumSides, mediumDrinks, drinkGroup, miscellaneousItem);
 			else
-				return new StandardVariantContext(alacarteItem, largeSides, largeDrinks, drinkGroup);
+				return new StandardVariantContext(alacarteItem, largeSides, largeDrinks, drinkGroup, miscellaneousItem);
 		}
 
 		public readonly record struct StandaloneContext(List<ComboMealItems> MainItems, List<ComboGroups> ComboGroups, ComboGroups MainItem,
