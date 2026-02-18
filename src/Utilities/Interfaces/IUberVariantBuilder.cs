@@ -11,6 +11,7 @@ namespace Utilities.Interfaces
 		IUberVariantBuilder ConfigureSides(string mealName, List<ComboMealItems> sides, bool isPromoMeal = false);
 		IUberVariantBuilder ConfigureSideCondiments(string comboMealName, List<ComboMealItems> comboMealItems, string comboGroupName);
 		IUberVariantBuilder ConfigureDrinks(string mealName, List<ComboMealItems> drinks, string drinkSize, bool isPromoMeal = false, bool petBottleStore = false);
+		IUberVariantBuilder ConfigureMiscellaneousItem(string mealName, List<ComboMealItems> items);
 		IUberVariantBuilder AddModifierGroupsToVariant(bool isSideAndDip = false);
 		IUberVariantBuilder ConfigureVariantPrice(List<ComboGroups> comboGroups, int mainItemPrice, string variantSize);
 		IUberVariantBuilder ConfigureGroupedVariantPrice(ComboMealItems alacarteItem, int mainItemPrice, string variantSize, List<ComboMealItems> sides = default!, List<ComboMealItems> drinks = default!);

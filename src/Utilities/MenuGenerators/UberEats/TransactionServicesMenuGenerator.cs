@@ -525,7 +525,7 @@ namespace Utilities.MenuGenerators.UberEats
 				external_data = CreateMainItemSku(comboMeal ?? new TSComboMeals()),
 				price_info = new Price_Info
 				{
-					price = (int)Math.Truncate(GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal))
+					price = (int)Math.Truncate((decimal) GetMainItemPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), comboMeal))
 				},
 				is_breakfast = comboMeal.IsBreakfast,
 				is_limited = comboMeal.IsLimitedMenuItem
@@ -551,9 +551,9 @@ namespace Utilities.MenuGenerators.UberEats
 				: comboMeal?.ImageUrl ?? string.Empty;
 		}
 
-		private double GetMainItemPrice(List<ComboGroups> comboGroups, TSComboMeals comboMeal)
+		private double? GetMainItemPrice(List<ComboGroups> comboGroups, TSComboMeals comboMeal)
 		{
-			double price = 0;
+			double? price = 0;
 
 			foreach (var group in comboMeal?.ComboGroups ?? new List<ComboGroups>())
 			{
@@ -570,7 +570,7 @@ namespace Utilities.MenuGenerators.UberEats
 					{
 						{ IsDipsAndSauces: true } => price + comboGroups?.LastOrDefault()?.Prices?.PriceInRandsAndCents ?? 0,
 						{ IsShake: true } => price + comboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Medium))?.Prices?.PriceInRandsAndCents ?? 0,
-						_ => group.IsTshirt || group.IsSocks ? price : GetDefaultPrice(price, group, comboMeal)
+						_ => group.IsTshirt || group.IsSocks ? price += group?.Prices?.PriceInRandsAndCents : GetDefaultPrice(price, group, comboMeal)
 					};
 				}
 
@@ -580,7 +580,7 @@ namespace Utilities.MenuGenerators.UberEats
 			return price;
 		}
 
-		private double GetDefaultPrice(double price, ComboGroups group, TSComboMeals comboMeal)
+		private double? GetDefaultPrice(double? price, ComboGroups group, TSComboMeals comboMeal)
 		{
 			var comboMealItems = comboMeal.PromoType == TSConstants.LargeMeal
 				? group.ComboMealItems.Where(item => !item.MenuItemName.Contains(TSConstants.Medium)).ToList()

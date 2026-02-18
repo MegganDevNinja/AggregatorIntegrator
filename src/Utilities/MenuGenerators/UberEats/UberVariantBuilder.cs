@@ -20,7 +20,7 @@ namespace Utilities.MenuGenerators.UberEats
 				id = $"{comboGroup?.Name}_{variantSize}_{_menuItemId++}",
 				title = new Title().CreateTitle($"{comboMealItem?.MenuItemName} {variantSize}"),
 				external_data = variantSize == TSConstants.Only ?
-				$"{comboMealItem?.MenuRefId ?? comboGroup?.MenuItemId} : {comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice ?? comboGroup?.Prices?.FormattedPrice}"
+				$"{comboMealItem?.MenuRefId ?? comboGroup?.MenuItemId} : {comboMealItem?.AlaCarteItemPrices?.FirstOrDefault()?.FormattedPrice ?? comboGroup?.Prices?.FormattedPrice}"
 				: $"{comboMealId} - {comboMealItem?.MenuRefId} : {comboMealItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
 			};
 
@@ -218,6 +218,34 @@ namespace Utilities.MenuGenerators.UberEats
 			return this;
 		}
 
+		public IUberVariantBuilder ConfigureMiscellaneousItem(string mealName, List<ComboMealItems> comboMealItems)
+		{
+			if (comboMealItems is not null)
+			{
+				var defaultItem = GetLowestDefaultItem(comboMealItems ?? new List<ComboMealItems>());
+				var defaultPrice = defaultItem?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0;
+
+				var variantModifierItems = comboMealItems?
+					.Select(item => new Item
+					{
+						id = $"{mealName}_{TSConstants.MiscellaneousItem}_{item.MenuItemName}_{_menuItemId++}",
+						title = new Title().CreateTitle(item.MenuItemName),
+						external_data = $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
+						price_info = new Price_Info
+						{
+							price = (int)item.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents
+						}
+					}).ToList();
+
+				_variant.ModifierItems.AddRange(variantModifierItems);
+
+				CreateModifierGroup(mealName, comboMealItems?.FirstOrDefault()?.MenuItemName ?? string.Empty, 1, 1, variantModifierItems);
+
+				return this;
+			}
+			return this;
+		}
+
 		public IUberVariantBuilder AddModifierGroupsToVariant(bool isSideAndDip = false)
 		{
 			_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
@@ -245,11 +273,13 @@ namespace Utilities.MenuGenerators.UberEats
 		public IUberVariantBuilder ConfigureVariantPrice(List<ComboGroups> comboGroups, int mainItemPrice, string variantSize)
 		{
 			decimal? price = 0;
-			foreach (var group in comboGroups)
+			foreach (var group in comboGroups.Where(group => !group.IsSocks))
 			{
 				if (group.IsMainGroup)
 				{
-					price = Math.Truncate((decimal?)group?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0m);
+					price = variantSize == TSConstants.Only ?
+						Math.Truncate((decimal?)group?.ComboMealItems?.FirstOrDefault()?.AlaCarteItemPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0m)
+						: Math.Truncate((decimal?)group?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.PriceInRandsAndCents ?? 0m);
 					price = variantSize == TSConstants.Only ? price - mainItemPrice : price;
 
 				}

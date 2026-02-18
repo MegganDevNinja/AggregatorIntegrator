@@ -295,6 +295,13 @@ namespace Utilities.MenuBase
 												{
 													Price = p.price,
 													PricingTier = p.priceSequence
+												}).ToList() ?? new List<Prices>(),
+											AlaCarteItemPrices = def?.prices?
+												.Where(GetMenuPricingSequence(rvcRef))
+												.Select(p => new Prices
+												{
+													Price = p.price,
+													PricingTier = p.priceSequence
 												}).ToList() ?? new List<Prices>()
 										};
 									})
@@ -455,6 +462,7 @@ namespace Utilities.MenuBase
 												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 or 1012 ||
 												menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true
 												|| menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true
+												|| menuItem.menuItemId == "9257913" 
 											);
 									})
 									.GroupBy(menuItem =>

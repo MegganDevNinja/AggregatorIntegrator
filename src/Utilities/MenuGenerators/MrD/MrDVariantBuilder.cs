@@ -30,7 +30,7 @@ namespace Utilities.MenuGenerators.MrD
 				name = variantName,
 				id = _uniqueNumberGenerator.NextSet(),
 				sku = variantSize == TSConstants.Only
-				? $"{comboMealItem?.MenuRefId} : {comboMealItem?.ComboPrices.FirstOrDefault()?.Price}"
+				? $"{comboMealItem?.MenuRefId} : {comboMealItem?.AlaCarteItemPrices?.FirstOrDefault()?.Price ?? comboMealItem?.ComboPrices.FirstOrDefault()?.Price}"
 				: $"{comboMealId} - {comboMealItem?.MenuRefId} : {comboMealItem?.ComboPrices.FirstOrDefault()?.Price}"
 			};
 
@@ -105,7 +105,8 @@ namespace Utilities.MenuGenerators.MrD
 
 		public IMrDVariantBuilder ConfigureOptions(ComboGroups comboGroup, List<ComboMealItems> comboMealItems, MrDMenu mrDMenu, string variantSize)
 		{
-			_variant.options.AddRange(CreateVariantOptions(comboGroup, comboMealItems, variantSize, (m) => mrDMenu.options.Add(m)));
+			if(comboMealItems is not null || comboGroup is not null)
+				_variant.options.AddRange(CreateVariantOptions(comboGroup, comboMealItems, variantSize, (m) => mrDMenu.options.Add(m)));
 
 			return this;
 		}
@@ -164,6 +165,8 @@ namespace Utilities.MenuGenerators.MrD
 					: $"{item?.MenuRefId} : {item?.ComboPrices.FirstOrDefault()?.Price ?? 0}",
 					price = (float)((item?.ComboPrices?.FirstOrDefault()?.Price ?? 0m) - (decimal)defaultPrice) < 0 || comboGroups.IsMegaKingBox
 					? 0.00F
+					: comboGroups.IsSocks
+					? (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0)
 					: (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice
 				});
 			}
@@ -426,7 +429,9 @@ namespace Utilities.MenuGenerators.MrD
 				return this;
 			}
 
-			var mainItemPrice = (float)(comboMeal.ComboGroups?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price ?? 0);
+			var mainItemPrice = variantSize == TSConstants.Only 
+				? (float)(comboMeal.ComboGroups?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.AlaCarteItemPrices?.FirstOrDefault()?.Price ?? 0)
+				: (float)(comboMeal.ComboGroups?.FirstOrDefault()?.ComboMealItems?.FirstOrDefault()?.ComboPrices?.FirstOrDefault()?.Price ?? 0);
 			var sides = GetMealSides(comboMeal.ComboGroups ?? new List<ComboGroups>(), variantSize);
 			var drinks = GetMealDrinks(comboMeal.ComboGroups ?? new List<ComboGroups>(), variantSize);
 
