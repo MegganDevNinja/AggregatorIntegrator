@@ -13,10 +13,6 @@
 		public string CodeVerifier { get; set; }
 		public string CodeChallenge { get; set; }
 		public string OrgShortName { get; set; }
-		public string ResetPasswordUrl { get; set; }
-		public string ResetPasswordLogicAppUrl { get; set; }
-		public string FailedNotificationEmailLogicAppUrl { get; set; }
-		public string PriceUpdateLogicAppUrl { get; set; }
 		public bool IgnoreTSFlag { get; set; }
 
 	}
