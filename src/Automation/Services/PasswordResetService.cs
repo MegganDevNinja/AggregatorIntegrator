@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
 using Azure.Security.KeyVault.Secrets;
 using Common;
@@ -13,7 +11,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using PasswordGenerator;
-using PoS;
 using PoS.TransactionServices;
 
 namespace Automation.Services
@@ -65,6 +62,8 @@ namespace Automation.Services
 						{
 							_logger.LogInformation($"Password is expiring in {daysUntilExpiration}, attempting to reset...");
 							shouldReset = true;
+							secret.Value.Properties.Enabled = false;
+							await TriggerResetPasswordLogicAppAsync();
 						}
 						else
 						{
@@ -88,6 +87,28 @@ namespace Automation.Services
 			{
 				_logger.LogError($"Exception trying to retrieve password from Key Vault: {ex.Message}");
 				return false;
+			}
+		}
+
+		public async Task TriggerResetPasswordLogicAppAsync()
+		{
+			try
+			{
+				var response = await _httpClient.PostAsync(new Uri(_settings.TSApiSettings.ResetPasswordLogicAppUrl), null);
+
+				if (response.IsSuccessStatusCode)
+				{
+					_logger.LogInformation("ResetOraclePassword logic app successfully triggered...");
+				}
+				else
+				{
+					_logger.LogError($"Could not trigger ResetOraclePassword logic app: {response.ReasonPhrase}");
+				}
+
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError($"Error trying to trigger ResetOraclePassword logic app: {ex.Message}");
 			}
 		}
 

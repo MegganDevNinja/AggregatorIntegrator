@@ -2,11 +2,13 @@
 using System.Threading.Tasks;
 using Automation.Services;
 using Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Graph;
 
 namespace Automation
 {
@@ -21,6 +23,27 @@ namespace Automation
 			_logger = logger;
 			_settings = settings.Value;
 			_passwordResetService = passwordResetService;
+		}
+
+		[Function("ResetOraclePassword")]
+		public async Task<IActionResult> StartProcessAsync([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
+		{
+			var shouldReset = await _passwordResetService.ShouldResetPasswordAsync();
+
+			if (!shouldReset)
+			{
+				return new OkObjectResult(new
+				{
+					reset = shouldReset,
+					message = "Password reset process did not need to be initiated"
+				});
+			}
+
+			return new OkObjectResult(new
+			{
+				reset = shouldReset,
+				message = "Password reset process successfully initiated"
+			});
 		}
 
 		[Function("GenerateOraclePassword")]
