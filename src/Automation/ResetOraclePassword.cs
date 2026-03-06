@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IO;
 using System.Threading.Tasks;
 using Automation.Services;
 using Common;
@@ -8,8 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.Playwright;
-using Newtonsoft.Json;
 
 namespace Automation
 {
@@ -18,107 +15,66 @@ namespace Automation
 		private readonly ILogger<ResetOraclePassword> _logger;
 		private readonly Settings _settings;
 		private readonly IPasswordResetService _passwordResetService;
-		private readonly IBrowserAutomationService _browserService;
 
-		public ResetOraclePassword(ILogger<ResetOraclePassword> logger, IOptions<Settings> settings, IPasswordResetService passwordResetService,
-			IBrowserAutomationService browserService)
+		public ResetOraclePassword(ILogger<ResetOraclePassword> logger, IOptions<Settings> settings, IPasswordResetService passwordResetService)
 		{
 			_logger = logger;
 			_settings = settings.Value;
 			_passwordResetService = passwordResetService;
-			_browserService = browserService;
 		}
 
-		[Function("ResetOraclePassword")]
-		public async Task<IActionResult> RunAsync([TimerTrigger("%ResetPasswordCronExpression%")] TimerInfo timer)
+		[Function("GenerateOraclePassword")]
+		public async Task<IActionResult> GeneratePasswordAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
-			if (await _passwordResetService.ShouldResetPasswordAsync())
-			{
-				_logger.LogInformation("Password is due for reset. Password reset process starting...");
-			}
-			else
-			{
-				return new StatusCodeResult(StatusCodes.Status200OK);
-			}
-
 			try
 			{
-				var sendEmail = await _browserService.SendResetPasswordEmailAsync(_settings.TSApiSettings.ResetPasswordUrl);
+				_logger.LogInformation("Generating password...");
 
-				if (sendEmail)
+				var generatedPassword = _passwordResetService.GeneratePassword();
+
+				_logger.LogInformation($"Password successfully generated...");
+				
+				var html = await _passwordResetService.BuildPasswordRevealHtml(generatedPassword);
+				await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
+
+				return new ContentResult
 				{
-					await _passwordResetService.TriggerLogicAppAsync();
-				}
-				else
-				{
-					_logger.LogError("Maximum retries reached. Page failed to load properly and could not fill user and org name fields.");
-					return new StatusCodeResult(StatusCodes.Status504GatewayTimeout);
-				}
+					Content = html,
+					ContentType = "text/html",
+					StatusCode = 200
+				};
 			}
 			catch (Exception ex)
 			{
-				_logger.LogError($"Password reset email could not be sent: {ex.Message}");
+				_logger.LogError($"An error occurred during password generation: {ex.Message}");
 				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
 			}
-
-			return new StatusCodeResult(StatusCodes.Status200OK);
 		}
 
-		[Function("CompleteOraclePasswordReset")]
-		public async Task<IActionResult> PasswordResetCompleteAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
+		[Function("ValidateOraclePassword")]
+		public async Task<IActionResult> ValidatePasswordAsync([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = null)] HttpRequest req)
 		{
-			try
-			{
-				_logger.LogInformation("Reading request body...");
-				using var reader = new StreamReader(req.Body);
-				var resetPasswordUrl = await reader.ReadToEndAsync();
-				_logger.LogInformation($"Reset password url received from request body: {resetPasswordUrl}");
+			var isValidationSuccessful = await _passwordResetService.ValidateTSSignIn();
 
-				if (string.IsNullOrEmpty(resetPasswordUrl))
+			if(!isValidationSuccessful)
+			{
+				var errorMessage = "Password reset failed due to unsuccessful sign in to Oracle Transaction Services with the new password.";
+				_logger.LogError(errorMessage);
+
+				return new OkObjectResult(new
 				{
-					_logger.LogError("Request body is empty. Aborting operation.");
-					return new BadRequestObjectResult(new { error = "Request body is empty." });
-				}
-
-				_logger.LogInformation("Generating password...");
-				var generatedPassword = _passwordResetService.GeneratePassword();
-				_logger.LogInformation($"Password successfully generated: {generatedPassword}");
-
-				bool tryFillPasswordFields = await _browserService.TryFillPageFieldsAsync(resetPasswordUrl, generatedPassword);
-
-				if (tryFillPasswordFields)
-				{
-					_logger.LogInformation("Attempting to save password to key vault....");
-					return await _passwordResetService.SavePasswordToKeyVaultAsync(generatedPassword);
-				}
-				else
-				{
-					var errorMessage = "Maximum retries reached. Page failed to load properly and could not fill password fields.";
-
-					return await SendFailedNotificationEmailAsync(errorMessage);
-				}
+					success = false,
+					message = errorMessage
+				});
 			}
-			catch (Exception ex)
+
+			var successMessage = "Password reset validation successfully completed. You have signed in to Oracle with the new password.";
+			_logger.LogInformation(successMessage);
+			return new OkObjectResult(new
 			{
-				var errorMessage = $"An error occurred during the password reset process: {ex.Message}";
-				return await SendFailedNotificationEmailAsync(errorMessage);
-			}
-			finally
-			{
-				_logger.LogInformation("Password reset process successfully completed...");
-			}
-		}
-
-		private async Task<IActionResult> SendFailedNotificationEmailAsync(string errorMessage)
-		{
-			var notificationSent = await _passwordResetService.TriggerFailedNotificationEmailLogicApp(errorMessage);
-
-			if (notificationSent is not OkObjectResult)
-			{
-				_logger.LogError($"Error occurred in logic app: {JsonConvert.SerializeObject(notificationSent)}");
-			}
-
-			return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+				success = true,
+				message = successMessage
+			});
 		}
 	}
 }

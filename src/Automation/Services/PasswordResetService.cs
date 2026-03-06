@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -12,6 +13,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using PasswordGenerator;
+using PoS;
+using PoS.TransactionServices;
 
 namespace Automation.Services
 {
@@ -21,18 +24,20 @@ namespace Automation.Services
 		private readonly SecretClient _secretClient;
 		private readonly Settings _settings;
 		private readonly HttpClient _httpClient;
+		private readonly ITSAuthenticationService _tsAuthService;
 		private readonly IFeatureManager _featureManager;
 		private readonly ISecretClientFactory _secretClientFactory;
 		private readonly List<string> _keyVaultUris;
 
-		public PasswordResetService(ILogger<PasswordResetService> logger, SecretClient secretClient, IOptions<Settings> settings, HttpClient httpClient, IFeatureManager featureManager,
-			ISecretClientFactory secretClientFactory) 
+		public PasswordResetService(ILogger<PasswordResetService> logger, SecretClient secretClient, IOptions<Settings> settings, HttpClient httpClient, ITSAuthenticationService tsAuthSservice,
+			IFeatureManager featureManager, ISecretClientFactory secretClientFactory) 
 		{
 			_logger = logger;
 			_secretClient = secretClient;
 			_secretClientFactory = secretClientFactory;
 			_settings = settings is not null ? settings.Value : throw new ArgumentNullException(nameof(settings));
 			_httpClient = httpClient;
+			_tsAuthService = tsAuthSservice;
 			_featureManager = featureManager;
 			_keyVaultUris = _settings.KeyVaultUris;
 
@@ -86,28 +91,6 @@ namespace Automation.Services
 			}
 		}
 
-		public async Task TriggerLogicAppAsync()
-		{
-			try
-			{
-				var response = await _httpClient.PostAsync(_settings.TSApiSettings.ResetPasswordLogicAppUrl, null);
-
-				if (response.IsSuccessStatusCode)
-				{
-					_logger.LogInformation("OraclePasswordReset logic app successfully triggered...");
-				}
-				else
-				{
-					_logger.LogError($"Could not trigger OraclePasswordReset logic app: {response.ReasonPhrase}");
-				}
-
-			}
-			catch (Exception ex)
-			{
-				_logger.LogError($"Error trying to trigger OraclePasswordReset logic app: {ex.Message}");
-			}
-		}
-
 		public string GeneratePassword()
 		{
 			_logger.LogInformation("Password generation process started...");
@@ -116,27 +99,34 @@ namespace Automation.Services
 			return generator.Next();
 		}
 
+		public async Task<string> BuildPasswordRevealHtml(string password)
+		{
+			_logger.LogInformation($"Searching {AppContext.BaseDirectory} for password reveal Html template");
+
+			var templatePath = Path.Combine(AppContext.BaseDirectory, "HtmlTemplates", "PasswordReveal.html");
+			var html = await File.ReadAllTextAsync(templatePath);
+			return html.Replace("{{NEWPASSWORD}}", password, StringComparison.OrdinalIgnoreCase);
+		}
+
 		public async Task<IActionResult> SavePasswordToKeyVaultAsync(string password)
 		{
 			try
 			{
-				//Save password to all environments in the keyvault i.e kiosk and aggint
-				foreach(var uri in _keyVaultUris)
+				//Save password to the keyvault
+				var uri = _settings.KeyVaultUri;
+				var secretClient = _secretClientFactory.CreateSecretClient(uri);
+				var response = await secretClient.SetSecretAsync(Constants.TSPasswordName, password);
+
+				if (response.Value is not null)
 				{
-					var secretClient = _secretClientFactory.CreateSecretClient(uri);
-					var response = await secretClient.SetSecretAsync(Constants.TSPasswordName, password);
-
-					if (response.Value is not null)
-					{
-						_logger.LogInformation($"Password successfully saved to Key Vault {uri} under secret name '{Constants.TSPasswordName}'.");
-					}
-					else
-					{
-						_logger.LogError($"Failed to save password to Key Vault {uri}: {response.Value}");
-						return new StatusCodeResult(StatusCodes.Status400BadRequest);
-					}
+					_logger.LogInformation($"Password successfully saved to Key Vault {uri} under secret name '{Constants.TSPasswordName}'.");
 				}
-
+				else
+				{
+					_logger.LogError($"Failed to save password to Key Vault {uri}: {response.Value}");
+					return new StatusCodeResult(StatusCodes.Status400BadRequest);
+				}
+				
 				return new StatusCodeResult(StatusCodes.Status200OK);
 			}
 			catch (Exception ex)
@@ -146,31 +136,39 @@ namespace Automation.Services
 			}
 		}
 
-		public async Task<IActionResult> TriggerFailedNotificationEmailLogicApp(string errorMessage)
+		public async Task<bool> ValidateTSSignIn()
 		{
 			try
 			{
-				string message;
-				using var content = new StringContent(errorMessage, Encoding.UTF8, "text/plain");
-				var response = await _httpClient.PostAsync(_settings.TSApiSettings.FailedNotificationEmailLogicAppUrl, content);
+				//Check that password exists
+				var uri = _settings.KeyVaultUri;
+				var secretClient = _secretClientFactory.CreateSecretClient(uri);
+				var response = await secretClient.GetSecretAsync(Constants.TSPasswordName);
 
-				if (response.IsSuccessStatusCode)
+				if (response.Value is not null)
 				{
-					message = "PasswordResetFailedNotification logic app successfully triggered...";
-					_logger.LogInformation(message);
-					return new OkObjectResult(message);
+					_logger.LogInformation($"{Constants.TSPasswordName} successfully retrieved from Key Vault {uri}.");
+					var authorize = await _tsAuthService.Authorize();
+					var signInRedirectUrl = await _tsAuthService.SignIn();
+
+					if(authorize.IsSuccess && !string.IsNullOrEmpty(signInRedirectUrl))
+					{
+						_logger.LogInformation("You have signed in to Oracle. Password reset validation successfully complete.");
+						return true;
+					}
+
+					return false;
 				}
 				else
 				{
-					message = $"Could not trigger PasswordResetFailedNotification logic app: {response.ReasonPhrase}";
-					_logger.LogError(message);
-					return new BadRequestObjectResult(message);
+					_logger.LogError($"Failed to retrieve {Constants.TSPasswordName} from Key Vault {uri}: {response.Value}");
+					return false;
 				}
 			}
-			catch(Exception ex)
+			catch (Exception ex)
 			{
-				_logger.LogError($"Error trying to trigger PasswordResetFailedNotification logic app: {ex.Message}");
-				return new StatusCodeResult(StatusCodes.Status500InternalServerError);
+				_logger.LogError($"Exception trying to sign in to Oracle: {ex.Message}");
+				return false;
 			}
 		}
 	}

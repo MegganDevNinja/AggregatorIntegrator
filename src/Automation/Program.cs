@@ -61,8 +61,7 @@ var host = new HostBuilder()
 	services.AddTransient<TransactionServicesMenuGenerator>();
 	services.AddTransient<TransactionServicesMrDMenuGenerator>();
 	services.AddTransient<ResetOraclePassword>();
-	services.AddSingleton<IPasswordResetService, PasswordResetService>();
-	services.AddSingleton<IBrowserAutomationService, BrowserAutomationService>();
+	services.AddScoped<IPasswordResetService, PasswordResetService>();
 	services.AddSingleton<ISecretClientFactory, SecretClientFactory>();
 	services.AddScoped<ITSMenuBuilder, TSMenuBuilder>();
 	services.AddScoped<IMenuGeneratorBuilder, MenuGeneratorBuilder>();
