@@ -59,6 +59,13 @@ namespace API.Models
 			|| Sku.Contains("9202004");
 
 		public bool IsNuggets => Sku.Contains("1004805");
+		public bool IsChickenOnTheBone => Sku == "1004502"
+			|| Sku == "1004504"
+			|| Sku == "1007194"
+			|| Sku == "1007195"
+			|| Sku == "1007197"
+			|| Sku == "1007024"
+			|| Sku == "1007196";
 
 	}
 }

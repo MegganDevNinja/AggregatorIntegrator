@@ -70,7 +70,9 @@ namespace API.Models.Extensions
 					item.Modifiers is not null
 					? item.Modifiers.AsModifiers() : new List<Order.Item>(),
 					isMainItem: item.Modifiers is not null,
-					isComboMeal: isSkuSplit || item.IsKingSizeCombo || item.IsTwoForDeal || item.IsMegaKingBox)
+					isComboMeal: isSkuSplit || item.IsKingSizeCombo || item.IsTwoForDeal
+						|| item.IsMegaKingBox
+						|| item.IsChickenOnTheBone)
 				};
 
 		}
