@@ -198,6 +198,12 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
       ]
     }
   }
+  dependsOn: [
+    storage
+    hostingPlan
+    AppInsights
+    appConfigurationStore
+  ]
 }
 
 module apiSite 'Websites.bicep' = {
@@ -216,6 +222,12 @@ module apiSite 'Websites.bicep' = {
       AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
     }
   }
+  dependsOn: [
+    storage
+    hostingPlan
+    AppInsights
+    appConfigurationStore
+  ]
 }
 
 module workflowHostSite 'Websites.bicep' = {
@@ -234,6 +246,12 @@ module workflowHostSite 'Websites.bicep' = {
       AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
     }
   }
+  dependsOn: [
+    storage
+    hostingPlan
+    AppInsights
+    appConfigurationStore
+  ]
 }
 
 module mrDHostSite 'Websites.bicep' = {
@@ -252,6 +270,12 @@ module mrDHostSite 'Websites.bicep' = {
       AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
     }
   }
+  dependsOn: [
+    storage
+    hostingPlan
+    AppInsights
+    appConfigurationStore
+  ]
 }
 
 module uberEatsHostSite 'Websites.bicep' = {
@@ -270,6 +294,12 @@ module uberEatsHostSite 'Websites.bicep' = {
       AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
     }
   }
+  dependsOn: [
+    storage
+    hostingPlan
+    AppInsights
+    appConfigurationStore
+  ]
 }
 
 module tracingHostSite 'Websites.bicep' = {
@@ -288,6 +318,12 @@ module tracingHostSite 'Websites.bicep' = {
       AppConfiguration: appConfigurationStore.listKeys().value[0].connectionString
     }
   }
+  dependsOn: [
+    storage
+    hostingPlan
+    AppInsights
+    appConfigurationStore
+  ]
 }
 
 resource apiCreatedSite 'Microsoft.Web/sites@2022-03-01' existing = {
@@ -321,6 +357,11 @@ module applicationGateway 'ApplicationGateway.bicep' = {
     identityId: managedIdentity.id
     keyvaultUri: keyvault.properties.vaultUri
   }
+  dependsOn: [
+    apiCreatedSite
+    keyvault
+    managedIdentity
+  ]
 }
 
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
@@ -414,6 +455,11 @@ module workbooks 'Workbooks.bicep' = {
       url: 'https://${automationFunctionApps.properties.defaultHostName}/api/'
     }
   }
+  dependsOn: [
+    storage
+    logAnalyticalWorkspace
+    automationFunctionApps
+   ]
 }
 
 output apiName string = apiSite.name
