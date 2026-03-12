@@ -462,7 +462,7 @@ namespace Utilities.MenuBase
 												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 or 1012 ||
 												menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true
 												|| menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true
-												|| menuItem.menuItemId == "9257913" 
+												|| menuItem.menuItemId == "9257913" || menuItem.menuItemId == "1004501"
 											);
 									})
 									.GroupBy(menuItem =>

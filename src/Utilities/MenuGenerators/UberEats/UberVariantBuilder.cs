@@ -337,13 +337,17 @@ namespace Utilities.MenuGenerators.UberEats
 		{
 			_variant = new UberEatsVariant();
 
+			var comboMealId = comboMeal.ComboMealId == 0
+				? int.Parse(comboMeal.ComboGroups?.FirstOrDefault()?.ComboMealId)
+				: comboMeal.ComboMealId;
+
 			var mainItem = comboMealItems?.FirstOrDefault() ?? new ComboMealItems();
 
 			_variant.Item = new Item
 			{
 				id = $"{comboMeal.Name}_{_menuItemId++}",
 				title = new Title().CreateTitle(comboMeal.Name),
-				external_data = $"{comboMeal.ComboMealId} - {mainItem.MenuRefId} : {mainItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
+				external_data = $"{comboMealId} - {mainItem.MenuRefId} : {mainItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
 				price_info = new Price_Info
 				{
 					price = 0
@@ -370,7 +374,7 @@ namespace Utilities.MenuGenerators.UberEats
 						: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 						price_info = new Price_Info
 						{
-							price = item.IsDefaultKingSizeComboItems || comboName == TSConstants.MegaKingBox
+							price = item.IsDefaultKingSizeComboItems || comboName == TSConstants.MegaKingBox || groupName == "KVM Dip Pot"
 							? 0
 							: (int)Math.Round((double)(item.ComboPrices.FirstOrDefault()?.PriceInRandsAndCents ?? 0) - (double)(defaultPrice ?? 0))
 						}
@@ -408,9 +412,9 @@ namespace Utilities.MenuGenerators.UberEats
 			return this;
 		}
 
-		public IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCombo)
+		public IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCombo, bool isChickenOnBone)
 		{
-			if (!isKingSizeCombo)
+			if (!isKingSizeCombo && !isChickenOnBone)
 			{
 				_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
 				.Where(group => group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted == 1 && !group.IsAddonModifier)

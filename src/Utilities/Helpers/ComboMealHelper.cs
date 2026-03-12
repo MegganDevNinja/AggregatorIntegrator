@@ -93,7 +93,7 @@ namespace Utilities.Helpers
 
 			if (aggregator == OrderAggregator.UberEats)
 			{
-				comboGroups = !comboMeal.IsKingSizeCmb && !comboMeal.IsMegaKingBox
+				comboGroups = !comboMeal.IsKingSizeCmb && !comboMeal.IsMegaKingBox && !comboMeal.IsChickenOnBone
 				? comboMeal?.ComboGroups.Where(group => !group.IsMainGroup).ToList() ?? new List<ComboGroups>()
 				: comboMeal?.ComboGroups ?? new List<ComboGroups>();
 			}
