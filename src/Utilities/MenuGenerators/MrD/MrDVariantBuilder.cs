@@ -377,7 +377,7 @@ namespace Utilities.MenuGenerators.MrD
 				{
 					id = _uniqueNumberGenerator.NextSet(),
 					name = condiments.Name,
-					maximum_select = condiments.MaximumCount,
+					maximum_select = condiments.CondimentRefItems.Count(),
 					minimum_select = condiments.MinimumCount,
 					sku = condiments.CondimentGroupRefId.ToString(),
 					label = condiments.Name

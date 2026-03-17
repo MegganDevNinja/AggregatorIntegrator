@@ -133,19 +133,21 @@ namespace Automation.Services
 		{
 			try
 			{
-				//Save password to the keyvault
-				var uri = _settings.KeyVaultUri;
-				var secretClient = _secretClientFactory.CreateSecretClient(uri);
-				var response = await secretClient.SetSecretAsync(Constants.TSPasswordName, password);
+				//Save password to keyvault in all environments i.e dev and prod
+				foreach (var uri in _keyVaultUris)
+				{
+					var secretClient = _secretClientFactory.CreateSecretClient(uri);
+					var response = await secretClient.SetSecretAsync(Constants.TSPasswordName, password);
 
-				if (response.Value is not null)
-				{
-					_logger.LogInformation($"Password successfully saved to Key Vault {uri} under secret name '{Constants.TSPasswordName}'.");
-				}
-				else
-				{
-					_logger.LogError($"Failed to save password to Key Vault {uri}: {response.Value}");
-					return new StatusCodeResult(StatusCodes.Status400BadRequest);
+					if (response.Value is not null)
+					{
+						_logger.LogInformation($"Password successfully saved to Key Vault {uri} under secret name '{Constants.TSPasswordName}'.");
+					}
+					else
+					{
+						_logger.LogError($"Failed to save password to Key Vault {uri}: {response.Value}");
+						return new StatusCodeResult(StatusCodes.Status400BadRequest);
+					}
 				}
 				
 				return new StatusCodeResult(StatusCodes.Status200OK);
