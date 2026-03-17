@@ -52,14 +52,14 @@ namespace Utilities.MenuGenerators.UberEats
 							quantity = new QuantityConstraint
 							{
 								min_permitted = condimentGroup.MinimumCount,
-								max_permitted = condimentGroup.MaximumCount
+								max_permitted = condimentGroup.CondimentRefItems.Count()
 							}
 						}
 					}).ToList();
 
 				_variant.ModifierItems.AddRange(variantModifierItems);
 
-				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
+				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.CondimentRefItems.Count(), variantModifierItems);
 			}
 
 			return this;
@@ -146,7 +146,7 @@ namespace Utilities.MenuGenerators.UberEats
 
 				_variant.ModifierItems?.AddRange(variantModifierItems);
 
-				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems, isSideCondiment);
+				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.CondimentRefItems.Count(), variantModifierItems, isSideCondiment);
 
 				var condimentModifierGroup = _variant.ModifierGroups.LastOrDefault(x => x.title.translations.FirstOrDefault().Value == condimentGroup?.Name);
 
@@ -185,7 +185,7 @@ namespace Utilities.MenuGenerators.UberEats
 
 					_variant.ModifierItems?.AddRange(variantModifierItems);
 
-					CreateModifierGroup(outlierMeal.Name, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
+					CreateModifierGroup(outlierMeal.Name, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.CondimentRefItems.Count(), variantModifierItems);
 				}
 			}
 
