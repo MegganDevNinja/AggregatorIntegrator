@@ -19,7 +19,7 @@ namespace Utilities.Interfaces
 		IUberVariantBuilder ConfigureComboGroups(List<ComboMealItems> comboMealItems, string comboGroupName, bool isMainGroup, string comboMealName, bool petBottleStore);
 		IUberVariantBuilder ConfigureOutlierItems(TSComboMeals comboMeals, ComboGroups comboGroup, int mainItemPrice);
 		IUberVariantBuilder ConfigureOutlierCondiments(TSComboMeals outlierMeal, ComboGroups comboGroup);
-		IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCmb);
+		IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCmb, bool isChickenOnBone);
 		UberEatsVariant BuildVariant();
 	}
 }

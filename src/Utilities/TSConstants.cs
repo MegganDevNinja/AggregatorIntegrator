@@ -14,6 +14,8 @@ namespace Utilities
 			"Chilli Cheese Bites",
 			"Crispy Dunked Wings",
 			"Dunked Wings",
+			"1 Piece Chicken & Fries",
+			"2 Piece Chicken & Fries",
 			"Nacho Cheese Loaded Fries",
 			"Bacon Loaded Fries",
 			"Fries",
@@ -102,6 +104,9 @@ namespace Utilities
 		public const string NoShakes = "NoShakes";
 		public const string PET = "PET";
 		public const string MiscellaneousItem = "Miscellaneous";
+		public const string KVMDipPots = "KVM Dip Pot";
+		public const string ChickenPiece = "1004501";
+		public const string DippingSauce = "9201098";
 
 		internal static Regex BeverageExclusions = new Regex(@"\b(small|medium|large|peach|lemon|berry blaze|apple|tall|short|single|double)\b\s*", RegexOptions.IgnoreCase);
 	}

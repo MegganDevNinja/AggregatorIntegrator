@@ -57,7 +57,7 @@ namespace Utilities.Strategies
 			}
 
 			variant = _uberVariantBuilder
-				.AddStandaloneModifierGroups(comboMeal.IsKingSizeCmb)
+				.AddStandaloneModifierGroups(comboMeal.IsKingSizeCmb, comboMeal.IsChickenOnBone)
 				.ConfigureVariantPrice(comboMeal?.ComboGroups ?? new List<ComboGroups>(), priceInfo.price, TSConstants.StandaloneMeal)
 				.BuildVariant();
 
@@ -72,7 +72,7 @@ namespace Utilities.Strategies
 			var addonList = new List<MrD.Menu.AddOnReference>();
 			bool addonSectionCreated = false;
 
-			if (comboMeal.IsKingSizeCmb || comboMeal.IsMegaKingBox)
+			if (comboMeal.IsKingSizeCmb || comboMeal.IsMegaKingBox || comboMeal.IsChickenOnBone)
 			{
 				var addonItems = _comboGroups;
 				var options = comboMeal.ComboGroups.Except(addonItems).ToList();
@@ -91,12 +91,16 @@ namespace Utilities.Strategies
 						.ConfigureAddons(addonItem, TSConstants.StandaloneMeal, ref addonSectionCreated, addonList, mrDMenu, isMainGroup: isMainGroup);
 				}
 
+				mainItemCount = 0;
 				foreach (var option in options)
 				{
+					mainItemCount++;
+					var isMainGroup = option.IsMainGroup && mainItemCount == 1;
+
 					option.ComboMealItems = ComboMealHelper.FilterDrinks(option.ComboMealItems, TSConstants.StandaloneMeal, comboMeal.IsPromoMeal, petBottleStore);
 
 					_mrdVariantBuilder
-							.ConfigureOptions(option, option.ComboMealItems, mrDMenu, TSConstants.StandaloneMeal);
+							.ConfigureOptions(option, option.ComboMealItems, mrDMenu, TSConstants.StandaloneMeal, comboMeal.IsChickenOnBone, isMainGroup);
 				}
 
 				variant = _mrdVariantBuilder

@@ -251,6 +251,7 @@ namespace Utilities.MenuGenerators.MrD
 			{
 				var sides = meal?.ComboGroups.FirstOrDefault(grp => grp.Name.Contains(TSConstants.Sides))
 				?? new ComboGroups();
+				var isConfigureStandardAddons = true;
 
 				_mrDVariantBuilder
 					.ConfigureAddons(
@@ -259,7 +260,8 @@ namespace Utilities.MenuGenerators.MrD
 						ref addonSectionCreated,
 						addons,
 						_mrdMenu,
-						meal?.IsStandardCombo ?? false);
+						meal?.IsStandardCombo ?? false,
+						isConfigureStandardAddons: isConfigureStandardAddons);
 			}
 		}
 

@@ -35,32 +35,24 @@ namespace Utilities.MenuGenerators.UberEats
 						.Where(HasRefItems))
 					.ToList();
 
-			foreach (var condimentGroup in condimentGroups.OrderByDescending(condiment => condiment.CondimentGroupRefId))
-			{
-				var variantModifierItems = condimentGroup.CondimentRefItems.Where(name => !string.IsNullOrEmpty(name.Name))
-					.Select(condimentItem => new Item
+		foreach (var condimentGroup in condimentGroups.OrderByDescending(condiment => condiment.CondimentGroupRefId))
+		{
+			var variantModifierItems = condimentGroup.CondimentRefItems.Where(name => !string.IsNullOrEmpty(name.Name))
+				.Select(condimentItem => new Item
+				{
+					id = $"{comboMealName}_{condimentItem.Name}_{_menuItemId++}",
+					title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
+					external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice ?? 0}",
+					price_info = new Price_Info
 					{
-						id = $"{comboMealName}_{condimentItem.Name}_{_menuItemId++}",
-						title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
-						external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice ?? 0}",
-						price_info = new Price_Info
-						{
-							price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
-						},
-						quantity_info = new Quantity_Info
-						{
-							quantity = new QuantityConstraint
-							{
-								min_permitted = condimentGroup.MinimumCount,
-								max_permitted = condimentGroup.MaximumCount
-							}
-						}
-					}).ToList();
+						price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
+					}
+				}).ToList();
 
-				_variant.ModifierItems.AddRange(variantModifierItems);
+			_variant.ModifierItems.AddRange(variantModifierItems);
 
-				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
-			}
+			CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
+		}
 
 			return this;
 		}
@@ -249,8 +241,9 @@ namespace Utilities.MenuGenerators.UberEats
 		public IUberVariantBuilder AddModifierGroupsToVariant(bool isSideAndDip = false)
 		{
 			_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
-				.Where(group =>
-					group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted == 1).Select(x => x.id));
+		.Where(group =>
+			group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted > 0 )
+		.Select(x => x.id));
 
 			if (isSideAndDip)
 			{
@@ -337,13 +330,17 @@ namespace Utilities.MenuGenerators.UberEats
 		{
 			_variant = new UberEatsVariant();
 
+			var comboMealId = comboMeal.ComboMealId == 0
+				? int.Parse(comboMeal.ComboGroups?.FirstOrDefault()?.ComboMealId)
+				: comboMeal.ComboMealId;
+
 			var mainItem = comboMealItems?.FirstOrDefault() ?? new ComboMealItems();
 
 			_variant.Item = new Item
 			{
 				id = $"{comboMeal.Name}_{_menuItemId++}",
 				title = new Title().CreateTitle(comboMeal.Name),
-				external_data = $"{comboMeal.ComboMealId} - {mainItem.MenuRefId} : {mainItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
+				external_data = $"{comboMealId} - {mainItem.MenuRefId} : {mainItem?.ComboPrices?.FirstOrDefault()?.FormattedPrice}",
 				price_info = new Price_Info
 				{
 					price = 0
@@ -370,7 +367,7 @@ namespace Utilities.MenuGenerators.UberEats
 						: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 						price_info = new Price_Info
 						{
-							price = item.IsDefaultKingSizeComboItems || comboName == TSConstants.MegaKingBox
+							price = item.IsDefaultKingSizeComboItems || comboName == TSConstants.MegaKingBox || groupName == TSConstants.KVMDipPots
 							? 0
 							: (int)Math.Round((double)(item.ComboPrices.FirstOrDefault()?.PriceInRandsAndCents ?? 0) - (double)(defaultPrice ?? 0))
 						}
@@ -408,9 +405,9 @@ namespace Utilities.MenuGenerators.UberEats
 			return this;
 		}
 
-		public IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCombo)
+		public IUberVariantBuilder AddStandaloneModifierGroups(bool isKingSizeCombo, bool isChickenOnBone)
 		{
-			if (!isKingSizeCombo)
+			if (!isKingSizeCombo && !isChickenOnBone)
 			{
 				_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
 				.Where(group => group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted == 1 && !group.IsAddonModifier)
