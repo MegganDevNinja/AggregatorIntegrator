@@ -283,7 +283,7 @@ namespace Utilities.MenuGenerators.MrD
 					: $"{item.MenuRefId} : {item.ComboPrices?.FirstOrDefault()?.Price}",
 					send_down_extras = true,
 					send_down_options = true,
-					price = item.IsDefaultKingSizeComboItems || isMegaKingBox || item.MenuRefId == "9201098"
+					price = item.IsDefaultKingSizeComboItems || isMegaKingBox || item.MenuRefId == TSConstants.DippingSauce
 					? 0
 					: defaultItem?.ComboPrices is null
 					? (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0)
@@ -314,7 +314,7 @@ namespace Utilities.MenuGenerators.MrD
 			{
 				var defaultItem = GetLowestDefaultItem(comboMealItems);
 				var variantID = _uniqueNumberGenerator.NextSet();
-				var price = item.IsDefaultKingSizeComboItems || isMegaKingBox || item.MenuRefId == "9201098"
+				var price = item.IsDefaultKingSizeComboItems || isMegaKingBox || item.MenuRefId == TSConstants.DippingSauce
 				? 0
 				: defaultItem?.ComboPrices is null
 				? (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0)
@@ -416,7 +416,7 @@ namespace Utilities.MenuGenerators.MrD
 					var defaultItem = GetLowestDefaultItem(item?.ComboMealItems ?? new List<ComboMealItems>());
 
 					defaultItem = defaultItem?.ComboPrices is null
-						? item?.ComboMealItems.FirstOrDefault(x => x.IsDefaultKingSizeComboItems || x.MenuRefId == "9201098")
+						? item?.ComboMealItems.FirstOrDefault(x => x.IsDefaultKingSizeComboItems || x.MenuRefId == TSConstants.DippingSauce)
 						: defaultItem;
 
 					_variant.price += (float)(defaultItem?.ComboPrices?.FirstOrDefault()?.Price ?? 0);

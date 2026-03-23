@@ -367,7 +367,7 @@ namespace Utilities.MenuGenerators.UberEats
 						: $"{item.MenuRefId} : {item.ComboPrices.FirstOrDefault()?.FormattedPrice}",
 						price_info = new Price_Info
 						{
-							price = item.IsDefaultKingSizeComboItems || comboName == TSConstants.MegaKingBox || groupName == "KVM Dip Pot"
+							price = item.IsDefaultKingSizeComboItems || comboName == TSConstants.MegaKingBox || groupName == TSConstants.KVMDipPots
 							? 0
 							: (int)Math.Round((double)(item.ComboPrices.FirstOrDefault()?.PriceInRandsAndCents ?? 0) - (double)(defaultPrice ?? 0))
 						}
