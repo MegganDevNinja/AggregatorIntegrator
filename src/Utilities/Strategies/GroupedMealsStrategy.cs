@@ -55,7 +55,7 @@ namespace Utilities.Strategies
 				variants.Add(_uberVariantBuilder
 						.BuildAlacarteItem(alacarteItem, TSConstants.Only, alacarteItem.ComboMealId)
 						.ConfigureCondiments(alacarteItem.Name, alacarteItem.ComboMealItems)
-						.AddModifierGroupsToVariant(false)
+						.AddModifierGroupsToVariant(_isSideAndDip)
 						.ConfigureGroupedVariantPrice(mainItem, priceInfo?.price ?? 0, TSConstants.Only)
 						.BuildVariant());
 

@@ -169,7 +169,7 @@ namespace Utilities.MenuGenerators.MrD
 					? 0.00F
 					: comboGroups.IsSocks
 					? (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0)
-					: (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice
+					: (float)(item?.ComboPrices?.FirstOrDefault()?.Price ?? 0) - defaultPrice,
 				});
 			}
 
@@ -207,11 +207,13 @@ namespace Utilities.MenuGenerators.MrD
 
 		private void PopulateCondimentOptions(List<Option> options, Condiments condiment)
 		{
-			var condimentOption = new Option()
+		var condimentOption = new Option()
 			{
 				id = _uniqueNumberGenerator.NextSet(),
 				name = condiment.Name,
-				maximum_select = condiment.CondimentRefItems.Count(),
+				maximum_select = condiment.MaximumCount > 0 
+					? condiment.MaximumCount 
+					: condiment.CondimentRefItems.Count(),
 				minimum_select = condiment.MinimumCount,
 				sku = condiment.CondimentGroupRefId.ToString(),
 				label = condiment.Name
@@ -373,15 +375,17 @@ namespace Utilities.MenuGenerators.MrD
 			foreach (var condiments in condimentGroups.Condiments)
 			{
 
-				var option = new Option()
-				{
-					id = _uniqueNumberGenerator.NextSet(),
-					name = condiments.Name,
-					maximum_select = condiments.CondimentRefItems.Count(),
-					minimum_select = condiments.MinimumCount,
-					sku = condiments.CondimentGroupRefId.ToString(),
-					label = condiments.Name
-				};
+			var option = new Option()
+			{
+				id = _uniqueNumberGenerator.NextSet(),
+				name = condiments.Name,
+				maximum_select = condiments.MaximumCount > 0 
+					? condiments.MaximumCount 
+					: condiments.CondimentRefItems.Count(),
+				minimum_select = condiments.MinimumCount,
+				sku = condiments.CondimentGroupRefId.ToString(),
+				label = condiments.Name
+			};
 
 				foreach (var condimentItem in condiments.CondimentRefItems)
 				{

@@ -35,32 +35,24 @@ namespace Utilities.MenuGenerators.UberEats
 						.Where(HasRefItems))
 					.ToList();
 
-			foreach (var condimentGroup in condimentGroups.OrderByDescending(condiment => condiment.CondimentGroupRefId))
-			{
-				var variantModifierItems = condimentGroup.CondimentRefItems.Where(name => !string.IsNullOrEmpty(name.Name))
-					.Select(condimentItem => new Item
+		foreach (var condimentGroup in condimentGroups.OrderByDescending(condiment => condiment.CondimentGroupRefId))
+		{
+			var variantModifierItems = condimentGroup.CondimentRefItems.Where(name => !string.IsNullOrEmpty(name.Name))
+				.Select(condimentItem => new Item
+				{
+					id = $"{comboMealName}_{condimentItem.Name}_{_menuItemId++}",
+					title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
+					external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice ?? 0}",
+					price_info = new Price_Info
 					{
-						id = $"{comboMealName}_{condimentItem.Name}_{_menuItemId++}",
-						title = new Title().CreateTitle(condimentItem.Name ?? "Empty"),
-						external_data = $"{condimentItem.CondimentId} - {Constants.Condiment} : {condimentItem.Prices.FirstOrDefault()?.FormattedPrice ?? 0}",
-						price_info = new Price_Info
-						{
-							price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
-						},
-						quantity_info = new Quantity_Info
-						{
-							quantity = new QuantityConstraint
-							{
-								min_permitted = condimentGroup.MinimumCount,
-								max_permitted = condimentGroup.CondimentRefItems.Count()
-							}
-						}
-					}).ToList();
+						price = (int)Math.Round(condimentItem.Prices.FirstOrDefault()?.PriceInRandsAndCents ?? 0)
+					}
+				}).ToList();
 
-				_variant.ModifierItems.AddRange(variantModifierItems);
+			_variant.ModifierItems.AddRange(variantModifierItems);
 
-				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.CondimentRefItems.Count(), variantModifierItems);
-			}
+			CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
+		}
 
 			return this;
 		}
@@ -146,7 +138,7 @@ namespace Utilities.MenuGenerators.UberEats
 
 				_variant.ModifierItems?.AddRange(variantModifierItems);
 
-				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.CondimentRefItems.Count(), variantModifierItems, isSideCondiment);
+				CreateModifierGroup(comboMealName, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems, isSideCondiment);
 
 				var condimentModifierGroup = _variant.ModifierGroups.LastOrDefault(x => x.title.translations.FirstOrDefault().Value == condimentGroup?.Name);
 
@@ -185,7 +177,7 @@ namespace Utilities.MenuGenerators.UberEats
 
 					_variant.ModifierItems?.AddRange(variantModifierItems);
 
-					CreateModifierGroup(outlierMeal.Name, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.CondimentRefItems.Count(), variantModifierItems);
+					CreateModifierGroup(outlierMeal.Name, condimentGroup.Name, condimentGroup.MinimumCount, condimentGroup.MaximumCount, variantModifierItems);
 				}
 			}
 
@@ -249,8 +241,9 @@ namespace Utilities.MenuGenerators.UberEats
 		public IUberVariantBuilder AddModifierGroupsToVariant(bool isSideAndDip = false)
 		{
 			_variant.Item.modifier_group_ids.ids.AddRange(_variant.ModifierGroups
-				.Where(group =>
-					group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted == 1).Select(x => x.id));
+		.Where(group =>
+			group.IsMandatoryModifierGroup || group.quantity_info.quantity.min_permitted > 0 )
+		.Select(x => x.id));
 
 			if (isSideAndDip)
 			{
