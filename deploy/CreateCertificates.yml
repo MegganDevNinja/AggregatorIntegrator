@@ -5,7 +5,7 @@ pool:
 
 variables:
   - name: serviceConnection
-    value: "sc-bk-dev"
+    value: "sc-bk-dev-oidc"
 
 # Bi-weekly schedule (1st and 15th of every month)
 schedules:
