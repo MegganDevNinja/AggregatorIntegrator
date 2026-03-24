@@ -1,6 +1,5 @@
 param siteName string
 param serverFarmId string
-param addIpRuleForKiosk bool
 param connectionStrings object = {
   AppInsights: ''
   AppConfiguration: ''
@@ -67,15 +66,7 @@ resource webSite 'Microsoft.Web/sites@2021-02-01' = {
           name: 'Deny All'
           ipAddress: 'Any'
         }
-      ], addIpRuleForKiosk ? [
-        {
-          name: 'aggint-${siteSecurity.vnetName}'
-          vnetSubnetResourceId:siteSecurity.aggintVnetId
-          action: 'Allow'
-          tag: 'Default'
-          priority: 304
-        }
-      ] : [])
+      ])
     }
   }
 }
