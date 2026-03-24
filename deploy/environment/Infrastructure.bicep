@@ -6,7 +6,7 @@ param DeployWorkflowAppServicePlan bool
 param ScaleUpCronExpression string = '0 */5 * * * *'
 param ScaleDownCronExpression string = '5 0 * * *'
 param PlaywrightBrowserPath string = 'C:\\home\\data'
-param ResetPasswordCronExpression string = '0 0 1 * * *'
+param ResetPasswordCronExpression string = '0 0 11 * * *'
 param PASSWORD_VALIDITY_DAYS string = '60'
 
 var SystemName = 'aggint'
