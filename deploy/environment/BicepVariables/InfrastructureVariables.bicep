@@ -8,7 +8,6 @@ param automationFunctionApps object
 param devopsServicePrincipalId string
 param stefanObjectId string
 param megganObjectId string
-param johanObjectId string
 param mickyleObjectId string
 param prodFunctionAppObjectId string
 
@@ -141,23 +140,6 @@ output  DevAccessPolicies array = [
     }
   }
   {
-    objectId: johanObjectId
-    tenantId: subscription().tenantId
-    permissions: {
-      secrets: [
-        'get'
-        'list'
-      ]
-      certificates: [
-        'get'
-        'list'
-        'update'
-        'create'
-        'import'
-      ]
-    }
-  }
-  {
     objectId: mickyleObjectId
     tenantId: subscription().tenantId
     permissions: {
@@ -271,6 +253,59 @@ output  ProdAccessPolicies array = [
     permissions: {
       secrets: [
         'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: stefanObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: megganObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'set'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: mickyleObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'set'
         'list'
       ]
       certificates: [

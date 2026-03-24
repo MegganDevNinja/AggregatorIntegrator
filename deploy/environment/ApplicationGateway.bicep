@@ -1,7 +1,6 @@
 param systemName string
 param envName string
 param apiHostName string
-param apiKioskHostName string
 param location string = resourceGroup().location
 param identityId string
 param keyvaultUri string
@@ -58,29 +57,6 @@ resource wafPolicies 'Microsoft.Network/ApplicationGatewayWebApplicationFirewall
             negationConditon: false
             matchValues: [
               'ubereats'
-            ]
-            transforms: [
-              'Lowercase'
-            ]
-          }
-        ]
-      }
-      {
-        name: 'allowKiosk'
-        priority: 12
-        ruleType: 'MatchRule'
-        action: 'Allow'
-        matchConditions: [
-          {
-            matchVariables: [
-              {
-                variableName: 'RequestUri'
-              }
-            ]
-            operator: 'Contains'
-            negationConditon: false
-            matchValues: [
-              'kiosk'
             ]
             transforms: [
               'Lowercase'
@@ -207,16 +183,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
            ]
         }
       }
-      {
-        name:'bp-api-kiosk-${envName}'
-        properties:{
-           backendAddresses:[
-            {
-              fqdn: apiKioskHostName
-            }
-           ]
-        }
-      }
     ]
     probes: [
       {
@@ -294,20 +260,6 @@ resource applicationGateway 'Microsoft.Network/applicationGateways@2021-05-01' =
                 }
                 backendHttpSettings: {
                   id: resourceId('Microsoft.Network/applicationGateways/backendHttpSettingsCollection', 'agw-${systemName}-${envName}', 'https_internal')
-                }
-              }
-            }
-            {
-              name: 'pathRule2'
-              properties: {
-                paths: [
-                  '/Kiosk*'
-                ]
-                backendAddressPool: {
-                  id: '${applicationGatewayId}/backendAddressPools/bp-api-kiosk-${envName}'
-                }
-                backendHttpSettings: {
-                  id: '${applicationGatewayId}/backendHttpSettingsCollection/https_internal'
                 }
               }
             }

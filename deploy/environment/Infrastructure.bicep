@@ -6,7 +6,7 @@ param DeployWorkflowAppServicePlan bool
 param ScaleUpCronExpression string = '0 */5 * * * *'
 param ScaleDownCronExpression string = '5 0 * * *'
 param PlaywrightBrowserPath string = 'C:\\home\\data'
-param ResetPasswordCronExpression string = '0 0 1 * * *'
+param ResetPasswordCronExpression string = '0 0 11 * * *'
 param PASSWORD_VALIDITY_DAYS string = '60'
 
 var SystemName = 'aggint'
@@ -200,9 +200,6 @@ resource automationFunctionApps 'Microsoft.Web/sites@2021-02-01' = {
   }
   dependsOn: [
     storage
-    hostingPlan
-    AppInsights
-    appConfigurationStore
   ]
 }
 
@@ -212,7 +209,6 @@ module apiSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:apiSiteSettings.name
     defaultLocation: webAppsLocation.location
-    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: externalSubnet.id
       vnetName: externalSubnet.name
@@ -224,9 +220,6 @@ module apiSite 'Websites.bicep' = {
   }
   dependsOn: [
     storage
-    hostingPlan
-    AppInsights
-    appConfigurationStore
   ]
 }
 
@@ -236,7 +229,6 @@ module workflowHostSite 'Websites.bicep' = {
     serverFarmId: serverFarmId
     siteName:WorkflowHostSiteSettings.name
     defaultLocation: webAppsLocation.location
-    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -248,9 +240,6 @@ module workflowHostSite 'Websites.bicep' = {
   }
   dependsOn: [
     storage
-    hostingPlan
-    AppInsights
-    appConfigurationStore
   ]
 }
 
@@ -260,7 +249,6 @@ module mrDHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:mrDHost.name
     defaultLocation: webAppsLocation.location
-    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -272,9 +260,6 @@ module mrDHostSite 'Websites.bicep' = {
   }
   dependsOn: [
     storage
-    hostingPlan
-    AppInsights
-    appConfigurationStore
   ]
 }
 
@@ -283,7 +268,6 @@ module uberEatsHostSite 'Websites.bicep' = {
   params:{
     serverFarmId:hostingPlan.id
     siteName:uberEatsHost.name
-    addIpRuleForKiosk : false
     defaultLocation: webAppsLocation.location
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
@@ -296,9 +280,6 @@ module uberEatsHostSite 'Websites.bicep' = {
   }
   dependsOn: [
     storage
-    hostingPlan
-    AppInsights
-    appConfigurationStore
   ]
 }
 
@@ -308,7 +289,6 @@ module tracingHostSite 'Websites.bicep' = {
     serverFarmId:hostingPlan.id
     siteName:tracingHost.name
     defaultLocation: webAppsLocation.location
-    addIpRuleForKiosk : false
     siteSecurity:{
       accessibleVnetId: managementSubnet.id
       vnetName: managementSubnet.name
@@ -320,9 +300,6 @@ module tracingHostSite 'Websites.bicep' = {
   }
   dependsOn: [
     storage
-    hostingPlan
-    AppInsights
-    appConfigurationStore
   ]
 }
 
@@ -352,16 +329,10 @@ module applicationGateway 'ApplicationGateway.bicep' = {
     envName: EnvName
     systemName: SystemName
     apiHostName: apiCreatedSite.properties.defaultHostName
-    apiKioskHostName: 'wa-kioskint-api-${EnvName}.azurewebsites.net'
     location: webAppsLocation.location
     identityId: managedIdentity.id
     keyvaultUri: keyvault.properties.vaultUri
   }
-  dependsOn: [
-    apiCreatedSite
-    keyvault
-    managedIdentity
-  ]
 }
 
 resource appConfigurationStore 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
@@ -385,7 +356,6 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     workflowHostCreatedSite: workflowHostCreatedSite
     stefanObjectId: 'a751cec4-4e4c-46ee-b1ac-ce884f2eaada'
     megganObjectId: 'd03f7825-4428-4d91-bcfe-52d38c137b81'
-    johanObjectId: '6763acc0-e9af-47e9-b8cc-39dbf6073941'
     mickyleObjectId: '3b33062c-0693-4605-91fb-279f3e491e18'
     prodFunctionAppObjectId: 'fdcc1143-ae5f-4851-a87d-582ec10e0968'
   }
@@ -457,8 +427,6 @@ module workbooks 'Workbooks.bicep' = {
   }
   dependsOn: [
     storage
-    logAnalyticalWorkspace
-    automationFunctionApps
    ]
 }
 
