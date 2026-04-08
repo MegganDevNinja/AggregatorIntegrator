@@ -18,8 +18,7 @@ namespace Utilities
 			"2 Piece Chicken & Fries",
 			"Nacho Cheese Loaded Fries",
 			"Bacon Loaded Fries",
-			"Fries",
-			"Spongebob Socks"
+			"Fries"
 		};
 
 		internal static List<string> SideDipGroups = new()
