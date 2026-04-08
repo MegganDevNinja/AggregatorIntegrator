@@ -138,13 +138,7 @@ namespace AggregatorIntegrator.Contracts
 		public IReadOnlyList<Tender> Tenders { get; set; } = default!;
 
 		public string OrderDisplayId(string displayId) => !string.IsNullOrEmpty(displayId) ? displayId : Id;
-
-		public string ReceiptText(int orderType, string displayId) => 
-			orderType == 2 
-			|| orderType == 4 
-			|| string.IsNullOrEmpty(TableNumber) 
-			? OrderDisplayId(displayId)
-			: $"{OrderDisplayId(displayId)}(Tbl:{TableNumber})";
+		public int RvcRef => Aggregator == OrderAggregator.MrD ? 301 : 401;
 
 		public bool IsKioskOrder { get; set; } = false;
 

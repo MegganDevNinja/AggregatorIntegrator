@@ -4,16 +4,18 @@ using System.Linq;
 using System.Threading.Tasks;
 using AggregatorIntegrator.Contracts;
 using Common;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using NServiceBus;
 using Persistence;
 using PoS.Contracts.Commands;
 using PoS.Contracts.Events;
+using PoS.Exceptions;
 using PoS.TransactionServices.Orders;
 using ComboMeals = PoS.TransactionServices.Orders.ComboMeals;
 using Condiments = PoS.TransactionServices.Orders.Condiments;
-using KioskConfirmOrder = Kiosk.Contracts.Commands.ConfirmOrder;
 using MrDConfirmOrder = MrD.Contracts.Commands.ConfirmOrder;
 using UberConfirmOrder = UberEats.Contracts.Commands.ConfirmOrder;
 
@@ -24,55 +26,91 @@ namespace PoS.Handlers
 		private readonly Repository _repository;
 		private readonly TransactionService _transactionService;
 		private readonly ILogger _logger;
+		private readonly Settings _settings;
 
-		public TSCreateOrderHandler(ILogger<TSCreateOrderHandler> logger, Repository repository, TransactionService transactionService)
+		public TSCreateOrderHandler(ILogger<TSCreateOrderHandler> logger, Repository repository, TransactionService transactionService, IOptions<Settings> settings)
 		{
 			_repository = repository;
 			_transactionService = transactionService;
 			_logger = logger;
+			_settings = settings.Value;
 		}
 		public async Task Handle(TSPrepareOrder message, IMessageHandlerContext context)
 		{
-
 			var order = await _repository.Get(message.OrderId).ConfigureAwait(false);
 			_logger.LogTrace($"Retrieved order {message.OrderId} for TSPrepareOrder: {JsonConvert.SerializeObject(order)}");
 
-			var rvcRef = order.Aggregator switch
+			var request = await CreateOrderRequestAsync(message, context, order);
+
+			if(request is not null)
 			{
-				OrderAggregator.Kiosk => 701,
-				OrderAggregator.MrD => 301,
-				OrderAggregator.UberEats => 401
-			};
+				var response = await _transactionService.PostCheckAsync(request, "BKS", order.StoreId, order.RvcRef.ToString());
 
-			var orderType = message.Aggregator == OrderAggregator.Kiosk
-				? order.TSOrderType
-				: 4; //Delivery will always remain 4
+				if (response.IsSuccess)
+				{
+					await context.Send(order.Aggregator switch
+					{
+						OrderAggregator.MrD => CreateMrDConfirmOrder(order, message),
+						OrderAggregator.UberEats => UberConfirmOrder(order, message),
+						_ => throw new NotSupportedException($"Unsupported aggregator: {order.Aggregator}")
+					});
+					return;
+				}
+				else
+				{
+					//Retry transient errors twice
+					_ = context.MessageHeaders.TryGetValue(Headers.DelayedRetries, out var retries);
+					_ = int.TryParse(retries, out var retryCount);
 
-			var request = new PostCheckRequest();
+					if (!string.IsNullOrEmpty(response.Error) && _settings.RetryErrors.Any(err => response.Error.Contains(err, StringComparison.OrdinalIgnoreCase)) && retryCount <= 1)
+					{
+						_logger.LogError($"Transient error injecting Order: {message.OrderId} for Store: {order.StoreId} with error: {response.Error}. Retrying order attempt: {retryCount}");
+						throw new ForceRetryException(response.Error);
+					}
 
+					//Abandon order for non-transient errors or if retry attempts are exhausted
+					_logger.LogTrace($"Error injecting Order: {message.OrderId} for Store: {order.StoreId} with error: {response.Error}");
+					await context.Publish(new OrderAbandoned
+					{
+						OrderId = message.OrderId,
+						StoreId = order.StoreId,
+						DisplayId = message.DisplayId,
+						Error = response.Error
+					});
+					return;
+				}
+			}
+
+			_logger.LogError($"Post Check request returned null for orderId {message.OrderId}");
+		}
+
+		private async Task<PostCheckRequest> CreateOrderRequestAsync(TSPrepareOrder message, IMessageHandlerContext context, Order order)
+		{
 			try
 			{
-				request = new PostCheckRequest
+				var request = new PostCheckRequest
 				{
 					header = new Header
 					{
 						orgShortName = "BKS",
 						locRef = order.StoreId,
-						rvcRef = rvcRef,
-						orderTypeRef = orderType,
+						rvcRef = order.RvcRef,
+						orderTypeRef = 4,
 						idempotencyId = Guid.NewGuid().ToString(),
 						checkEmployeeRef = 11033,
-						checkName = order.ReceiptText(orderType, message.DisplayId).RemoveSystemUniqueness(),
+						checkName = order.OrderDisplayId(message.DisplayId),
 						guestCount = 1
 					},
 					menuItems = order.Items.Any(x => !x.IsComboMeal)
 					? GetAlaCarteItems(order)
 					: null,
-					tenders = GetTenderDetails(order, message.Aggregator),
+					tenders = PopulateAggregatorTenders(order, message.Aggregator),
 					comboMeals = order.Items.Any(x => x.IsComboMeal)
 					? GetComboMeals(order)
 					: null
 				};
+
+				return request;
 			}
 			catch (Exception ex)
 			{
@@ -84,41 +122,9 @@ namespace PoS.Handlers
 					DisplayId = message.DisplayId,
 					Error = ex.Message
 				});
-				return;
+				return null;
 			}
-
-			var response = await _transactionService.PostCheckAsync(request, "BKS", order.StoreId, rvcRef.ToString());
-
-			if (!response.IsSuccess)
-			{
-				_logger.LogTrace($"Error injecting Order: {message.OrderId} for Store: {order.StoreId}. Aggregator: {message.Aggregator} with error: {response.Error}");
-				await context.Publish(new OrderAbandoned
-				{
-					OrderId = message.OrderId,
-					StoreId = order.StoreId,
-					DisplayId = message.DisplayId,
-					Error = response.Error,
-				});
-
-				return;
-			}
-
-
-			await context.Send(order.Aggregator switch
-			{
-				OrderAggregator.Kiosk => CreateConfirmOrder(order, message),
-				OrderAggregator.MrD => CreateMrDConfirmOrder(order, message),
-				OrderAggregator.UberEats => UberConfirmOrder(order, message),
-				_ => throw new NotSupportedException($"Unsupported aggregator: {order.Aggregator}")
-			});
 		}
-
-		private KioskConfirmOrder CreateConfirmOrder(Order order, TSPrepareOrder message) => new KioskConfirmOrder
-		{
-			OrderId = message.OrderId,
-			StoreId = order.StoreId,
-			Reference = order.Reference
-		};
 
 		private MrDConfirmOrder CreateMrDConfirmOrder(Order order, TSPrepareOrder message) => new MrDConfirmOrder()
 		{
@@ -223,18 +229,8 @@ namespace PoS.Handlers
 								}).ToList();
 		}
 
-		//Kiosk = 1009(card), 3(Wicode), 901(cash send)
 		//MrD = 1005
 		//Uber = 1003
-		private List<Tenders> GetTenderDetails(Order order, OrderAggregator aggregator)
-		{
-			return aggregator switch
-			{
-				OrderAggregator.Kiosk => PopulateKioskTenders(order, aggregator),
-				_ => PopulateAggregatorTenders(order, aggregator)
-			};
-		}
-
 		private List<Tenders> PopulateAggregatorTenders(Order order, OrderAggregator aggregator)
 		{
 			return new List<Tenders>
@@ -248,34 +244,6 @@ namespace PoS.Handlers
 						referencetext = default!
 					}
 				};
-		}
-
-		private List<Tenders> PopulateKioskTenders(Order order, OrderAggregator aggregator)
-		{
-			if (order.Tenders is not null && order.Tenders.Any())
-			{
-				return order.Tenders.Select(x => new Tenders
-				{
-					tenderid = x.TenderId,
-					name = aggregator.ToString(),
-					total = x.Total,
-					chargeddiptotal = 0,
-					referencetext = default!
-				}).ToList();
-			}
-
-			return new List<Tenders>
-				{
-					new Tenders
-					{
-						tenderid = 911,
-						name = aggregator.ToString(),
-						total = 0,
-						chargeddiptotal = 0,
-						referencetext = default!
-					}
-				};
-
 		}
 	}
 }

@@ -77,7 +77,6 @@ Main infrastructure template that includes:
   - MrDHost
   - UberEatsHost
   - TracingHost
-  - KioskHost (kiosk pipeline)
 - Function Apps (Automation)
 - App configuration and connection strings
 
