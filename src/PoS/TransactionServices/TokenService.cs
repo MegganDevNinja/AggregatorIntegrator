@@ -45,9 +45,9 @@ namespace PoS.TransactionServices
 
 			var blobToken = await ValidateTokenFromBlobStorage(blobTokenResponse);
 
-			if (string.IsNullOrEmpty(blobToken.Value.access_token) || blobToken.IsFailure)
+			if (string.IsNullOrEmpty(blobToken.Value.id_token) || blobToken.IsFailure)
 			{
-				_logger.LogInformation(string.IsNullOrEmpty(blobToken.Value.access_token)
+				_logger.LogInformation(string.IsNullOrEmpty(blobToken.Value.id_token)
 									? "Token refresh not enabled for this environment..."
 									: $"Token could not be validated: {blobToken.Error}");
 
@@ -133,7 +133,7 @@ namespace PoS.TransactionServices
 
 		private void CacheToken(TokenResponse? token)
 		{
-			_cacheService.Set(token.access_token, token.refresh_token, token.ExpiryDate.Date);
+			_cacheService.Set(token.id_token, token.refresh_token, token.ExpiryDate.Date);
 			_logger.LogInformation("Token successfully cached.");
 		}
 

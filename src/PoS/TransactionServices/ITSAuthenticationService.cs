@@ -7,6 +7,6 @@ namespace PoS.TransactionServices
 	{
 		Task<Result> Authorize();
 		Task<string> SignIn();
-		Task<Result<TokenResponse>> GetAccessTokenAuth(string authorizationCode);
+		Task<Result<TokenResponse>> GetIdTokenAuth(string authorizationCode);
 	}
 }
