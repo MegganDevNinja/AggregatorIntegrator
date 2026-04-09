@@ -23,12 +23,12 @@ namespace Persistence
 		{
 			try
 			{
-				_memoryCache.TryGetValue("access_token", out string? accessToken);
+				_memoryCache.TryGetValue("id_token", out string? idToken);
 				_memoryCache.TryGetValue("expiry_date", out DateTime expiryDate);
 
 				return new CachedToken
 				{
-					AccessToken = accessToken ?? string.Empty,
+					IdToken = idToken ?? string.Empty,
 					ExpiryDate = expiryDate
 				};
 			}
@@ -68,10 +68,10 @@ namespace Persistence
 			_memoryCache.Set("AbsoluteExpirationRelativeToNow", cacheEntryOptions.AbsoluteExpirationRelativeToNow);
 		}
 
-		public void Set(string accessToken, string refreshToken, DateTime expiryDate)
+		public void Set(string idToken, string refreshToken, DateTime expiryDate)
 		{
 			_memoryCache.Set("refresh_token", refreshToken);
-			_memoryCache.Set("access_token", accessToken);
+			_memoryCache.Set("id_token", idToken);
 			_memoryCache.Set("expiry_date", expiryDate);
 		}
 

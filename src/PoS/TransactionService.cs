@@ -42,7 +42,7 @@ namespace PoS
 		public async Task<Result<MenuSummariesResponse>> GetMenuSummaries(string LocRef, string RvcRef)
 		{
 			_logger.LogInformation("Setting up access token...");
-			var accessToken = await SetupAccessToken();
+			var accessToken = await SetupIdToken();
 
 			if(accessToken.IsFailure)
 			{
@@ -74,7 +74,7 @@ namespace PoS
 
 		public async Task<Result<MenuResponse>> GetMenu(string menuId, string orgShortName, string locRef, string rvcRef)
 		{
-			var accessToken = await SetupAccessToken();
+			var accessToken = await SetupIdToken();
 
 			if (accessToken.IsFailure)
 			{
@@ -126,15 +126,15 @@ namespace PoS
 		{
 			try
 			{
-				var accessToken = await SetupAccessToken(true);
+				var idToken = await SetupIdToken(true);
 
-				if (accessToken.IsFailure)
+				if (idToken.IsFailure)
 				{
-					_logger.LogTrace($"Access token could not be successfully setup:{accessToken.Error}");
-					return Result.Failure<PostCheckResponse>($"{accessToken.Error}");
+					_logger.LogTrace($"ID token could not be successfully setup:{idToken.Error}");
+					return Result.Failure<PostCheckResponse>($"{idToken.Error}");
 				}
 
-				using var postCheckRequest = CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, accessToken.Value);
+				using var postCheckRequest = CreatePostCheckRequest(request, orgShortName, locRef, rvcRef, idToken.Value);
 
 				var httpResponse = await _httpClient.SendAsync(postCheckRequest, completionOption: HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
 
@@ -159,26 +159,19 @@ namespace PoS
 			}
 		}
 
-		private async Task<Result<string>> SetupAccessToken(bool isPostCheckRequest = false)
+		private async Task<Result<string>> SetupIdToken(bool isPostCheckRequest = false)
 		{
-			var accessToken = await GetValidTokenAsync();
+			var idToken = await GetValidTokenAsync();
 			
-			if(string.IsNullOrEmpty(accessToken))
+			if(string.IsNullOrEmpty(idToken))
 			{
-				_logger.LogError("Access token returned null or empty, can't set request authentication header");
-				return Result.Failure<string>("Access token returned null or empty, can't set request authentication header");
+				_logger.LogError("ID token returned null or empty, can't set request authentication header");
+				return Result.Failure<string>("ID token returned null or empty, can't set request authentication header");
 			}
 
-			if(!isPostCheckRequest)
-				SetAuthenticationHeader(accessToken);
-
-			return Result.Success(accessToken);
+			return Result.Success(idToken);
 		}
 
-		private void SetAuthenticationHeader(string accessToken)
-		{
-			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(Constants.TokenType, accessToken);
-		}
 
 		private async Task<string> GetValidTokenAsync()
 		{
@@ -188,23 +181,23 @@ namespace PoS
 			if (IsValid(blobToken))
 			{
 				_logger.LogInformation($"Token is still valid until {blobToken.ExpiryDate.Date}, no need to renew token.");
-				return blobToken.access_token;
+				return blobToken.id_token;
 			}
 
 			_logger.LogInformation("Blob token expired or is invalid, refreshing token...");
 			var refreshedToken = await _tokenService.ValidateOrRefreshTokenAsync();
 
 			return IsValid(refreshedToken)
-				? refreshedToken.access_token
-				: _cacheService.Get()?.AccessToken ?? refreshedToken.access_token;
+				? refreshedToken.id_token
+				: _cacheService.Get()?.IdToken ?? refreshedToken.id_token;
 		}
 
 		private bool IsValid(TokenResponse token)
 		{
-			return token is not null && !token.IsExpired && !string.IsNullOrEmpty(token.access_token);
+			return token is not null && !token.IsExpired && !string.IsNullOrEmpty(token.id_token);
 		}
 
-		private HttpRequestMessage CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef, string accessToken)
+		private HttpRequestMessage CreatePostCheckRequest(PostCheckRequest request, string orgShortName, string locRef, string rvcRef, string idToken)
 		{
 			var jsonRequest = JsonConvert.SerializeObject(request);
 			_logger.LogTrace($"Sending to TS place order endpoint:{jsonRequest}");
@@ -213,10 +206,10 @@ namespace PoS
 
 			var message = new HttpRequestMessage(HttpMethod.Post, endpointUrl)
 			{
-				Content = new StringContent(jsonRequest, Encoding.UTF8, "application/json")
+				Content = new StringContent(jsonRequest, Encoding.UTF8, "application/json"),
 			};
 
-			message.Headers.Authorization = new AuthenticationHeaderValue(Constants.TokenType, accessToken);
+			message.Headers.Authorization = new AuthenticationHeaderValue(Constants.TokenType, idToken);
 			message.Headers.Add(Constants.SimphonyOrgShortName, orgShortName);
 			message.Headers.Add(Constants.SimphonyLocRef, locRef);
 			message.Headers.Add(Constants.SimphonyRvcRef, rvcRef);

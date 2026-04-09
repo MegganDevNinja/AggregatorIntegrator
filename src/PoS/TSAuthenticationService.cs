@@ -77,7 +77,7 @@ namespace PoS
 			return response.redirectUrl;
 		}
 
-		public async Task<Result<TokenResponse>> GetAccessTokenAuth(string authorizationCode)
+		public async Task<Result<TokenResponse>> GetIdTokenAuth(string authorizationCode)
 		{
 			var uri = new Uri(authorizationCode);
 			var code = HttpUtility.ParseQueryString(uri.Query).Get("code");
@@ -108,7 +108,7 @@ namespace PoS
 					return Result.Failure<TokenResponse>("Failed to deserialize token response");
 				}
 
-				_cacheService.Set(tokenData.access_token, tokenData.refresh_token, tokenData.ExpiryDate.Date);
+				_cacheService.Set(tokenData.id_token, tokenData.refresh_token, tokenData.ExpiryDate.Date);
 
 				return Result.Success(tokenData);
 			}

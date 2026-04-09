@@ -9,10 +9,11 @@ namespace Common
 		public List<string> KeyVaultUris { get; set; }
 		public List<string> StorageConnectionStrings { get; set; }
 		public string CanRefreshToken { get; set; }
+		public List<string> RetryErrors { get; set; }
 		/// <summary>
 		/// Usernames and passwords used authenticating request received by our API
 		/// </summary>
-        public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
+		public Dictionary<string, string> UsernamePasswords { get; set; } = default!;
 
 		public string QueueConnectionString { get; set; } = default!;
 

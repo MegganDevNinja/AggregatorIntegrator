@@ -60,6 +60,7 @@ namespace WorkflowHost
 			services.AddSingleton<IBlobClientFactory, BlobClientFactory>();
 			services.AddSingleton<ITSAuthenticationService, TSAuthenticationService>();
 			services.AddSingleton<TSSignInService>();
+			services.AddTransient<Settings>();
 		}
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

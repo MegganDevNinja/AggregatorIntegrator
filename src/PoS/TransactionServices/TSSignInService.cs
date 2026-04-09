@@ -37,16 +37,15 @@ namespace TransactionServices
 
 			_logger.LogInformation("Successfully signed into TS...");
 
-			var tokenResponse = await _authService.GetAccessTokenAuth(authorizationCode);
+			var tokenResponse = await _authService.GetIdTokenAuth(authorizationCode);
 
 			if(tokenResponse.IsFailure)
 			{
-				_logger.LogTrace($"Failed to retrieve access token: {tokenResponse.Error}");
-				return Result.Failure<TokenResponse>("Failed to retrieve access token");
+				_logger.LogTrace($"Failed to retrieve id token: {tokenResponse.Error}");
+				return Result.Failure<TokenResponse>("Failed to retrieve id token");
 			}
 
-			_logger.LogInformation("Successfully retrieved token from TS.");
-
+			_logger.LogInformation("Successfully retrieved id token from TS.");
 			return Result.Success(tokenResponse.Value);
 			
 		}
