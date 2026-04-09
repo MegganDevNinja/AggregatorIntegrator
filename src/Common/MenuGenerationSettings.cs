@@ -9,6 +9,7 @@ namespace Common
 		public List<string> MediumSides { get; set; } = new();
 		public List<string> LargeSides { get; set; } = new();
 		public List<Section> SectionMappings { get; set; }
+		public List<string> MiscItems { get; set; } = new();
 
 		public class Section
 		{

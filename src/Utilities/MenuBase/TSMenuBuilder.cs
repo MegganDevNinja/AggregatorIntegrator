@@ -19,16 +19,18 @@ namespace Utilities.MenuBase
 	{
 		private readonly ILogger<TSMenuBuilder> _logger;
 		private readonly TransactionService _transactionService;
+		private readonly MenuGenerationSettings _settings;
 		private TSMenu _tsMenu = new();
 		private MenuResponse _menuResponse = new();
 		private string _rvcRef;
 		private ConcurrentDictionary<string, Result<MenuResponse>> _cachedMenuResponse = new();
 
 
-		public TSMenuBuilder(TransactionService transactionService, ILogger<TSMenuBuilder> logger)
+		public TSMenuBuilder(TransactionService transactionService, ILogger<TSMenuBuilder> logger, IOptions<MenuGenerationSettings> settings)
 		{
 			_logger = logger;
 			_transactionService = transactionService;
+			_settings = settings.Value;
 		}
 
 		public async Task<Result<MenuResponse>> GetMenuFromTS(string locRef, string rvcRef)
@@ -462,7 +464,7 @@ namespace Utilities.MenuBase
 												menuItem.familyGroupRef is 1014 or 2001 or 2101 or 2111 or 1012 ||
 												menuItem.familyGroupRef == 1013 && definition.tags?.Any(tag => tag.Contains(TSConstants.Fries)) == true
 												|| menuItem.familyGroupRef == 1015 && definition.tags?.Any(tag => tag.Contains(TSConstants.DipsAndSauces)) == true
-												|| menuItem.menuItemId == "9257913" || menuItem.menuItemId == TSConstants.ChickenPiece
+							|| _settings.MiscItems.Contains(menuItem.menuItemId)
 											);
 									})
 									.GroupBy(menuItem =>
