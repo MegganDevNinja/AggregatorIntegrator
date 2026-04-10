@@ -10,6 +10,7 @@ param stefanObjectId string
 param megganObjectId string
 param mickyleObjectId string
 param prodFunctionAppObjectId string
+param aggregatorIntegratorAppObjectId string
 
 
 output  DevAccessPolicies array = [
@@ -168,6 +169,24 @@ output  DevAccessPolicies array = [
       ]
     }
   }
+  {
+    objectId: aggregatorIntegratorAppObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'set'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
 ]
 
 
@@ -301,6 +320,24 @@ output  ProdAccessPolicies array = [
   }
   {
     objectId: mickyleObjectId
+    tenantId: subscription().tenantId
+    permissions: {
+      secrets: [
+        'get'
+        'set'
+        'list'
+      ]
+      certificates: [
+        'get'
+        'list'
+        'update'
+        'create'
+        'import'
+      ]
+    }
+  }
+  {
+    objectId: aggregatorIntegratorAppObjectId
     tenantId: subscription().tenantId
     permissions: {
       secrets: [
