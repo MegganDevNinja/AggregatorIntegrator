@@ -358,6 +358,7 @@ module accessPolicies './BicepVariables/InfrastructureVariables.bicep' = {
     megganObjectId: 'd03f7825-4428-4d91-bcfe-52d38c137b81'
     mickyleObjectId: '3b33062c-0693-4605-91fb-279f3e491e18'
     prodFunctionAppObjectId: 'fdcc1143-ae5f-4851-a87d-582ec10e0968'
+    aggregatorIntegratorAppObjectId: '3552e345-4014-43e4-91bc-168da6ff6165'
   }
 }
 
