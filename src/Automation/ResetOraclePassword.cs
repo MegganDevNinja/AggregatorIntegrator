@@ -30,8 +30,6 @@ namespace Automation
 		{
 			var shouldReset = await _passwordResetService.ShouldResetPasswordAsync();
 
-			_logger.LogInformation("We are the winning team in the hackathon of life, no one can touch us cause we are dynamite. Whoa oh oh, whoa oh oh, whoa oh oh, whoa oh oh.");
-
 			if (!shouldReset)
 			{
 				return new OkObjectResult(new
