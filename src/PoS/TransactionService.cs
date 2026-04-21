@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
+using Azure.Core;
 using Common;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -169,7 +170,15 @@ namespace PoS
 				return Result.Failure<string>("ID token returned null or empty, can't set request authentication header");
 			}
 
+			if (!isPostCheckRequest)
+				SetAuthenticationHeader(idToken);
+
 			return Result.Success(idToken);
+		}
+
+		private void SetAuthenticationHeader(string idToken)
+		{
+			_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(Constants.TokenType, idToken);
 		}
 
 
