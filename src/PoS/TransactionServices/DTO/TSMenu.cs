@@ -41,7 +41,9 @@ namespace PoS.TransactionServices.DTO
 		public bool IsBeverage => Tags.Any(tag => tag.Contains("Beverages"));
 		public bool IsDessert => Tags.Any(tag => tag.Contains("Desserts"));
 		public bool IsMegaKingBox => ComboMealId == 1007165;
-		public bool IsChickenOnBone => Tags.Any(tag => tag.Contains("New on the Menu"));
+		private const string ChickenPieceRefId = "1004501";
+		public bool IsChickenOnBone => Tags.Any(tag => tag.Contains("New on the Menu"))
+    && ComboGroups.Any(g => g.ComboMealItems.Any(i => i.MenuRefId == ChickenPieceRefId));
 		public bool IsCoupon => Tags.Any(tag => tag.Contains("Coupons"));
 		public bool IsBreakfast => Tags.Any(tag => tag.Contains("Breakfast"));
 		public bool IsLimitedMenuItem => Tags.Any(tag => tag.Contains("Limited"));
@@ -129,6 +131,8 @@ namespace PoS.TransactionServices.DTO
 
 		public bool IsTshirt => Name.Contains("T-Shirt");
 		public bool IsSocks => Name.Contains("Socks");
+		public bool IsMug => Name.Contains("Mug");
+		public bool IsMerchandise => IsTshirt || IsSocks || IsMug;
 		public bool IsMegaKingBox => ComboMealId == "1007165";
 	}
 
@@ -154,6 +158,8 @@ namespace PoS.TransactionServices.DTO
 			|| MenuItemName.ToLower() == "big king®"
 			|| MenuItemName.ToLower().Contains("chicken")
 			|| MenuItemName.ToLower().Contains("Pepsi Max 2 Litre");
+
+		public bool IsMerchandise => Tags.Any(tag => tag.Contains("Merchandise"));
 
 	}
 

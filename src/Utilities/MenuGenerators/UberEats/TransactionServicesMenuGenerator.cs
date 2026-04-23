@@ -570,7 +570,7 @@ namespace Utilities.MenuGenerators.UberEats
 					{
 						{ IsDipsAndSauces: true } => price + comboGroups?.LastOrDefault()?.Prices?.PriceInRandsAndCents ?? 0,
 						{ IsShake: true } => price + comboGroups?.FirstOrDefault(group => group.Name.Contains(TSConstants.Medium))?.Prices?.PriceInRandsAndCents ?? 0,
-						_ => group.IsTshirt || group.IsSocks ? price += group?.Prices?.PriceInRandsAndCents : GetDefaultPrice(price, group, comboMeal)
+						_ => group.IsMerchandise ? price += group?.Prices?.PriceInRandsAndCents : GetDefaultPrice(price, group, comboMeal)
 					};
 				}
 
