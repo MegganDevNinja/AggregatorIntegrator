@@ -33,7 +33,7 @@ namespace PoS.TransactionServices.DTO
 		public string PromoType { get; set; } = default!;
 		public bool IsOutlierItem => ComboGroups.Any(group => !group.ComboMealItems.Any());
 		public bool IsGroupedMeal => Tags.Any(tag => SideDipGroups.Any(tag.Contains));
-		public bool IsKingSizeCmb => Tags.Any(tag => tag.Contains("Family Meals"));
+		public bool IsKingSizeCmb => Tags.Any(tag => tag.Contains("Sharing & Family"));
 		public bool IsDipsAndSauces => Tags.Any(tag => tag.Contains("Dips & Sauces"));
 		public bool IsShake => Tags.Any(tag => tag.Contains("Shakes"));
 		public bool IsStandardCombo => !IsStandaloneMeal && !IsOutlierItem && !IsGroupedMeal;
