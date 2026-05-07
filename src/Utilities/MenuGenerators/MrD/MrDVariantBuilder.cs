@@ -215,7 +215,7 @@ namespace Utilities.MenuGenerators.MrD
 					? condiment.MaximumCount 
 					: condiment.CondimentRefItems.Count(),
 				minimum_select = condiment.MinimumCount,
-				sku = condiment.CondimentGroupRefId.ToString(),
+				sku = _uniqueNumberGenerator.NextSet().ToString(),
 				label = condiment.Name
 			};
 
@@ -383,7 +383,7 @@ namespace Utilities.MenuGenerators.MrD
 					? condiments.MaximumCount 
 					: condiments.CondimentRefItems.Count(),
 				minimum_select = condiments.MinimumCount,
-				sku = condiments.CondimentGroupRefId.ToString(),
+				sku = _uniqueNumberGenerator.NextSet().ToString(),
 				label = condiments.Name
 			};
 
